@@ -7,9 +7,9 @@
   "scripts": {
     "model": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
     "optimize": "node tools/optimize.mjs",
-    "test": "npm run test:engine && npm run aircraft:test && npm run prop:test && npm run fuel:test && npm run ignition:test && npm run oil:test",
-    "build": "npm run build:engine && npm run aircraft:build && npm run prop:build && npm run fuel:build && npm run ignition:build && npm run oil:build",
-    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm run test:engine && npm run build:engine && npm run aircraft:rebuild && npm run prop:rebuild && npm run fuel:rebuild && npm run ignition:rebuild && npm run oil:rebuild",
+    "test": "npm run test:engine && npm run aircraft:test && npm run prop:test && npm run fuel:test && npm run ignition:test && npm run oil:test && npm run induction:test",
+    "build": "npm run build:engine && npm run aircraft:build && npm run prop:build && npm run fuel:build && npm run ignition:build && npm run oil:build && npm run induction:build",
+    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm run test:engine && npm run build:engine && npm run aircraft:rebuild && npm run prop:rebuild && npm run fuel:rebuild && npm run ignition:rebuild && npm run oil:rebuild && npm run induction:rebuild",
     "test:blender": "blender --background build/IO-360-M1A.blend --python-exit-code 1 --python tools/check_blend.py",
     "test:engine": "node tools/verify.mjs",
     "build:engine": "node tools/build.mjs",
@@ -43,7 +43,13 @@
     "oil:optimize": "node oil/tools/optimize.mjs",
     "oil:test": "node oil/tools/check.mjs",
     "oil:build": "node oil/tools/build.mjs",
-    "oil:rebuild": "npm run oil:model && npm run oil:blender && npm run oil:optimize && npm run oil:test && npm run oil:build"
+    "oil:rebuild": "npm run oil:model && npm run oil:blender && npm run oil:optimize && npm run oil:test && npm run oil:build",
+    "induction:model": "blender -b --factory-startup --python-exit-code 1 -P induction/model/build.py",
+    "induction:blender": "blender -b build/DA40-Induction.blend --python-exit-code 1 -P induction/tools/check_blend.py",
+    "induction:optimize": "node induction/tools/optimize.mjs",
+    "induction:test": "node induction/tools/check.mjs",
+    "induction:build": "node induction/tools/build.mjs",
+    "induction:rebuild": "npm run induction:model && npm run induction:blender && npm run induction:optimize && npm run induction:test && npm run induction:build"
   },
   "engines": {
     "node": ">=20"

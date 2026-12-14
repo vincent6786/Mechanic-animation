@@ -4,6 +4,12 @@
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## Engine induction and alternate air
+
+![The cable rotates the alternate air valve to admit unfiltered engine-bay air](induction/assets/valve.jpg)
+
+Build and open **dist/DA40-Induction.html**. In **Intake**, set the filter to **Blocked**. Switch to **Alt air** and select **Open** to watch the six ports line up. Use **Next intake** in **Engine** and **Next stroke** in **Cylinder** to study the sequence. See the [induction model guide](induction/README.md) for sources, controls and build steps.
+
 ## Engine oil circulation and cooling
 
 ![Air crosses the fin stack as hot oil travels between the headers](oil/assets/cooler.jpg)
