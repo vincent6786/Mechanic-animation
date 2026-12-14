@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DA40 • Pitot-static lab</title>
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>DA40-180 &nbsp; / &nbsp; AIR DATA</small>
+        <h1>Pitot-static lab</h1>
+      </div>
+      <button id="guide">Study guide</button><button id="reset">Reset</button>
+    </header>
+    <main>
+      <div class="left">
+        <section class="box">
+          <div class="row"><small>PRESSURE PATHS</small><button id="home">Recenter</button></div>
+          <div id="stage">
+            <canvas id="model"></canvas>
+            <div id="loader">Loading probe…</div>
+            <span id="tip">Total inlet</span><span id="port">Static ports</span><span id="adc">GDC 74A</span
+            ><span id="stand">Standby</span>
+          </div>
+          <div class="numbers">
+            <div>Total · Pt<b id="pt"></b></div>
+            <div>Static · Ps<b id="ps"></b></div>
+            <div>Pt − Ps<b id="diff"></b></div>
+          </div>
+        </section>
+        <section class="box">
+          <small>SELECT A CONDITION</small>
+          <div id="cases">
+            <button>Normal</button><button>Inlet only</button><button>Pitot sealed</button
+            ><button>Static blocked</button><button>Both sealed</button><button>ADC failure</button>
+          </div>
+          <div class="row"><span id="lock"></span><button id="alt">Alternate static</button></div>
+        </section>
+        <section class="box">
+          <div class="row">
+            <small>ACTUAL FLIGHT</small
+            ><select id="rate" aria-label="Time scale">
+              <option value="1">1× time</option>
+              <option selected value="5">5× time</option>
+              <option value="10">10× time</option>
+            </select>
+          </div>
+          <div id="phase"><button>Climb</button><button>Level</button><button>Descend</button></div>
+          <label
+            >Altitude <input id="height" type="range" min="1000" max="6000" step="1" /><b id="h"></b
+          ></label>
+          <label>Baseline IAS <input id="speed" type="range" min="55" max="145" /><b id="v"></b></label>
+          <label
+            >Vertical rate <input id="vs" type="range" min="200" max="1200" step="100" /><b id="f"></b
+          ></label>
+          <div class="row">
+            <button id="pause">Pause</button><button id="tour">Fly comparison</button><span id="clock"></span>
+          </div>
+        </section>
+      </div>
+      <div class="right">
+        <section class="box">
+          <div class="row">
+            <small>G1000 &nbsp; / &nbsp; PRIMARY FLIGHT DISPLAY</small><span id="feed"></span>
+          </div>
+          <canvas id="pfd" width="1200" height="540"></canvas>
+          <div class="row">
+            <small>STANDBY &nbsp; / &nbsp; MECHANICAL</small><span>Shared pressure lines</span>
+          </div>
+          <canvas id="dials" width="1200" height="396"></canvas>
+        </section>
+        <section class="box lesson">
+          <small id="tag"></small>
+          <h2 id="title"></h2>
+          <p id="lesson"></p>
+          <div id="errors"></div>
+        </section>
+      </div>
+    </main>
+    <dialog id="help">
+      <button onclick="this.parentElement.close()" style="float: right">Close</button
+      ><small>DA40-180 / TRAINING MODEL</small>
+      <h2>Which pressure is trapped?</h2>
+      <p>
+        Drag the probe to rotate it. Scroll or pinch to zoom. Green carries total pressure, blue carries
+        static pressure. Red caps mark obstructions. The numbers are pressures delivered to the instruments in
+        hPa. The GDC 74A and standby instruments share the modeled sources.
+      </p>
+      <p>
+        Choose a fault at any altitude to capture pressure at that instant. Fly comparison starts a fresh run
+        at 3,000 ft and 100 kt with the selected fault. It climbs 300 ft, accelerates in level flight,
+        descends through 3,000 ft and levels at 2,700 ft. Use Pause to inspect or move a slider to take over.
+      </p>
+      <h3>Compare the indications</h3>
+      <p>
+        <b>Inlet only</b> assumes an open drain venting to ambient pressure. <b>Pitot sealed</b> traps total
+        pressure. <b>Static blocked</b> traps static pressure. <b>Both sealed</b> traps both. Switching faults
+        sets a fresh reference. Select Normal to reconnect both lines.
+      </p>
+      <p>
+        Alternate static models an optional cabin source with an assumed 1 hPa pressure deficit. Selecting it
+        bypasses a blocked static source. Returning to a still-blocked line holds the last connected pressure.
+        It cannot restore a blocked pitot line. An isolated ADC fault leaves the mechanical instruments
+        connected.
+      </p>
+      <h3>Model limits</h3>
+      <p>
+        Standard atmosphere, 29.92 inHg, ideal low-speed pressure difference and instantaneous pressure
+        changes. Baseline IAS is the reading a healthy instrument would show. VSI uses the rate of indicated
+        altitude, with a short smoothing delay. Direct altitude slider changes are position jumps. Negative
+        differentials have no valid speed and the mechanical pointer rests at its lower stop. Extreme readings
+        may exceed the simplified scales.
+      </p>
+      <p>
+        These are teaching graphics. Exact plumbing, drain behavior, cabin pressure, markings, alert logic and
+        equipment vary. The red X represents loss of air data, not every possible display response. The
+        horizon is contextual. No pitot heating, icing dynamics or aircraft procedures are simulated. Use the
+        applicable AFM and school checklist for flight.
+      </p>
+      <p>
+        <a
+          href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/phak/10_phak_ch8.pdf"
+          target="_blank"
+          >FAA handbook · Flight instruments</a
+        ><br /><a href="https://www.scribd.com/document/544980002/Da40-Maintenance-Manual" target="_blank"
+          >Diamond AMM · 34-10</a
+        ><br /><a
+          href="https://static.garmin.com/pumac/G1000%3ADiamondPhase6_G1000SystemMaintenanceManual%2CDA40andDA40F.pdf"
+          target="_blank"
+          >Garmin · DA40 system maintenance manual</a
+        >
+      </p>
+    </dialog>
+    <script>
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>
