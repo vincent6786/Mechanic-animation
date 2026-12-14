@@ -3,13 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Animated Diamond DA40-180 aircraft and Lycoming IO-360-M1A in Blender and Three.js",
+  "description": "Animated Diamond DA40-180, Lycoming IO-360-M1A and constant-speed propeller in Blender and Three.js",
   "scripts": {
     "model": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
     "optimize": "node tools/optimize.mjs",
-    "test": "npm run test:engine && npm run aircraft:test",
-    "build": "npm run build:engine && npm run aircraft:build",
-    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm run test:engine && npm run build:engine && npm run aircraft:rebuild",
+    "test": "npm run test:engine && npm run aircraft:test && npm run prop:test",
+    "build": "npm run build:engine && npm run aircraft:build && npm run prop:build",
+    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm run test:engine && npm run build:engine && npm run aircraft:rebuild && npm run prop:rebuild",
     "test:blender": "blender --background build/IO-360-M1A.blend --python-exit-code 1 --python tools/check_blend.py",
     "test:engine": "node tools/verify.mjs",
     "build:engine": "node tools/build.mjs",
@@ -19,7 +19,13 @@
     "aircraft:test": "node aircraft/tools/verify.mjs",
     "aircraft:build": "node aircraft/tools/build.mjs",
     "aircraft:rebuild": "npm run aircraft:model && npm run aircraft:blender && npm run aircraft:optimize && npm run aircraft:test && npm run aircraft:build",
-    "aircraft:tour": "blender -b build/DA40-180.blend --python-exit-code 1 -P aircraft/tools/walkthrough.py"
+    "aircraft:tour": "blender -b build/DA40-180.blend --python-exit-code 1 -P aircraft/tools/walkthrough.py",
+    "prop:model": "blender -b --factory-startup --python-exit-code 1 -P propeller/model/build.py",
+    "prop:blender": "blender -b build/DA40-Propeller.blend --python-exit-code 1 -P propeller/tools/check_blend.py",
+    "prop:optimize": "node propeller/tools/optimize.mjs",
+    "prop:test": "node propeller/tools/check.mjs",
+    "prop:build": "node propeller/tools/build.mjs",
+    "prop:rebuild": "npm run prop:model && npm run prop:blender && npm run prop:optimize && npm run prop:test && npm run prop:build"
   },
   "engines": {
     "node": ">=20"

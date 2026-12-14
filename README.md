@@ -4,6 +4,14 @@
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## Constant-speed propeller
+
+![Governor and hub cutaway with pressurized oil entering the hub](propeller/assets/cutaway.jpg)
+
+Open **dist/DA40-Propeller.html** after building. Select **Overspeed** and press **Play** to follow the oil through the shaft and watch the blades turn. Or change the blue RPM lever and engine power independently.
+
+The [propeller guide](propeller/README.md) covers the model, four views, Blender files, film rendering, checks and source references. The propeller cutaway runs separately so the aircraft and engine controls stay available in their original viewers.
+
 ## Open the aircraft
 
 Use Node.js 20 or newer in the repository root.
