@@ -4,6 +4,10 @@
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## IO-360-M1A starter and combustion lab
+
+Open **dist/DA40-Engine-Lab.html** after building. Select **Starter** to follow the battery and relay, then **Pinion** to see the teeth engage. Compare **Preignition** and **Detonation** with **Key moment** or pause and switch cases at the same crank angle. The [engine lab guide](enginelab/README.md) covers the controls, build steps, references and simplifications.
+
 ## Electrical power and G1000
 
 Build and open **dist/DA40-Electrical.html**. Choose **G1000**, then compare **Normal**, **Fail ALT** and **ESS only**. View **Buses** to see power change direction across the tie. Inspect individual feeds in **Equipment** and the independent emergency pack in **Standby**. The [electrical guide](electrical/README.md) describes the legacy GFC 700 installation, source documents, model limits and build commands.

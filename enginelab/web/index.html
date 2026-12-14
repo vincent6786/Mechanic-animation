@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DA40-180 · Engine lab</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <circle cx="22" cy="22" r="17"/><circle cx="22" cy="22" r="5"/><path d="M22 5v12m4 7 11 7m-19-7L7 31" stroke-width="4"/></svg>
+    <div><small>DA40-180 <i>/</i> IO-360-M1A</small><h1>Engine lab</h1></div>
+  </div>
+  <nav aria-label="Model views" id="viewbar">
+    <button data-view="engine">Engine</button><button data-view="cut">Cutaway</button><button data-view="train">Valve train</button><button data-view="starter">Starter</button><button data-view="mesh">Pinion</button><button data-view="fire">Combustion</button></nav>
+  <div class="utils">
+    <button id="help" title="Model guide" aria-label="Model guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.6"/></svg></button>
+    <button id="full" title="Toggle full screen" aria-label="Toggle full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+  </div>
+</header>
+<main>
+ <section class="display">
+   <div id="stage">
+    <canvas id="model" aria-label="Orbit the 3D engine and select parts to inspect them"></canvas>
+    <svg id="leaders" aria-hidden="true"></svg>
+    <div id="tags"></div>
+    <div class="topline">
+      <span id="viewname">SYSTEM CUTAWAY</span>
+      <div class="toggles">
+      <button id="label" title="Toggle part labels" aria-label="Part labels" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12z"/><circle cx="8" cy="8" r="1.4"/></svg>Labels</button>
+      </div>
+    </div>
+    <div class="bottomline">
+       <span id="hint">Drag to orbit · Scroll to zoom · Select a part</span>
+       <div class="toolbar">
+        <button id="out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+        <button id="home" title="Recenter view" aria-label="Recenter view"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+       </div>
+    </div>
+    <div id="stroke" hidden>
+<div class="row"><small>PISTON 1</small><b id="direction"></b></div>
+<svg viewBox="0 0 212 68" aria-label="Side view of piston travel">
+ <defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#8fa9b9"/><stop offset=".4" stop-color="#e3edf3"/><stop offset="1" stop-color="#62829b"/></linearGradient></defs>
+ <rect x="6" y="6" width="145" height="56" fill="#0a1520" rx="4"/>
+ <path d="M151 6H6V62H151" stroke="#768d9e" stroke-width="4" fill="none"/>
+ <rect id="swept" x="8" y="8" width="10" height="52" fill="#407bab"/>
+ <circle cx="161" cy="34" r="29" stroke="#426078" stroke-dasharray="3 4" fill="none"/>
+ <path id="web" stroke="#869dac" stroke-width="14" stroke-linecap="round"/>
+ <circle cx="161" cy="34" r="5" fill="#0b1824"/>
+ <path id="link" stroke="#c2d5df" stroke-width="7" stroke-linecap="round"/>
+ <circle id="bigend" r="5" fill="#d99240" stroke="#ffe6bf"/>
+ <g id="slider"><rect y="9" height="50" width="32" rx="2" fill="url(#metal)"/><path stroke="#1b3245" stroke-width="2" d="M5 9v50m4-50v50m5-50v50"/><circle cx="23" cy="34" r="5.8" stroke="#647886" stroke-width="2" fill="#1d3543"/></g>
+ <path d="M18 2v64" stroke="#70facd" stroke-width="1.2" stroke-dasharray="3 3"/>
+</svg>
+</div>
+<div id="pick" hidden><button id="dismiss" aria-label="Close part detail">×</button><strong id="partTitle"></strong><div id="sourcePath" hidden></div><p id="partText"></p></div>
+    <div id="loader">Loading 3D mechanism…</div>
+   </div>
+   <section id="status">
+    <div class="explain"><small id="event"></small><h2 id="state"></h2><p id="caption"></p></div>
+    <div id="metric"><small id="metricName"></small><b id="metricValue"></b></div>
+</section>
+ </section>
+ <aside>
+ <div class="asidehead"><small>STARTER DRIVE</small><button id="reset">Reset</button></div>
+<div class="grid" id="starts"><button data-start="0">Normal start</button><button data-start="1">No power</button><button data-start="2">No ignition</button></div>
+<small class="sub">COMBUSTION · CYLINDER 1</small>
+<div class="grid" id="burns"><button data-burn="0">Normal</button><button data-burn="1">Detonation</button><button data-burn="2">Preignition</button><button data-burn="3">Single plug</button><button data-burn="4">Misfire</button><button id="compare">Key moment</button></div>
+<div id="lab">
+<div class="row"><small id="scaleName">CRANK ANGLE</small><b id="read"></b></div>
+<input id="scrub" aria-label="Inspect current mechanism" type="range" min="0" max="720" step="any">
+<div class="row bounds"><span id="low"></span><span id="mid"></span><span id="high"></span></div>
+<div class="grid" id="steps"><button id="prev">−5°</button><button id="replay">Replay</button><button id="next">+5°</button></div>
+</div>
+<div id="detail">
+<section id="cyl"><small>FIRING ORDER · SELECT A CYLINDER</small><div class="grid" id="cyls"><button data-cyl="1"><b>1</b><span id="c1"></span></button><button data-cyl="3"><b>3</b><span id="c3"></span></button><button data-cyl="2"><b>2</b><span id="c2"></span></button><button data-cyl="4"><b>4</b><span id="c4"></span></button></div><p id="valves"></p></section>
+<section id="feed" hidden><small>START SEQUENCE</small><div id="lights"><span id="f0">Key</span><span id="f1">Relay</span><span id="f2">In mesh</span><span id="f3">Motor</span><span id="f4">Running</span></div><p id="electric"></p></section>
+<section id="traceP" hidden><small>RELATIVE PRESSURE · SCHEMATIC</small><svg id="chart" viewBox="0 0 320 110"></svg><div id="legend">Dotted line · normal combustion</div></section>
+</div>
+<div class="note"><small>EXPLORE</small><p id="why"></p></div>
+</aside>
+</main>
+<footer>
+ <button id="play" aria-label="Play demonstration"></button>
+ <button id="tour" aria-label="Replay guided tour" title="Replay guided tour"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 10a8 8 0 1 1 1.6 7"/></svg></button>
+ <div class="transport"><b id="run">Guided demo</b><span id="chapter"></span></div>
+ <div id="timeline">
+  <input type="range" id="time" min="0" max="32" step="any" value="0" aria-label="Demo time in seconds">
+  <div id="ticks"><button data-seek="0">Engine</button><button data-seek="2">Key</button><button data-seek="4">Mesh</button><button data-seek="6">Crank</button><button data-seek="10">Cutaway</button><button data-seek="14">Valves</button><button data-seek="17">Normal</button><button data-seek="22">Knock</button><button data-seek="27">Early</button></div>
+ </div>
+ <time id="clock"></time>
+ <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</footer>
+<dialog id="guide">
+ <button id="close" aria-label="Close guide">×</button>
+ <small>DA40-180 · LYCOMING IO-360-M1A</small><h2>Inside the engine</h2>
+<p>Play the guided tour or select a view to explore it independently. Drag to orbit, pinch or scroll to zoom, and select a part or label for details. Space toggles playback. The lower timeline returns to the tour. The side slider pauses the active mechanism.</p>
+<h3>Starter drive</h3><p>Choose Normal start, then Pinion for a close-up. Step from rest through relay closure, engagement, cranking and handoff. No power assumes a dead ship supply. No ignition assumes a working starter and no spark. Neither example is a diagnostic test. The simulation omits the master circuit, return wiring, reduction internals and starting ignition timing.</p>
+<h3>Combustion</h3><p>Use Key moment to pause at each example’s main event. Drag the angle slider to compare different cases at the same point. Before top dead center (BTDC) the piston is still compressing the charge. ATDC means after top dead center. The running spark reference is 25° BTDC. Timing of abnormal events is invented for comparison.</p>
+<p>With detonation, end gas autoignites after the normal spark. With preignition, a hot spot starts the burn before the scheduled spark. These effects can coexist. Cockpit symptoms alone can be difficult to distinguish.</p>
+<h3>Compare the conditions</h3>
+<p>In the chamber, blue marks the unburned mixture. Orange follows the normal flame front. Red marks a separate ignition event. The mint dashed line in the side view marks piston position at TDC. The pressure plot shows a qualitative comparison only.</p>
+<p>Choose Preignition and Key moment. Switch to Normal while paused to see both at 40° BTDC. Then choose Detonation and Key moment to see the pressure waves after the spark. Replay restarts the selected case.</p>
+<p>A hot carbon deposit or overheated spark plug can become an ignition source. Excessive heat or unsuitable fuel grade can favor detonation. Both events can damage an engine. These simplified examples show cause and timing inside a cylinder. They do not predict a cockpit indication.</p>
+<h3>Scope &amp; sources</h3><p>Educational animation only. Starter layout, tooth counts, proportions, colors, valve timing, visible sparks, flame fronts, pressure and speed are schematic. Time is slowed and varies between views. The fault cases isolate a single event. Actual performance, troubleshooting and flight procedures are outside this model. Use the applicable AFM and operator guidance.</p>
+<p><a target="_blank" rel="noopener" href="https://www.lycoming.com/sites/default/files/attachments/%2528L%2529IO-360-M1A%2520Oper%2520%2526%2520Install%2520Manual%252060297-36.pdf#page=15">Lycoming 60297-36 · M1A specifications ↗</a><br><a target="_blank" rel="noopener" href="https://www.scribd.com/document/544980002/Da40-Maintenance-Manual">Diamond DA 40 AMM · Chapter 80, starting ↗</a><br><a target="_blank" rel="noopener" href="https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/faa-h-8083-25c.pdf#page=179">FAA Pilot’s Handbook · Chapter 7, aircraft systems ↗</a></p>
+</dialog>
+<script>/*SCRIPT*/</script>
+</body></html>
