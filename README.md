@@ -4,6 +4,12 @@
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## Dual ignition and magneto check
+
+![Magneto cutaway showing the breaker points, coil and distributor](ignition/assets/section.jpg)
+
+Open **dist/DA40-Ignition.html** after building. Select **P-leads** and switch to **L** to watch the right side ground. Compare **L** and **BOTH** in **Combustion**. The [ignition model guide](ignition/README.md) explains the four run-up examples, RPM limits, and editable Blender scenes.
+
 ## Fuel system and injection servo
 
 ![Section through the RSA fuel servo with the throttle and diaphragm regulator](fuel/assets/servo.jpg)
