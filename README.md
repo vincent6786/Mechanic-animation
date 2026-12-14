@@ -4,6 +4,12 @@
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## Engine oil circulation and cooling
+
+![Air crosses the fin stack as hot oil travels between the headers](oil/assets/cooler.jpg)
+
+Build and open **dist/DA40-Oil.html**. Select **Trace oil** in Circuit to follow the eight stages of circulation. Use the **Bypass** and **Cooler** views to change oil temperature and airflow independently. See the [oil model guide](oil/README.md) for controls, rebuild steps and references.
+
 ## Dual ignition and magneto check
 
 ![Magneto cutaway showing the breaker points, coil and distributor](ignition/assets/section.jpg)
