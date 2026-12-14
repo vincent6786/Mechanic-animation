@@ -1,0 +1,431 @@
+"""Illustrative IO-360-M1A exterior and a physically split cylinder section."""
+
+import bpy
+from math import pi, radians, cos, sin
+from mathutils import Vector, Matrix
+from geometry import MATS, TAU, U, Part, layer, rounded
+from motion import BORE, CAM, CYLINDERS
+from mechanism import FIXED, SHELL, CUT
+
+
+def casing():
+    p = Part("Split_crankcase", SHELL, "case")
+    # Cast center housing and a stepped nose
+    profile = [
+        (-122, -111),
+        (42, -111),
+        (130, -79),
+        (154, -36),
+        (154, 36),
+        (130, 79),
+        (42, 111),
+        (-122, 111),
+    ]
+    p.solid((0, 0, 0), "y", profile, 431, "Cast alloy", 6)
+    for y in [-212, 0, 211]:
+        p.solid((0, y, 0), "y", [(u * 1.03, v * 1.03) for u, v in profile], 13, "Aluminum", 2)
+    p.block((0, 0, 158), (35, 434, 14), "Aluminum", 6, 2)
+    p.block((0, 0, 166), (3, 420, 2), "Forged steel", 1, 0.3)
+    for y in range(-196, 210, 51):
+        p.block((0, y, 160), (49, 20, 19), "Cast alloy", 5, 2)
+        for d in (-1, 1):
+            p.bolt((d * 24, y, 161), "x", 5.5, "Nickel", d)
+    for s in (-1, 1):
+        for y in (-187, -105, -21, 64, 148, 192):
+            p.bar((s * 38, y, 151), (s * 104, y, 46), 8, "Aluminum")
+        p.bar((s * 77, -210, 129), (s * 77, 210, 129), 6, "Aluminum")
+    # Front casting, ribbed bearing boss
+    p.tube((0, 229, 0), "y", 82, 28, "Cast alloy", 48, bevel=4)
+    p.tube((0, 248, 0), "y", 65, 16, "Aluminum", 48, inner=31, bevel=2)
+    p.tube((0, 257, 0), "y", 48, 5, "Nitrided steel", 44, inner=30, bevel=1)
+    for j in range(10):
+        a = TAU * j / 10
+        p.bolt((72 * sin(a), 243, 72 * cos(a)), "y", 5)
+        p.bar((70 * sin(a), 234, 70 * cos(a)), (113 * sin(a), 218, 113 * cos(a)), 8, "Aluminum")
+    p.tube((0, 225, 115), "y", 32, 17, "Aluminum", 36, bevel=2)
+    p.tube((0, 235, 115), "y", 22, 5, "Steel", 28, bevel=2)
+    for s in (-1, 1):
+        for z in (-89, 97):
+            p.bolt((s * 82, 219, z), "y", 7)
+    p.finish()
+    p = Part("Lower_crankcase_section", CUT, "case")
+    p.block((0, 0, -108), (223, 435, 27), "Cast alloy", 15, 3)
+    for s in (-1, 1):
+        p.block((s * 101, 0, -92), (19, 426, 14), "Section orange", 4, 1)
+        for y in range(-196, 210, 55):
+            p.bolt((s * 101, y, -85), "z", 4)
+    p.tube((0, 222, 0), "y", 74, 44, "Cast alloy", 36, inner=32, bevel=2, arc=(pi / 2, 1.5 * pi))
+    for y in (-191, 0, 191):
+        p.tube((0, y, 0), "y", 49, 22, "Forged steel", 32, inner=33, bevel=2, arc=(pi / 2, 1.5 * pi))
+        p.block((0, y, -65), (68, 23, 61), "Steel", 9, 2, "y")
+    p.finish()
+    p = Part("Wet_sump", FIXED, "sump")
+    p.block((0, -8, -134), (260, 458, 27), "Cast alloy", 41, 4)
+    p.block((0, -8, -148), (254, 452, 6), "Graphite", 39, 1)
+    p.block((0, -10, -172), (248, 441, 46), "Aluminum", 38, 3)
+    p.block((0, -24, -211), (216, 360, 55), "Cast alloy", 50, 5)
+    p.block((0, -28, -239), (189, 313, 14), "Steel", 42, 2)
+    for j in range(-4, 5):
+        p.block((j * 19, -35, -248), (8, 251, 9), "Aluminum", 3, 1)
+    for s in (-1, 1):
+        for y in range(-195, 200, 43):
+            p.tube((119 * s, y, -140), "z", 9, 22, "Aluminum", 16, bevel=1)
+            p.bolt((119 * s, y, -151), "z", 5, "Nickel", -1)
+        for y in range(-143, 150, 45):
+            p.bar((99 * s, y, -231), (123 * s, y, -162), 6, "Aluminum")
+    p.tube((0, -156, -251), "z", 14, 15, "Bronze", 6, bevel=1)
+    p.finish()
+
+
+def raised_type(s, num, y):
+    # Extruded lettering is converted to a mesh before export.
+    font = bpy.data.curves.new(f"Casting_{num}", type="FONT")
+    font.body = "LYCOMING"
+    font.align_x = "CENTER"
+    font.align_y = "CENTER"
+    font.size = 0.0235
+    font.space_character = 1.05
+    font.extrude = 0.0007
+    font.bevel_depth = 0.00018
+    font.bevel_resolution = 1
+    font.resolution_u = 4
+    obj = bpy.data.objects.new(f"Cover_mark_{num}", font)
+    layer(FIXED).objects.link(obj)
+    obj.location = Vector((s * 452.7, y, 42)) * U
+    obj.rotation_euler = Matrix(((0, 0, s), (s, 0, 0), (0, 1, 0))).to_euler()
+    obj.data.materials.append(MATS["Fin edge"])
+    obj["cylinder"] = num
+    obj["layer"] = FIXED
+    obj["role"] = "cover"
+    ob = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = bpy.data.meshes.new_from_object(ob)
+    new = bpy.data.objects.new("Rocker_badge_" + str(num), mesh)
+    layer(FIXED).objects.link(new)
+    new.matrix_world = obj.matrix_world
+    for k in ("cylinder", "layer", "role"):
+        new[k] = obj[k]
+    bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.data.curves.remove(font)
+
+
+def head(num, s, y):
+    part = lambda name, role, group=FIXED: Part(f"{name}_{num}", group, role, num, s)
+
+    def finish(p):
+        return p.finish((0, y, 0))
+
+    # Removable section. Preserve the lower half of the bore and parallel cooling fins.
+    front = num <= 2
+    edge_a, edge_b = radians(153), radians(326)
+    arcs = (
+        [(FIXED, (edge_a, edge_b), "Lower"), (SHELL, (edge_b, edge_a + TAU), "Upper")]
+        if front
+        else [(FIXED, None, "Full")]
+    )
+    for group, arc, label in arcs:
+        p = part("Cylinder_" + label, "barrel", group)
+        n = 32 if arc else 60
+
+        def ann(x, r, thick, metal, ri, e=0):
+            p.tube((x, 0, 0), "x", r, thick, metal, n, inner=ri, bevel=e, arc=arc)
+
+        ann(212, 69, 206, "Nickel", BORE / 2)
+        ann(119, 94, 15, "Steel", 68, 1.5)
+        ann(129, 82, 7, "Graphite", 68)
+        ann(191, 72, 126, "Nitrided steel", 68)
+        for i in range(17):
+            x = 135 + 6.85 * i
+            r = 82 + min(5, i) * 0.87
+            ann(x, r, 2.9, "Steel", 70)
+            ann(x, r + 0.3, 1.65, "Aluminum", r - 1)
+        ann(280.5, 78, 69, "Cast alloy", 68)
+        for i in range(11):
+            x = 251 + i * 6.1
+            ann(x, 96 - min(abs(i - 6), 4) * 0.9, 3.1, "Aluminum", 75)
+        finish(p)
+    p = part("Finned_head", "head")
+    p.tube((324, 0, 0), "x", 84, 18, "Cast alloy", 60, bevel=2)
+    for j in range(5):
+        p.block((317 + j * 6.6, 0, 2), (3.1, 190, 180 - j * 4), "Aluminum", 55, 1, "x")
+    # Four small flange ears and fastening studs
+    for j in range(8):
+        a = (j + 0.5) * TAU / 8
+        group = SHELL if front and not edge_a < a < edge_b else FIXED
+        fast = part("Stud_" + str(j), "barrel", group)
+        cy, cz = 91 * cos(a), 91 * sin(a)
+        fast.tube((118, cy, cz), "x", 11.5, 20, "Cast alloy", 16, inner=4, bevel=1)
+        fast.tube((125, cy, cz), "x", 5.5, 28, "Nickel", 14)
+        fast.bolt((129, cy, cz), "x", 8, "Bronze")
+        finish(fast)
+    for d in (-1, 1):
+        p.tube((344, d * 34, 0), "x", 22, 6, "Steel", 32, inner=6, bevel=1)
+        for face in (-1, 1):
+            p.block((372, d * 34 + face * 20, 60), (77, 9, 27), "Cast alloy", 10, 2, "y")
+            p.bolt((403, d * 34 + face * 25, 60), "y", 6, "Nickel", face)
+    p.block((331, 0, 91), (34, 142, 63), "Cast alloy", 16, 2, "x")
+    for i in range(5):
+        p.block((318 + i * 6.5, 0, 112), (3.5, 155, 46), "Aluminum", 7, 1, "x")
+    for dy in (-34, 34):
+        p.tube((351, dy, CAM), "x", 13, 15, "Steel", 24, inner=6, bevel=1)
+    finish(p)
+    p = part("Rocker_cover", "cover")
+    # Stamped cover, lower skirt, rolled lip and a raised inset with ribs
+    p.block((347, 0, 39), (12, 181, 221), "Cast alloy", 45, 2, "x")
+    p.block((352, 0, 39), (7, 182, 221), "Graphite", 43, 1, "x")
+    # Rounded, hollow rocker box with continuous corners
+    rows = []
+    for x, w, h, rad in [
+        (353, 178, 215, 41),
+        (425, 171, 207, 39),
+        (425, 159, 195, 33),
+        (353, 166, 203, 35),
+    ]:
+        rows.append(p.loop([(x, u, 41 + v) for u, v in rounded(w, h, rad, 8)]))
+    for k, row in enumerate(rows):
+        p.link(rows[k - 1], row, "Oxide" if k in (0, 3) else "Vermilion", k in (1, 3))
+    p.block((423, 0, 41), (15, 182, 217), "Oxide", 44, 2, "x")
+    p.block((431, 0, 41), (7, 187, 222), "Red edge", 42, 2, "x")
+    p.block((437, 0, 41), (12, 175, 210), "Vermilion", 42, 3, "x")
+    p.block((443, 0, 41), (10, 146, 172), "Vermilion", 35, 3, "x")
+    p.block((449, 0, 42), (7, 147, 37), "Oxide", 9, 1.5, "x")
+    for j in (-1, 1):
+        for k in range(3):
+            p.block((449, 0, 42 + j * (32 + 12 * k)), (6, 131 - 6 * k, 5), "Red edge", 2, 1, "x")
+        for dy in (-65, 65):
+            p.bolt((441, dy, 41 + j * 79), "x", 6.5, "Nickel")
+        p.bolt((435, 0, 41 + j * 102), "x", 5.5, "Nickel")
+    finish(p)
+    raised_type(s, num, y)
+    # Pushrod shrouds above cylinders, slide off with the removable section
+    p = part("Shrouds", "shrouds", SHELL if front else FIXED)
+    for off in (-34, 34):
+        p.tube((202, off, CAM), "x", 9.5, 243, "Chromium", 24, inner=6.8)
+        for x, rad, mat, w in [
+            (93, 17, "Cast alloy", 38),
+            (114, 14, "Steel", 18),
+            (126, 12, "Hose", 9),
+            (132, 11, "Bronze", 4),
+            (301, 12, "Hose", 17),
+            (294, 13, "Nickel", 4),
+            (310, 15, "Cast alloy", 9),
+        ]:
+            p.tube((x, off, CAM), "x", rad, w, mat, 20, inner=6.6, bevel=1)
+    finish(p)
+
+
+def induction(num, s, y):
+    p = Part(f"Intake_runner_{num}", FIXED, "intake", num, s)
+    dy = -34
+    p.hose(
+        [
+            (92, dy, -172),
+            (160, dy, -174),
+            (220, dy, -182),
+            (273, dy, -167),
+            (298, dy, -132),
+            (298, dy, -79),
+        ],
+        22,
+        "Nickel",
+        22,
+    )
+    for x in (144, 184):
+        p.tube((x, dy, -175), "x", 26.5, 11, "Chromium", 28, inner=22, bevel=1)
+        p.bolt((x, dy + 25, -175), "y", 4.8, "Bronze")
+    p.tube((164, dy, -175), "x", 25, 54, "Hose", 26, inner=22)
+    p.block((298, dy, -88), (73, 62, 15), "Cast alloy", 19, 2)
+    for d in (-1, 1):
+        p.bolt((298 + 27 * d, dy, -96), "z", 5, "Bronze", -1)
+    p.finish((0, y, 0))
+    p = Part(f"Exhaust_stub_{num}", FIXED, "exhaust", num, s)
+    dy = 34
+    p.tube((293, dy, -122), "z", 22, 99, "Exhaust", 32, inner=19.5, bevel=0.9)
+    p.tube((293, dy, -167), "z", 24, 7, "Steel", 28, inner=20, bevel=1)
+    p.block((293, dy, -90), (81, 61, 12), "Steel", 23, 1)
+    for d in (-1, 1):
+        p.bolt((293 + d * 31, dy, -96), "z", 5, "Bronze", -1)
+    p.finish((0, y, 0))
+
+
+def accessories():
+    p = Part("Rear_accessory_housing", FIXED, "accessories")
+    p.block((0, -256, 2), (259, 68, 309), "Cast alloy", 61, 5, "y")
+    for y in (-273, -288):
+        p.block((0, y, 1), (272, 9, 323), "Aluminum", 68, 1, "y")
+    for x in (-116, 116):
+        for z in (-107, -43, 34, 110):
+            p.bolt((x, -292, z), "y", 6, "Nickel", -1)
+    for s in (-1, 1):
+        # Two mounting ears per half
+        for z in (112, -118):
+            p.bar((s * 105, -249, z * 0.84), (s * 153, -251, z), 22, "Cast alloy")
+            p.tube((s * 155, -255, z), "y", 28, 43, "Aluminum", 32, inner=14, bevel=2.5)
+            p.tube((s * 155, -255, z), "y", 17, 47, "Forged steel", 28, inner=12, bevel=1.5)
+    p.finish()
+    for s in (-1, 1):
+        p = Part("Magneto_" + ("R" if s > 0 else "L"), FIXED, "magnetos", side=s)
+        for y, r, t, m in [
+            (-302, 57, 26, "Steel"),
+            (-316, 49, 8, "Aluminum"),
+            (-347, 46, 55, "Graphite"),
+            (-377, 49, 10, "Nickel"),
+            (-392, 47, 21, "Nitrided steel"),
+            (-405, 36, 9, "Graphite"),
+        ]:
+            p.tube((72, y, 64), "y", r, t, m, 32, bevel=2)
+        for d in (-1, 1):
+            for e in (-1, 1):
+                p.tube((72 + d * 17, -414, 64 + e * 17), "y", 9, 19, "Bronze", 12, bevel=1)
+                p.tube((72 + d * 17, -423, 64 + e * 17), "y", 6, 9, "Hose", 14)
+                p.bolt((72 + d * 32, -381, 64 + e * 32), "y", 4, "Nickel", -1)
+        p.finish()
+    p = Part("Spin_on_oil_filter", FIXED, "filter")
+    for y, r, t, mat in [
+        (-311, 50, 38, "Steel"),
+        (-336, 46, 12, "Nickel"),
+        (-389, 44, 101, "Oil filter"),
+        (-352, 44.5, 8, "Vermilion"),
+        (-362, 44.5, 4, "Graphite"),
+        (-433, 43, 15, "Oil filter"),
+        (-446, 15, 12, "Steel"),
+    ]:
+        p.tube((45, y, -63), "y", r, t, mat, 44 if r > 20 else 6, bevel=2)
+    p.finish()
+    p = Part("Engine_fuel_pump", FIXED, "accessories")
+    p.block((-62, -325, -54), (92, 68, 78), "Steel", 23, 4, "y")
+    for z, r, t, m in [
+        (-48, 45, 50, "Cast alloy"),
+        (-74, 53, 10, "Nickel"),
+        (-94, 42, 32, "Forged steel"),
+    ]:
+        p.tube((-62, -343, z), "z", r, t, m, 36, bevel=2)
+    p.bar((-98, -349, -58), (-138, -349, -58), 13, "Bronze", 6)
+    p.finish()
+    p = Part("Starter_motor", FIXED, "starter")
+    p.block((47, 199, -151), (123, 58, 73), "Steel", 22, 3, "y")
+    p.tube((47, 145, -169), "y", 41, 148, "Graphite", 36, bevel=4)
+    for j in [82, 193]:
+        p.tube((47, j, -169), "y", 43, 11, "Aluminum", 36, bevel=1.5)
+    p.tube((47, 237, -169), "y", 24, 46, "Cast alloy", 28, bevel=2)
+    p.tube((47, 259, -169), "y", 13, 16, "Steel", 24, bevel=1)
+    p.finish()
+    p = Part("Fuel_servo", FIXED, "servo")
+    p.block((-25, 211, -197), (112, 97, 100), "Steel", 27, 3, "y")
+    p.tube((-25, 261, -197), "y", 55, 26, "Cast alloy", 48, inner=37, bevel=2)
+    p.tube((-25, 278, -197), "y", 51, 16, "Aluminum", 48, inner=39, bevel=1)
+    p.tube((-25, 266, -197), "y", 38, 9, "Graphite", 44)
+    p.bar((-62, 274, -197), (12, 274, -197), 4, "Bronze")
+    p.bolt((-25, 277, -197), "y", 5, "Brass")
+    for s in (-1, 1):
+        p.tube((-25 + s * 54, 237, -197), "x", 32, 22, "Forged steel", 24, bevel=1)
+        p.bolt((-25 + s * 66, 237, -197), "x", 12, "Bronze", s)
+    p.finish()
+
+
+def plumbing():
+    p = Part("Fuel_flow_divider", SHELL, "fuel")
+    p.block((0, -57, 181), (85, 49, 16), "Cast alloy", 9, 1)
+    for z, r, t, m in [
+        (193, 31, 18, "Forged steel"),
+        (205, 39, 9, "Nickel"),
+        (214, 32, 11, "Graphite"),
+        (221, 23, 6, "Nickel"),
+    ]:
+        p.tube((0, -57, z), "z", r, t, m, 32, bevel=1)
+    for j in range(6):
+        p.bolt((33 * sin(j * TAU / 6), -57 + 33 * cos(j * TAU / 6), 209), "z", 3.7, "Bronze")
+    p.hose(
+        [
+            (0, -87, 195),
+            (5, -191, 201),
+            (-126, -241, 164),
+            (-181, -255, 35),
+            (-147, -315, -64),
+            (-134, -349, -59),
+        ],
+        6,
+        "Hose",
+    )
+    p.finish()
+    for num, s, y, fire in CYLINDERS:
+        p = Part(f"Injector_line_{num}", SHELL, "fuel", num, s)
+        dy = 16 if num <= 2 else -16
+        p.tube((40, -57 + dy, 195), "x", 8, 24, "Bronze", 6, bevel=1)
+        p.hose(
+            [
+                (49, -57 + dy, 195),
+                (86, -57 + dy * 1.5, 199),
+                (157, y - 49, 183),
+                (223, y - 54, 162),
+                (277, y - 54, 133),
+                (281, y - 54, 91),
+            ],
+            2.7,
+            "Bronze",
+            10,
+            6,
+        )
+        p.tube((281, y - 54, 91), "z", 8, 23, "Brass", 6, bevel=1)
+        p.finish()
+        # Upper and lower plugs, with simplified lead routing
+        for d in (1, -1):
+            group = SHELL if d > 0 and num <= 2 else FIXED
+            p = Part(f"Plug_{num}_" + ("top" if d > 0 else "bottom"), group, "ignition", num, s)
+            for z, r, t, m in [
+                (89, 14, 18, "Steel"),
+                (101, 12, 14, "Nickel"),
+                (114, 9, 21, "Ceramic"),
+                (126, 11, 12, "Bronze"),
+                (138, 8, 13, "Hose"),
+            ]:
+                p.tube((282, y, z * d), "z", r, t, m, 6 if m in ("Nickel", "Bronze") else 16, bevel=1)
+            for z in (108, 113, 118):
+                p.tube((282, y, z * d), "z", 10, 2, "Ceramic", 16)
+            # Trim removed along with the top of the front cylinders
+            j = 1 if num <= 2 else -1
+            if d > 0:
+                path = [
+                    (282, y, 143),
+                    (270, y + 5, 174),
+                    (206, y - 14, 174),
+                    (179, y - 58, 161),
+                    (169 + 17 * j, -191 if j > 0 else -226, 166),
+                    (132 + 17 * j, -306, 159),
+                    (77 + 17 * j, -407, 133),
+                    (72 + 17 * j, -437, 94),
+                    (72 + 17 * j, -421, 81),
+                ]
+            else:
+                path = [
+                    (282, y, -143),
+                    (259, y - 6, -166),
+                    (210, y - 41, -139),
+                    (182 + 14 * j, y - 80, -103),
+                    (159 + 14 * j, -206 if j > 0 else -258, -76),
+                    (178 + 15 * j, -331, -18),
+                    (100 + 17 * j, -434, 15),
+                    (72 + 17 * j, -438, 44),
+                    (72 + 17 * j, -422, 47),
+                ]
+            p.hose(path, 5.2, "Vermilion" if d > 0 else "Hose", 10)
+            p.finish()
+    p = Part("Oil_filler", FIXED, "sump")
+    p.hose(
+        [(99, -202, -129), (155, -200, -70), (185, -203, 19), (190, -207, 120), (206, -209, 182)],
+        13,
+        "Hose",
+        16,
+    )
+    p.tube((206, -209, 183), "z", 18, 24, "Steel", 22, bevel=1)
+    p.tube((206, -209, 200), "z", 23, 15, "Amber", 18, bevel=2)
+    p.block((206, -209, 211), (44, 12, 12), "Amber", 5, 1)
+    p.finish()
+
+
+def build_exterior():
+    casing()
+    for num, s, y, fire in CYLINDERS:
+        head(num, s, y)
+        induction(num, s, y)
+    accessories()
+    plumbing()
