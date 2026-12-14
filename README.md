@@ -1,5 +1,76 @@
-# Mechanic-animation
-DA40 Lycoming IO-360-M1A
+# Diamond DA40-180 • Mechanical explorer
+
+![Animated DA40-180 airframe with T-tail and three-blade propeller](aircraft/assets/airframe.jpg)
+
+Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
+
+## Open the aircraft
+
+Use Node.js 20 or newer in the repository root.
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+Open **dist/index.html** in a browser with WebGL 2. You can copy **dist/DA40-180.html** to another computer and run it offline. Both files contain the whole aircraft, the Meshoptimizer decoder, scripts and fonts. Only the reference links use the network.
+
+1. Press Space to play or pause. Drag the timeline to scrub the 16-second motion cycle.
+2. Choose **Cutaway → Linkages**. Select a colored dot next to a flight control to isolate its path. Move the slider to switch to manual control. The other controls hold their current positions.
+3. Use the camera menu to inspect the left wing, tail, pedals, lever quadrant or brakes. Drag to orbit, right-drag to pan, scroll to zoom, and select a part for identification.
+4. Choose **Engine → Internals** and drag the crank through 720°. Use the **Propeller** camera to see the blades turn with the crankshaft. Select **Run mechanism** to run the engine while retaining manual settings.
+5. Choose **Ground** to move the caster or brakes separately. Under **Cabin**, compare the forward canopy and left rear door motions. **Reset** returns to the opening pose.
+
+| System | What moves or becomes visible |
+| --- | --- |
+| Flight controls | Twin nested sticks, four pedals, differential ailerons, elevator, rudder, pitch trim wheel and elevator-mounted tab |
+| Flaps | Selector, illustrated electric drive and rods, flaps at UP, T/O or LDG |
+| Power | Engine levers, cable ends, variable blade pitch, direct propeller drive, crank, rods, pistons, half-speed cam, pushrods, rockers, springs and valves |
+| Ground handling | Fixed gear, individual wheel rotation, nose fork, toe pedals, separate caliper pistons and removable wheel fairings |
+| Structure and fuel | Exposed ribs, spar caps, frames, tanks, fuel selector and schematic feed lines |
+| Cabin | Four seats and harnesses, front canopy, left rear door and extending dampers |
+
+## Build the editable aircraft
+
+Blender 4.3.2 was used for this project. From the root, after installing the Node dependencies, run the following command.
+
+```sh
+npm run aircraft:rebuild
+```
+
+- **build/DA40-180.blend** is the editable project. It has 50 materials, 131 animated objects and a 480-frame loop at 30 fps. Space starts playback. The six view layers are Exterior, Control paths, Open engine, Flight deck, Running gear and Structure.
+- **build/DA40-180.glb** is the portable uncompressed export. Its animation uses one additional closing key at 16 seconds. A generic player can play the clip. The independent controls and visibility presets belong to the HTML viewer.
+- **aircraft/assets/DA40-180.glb** is the web asset with Meshoptimizer compression. **aircraft/assets/channels.json** contains the control curves in frame offsets.
+- **aircraft/model/** contains the airframe generator. It reuses the Lycoming generator in **blender/**. The native axes are X right, Y forward and Z up. Drawing dimensions in the Python code are millimeters and Blender coordinates are meters.
+- **aircraft/web/motion.js** samples each animation group separately. The interface and visibility rules live in **aircraft/web/viewer.js**. The section and camera definitions live in **aircraft/web/data.js**.
+- **npm run aircraft:tour** renders the nine-shot camera sequence into **build/tour/** for editing at 24 fps. Use **npm run aircraft:tour -- -- --proof** to render shot endpoints only. Delete earlier frames in the output directory before rerendering edited shots.
+
+## Configuration and limits
+
+The custom white, navy and teal livery, cabin, systems and dimensions represent a Lycoming-powered DA40-180 with an optional three-blade constant-speed propeller. This project does not model an individual registration or serial number. The mesh measures approximately 11.94 m in span and 8.01 m in length. Camera framing includes the propeller blade envelope.
+
+The demonstration uses one set of nominal DA40 travels. The [EASA type certificate data sheet, issue 24, page 7](https://www.easa.europa.eu/en/downloads/44254/en#page=7) lists different limits for other installations. This model uses the long-range-tank elevator and rudder values, without the 1,200 kg modification, and the later trim-tab values.
+
+| Surface | Nominal travel in this visualization |
+| --- | --- |
+| Ailerons | 20° up and 13° down |
+| Elevator | 23° up and 16° down |
+| Rudder | 24° left and 26° right |
+| Flaps | 0°, 20° and 42° |
+| Trim tab with elevator neutral | 12° down for nose-up trim and 39° up for nose-down trim |
+
+The independent demonstrations combine control positions solely for inspection. The glass displays are static artwork. Rods and cables use schematic routing and animated endpoints. The simulation omits loads, hydraulic pressure, actual braking dynamics, propeller governor regulation, fuel flow, electrical logic, detailed plumbing, manufacturing tolerances and collision checks. The nosewheel caster is independent of the rudder. Wheel and crank speed are slowed for study. This model is unsuitable for rigging, maintenance, flight procedures or part fabrication.
+
+The dimensional and system references include [Diamond’s DA40 brochure](https://www.diamondaircraft.com/fileadmin/diamondaircraft/documents/da40/DA40_NG_Product_Folder_2025_SCREEN.pdf#page=12), [DA40-180 flight manual, dimensions](https://static1.squarespace.com/static/55e33900e4b01c33a57ae0cc/t/67e5d45ed491200f44dc12d4/1743115372471/DA40-180-flight-manual.pdf#page=22) and [DA40 flight manual, aircraft description, section 7](https://www.norcalflight.com/pdfs/poh/POH_DA40.pdf). The engine sources are listed below.
+
+## Verification
+
+**npm run aircraft:blender** checks the native hierarchy, saved layers and drive relationships. **npm run aircraft:test** decodes the actual web GLB, checks its 131 animated targets and 191 tracks, verifies the closing poses, tests direct drive, cam and piston motion, samples control positions at all 481 timeline boundaries and exercises manual control combinations. The offline browser viewer was also checked at desktop, tablet and phone viewport sizes.
+
+---
+
+# Standalone Lycoming IO-360-M1A
 
 An interactive flat-four engine for studying the relationship between pistons, connecting rods, crankshaft and valves. The editable Blender scene and the Three.js viewer share one baked eight-second cycle.
 
@@ -19,7 +90,7 @@ npm test
 npm run build
 ```
 
-Open `dist/index.html` in a WebGL 2 browser. The build embeds the model, decoder, fonts and JavaScript. You can copy that single file to another computer and open it offline. The two reference links in the information panel use the internet.
+Open `dist/engine.html` in a WebGL 2 browser. The build embeds the model, decoder, fonts and JavaScript. You can copy that single file to another computer and open it offline. The two reference links in the information panel use the internet.
 
 | Control | Action |
 | --- | --- |
@@ -83,7 +154,7 @@ The crank radius is half the 4.375 in stroke. For a local crank angle θ and con
 
 The [Lycoming operation and installation manual, 60297-36](https://www.lycoming.com/sites/default/files/attachments/%2528L%2529IO-360-M1A%2520Oper%2520%2526%2520Install%2520Manual%252060297-36.pdf) gives the horizontally opposed layout, 5.125 in bore, 4.375 in stroke, 361 in³ displacement, 8.5 to 1 compression ratio and 180 hp rating at 2,700 rpm. The [M1A illustrated parts catalog](https://www.lycoming.com/sites/default/files/attachments/%2528L%2529IO-360-M1A%2520Parts%2520Catalog%2520PC-LIO-360-M1A.pdf) describes cylinder numbering, the 1-3-2-4 firing order and the component families. See also [Diamond's DA40 overview](https://www.diamondaircraft.com/en/private-owners/aircraft/da40/overview/).
 
-This independent educational model uses illustrative dimensions for the rod length (193 mm), head and case shapes, valve lift (11 mm), cam lobes, gears, cylinder stagger and accessory layout. Its colors distinguish materials and strokes. Ports, clearances, seals, internal passages and routing are simplified. The chamber colors do not model ignition advance, fluid flow, pressure or heat. The model omits propeller blades, airframe installation, baffling and downstream exhaust. Use approved aircraft and engine documents for operation, maintenance and manufacturing.
+The standalone engine uses illustrative dimensions for the rod length (193 mm), head and case shapes, valve lift (11 mm), cam lobes, gears, cylinder stagger and accessory layout. Its colors distinguish materials and strokes. Ports, clearances, seals, internal passages and routing are simplified. The chamber colors do not model ignition advance, fluid flow, pressure or heat. The standalone engine omits propeller blades, airframe installation, baffling and downstream exhaust. Use approved aircraft and engine documents for operation, maintenance and manufacturing.
 
 ## Checks
 

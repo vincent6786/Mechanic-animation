@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DA40-180 · Mechanical explorer</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="wordmark">
+    <svg viewBox="0 0 44 40" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="2.3" stroke-linejoin="round">
+    <path d="M22 2 7 21l15 16 15-16Z"/><path d="m1 13 18 6 2-8h2l2 8 18-6-6 6-12 4-2 7h-2l-2-7-12-4Z" fill="currentColor"/></g></svg>
+    <div><strong>DA40-180</strong><span>DIAMOND AIRCRAFT</span></div>
+  </div>
+  <nav id="modes" aria-label="Aircraft views"></nav>
+  <div class="tools">
+    <button id="help" title="Model guide" aria-label="Model guide" data-icon="info"></button>
+    <button id="full" title="Full screen" aria-label="Full screen" data-icon="expand"></button>
+  </div>
+</header>
+<main>
+<section id="viewport" aria-label="Interactive 3D aircraft viewport">
+  <canvas id="model" tabindex="0" aria-label="Drag to orbit, use two fingers or wheel to zoom and tap a part to identify it"></canvas>
+  <div id="loader"><i></i><span>Loading aircraft…</span></div>
+  <div class="topbar">
+    <div class="camera"><span data-icon="camera"></span><select id="camera" aria-label="Camera preset"></select><span data-icon="chevron"></span></div>
+    <div id="filters"></div>
+  </div>
+  <div id="points"></div>
+  <div class="stack">
+    <button id="home" title="Reset camera" aria-label="Reset camera" data-icon="home"></button>
+    <button id="zoomIn" title="Zoom in" aria-label="Zoom in" data-icon="plus"></button>
+    <button id="zoomOut" title="Zoom out" aria-label="Zoom out" data-icon="minus"></button>
+    <button id="labels" title="Part labels" aria-label="Part labels" data-icon="label"></button>
+  </div>
+  <div id="part" hidden><div><span id="partCategory"></span><strong id="partTitle"></strong><p id="partInfo"></p></div><button id="clear" aria-label="Close part identification" data-icon="x"></button></div>
+  <div id="hint"><span data-icon="mouse"></span>Drag to orbit <em>·</em> Scroll to zoom <em>·</em> Select a part</div>
+  <div id="badge">3D STUDY MODEL</div>
+</section>
+<aside>
+  <div id="controlHead"><div><div class="eyebrow">MECHANICAL SYSTEMS</div><h1>Controls</h1></div><button id="reset"><i data-icon="rotate"></i>Reset</button></div>
+  <div id="tabs" role="group" aria-label="Control groups"></div>
+  <div id="tray"></div>
+  <div id="note"><span id="noteHead"></span><p id="noteText"></p></div>
+</aside>
+</main>
+<footer>
+  <button id="play" title="Play demonstration"></button>
+  <div class="playback"><strong id="playtitle">Demonstration</strong><span id="event"></span></div>
+  <div id="transport">
+    <input id="time" type="range" min="0" max="16" step=".01" value="0" aria-label="Demo time in seconds">
+    <div id="chapters"></div>
+  </div>
+  <span id="clock"></span>
+  <select id="rate" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+</footer>
+<dialog id="guide">
+  <div class="eyebrow">MODEL GUIDE</div><button id="dismiss" aria-label="Close" data-icon="x"></button>
+  <h2>Explore the DA40-180</h2>
+  <p>Drag to orbit, scroll or pinch to zoom, and use the right mouse button or two fingers to pan. Select any visible part to identify it. The tag button adds landmarks to the model.</p>
+  <h3>Trace a control</h3>
+  <p>Open <b>Cutaway</b> and choose <b>Linkages</b>. Move the roll slider and watch the sticks and ailerons respond together. Select a colored dot to focus on one control path. Use the camera menu to inspect the wing or tail.</p>
+  <h3>Play or experiment</h3>
+  <p>Space plays or pauses the 16-second demonstration. The time bar moves all systems together. Moving a control pauses the demonstration and holds the other controls in place. Use <b>Power</b> to turn the crank by hand or run the motor independently.</p>
+  <h3>Scope</h3>
+  <p>This independent study model uses a three-blade constant-speed propeller and representative DA40 control travel. Linkages, internals, fairings and instruments are simplified. The sequence separates motions for inspection and does not depict a flight or a checklist.</p>
+  <p>Surface positions and pedal movement are animated. Aerodynamic loads, hydraulic pressure, governor regulation, fuel flow, powered avionics and brake forces are outside the model. Refer to the applicable aircraft manuals for operational or maintenance decisions.</p>
+  <div class="sources"><a target="_blank" rel="noopener noreferrer" href="https://www.easa.europa.eu/en/downloads/44254/en#page=7">EASA type data ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.norcalflight.com/pdfs/poh/POH_DA40.pdf">DA40 manual ↗</a></div>
+</dialog>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

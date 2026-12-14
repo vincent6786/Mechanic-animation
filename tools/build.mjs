@@ -34,5 +34,5 @@ const html =
   licenses.join('\n\n').replaceAll('--', '- -') +
   '\n-->\n';
 await mkdir('dist', { recursive: true });
-await writeFile('dist/index.html', html);
+await writeFile('dist/engine.html', html);
 console.log('Built offline viewer ·', Buffer.byteLength(html), 'bytes');

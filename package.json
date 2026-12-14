@@ -3,14 +3,23 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Interactive DA40 IO-360-M1A study model and native Blender animation",
+  "description": "Animated Diamond DA40-180 aircraft and Lycoming IO-360-M1A in Blender and Three.js",
   "scripts": {
     "model": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
     "optimize": "node tools/optimize.mjs",
-    "test": "node tools/verify.mjs",
-    "build": "node tools/build.mjs",
-    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm test && npm run build",
-    "test:blender": "blender --background build/IO-360-M1A.blend --python-exit-code 1 --python tools/check_blend.py"
+    "test": "npm run test:engine && npm run aircraft:test",
+    "build": "npm run build:engine && npm run aircraft:build",
+    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm run test:engine && npm run build:engine && npm run aircraft:rebuild",
+    "test:blender": "blender --background build/IO-360-M1A.blend --python-exit-code 1 --python tools/check_blend.py",
+    "test:engine": "node tools/verify.mjs",
+    "build:engine": "node tools/build.mjs",
+    "aircraft:model": "blender -b --factory-startup --python-exit-code 1 -P aircraft/model/build.py",
+    "aircraft:blender": "blender -b build/DA40-180.blend --python-exit-code 1 -P aircraft/tools/check_blend.py",
+    "aircraft:optimize": "node aircraft/tools/optimize.mjs",
+    "aircraft:test": "node aircraft/tools/verify.mjs",
+    "aircraft:build": "node aircraft/tools/build.mjs",
+    "aircraft:rebuild": "npm run aircraft:model && npm run aircraft:blender && npm run aircraft:optimize && npm run aircraft:test && npm run aircraft:build",
+    "aircraft:tour": "blender -b build/DA40-180.blend --python-exit-code 1 -P aircraft/tools/walkthrough.py"
   },
   "engines": {
     "node": ">=20"
