@@ -1,0 +1,29 @@
+{
+  "name": "mechanic-animation",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Interactive DA40 IO-360-M1A study model and native Blender animation",
+  "scripts": {
+    "model": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
+    "optimize": "node tools/optimize.mjs",
+    "test": "node tools/verify.mjs",
+    "build": "node tools/build.mjs",
+    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm test && npm run build",
+    "test:blender": "blender --background build/IO-360-M1A.blend --python-exit-code 1 --python tools/check_blend.py"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.2.8",
+    "@fontsource/ibm-plex-mono": "5.2.7",
+    "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/extensions": "4.2.1",
+    "@gltf-transform/functions": "4.2.1",
+    "esbuild": "0.25.12",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "0.24.0",
+    "three": "0.180.0"
+  }
+}

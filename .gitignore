@@ -1,0 +1,7 @@
+node_modules/
+build/
+dist/
+__pycache__/
+*.blend[0-9]*
+.venv/
+.DS_Store
