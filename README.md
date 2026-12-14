@@ -4,6 +4,10 @@
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## Electrical power and G1000
+
+Build and open **dist/DA40-Electrical.html**. Choose **G1000**, then compare **Normal**, **Fail ALT** and **ESS only**. View **Buses** to see power change direction across the tie. Inspect individual feeds in **Equipment** and the independent emergency pack in **Standby**. The [electrical guide](electrical/README.md) describes the legacy GFC 700 installation, source documents, model limits and build commands.
+
 ## Hydraulic wheel brakes
 
 Build and open **dist/DA40-Brakes.html**. Compare the pilot and copilot circuits, move the left master piston, inspect the floating caliper and try differential braking. Select **Parking**, then **Feet off**, **Lock** and **Pump both** to compare toe input with held pressure. See the [brake model guide](brakes/README.md) for controls, sources and build steps.

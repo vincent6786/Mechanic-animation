@@ -7,9 +7,9 @@
   "scripts": {
     "model": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
     "optimize": "node tools/optimize.mjs",
-    "test": "npm run test:engine && npm run aircraft:test && npm run prop:test && npm run fuel:test && npm run ignition:test && npm run oil:test && npm run induction:test && npm run brakes:test",
-    "build": "npm run build:engine && npm run aircraft:build && npm run prop:build && npm run fuel:build && npm run ignition:build && npm run oil:build && npm run induction:build && npm run brakes:build",
-    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm run test:engine && npm run build:engine && npm run aircraft:rebuild && npm run prop:rebuild && npm run fuel:rebuild && npm run ignition:rebuild && npm run oil:rebuild && npm run induction:rebuild && npm run brakes:rebuild",
+    "test": "npm run test:engine && npm run aircraft:test && npm run prop:test && npm run fuel:test && npm run ignition:test && npm run oil:test && npm run induction:test && npm run brakes:test && npm run electrical:test",
+    "build": "npm run build:engine && npm run aircraft:build && npm run prop:build && npm run fuel:build && npm run ignition:build && npm run oil:build && npm run induction:build && npm run brakes:build && npm run electrical:build",
+    "rebuild": "npm run model && npm run test:blender && npm run optimize && npm run test:engine && npm run build:engine && npm run aircraft:rebuild && npm run prop:rebuild && npm run fuel:rebuild && npm run ignition:rebuild && npm run oil:rebuild && npm run induction:rebuild && npm run brakes:rebuild && npm run electrical:rebuild",
     "test:blender": "blender --background build/IO-360-M1A.blend --python-exit-code 1 --python tools/check_blend.py",
     "test:engine": "node tools/verify.mjs",
     "build:engine": "node tools/build.mjs",
@@ -55,7 +55,13 @@
     "brakes:optimize": "node brakes/tools/optimize.mjs",
     "brakes:test": "node brakes/tools/check.mjs",
     "brakes:build": "node brakes/tools/build.mjs",
-    "brakes:rebuild": "npm run brakes:model && npm run brakes:blender && npm run brakes:optimize && npm run brakes:test && npm run brakes:build"
+    "brakes:rebuild": "npm run brakes:model && npm run brakes:blender && npm run brakes:optimize && npm run brakes:test && npm run brakes:build",
+    "electrical:model": "blender -b --factory-startup --python-exit-code 1 -P electrical/model/build.py",
+    "electrical:blender": "blender -b build/DA40-Electrical.blend --python-exit-code 1 -P electrical/tools/check_blend.py",
+    "electrical:optimize": "node electrical/tools/optimize.mjs",
+    "electrical:test": "node electrical/tools/check.mjs",
+    "electrical:build": "node electrical/tools/build.mjs",
+    "electrical:rebuild": "npm run electrical:model && npm run electrical:blender && npm run electrical:optimize && npm run electrical:test && npm run electrical:build"
   },
   "engines": {
     "node": ">=20"

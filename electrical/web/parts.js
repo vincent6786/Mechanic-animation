@@ -1,0 +1,156 @@
+export const views = {
+  system: ['Power distribution', [0, 0, 0], [0.07, 0.13, 1], 1.36, 0.68, [81]],
+  panel: ['G1000 · flight deck', [0, 0, -1.6], [0, 0.01, 1], 1.4, 0.54, [82]],
+  loads: ['Equipment by bus', [0, 0, -3.2], [0, 0.02, 1], 1.36, 0.64, [83]],
+  standby: ['Emergency supply', [0, 0, -4.8], [0.1, 0.15, 1], 1.13, 0.53, [84]],
+};
+export const parts = {
+  battery: [
+    'Ship battery · 24 V',
+    'With the battery master on, the battery relay connects the ship battery to Essential. In normal operation the alternator can recharge it through the tie.',
+  ],
+  alternator: [
+    'Belt-driven alternator · 28 V, 70 A',
+    'The regulator controls alternator output. The pulley can keep turning after an electrical failure. The displayed 0 A refers to alternator output.',
+  ],
+  tie: [
+    'Essential bus tie',
+    'The two buses normally connect. Selecting ESS BUS in the failure example opens the tie so that the battery supplies only Essential. Breakers and bypass diode are simplified.',
+  ],
+  ess: [
+    'Essential bus',
+    'Feeds the PFD, first integrated avionics unit, attitude and air data, engine interface and other selected equipment. It is energized in normal operation too.',
+  ],
+  main: [
+    'Main aircraft bus',
+    'The alternator feeds Main. A closed tie also gives the battery a path to Main. This bus feeds the MFD and the avionics relay.',
+  ],
+  av: [
+    'Main avionics bus',
+    'Requires Main power and the avionics master. It supplies the second integrated avionics unit and GFC 700 servos.',
+  ],
+  avRelay: [
+    'Avionics master relay',
+    'The avionics master controls the feed from Main to the avionics bus. Try turning it off while generating. Both display units still have their own power.',
+  ],
+  pfd: [
+    'Primary flight display',
+    'Essential powers the PFD. With the MFD unpowered in the ESS-only example, the PFD combines flight and engine information.',
+  ],
+  mfd: [
+    'Multifunction display',
+    'Main powers the MFD directly. Alternator loss alone does not black out the MFD while the charged battery and closed tie still power Main.',
+  ],
+  audio: [
+    'GMA 1347 audio panel',
+    'This GFC 700 configuration places the audio panel on Essential. Bus assignments can differ in other installations.',
+  ],
+  alert: [
+    'ALTERNATOR · 0 A',
+    'The selected flight manual supplement identifies a red ALTERNATOR message and zero alternator current. Battery current is separate.',
+  ],
+  deck: [
+    'G1000 / GFC 700',
+    'Illustrative display layout for a legacy DA40-180. The numbers and graphics are teaching examples.',
+  ],
+  reserve: [
+    'Independent emergency pack',
+    'Separate from the ship battery. It can power the standby attitude gyro and floodlight through the emergency switch. It cannot run either G1000 screen.',
+  ],
+  feed: [
+    'Normal standby feed',
+    'Essential supplies the standby attitude gyro in the normal configuration. The model shows the selected source.',
+  ],
+  emSwitch: [
+    'Horizon emergency switch',
+    'This separate emergency feed is manually selected. Alternator failure alone does not activate it.',
+  ],
+  standby: [
+    'Standby circuit',
+    'The selected source feeds the standby gyro and floodlight. This is separate from the PFD.',
+  ],
+  gyro: [
+    'Standby attitude gyro',
+    'The independent instrument can remain available after loss of ship power. A dark face symbolizes loss of electrical supply. Gyro rundown is omitted.',
+  ],
+  flood: [
+    'Floodlight',
+    'The emergency pack also supplies the instrument floodlight. The model depicts power availability.',
+  ],
+};
+const groups = {
+  ess: [
+    ['PFD', 'Primary flight display, including composite format when the MFD loses its supply.'],
+    ['ADC and AHRS', 'GDC 74 air data and GRS 77 attitude and heading information for the PFD.'],
+    ['GEA 71', 'The engine and airframe unit provides the data for the engine indications.'],
+    ['GIA 1', 'The first GPS, navigation receiver and COM radio are on Essential.'],
+    [
+      'Transponder and audio',
+      'GTX 33 and GMA 1347 retain their Essential feeds in this GFC 700 configuration.',
+    ],
+    [
+      'Flaps and pitot heat',
+      'These circuits are listed on the essential supply in the selected supplement. Availability does not mean operation.',
+    ],
+    [
+      'Landing and flood lights',
+      'The landing light stays available when Main is shed. The floodlight also has an independent emergency source.',
+    ],
+  ],
+  main: [
+    ['MFD', 'The multifunction display gets power from Main.'],
+    ['Remote avionics fan', 'Cooling blower for the remote avionics.'],
+    ['Display fans', 'Cooling for both screens is on Main even though the PFD itself is on Essential.'],
+    ['Electric fuel pump', 'Main power is required for the electric auxiliary pump.'],
+    ['Taxi light', 'This light loses its supply with Main.'],
+    ['Position lights', 'Exterior position lights are on Main.'],
+    ['Strobe lights', 'The strobe circuit depends on Main.'],
+  ],
+  av: [
+    ['GIA 2', 'GPS 2, NAV 2 and COM 2 depend on avionics bus power.'],
+    ['GFC 700 servos', 'The servo supply is lost when the avionics bus loses power.'],
+    ['Datalink', 'Optional GDL 69 equipment.'],
+    ['DME', 'Optional distance measuring equipment.'],
+    ['ADF', 'Optional automatic direction finder.'],
+  ],
+};
+for (const [key, rows] of Object.entries(groups)) rows.forEach((v, i) => (parts[key + i] = v));
+const p = 'Panel_mount',
+  a = 'Standby_mount';
+export const anchors = {
+  battery: ['Ship battery', null, [-529, -70, 163]],
+  alternator: ['Alternator', null, [-532, -149, -78]],
+  tie: ['Bus tie', null, [-164, -36, 41]],
+  avRelay: ['AV relay', null, [-44, -37, -265]],
+  ess: ['Essential', null, [255, -32, 165]],
+  main: ['Main', null, [255, -31, -78]],
+  av: ['Avionics', null, [292, -33, -265]],
+  pfd: ['PFD', p, [-540, -57, 160]],
+  mfd: ['MFD', p, [540, -57, 160]],
+  audio: ['Audio panel', p, [0, -73, -117]],
+  deck: ['GFC 700 fit', p, [600, -24, -187]],
+  first: ['Essential', 'Loads_mount', [-580, -60, 232]],
+  second: ['Main', 'Loads_mount', [-149, -60, 232]],
+  third: ['Avionics', 'Loads_mount', [580, -60, 232]],
+  fans: ['Cooling', 'Loads_mount', [137, -60, 39]],
+  reserve: ['Emergency pack', a, [-438, -67, -121]],
+  feed: ['Normal feed', a, [-423, -34, 127]],
+  emSwitch: ['Horizon switch', a, [-205, -48, -122]],
+  gyro: ['Standby gyro', a, [386, -107, 0]],
+  flood: ['Floodlight', a, [378, -82, 166]],
+};
+export const links = { first: 'ess', second: 'main', third: 'av', fans: 'main2' };
+const row = (l, r) =>
+  [l, r].flatMap((a, i) => a.map((k, j) => [k, i ? 1 : -1, 0.11 + (0.78 * j) / (a.length - 1)]));
+export const layout = {
+  system: row(['battery', 'tie', 'alternator', 'avRelay'], ['ess', 'main', 'av']),
+  panel: row(['pfd', 'audio'], ['mfd', 'deck']),
+  loads: [],
+  standby: row(['feed', 'emSwitch', 'reserve'], ['flood', 'gyro']),
+};
+export const small = {
+  system: ['battery', 'alternator', 'ess', 'av'],
+  panel: ['pfd', 'audio', 'mfd', 'deck'],
+  loads: [],
+  standby: ['feed', 'reserve', 'flood', 'gyro'],
+};
