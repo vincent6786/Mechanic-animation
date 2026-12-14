@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DA40-180 · Wheel brakes</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <circle cx="22" cy="22" r="15"/><circle cx="22" cy="22" r="6"/><path d="M9 7Q-4 22 9 37M35 7Q48 22 35 37" stroke-width="3"/></svg>
+    <div><small>DA40-180 <i>/</i> ATA 32</small><h1>Wheel brakes</h1></div>
+  </div>
+  <nav aria-label="Model views" id="viewbar">
+    <button data-view="system">Circuit</button><button data-view="master">Pedal</button><button data-view="disc">Caliper</button><button data-view="taxi">Taxi</button><button data-view="park">Parking</button></nav>
+  <div class="utils">
+    <button id="help" title="Model guide" aria-label="Model guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.6"/></svg></button>
+    <button id="full" title="Toggle full screen" aria-label="Toggle full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+  </div>
+</header>
+<main>
+ <section class="display">
+   <div id="stage">
+    <canvas id="model" aria-label="Orbit the 3D brake system and select parts to inspect them"></canvas>
+    <svg id="leaders" aria-hidden="true"></svg>
+    <div id="tags"></div>
+    <div class="topline">
+      <span id="viewname">SYSTEM CUTAWAY</span>
+      <div class="toggles">
+      <button id="back" aria-label="Previous step" hidden>‹</button><button id="trace">Trace pressure →</button><button id="endTrace" aria-label="Exit trace" hidden>×</button><button id="label" title="Toggle part labels" aria-label="Part labels" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12z"/><circle cx="8" cy="8" r="1.4"/></svg>Labels</button>
+      </div>
+    </div>
+    <div class="bottomline">
+       <span id="hint">Drag to orbit · Scroll to zoom · Select a part</span>
+       <div class="toolbar">
+        <button id="out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+        <button id="home" title="Recenter view" aria-label="Recenter view"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+       </div>
+    </div>
+    <div id="pick" hidden><button id="dismiss" aria-label="Close part detail">×</button><strong id="partTitle"></strong><p id="partText"></p></div>
+    <div id="loader">Loading 3D mechanism…</div>
+   </div>
+   <section id="status">
+    <div class="explain"><small id="event"></small><h2 id="state"></h2><p id="caption"></p></div>
+    <div class="legend"><span>Left brake</span><span>Right brake</span><span>Park control</span></div>
+   </section>
+ </section>
+ <aside>
+ <div class="asidehead"><small>BRAKE CONTROLS</small><button id="reset">Reset</button></div>
+ <div class="crew"><small>ACTIVE SEAT</small><div class="scenes" aria-label="Seat" role="group"><button data-seat="0">Pilot</button><button data-seat="1">Copilot</button></div></div>
+ <div class="feet">
+ <label>Left toe <b id="left"></b><input type="range" id="l" min="0" max="100" step="1" aria-label="Left toe"></label>
+ <label>Right toe <b id="right"></b><input type="range" id="r" min="0" max="100" step="1" aria-label="Right toe"></label>
+ </div>
+ <div class="scenes presets" role="group" aria-label="Toe presets"><button data-toe="0">Feet off</button><button data-toe="1">Left</button><button data-toe="2">Both</button><button data-toe="3">Right</button></div>
+ <div class="lock"><small>PARKING BRAKE</small><div class="scenes" role="group" aria-label="Parking brake"><button data-lock="0">Release</button><button data-lock="1">Lock</button><button id="pump">Pump both</button></div></div>
+ <div class="press"><small>CALIPER PRESSURE · RELATIVE</small>
+ <div><span>L</span><i><u id="barL"></u></i><b id="pL"></b></div>
+ <div><span>R</span><i><u id="barR"></u></i><b id="pR"></b></div>
+ </div>
+ <div class="tip"><small>WHAT TO TRY</small><p id="why"></p></div>
+ <div hidden><b id="seat"></b><b id="val"></b></div>
+ </aside>
+</main>
+<footer>
+ <button id="play" aria-label="Play demonstration"></button>
+ <button id="tour" aria-label="Replay guided tour" title="Replay guided tour"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 10a8 8 0 1 1 1.6 7"/></svg></button>
+ <div class="transport"><b id="run">Guided demo</b><span id="chapter"></span></div>
+ <div id="timeline">
+  <input type="range" id="time" min="0" max="28" step="any" value="0" aria-label="Demo time in seconds">
+  <div id="ticks"><button data-seek="0">Circuit</button><button data-seek="4.5">Pedal</button><button data-seek="7.5">Caliper</button><button data-seek="12">Taxi</button><button data-seek="16.5">Both</button><button data-seek="19">Parking</button><button data-seek="24">Hold</button></div>
+ </div>
+ <time id="clock"></time>
+ <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</footer>
+<dialog id="guide">
+ <button id="close" aria-label="Close guide">×</button>
+ <small>DA40-180 · LANDING GEAR</small><h2>From toes to main wheels</h2>
+<p>Move one toe slider at a time. Blue identifies the left circuit and amber the right. Brighter lines indicate higher relative pressure. Watch the sliders and caliper bars separately. No fluid circulates continuously.</p>
+<h3>Compare the seats</h3><p>In Circuit, switch from Pilot to Copilot. The line between each pair of master cylinders now carries brake pressure. In Pedal, the cutaway stays on the pilot’s left master. The flow passage around its resting piston is omitted.</p>
+<h3>Try a parking hold</h3><p>Choose Feet off, Lock, then Pump both. The pedals move and return. Repeat and compare the wheel-side bars. Select Release to let pressure relax. The pump gesture is illustrative and has no prescribed count.</p>
+<h3>Explore the model</h3><p>Drag to orbit, pinch or scroll to zoom. Select a label or part for details. Selecting a tab or moving a control switches to manual mode. The circular arrow restarts the tour. The timeline restores the scripted example.</p>
+<h3>Scope</h3><p>Teaching model only. Layout, valve symbols and travel are schematic. The wheel speeds, pressure bars, held pressure and taxi angles illustrate relationships. They do not predict stopping distance, tire grip, pressure decay or steering performance. The rolling examples assume continued forward motion. Use your aircraft’s current AFM and school checklist for procedures.</p>
+<p><a target="_blank" rel="noopener" href="https://flygenesis.ca/wp-content/uploads/2014/12/DA40_POH.pdf#page=239">DA 40 AFM 6.01.01-E · §7.5, pp. 7-13–14 ↗</a><br><a target="_blank" rel="noopener" href="https://www.scribd.com/document/544980002/Da40-Maintenance-Manual">DA 40 AMM 6.02.01 · 32-40-00, pp. 1–6 ↗</a></p>
+</dialog>
+<script>/*SCRIPT*/</script>
+</body></html>
