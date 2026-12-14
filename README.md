@@ -4,6 +4,12 @@
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## Fuel system and injection servo
+
+![Section through the RSA fuel servo with the throttle and diaphragm regulator](fuel/assets/servo.jpg)
+
+After building, open **dist/DA40-Fuel.html**. Follow the selected wing tank to the four intake ports, or open **Servo** and compare the throttle and mixture controls. The [fuel model guide](fuel/README.md) covers the five views, the 28-second tour, the Blender project and technical references.
+
 ## Constant-speed propeller
 
 ![Governor and hub cutaway with pressurized oil entering the hub](propeller/assets/cutaway.jpg)
