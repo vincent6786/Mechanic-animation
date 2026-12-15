@@ -236,7 +236,7 @@ function draw() {
     caught = ok && t >= 11,
     cranking = !dead && t >= 8 && t < 11,
     prime = !dead && !wet && t < (mode === 1 ? 1.5 : 3.2),
-    pump = !dead && !wet && t < 13,
+    pump = !dead && !wet && t < 3.8,
     fire = caught || (cranking && !miss),
     auto = dead
       ? 'starter'
@@ -316,7 +316,7 @@ function draw() {
     ],
     [
       'The starter relay closes',
-      'The START command energizes the relay. Battery power reaches the starter solenoid. The red cable carries the heavy feed.',
+      'The electric fuel pump is off. START energizes the relay. Battery power reaches the starter solenoid. The red cable carries the heavy feed.',
     ],
     [
       'The pinion engages',

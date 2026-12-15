@@ -99,7 +99,7 @@ function visible(o) {
 function supply(role) {
   const q = rates(state);
   const bus =
-    { pfd: 'ess', mfd: 'main', audio: 'ess', avRelay: 'av', gyro: 'standby', flood: 'standby' }[role] ||
+    { pfd: 'ess', mfd: 'main', avRelay: 'av', gyro: 'standby', flood: 'standby' }[role] ||
     role.replace(/[0-9]+$/, '');
   const name = { ess: 'Essential', main: 'Main', av: 'Avionics', standby: 'Standby' }[bus];
   if (!name) return '';
@@ -243,7 +243,7 @@ function routeStep() {
     [
       ['avRelay', 'av'],
       'Main supplies the avionics relay',
-      'Switch the avionics master off. GIA 2 and the autopilot servos lose power. The PFD and MFD have other feeds.',
+      'Switch the avionics master off. GIA 2 loses power. The PFD and MFD have other feeds.',
     ],
     [
       ['main', 'ess'],
@@ -325,7 +325,7 @@ function lesson() {
       ];
     return [
       av ? 'Both displays powered' : 'Displays on · avionics master off',
-      'Essential feeds the PFD. Main feeds the MFD. The avionics master controls the second radio and autopilot servo supply.',
+      'Essential feeds the PFD. Main feeds the MFD. The avionics master controls the second radio.',
     ];
   }
   if (view === 'loads')
@@ -336,7 +336,7 @@ function lesson() {
           ? 'All three buses powered'
           : 'Avionics supply off',
       iso
-        ? 'The first radio, transponder, ADC, AHRS and engine interface keep power. The MFD, second radio and autopilot servos lose it.'
+        ? 'The first radio, transponder, ADC, AHRS and engine interface keep power. The MFD, second radio and electric fuel pump lose it.'
         : 'Green lamps show an available electrical feed. Select a row for details. Asterisks mark optional equipment.',
     ];
   if (iso)

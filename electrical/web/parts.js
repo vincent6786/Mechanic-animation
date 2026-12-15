@@ -27,7 +27,7 @@ export const parts = {
   ],
   av: [
     'Main avionics bus',
-    'Requires Main power and the avionics master. It supplies the second integrated avionics unit and GFC 700 servos.',
+    'Requires Main power and the avionics master. It supplies the second integrated avionics unit and optional equipment in this example.',
   ],
   avRelay: [
     'Avionics master relay',
@@ -43,14 +43,14 @@ export const parts = {
   ],
   audio: [
     'GMA 1347 audio panel',
-    'This GFC 700 configuration places the audio panel on Essential. Bus assignments can differ in other installations.',
+    'The supplied AFMS does not assign this panel in its bus list. Its feed is unmodeled.',
   ],
   alert: [
     'ALTERNATOR · 0 A',
     'The selected flight manual supplement identifies a red ALTERNATOR message and zero alternator current. Battery current is separate.',
   ],
   deck: [
-    'G1000 / GFC 700',
+    'G1000',
     'Illustrative display layout for a legacy DA40-180. The numbers and graphics are teaching examples.',
   ],
   reserve: [
@@ -85,8 +85,8 @@ const groups = {
     ['GEA 71', 'The engine and airframe unit provides the data for the engine indications.'],
     ['GIA 1', 'The first GPS, navigation receiver and COM radio are on Essential.'],
     [
-      'Transponder and audio',
-      'GTX 33 and GMA 1347 retain their Essential feeds in this GFC 700 configuration.',
+      'Transponder and starter',
+      'AFMS Rev 9, p. 20 lists the transponder and starter on Essential. Circuit availability does not indicate adequate charge for starting.',
     ],
     [
       'Flaps and pitot heat',
@@ -108,7 +108,7 @@ const groups = {
   ],
   av: [
     ['GIA 2', 'GPS 2, NAV 2 and COM 2 depend on avionics bus power.'],
-    ['GFC 700 servos', 'The servo supply is lost when the avionics bus loses power.'],
+    ['Optional autopilot', 'Illustrative feed only. AFMS Rev 9 discusses an optional KAP 140. Verify the actual breaker panel.'],
     ['Datalink', 'Optional GDL 69 equipment.'],
     ['DME', 'Optional distance measuring equipment.'],
     ['ADF', 'Optional automatic direction finder.'],
@@ -128,7 +128,7 @@ export const anchors = {
   pfd: ['PFD', p, [-540, -57, 160]],
   mfd: ['MFD', p, [540, -57, 160]],
   audio: ['Audio panel', p, [0, -73, -117]],
-  deck: ['GFC 700 fit', p, [600, -24, -187]],
+  deck: ['G1000', p, [600, -24, -187]],
   first: ['Essential', 'Loads_mount', [-580, -60, 232]],
   second: ['Main', 'Loads_mount', [-149, -60, 232]],
   third: ['Avionics', 'Loads_mount', [580, -60, 232]],

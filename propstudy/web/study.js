@@ -97,13 +97,13 @@ export function oral($) {
 }
 const deg = Math.PI / 180;
 export function section(s, station) {
-  const r = 0.009 * station,
+  const r = 0.00915 * station,
     mm = r * 1000;
   const table = [
     [318, 23],
     [411, 16],
     [533, 8],
-    [675, 0],
+    [686.25, 0],
     [796, -5],
     [871, -8],
   ];

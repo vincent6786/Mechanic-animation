@@ -1,4 +1,4 @@
-"""DA40-180, legacy G1000/GFC 700. Exploded functional model. Drawing units in mm."""
+"""DA40-180, legacy G1000. Exploded functional model. Drawing units in mm."""
 
 from common import *
 
@@ -309,7 +309,6 @@ def panel():
     p.tube((0, -68, -113), "y", 13, 9, "Red edge", 24, bevel=1)
     finish(p)
     txt(PANEL, "audio", "AUDIO", 0, 178, 14, "Ink", -64)
-    led(PANEL, "audio", (-35, -67, 177), "ess", 4)
     p = Part("Alt_flag", PANEL, "alert")
     block(p, 0, 0, 123, 28, "Red", 0, 3, 2)
     finish(p, (-224, -82, -122), "alarm")
@@ -329,7 +328,7 @@ def loads():
                 "ADC  /  AHRS",
                 "ENGINE  ·  GEA 71",
                 "GPS  /  NAV  /  COM 1",
-                "XPDR  /  AUDIO",
+                "XPDR  /  STARTER",
                 "FLAPS  /  PITOT HEAT",
                 "LANDING  /  FLOOD",
             ],
@@ -352,7 +351,7 @@ def loads():
             "av",
             "AVIONICS",
             431,
-            ["GPS  /  NAV  /  COM 2", "GFC 700 SERVOS", "DATALINK *", "DME *", "ADF *"],
+            ["GPS  /  NAV  /  COM 2", "AUTOPILOT *", "DATALINK *", "DME *", "ADF *"],
         ),
     ]
     for key, title, x, names in rows:

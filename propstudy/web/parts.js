@@ -146,7 +146,7 @@ Object.assign(parts, {
   ],
   stops: [
     'Pitch travel',
-    'Follow the moving mint index. Cyan marks fine (10.5°) and amber marks coarse (30°) at 75% radius. This teaching scale represents the limits of travel. It is not installed hardware.',
+    'Follow the moving mint index. Cyan marks fine (11.0°) and amber marks coarse (30°) at 75% radius. This teaching scale represents the limits of travel. It is not installed hardware.',
   ],
   spinner: [
     'Spinner and backplate',

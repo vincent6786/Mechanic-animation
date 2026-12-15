@@ -1,3 +1,43 @@
+# DA40-180 G1000 Simulator
+
+[Download the offline simulator](https://raw.githubusercontent.com/vincent6786/Mechanic-animation/da40-g1000-simulator/DA40-G1000-Simulator.html) and open **DA40-G1000-Simulator.html** in a current desktop browser. If GitHub displays source text, use **Download raw file** on the [file page](DA40-G1000-Simulator.html). No server or sign-in is needed after download. The four embedded 3D views require WebGL 2 and browser gzip decompression.
+
+![The PFD and MFD side by side with the engine page and mixture sweep](cockpit/preview.png)
+
+This single cockpit replaces DA40-Integrated-Lab, DA40-MFD-Lab and DA40-Dual-G1000. Switch between Cockpit, PFD and MFD without resetting the case. Press Guide for the menu differences and references.
+
+## Try a first session
+
+1. Choose **Engine** and **Run sweep**. Watch the EGT peaks appear. Use the mixture slider to compare temperatures and Δ peak.
+2. Choose **Oil pressure loss**. Pause after the pressure drops. Select **Fail MFD**, then press **ENGINE → SYSTEM** on the PFD. Restore **Both online** and compare **Oil pressure sensor bias**. The cases illustrate different scripted outcomes and cannot distinguish real faults in flight.
+3. Choose **Radios & XPDR**. Tune a standby frequency, swap it, then select XPDR and CODE. Use the audio panel to change the selected microphone. No signals are transmitted.
+4. Select **Blind challenge**. Watch the instruments and submit a diagnosis in **Case review**. The signal paths and case explanation appear after debrief.
+5. Open **3D systems** to inspect electrical distribution, the engine, oil circuit or propeller. These mechanical views run their own timelines. Returning preserves the paused cockpit.
+
+Keyboard shortcuts work when focus is outside a form control. Use 1, 2 and 3 for cockpit, PFD and MFD, E for the engine menu, B for display backup and Space for the case timeline.
+
+## Scope
+
+For familiarization only. The simulator uses synthetic readings, fictional map geometry and compressed failure timing. It models normal cruise and 16 faults. Flight inputs are instrument stimuli. It does not model aircraft dynamics, a navigation database, complete FMS or autopilot operation. The FTA menu is a reconstruction. Check the installed configuration, approved aircraft documents and applicable operator procedures before flight.
+
+Reference editions include Garmin DA40/40F Pilot’s Guide 190-00592-07 Rev D, sections 1.4 and 3.3–3.4 and chapter 4, G1000 AFMS 190-00303-02 Rev 9, and DA40 FCTM Rev 10. The in-app Guide identifies the selected sections and layout differences.
+
+## Rebuild and test
+
+The editable files are under [cockpit](cockpit/). With Node.js, npm and Python 3 available, run from the repository root.
+
+~~~sh
+npm ci
+npm run build:cockpit
+python3 -m pip install playwright
+python3 -m playwright install chromium
+npm run test:cockpit
+~~~
+
+The build uses the checked-in models, bundles four viewers and writes **dist/DA40-G1000-Simulator.html**. Copy the tested file to the repository root to update the downloadable version. The browser suite runs offline and checks the 17 cases, display reversion, engine menus, control changes, transponder entry, responsive layout and 3D return paths.
+
+---
+
 # Diamond DA40-180 • Mechanical explorer
 
 ![Animated DA40-180 airframe with T-tail and three-blade propeller](aircraft/assets/airframe.jpg)

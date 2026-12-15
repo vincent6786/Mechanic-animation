@@ -63,10 +63,10 @@ for (let target of [2100, 2200, 2300, 2500]) {
     const state = { ...sample(motion, 0), target, power };
     advance(state, 16);
     const pitch = 18 + (2300 + power * 350 - target) / 40;
-    if (pitch < 10.5) assert.equal(state.stop, 'fine');
+    if (pitch < 11.0) assert.equal(state.stop, 'fine');
     else if (pitch > 30) assert.equal(state.stop, 'coarse');
     else near(state.actual, target, 1, 'governed rpm');
-    near(state.pitch, Math.max(10.5, Math.min(30, pitch)), 0.03, 'pitch');
+    near(state.pitch, Math.max(11.0, Math.min(30, pitch)), 0.03, 'pitch');
   }
 }
 console.log(
@@ -96,7 +96,7 @@ for (const [key, change] of Object.entries(cases)) {
     assert.ok(st.pitch > 18 && direction(st) === 1);
   else assert.ok(st.pitch < 18 && direction(st) === -1);
   advance(st, 15);
-  if (key === 'loss') assert.ok(st.pitch === 10.5 && st.actual > st.target);
+  if (key === 'loss') assert.ok(st.pitch === 11.0 && st.actual > st.target);
   else if (key === 'jam') assert.ok(st.pitch === 18 && st.actual > st.target);
   else if (['fine', 'coarse'].includes(key)) assert.equal(st.stop, key);
   else near(st.actual, st.target, 1, 'governing');

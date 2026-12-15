@@ -26,15 +26,15 @@ export function advance(state, seconds) {
     const delta = state.actual - state.target;
     state.signal = clamp(delta / 120, -1, 1);
     if (state.fault) {
-      if (state.fault === 'loss') state.pitch = Math.max(10.5, state.pitch - 3 * dt);
-      state.stop = state.pitch <= 10.5 ? 'fine' : state.pitch >= 30 ? 'coarse' : '';
+      if (state.fault === 'loss') state.pitch = Math.max(11.0, state.pitch - 3 * dt);
+      state.stop = state.pitch <= 11.0 ? 'fine' : state.pitch >= 30 ? 'coarse' : '';
       continue;
     }
-    state.pitch = clamp(state.pitch + dt * 3 * state.signal, 10.5, 30);
+    state.pitch = clamp(state.pitch + dt * 3 * state.signal, 11.0, 30);
     state.stop =
-      state.pitch <= 10.5 && delta < -0.5 ? 'fine' : state.pitch >= 30 && delta > 0.5 ? 'coarse' : '';
+      state.pitch <= 11.0 && delta < -0.5 ? 'fine' : state.pitch >= 30 && delta > 0.5 ? 'coarse' : '';
     if (!state.stop && Math.abs(delta) < 0.35 && Math.abs(free - state.target) < 0.35) {
-      state.pitch = clamp(18 + (2300 + bias - state.target) / 40, 10.5, 30);
+      state.pitch = clamp(18 + (2300 + bias - state.target) / 40, 11.0, 30);
       state.actual = state.target;
       state.signal = 0;
     }

@@ -23,7 +23,7 @@ The other scenarios change power, airspeed or selected RPM. Each case starts fro
 
 ## Configuration and limits of use
 
-This instructional reconstruction uses the DA40-180 with a Lycoming IO-360-M1A and the three-blade MT MTV-12-B/180-17 family as its reference. The nominal diameter is 1.80 m. The 10.5° and 30° angles apply at 75% radius, 675 mm on the nominal blade radius. The example uses a single-acting, non-counterweighted oil-to-coarse system. Other propellers may reverse the direction of oil action. The applicable aircraft equipment list and current AFM govern the actual installation.
+This instructional reconstruction uses the DA40-180 with a Lycoming IO-360-M1A and the three-blade MT MTV-12-B/183-59b as its reference. The nominal diameter is 1.83 m. The 11.0° and 30° angles apply at 75% radius, 686.25 mm on the nominal blade radius. The example uses a single-acting, non-counterweighted oil-to-coarse system. Other propellers may reverse the direction of oil action. The applicable aircraft equipment list and current AFM govern the actual installation.
 
 The 3D model is schematic. Internal dimensions, retention hardware, blade profile, twist, fastener counts, oil passages, travel index and governor layout are illustrative. The governor is enlarged, the pump and valve are separated for visibility and the shaft is held in cutaway views. The bearing balls and relief valve are static. Flow arrows highlight the selected path. The bypass may also carry surplus oil when the governor is adjusting pitch. The return spring and centrifugal twisting moment bias the blades toward fine. The displayed control law uses a simplified speed error and pitch rate. It does not integrate actual hydraulic pressures, torsional loads or engine performance.
 
@@ -31,7 +31,7 @@ Overspeed in this viewer means above selected RPM. Neither the sliders nor the p
 
 ## References
 
-- [DA 40 AFM, Doc. 6.01.01-E, §2.4 and chapter 3](https://static1.squarespace.com/static/55e33900e4b01c33a57ae0cc/t/67e5d45ed491200f44dc12d4/1743115372471/DA40-180-flight-manual.pdf#page=45) for the installation, pitch limits, high RPM and loss of RPM discussions. This public copy is for reference.
+- DA40 FCTM Rev 10 §1.3, pp. 8–9 for the school propeller configuration.
 - [EASA DA 40 type certificate](https://www.easa.europa.eu/en/downloads/44254/en#page=5) for installation applicability.
 - [MT E-1048, §§3 and 4, especially figure 7](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf#page=19) for the single-acting governor, bypass and oil flow.
 - [MT hydraulic propellers](https://www.mt-propeller.com/mt-us/en/products/propeller-systems/hydraulic-propellers-1085/) for general blade construction, retention and pitch linkage.

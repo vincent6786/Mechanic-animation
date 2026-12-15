@@ -61,7 +61,7 @@
  <div><span>Essential</span><b id="essB"></b></div>
  <div><span>Main</span><b id="mainB"></b></div>
  <div><span>Avionics</span><b id="avB"></b></div></section>
- <section class="note"><small>G1000 / GFC 700</small><p id="why"></p></section>
+ <section class="note"><small>G1000</small><p id="why"></p></section>
  </aside>
 </main>
 <footer>
@@ -77,17 +77,17 @@
 </footer>
 <dialog id="guide">
  <button id="close" aria-label="Close guide">×</button>
- <small>DA40-180 · G1000 / GFC 700</small><h2>Follow the power</h2>
+ <small>DA40-180 · G1000</small><h2>Follow the power</h2>
 <p>Start at Normal. The dots show the direction of supply. Green shows alternator power, blue shows the ship battery, and amber shows the independent emergency pack. Dim lines are inactive. The switch labeled ESS BUS controls isolation. Essential is powered in normal operation too.</p>
 <h3>Separate failure from isolation</h3>
 <p>Choose G1000 and Fail ALT. The modeled battery still supplies all connected buses. Select ESS BUS to isolate the battery and Essential from Main. Compare the PFD, MFD and equipment lamps. The simplified PFD adds engine data in composite mode.</p>
 <p>Depleted jumps to a hypothetical loss of usable ship power. The separate Horizon emergency switch supplies the standby gyro and floodlight. No G1000 screens run from that pack.</p>
 <h3>What the controls mean</h3>
-<p>Each preset chooses a complete state. Manual switches change that state. ESS BUS is available in battery scenarios. This exercise excludes isolation with a healthy alternator because the tie bypass installation matters. The ship battery master is assumed on. Green equipment lamps mean power is available at the circuit. Optional radios are marked with an asterisk.</p>
+<p>Each preset chooses a complete state. Manual switches change that state. ESS BUS is available in battery scenarios. This exercise excludes isolation with a healthy alternator because the tie bypass installation matters. The ship battery master is assumed on. Green equipment lamps mean power is available at the circuit. Starred equipment and fan feeds illustrate possible installations. The AFMS groups Main and Avionics together. Verify the installed breaker panel.</p>
 <p>Drag to orbit. Pinch or scroll to zoom. Select a label or part for details. Changing a tab or switch enters manual mode. Scrub the timeline or replay the tour to restore the examples.</p>
 <h3>Reference configuration</h3>
-<p>Legacy DA40-180, Garmin G1000 with GFC 700. Training visualization only. The clock is animation time. Scenario changes omit checklist steps. For actual operations use the aircraft’s current AFM, supplement and operator checklist. Check the installed breaker panel for your aircraft. Geometry, display indications and nominal charge paths are simplified. No endurance, current magnitude, actual bus voltage, gyro rundown or avionics boot timing is simulated.</p>
-<p><a href="https://static.garmin.com/pumac/G1000%3ADiamondDA40_40FSysSWVersion0321.22_AFMS-G1000-GFC700.pdf#page=33" target="_blank" rel="noopener">Garmin AFMS 190-00492-10 Rev 7 · §3.7.2 ↗</a><br><a href="https://static.garmin.com/pumac/G1000%3ADiamondPhase6_G1000SystemMaintenanceManual%2CDA40andDA40F.pdf#page=25" target="_blank" rel="noopener">Garmin 190-00545-01 Rev A · §2.7, Fig. 2-3 ↗</a><br><a href="https://flygenesis.ca/wp-content/uploads/2014/12/DA40_POH.pdf" target="_blank" rel="noopener">Diamond DA 40 AFM 6.01.01-E Rev 8 · §§1 and 7 ↗</a></p>
+<p>Legacy DA40-180, Garmin G1000. Training visualization only. The clock is animation time. Scenario changes omit checklist steps. For actual operations use the aircraft’s current AFM, supplement and operator checklist. Check the installed breaker panel for your aircraft. Geometry, display indications and nominal charge paths are simplified. No endurance, current magnitude, actual bus voltage, gyro rundown or avionics boot timing is simulated.</p>
+<p>Garmin 190-00303-02 Rev 9, pp. 20–23 and DA40 FCTM Rev 10 §1.15.4. The reference gives 30 minutes for specified Essential loads after alternator failure. The 90-minute standby horizon and floodlight supply does not extend that landing window.</p>
 </dialog>
 <script>/*SCRIPT*/</script>
 </body></html>

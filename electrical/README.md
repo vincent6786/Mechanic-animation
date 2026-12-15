@@ -2,7 +2,7 @@
 
 Open **dist/DA40-Electrical.html** in a WebGL 2 browser. The model, Three.js renderer, fonts and meshoptimizer decoder are embedded. Only the reference links need a connection.
 
-This teaching model uses the legacy Garmin G1000 with GFC 700 installation described in the references below. Verify the installed configuration, circuit breaker labels, approved flight manual supplement and operator procedures for the actual airplane. The tour shows electrical states and omits operational checklist steps.
+The load list follows AFMS 190-00303-02 Rev 9, pp. 20–23. Optional equipment and fan feeds are illustrative. Older GFC 700 sources below are background only. Verify the installed configuration, circuit breaker labels, approved flight manual supplement and operator procedures for the actual airplane. The tour shows electrical states and omits operational checklist steps.
 
 ## Try the failure
 
@@ -26,7 +26,7 @@ Select **Trace power** for six teaching steps. Drag to orbit, scroll or pinch to
 ## Scope and references
 
 - [Garmin system maintenance manual 190-00545-01, Rev A, §2.7 and Fig 2-3](https://static.garmin.com/pumac/G1000%3ADiamondPhase6_G1000SystemMaintenanceManual%2CDA40andDA40F.pdf#page=25) defines the three G1000 power distribution buses, displays, GIA units, transponder, audio panel, GFC 700 servos, fans and sensor interfaces. Other installations can assign equipment differently.
-- [Garmin FAA-approved flight manual supplement 190-00492-10, Rev 7, §§3.7 and 3.8](https://static.garmin.com/pumac/G1000%3ADiamondDA40_40FSysSWVersion0321.22_AFMS-G1000-GFC700.pdf#page=33) covers alternator indications, equipment on battery power, display reversion and emergency supply. Section 4 notes a configuration difference with the optional tie bypass. The supplement governs the modeled avionics over generic panel descriptions.
+- [Garmin FAA-approved flight manual supplement 190-00492-10, Rev 7, §§3.7 and 3.8](https://static.garmin.com/pumac/G1000%3ADiamondDA40_40FSysSWVersion0321.22_AFMS-G1000-GFC700.pdf#page=33) covers alternator indications, equipment on battery power, display reversion and emergency supply. Section 4 notes a configuration difference with the optional tie bypass. This is a separate installation.
 - [Diamond DA 40 AFM 6.01.01-E, Rev 8, §§1 and 7](https://flygenesis.ca/wp-content/uploads/2014/12/DA40_POH.pdf) provides aircraft circuit groupings, nominal voltage, alternator rating and drive, and battery descriptions.
 
 The battery master is assumed on. The depicted charging path applies when charging is needed. The model excludes healthy alternator operation with ESS BUS selected. The optional bypass, protection devices, regulator, battery relay and return wiring are abstracted. The equipment racks group representative loads and do not reproduce a breaker panel. The display graphics, motion, electrical paths, warnings and instrument values are simplified. The standby face illustrates power availability. The model does not predict battery endurance, measure loads, or simulate boot timing, actual bus voltage or gyro rundown. A second on the tour clock represents one second of animation only.
