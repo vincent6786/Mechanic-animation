@@ -8,7 +8,7 @@ async function run(phase,fallback=false){
    const e={id,children:[],style:{setProperty(){}},dataset:{},classList:{toggle(){},remove(){},contains(){return false}},
      addEventListener(){},removeEventListener(){},getRootNode:()=>document,clientWidth:960,clientHeight:646,
      setAttribute(k,v){this[k]=v},set innerHTML(s){for(const m of s.matchAll(/id="(\w+)"/g))make(m[1]);this.html=s},
-     append(...args){for(const a of args)if(a?.id)ids[a.id]=a;this.children.push(...args)},add(a){this.append(a)},
+     before(...args){this.append(...args)},append(...args){for(const a of args)if(a?.id)ids[a.id]=a;this.children.push(...args)},add(a){this.append(a)},
      replaceChildren(...args){this.children=[];this.append(...args)},insertAdjacentHTML(){},remove(){},
      after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0))},setTransform(){},clearRect(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
    if(id)ids[id]=e
@@ -39,8 +39,13 @@ async function run(phase,fallback=false){
    for(const v of [{baffle:true},{block:true},{speed:60}])assert(calc(initial).target<calc({...initial,...v}).target)
    for(const opts of [presets.cabin,presets.engine])for(const [,params] of opts){
      s={...initial,...params}
-     for(const draw of [cabinArt,coolingArt,exchanger])assert(!/NaN|undefined/.test(draw(calc(s))))
+     for(const draw of [cabinArt,coolingArt,inletArt,exchanger])assert(!/NaN|undefined/.test(draw(calc(s))))
    }
+   const normal=calc(initial),left=calc({...initial,block:true}),right=calc({...initial,rightBlock:true})
+   assert(left.left<normal.left&&left.right===normal.right)
+   assert(right.right<normal.right&&right.left===normal.left)
+   assert(left.use<right.use&&right.use<normal.use)
+   assert(right.heaterSupply<left.heaterSupply&&normal.heaterSupply===left.heaterSupply)
    if(!runtime){assert.equal(mode,'plan');return}
    assert(Object.keys(modelNodes).length>=30)
    assert(xf.size>200)
@@ -49,7 +54,7 @@ async function run(phase,fallback=false){
    for(const [id] of modes()){
      for(const fault of [false,true]){switchMode(id)
        s={...initial,baffle:fault,leak:fault,block:fault}
-       labels=true;update();frame(last+60)
+       tracers=true;labels=true;update();frame(last+60)
        if(id!=='plan'){
          assert(traceCount>0,id)
          assert(motion.every(m=>Number.isFinite(m.length)))
@@ -58,6 +63,20 @@ async function run(phase,fallback=false){
          if(id==='muff'){$('explode').onclick();frame(last+60);assert.equal(traceCount,0)}
        }
      }
+   }
+   if(!cabin){
+     s={...initial};switchMode('inlets')
+     assert(modelNodes.cowlShell.visible&&modelNodes.shadowL.visible&&modelNodes.shadowR.visible&&modelNodes.induction.visible)
+     for(const [mouth,route] of [['shadowL','leftIn'],['shadowR','rightIn']]){identify(mouth);assert.equal(pick,route)}
+     $('section').onclick();assert(!modelNodes.cowlShell.visible&&modelNodes.leftIn.visible&&modelNodes.oilDuct.visible)
+     $('go-inletL').onclick();assert(modelNodes.leftIn.visible&&!modelNodes.oilDuct.visible&&tracers)
+     $('block').onclick();assert(modelNodes.block.visible&&!modelNodes.rightBlock.visible)
+     $('go-inletR').onclick();assert(!modelNodes.leftIn.visible&&modelNodes.rightIn.visible&&modelNodes.oilDuct.visible&&modelNodes.assist.visible&&modelNodes.adapter.visible)
+     $('rightBlock').onclick();assert(!modelNodes.block.visible&&modelNodes.rightBlock.visible)
+     $('go-core').onclick();assert(modelNodes.cooler.visible&&!modelNodes.adapter.visible)
+     $('go-inlets').onclick();assert(modelNodes.block.visible&&modelNodes.rightBlock.visible)
+     $('block').onclick();assert(!modelNodes.block.visible&&modelNodes.rightBlock.visible)
+     $('rightBlock').onclick();assert(!modelNodes.rightBlock.visible)
    }
    for(const group of ['cases','data','controls']){$('tab-'+group).onclick();frame(last+60)}
    $('reset').onclick();frame(last+60);assert.equal(mode,'model')
