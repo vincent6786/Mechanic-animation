@@ -2,7 +2,7 @@
 <style>
 #legend{position:absolute;bottom:20px;left:23px;display:flex;flex-wrap:wrap;gap:8px 16px;pointer-events:none;color:#d6e2eb;font:11px Inter,sans-serif;text-shadow:0 1px 3px #000}
 #legend span:before{content:"";display:inline-block;background:var(--ink);width:13px;height:3px;border-radius:3px;margin:0 6px 3px 0}
-#viewport:has(#legend span) #hint{display:none}#traceLayer{position:absolute;inset:0;pointer-events:none}#filters{flex-shrink:0}#alert{position:absolute;top:72px;left:24px;padding:7px 10px;color:#ffdce3;background:#591e31f2;border:1px solid #ee638599;border-radius:6px;font:11px var(--mono);pointer-events:none}
+#viewport:has(#legend span) #hint{display:none}#cpuLayer,#traceLayer{position:absolute;inset:0;pointer-events:none}#filters{flex-shrink:0}#alert{position:absolute;top:72px;left:24px;padding:7px 10px;color:#ffdce3;background:#591e31f2;border:1px solid #ee638599;border-radius:6px;font:11px var(--mono);pointer-events:none}
 #tray{gap:16px}#tray select,#swap{border:1px solid #364759;border-radius:8px;background:#172535;font-size:12px;padding:9px 11px;width:100%;min-width:0}
 #swap{color:var(--mint);flex:none}#swap:hover{background:#243c49}
 #note{padding-top:12px}#noteHead{line-height:1.4;letter-spacing:1.1px}
@@ -167,44 +167,128 @@ const cameras={
  plane:['Full aircraft',[-.87,.49,-.86],[0,-3.61,1.021],13.33,8.94],
 }
 let mode='model',cameraKey,tab='controls',labels=false,tracers=false,section=false,pick=null,explode=0,clock=0,dirty=true,diagram='overview',last=0
-let lost=false,previousMode,firstPaint=true
+let firstPaint=true
 let htmlMarkers=[],motion=[],modelNodes={},targets=[],traceLayer,ink,traceCount=0,viewState,spin=false,needsTrace=true
 const {geometries={},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,mf,cf,Eh,nu}=runtime||{}
-const {Vector,Shader}=geometries
-// Software WebGL uses a single compact studio shader. Native GPU devices
-// retain the aircraft viewer's environment, metal roughness and shadows.
-function studio(mesh){
- const src=mesh.material, gloss=src.metalness||0
- const mat=new Shader({
-   name:src.name,side:src.side,toneMapped:false,
-   uniforms:{paint:{value:src.color},shine:{value:gloss},lit:{value:src.emissive},power:{value:src.emissiveIntensity},alpha:{value:src.opacity}},
-   vertexShader:`
-     varying vec3 surface;
-     void main(){
-       surface=normalMatrix*normal;
-       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
-     }`,
-   fragmentShader:`
-     varying vec3 surface;
-     uniform vec3 paint,lit;
-     uniform float power,alpha,shine;
-     void main(){
-       vec3 n=normalize(surface)*(gl_FrontFacing?1.0:-1.0);
-       float key=max(0.0,dot(n,vec3(-.48,.68,.55)));
-       float fill=max(0.0,dot(n,vec3(.8,.44,.41)));
-       float edge=1.0-abs(n.z);
-       float reflection=max(0.0,dot(n,vec3(-.32,.51,.80)));
-       reflection*=reflection;reflection*=reflection;reflection*=reflection;
-       float strip=1.0-smoothstep(.015,.22,abs(n.y-.34));
-       vec3 color=paint*(.26+.72*key+.35*fill+.08*n.y);
-       color+=vec3(.78,.88,1.)*(edge*edge*(.052+.19*shine)+reflection*reflection*(.058+.37*shine)+strip*.16*shine);
-       color+=lit*power;
-       gl_FragColor=vec4(sqrt(clamp(color,0.0,1.0)),alpha);
-     }`
- })
- mat.color=src.color;mat.emissive=src.emissive;mat.emissiveIntensity=src.emissiveIntensity
- mat.onBeforeRender=()=>{mat.uniforms.alpha.value=mat.opacity;mat.uniforms.power.value=mat.emissiveIntensity}
- mesh.material=mat
+const {Vector}=geometries
+// Native WebGL and the software renderer use the same world transforms,
+// indexed triangles, vertex normals, materials, OrbitControls and raycasting.
+// Keep the CPU buffers across draws. Static views are rendered only on change.
+let software=null
+function startSoftware(){
+ if(software)return
+ const surface=document.createElement('canvas')
+ surface.id='cpuLayer';surface.setAttribute('aria-hidden','true')
+ ks.after(surface);ks.style.opacity='0'
+ const ctx=surface.getContext('2d')
+ let W=0,H=0,pixels,depth,shade,screen
+ const dataCache=new WeakMap()
+ function attributes(g){
+   if(dataCache.has(g))return dataCache.get(g)
+   const unpack=attr=>{
+     if(!attr)return null
+     if(!attr.normalized&&!attr.isInterleavedBufferAttribute&&attr.itemSize===3)return attr.array
+     const values=new Float32Array(3*attr.count)
+     for(let i=0,j=0;i<attr.count;i++){values[j++]=attr.getX(i);values[j++]=attr.getY(i);values[j++]=attr.getZ(i)}
+     return values
+   }
+   const result=[unpack(g.attributes.position),unpack(g.attributes.normal),g.index?.array]
+   dataCache.set(g,result);return result
+ }
+ function draw(mesh,camera,glass){
+   const [points,normals,indices]=attributes(mesh.geometry)
+   const mat=mesh.material,col=mat.color,emit=mat.emissive,power=mat.emissiveIntensity
+   const r=col.r,g=col.g,b=col.b,er=emit.r*power,eg=emit.g*power,eb=emit.b*power
+   const metal=mat.metalness||0
+   const mv=mesh.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,mesh.matrixWorld)
+   const tr=mv.elements,rot=mesh.normalMatrix.getNormalMatrix(mv).elements
+   const focal=camera.projectionMatrix.elements[5]*H*.5
+   if(!screen||screen.length<points.length){
+     screen=new Float32Array(points.length);shade=new Float32Array(points.length)
+   }
+   let xmin=W,xmax=0,ymin=H,ymax=0
+   for(let i=0;i<points.length;i+=3){
+     const x=points[i],y=points[i+1],z=points[i+2]
+     const d=-(tr[2]*x+tr[6]*y+tr[10]*z+tr[14])
+     if(d<camera.near){screen[i+2]=0;continue}
+     const sx=W*.5+focal*(tr[0]*x+tr[4]*y+tr[8]*z+tr[12])/d
+     const sy=H*.5-focal*(tr[1]*x+tr[5]*y+tr[9]*z+tr[13])/d
+     screen[i]=sx;screen[i+1]=sy;screen[i+2]=1/d
+     xmin=Math.min(xmin,sx);xmax=Math.max(xmax,sx);ymin=Math.min(ymin,sy);ymax=Math.max(ymax,sy)
+     const u=normals?normals[i]:0,v=normals?normals[i+1]:0,w=normals?normals[i+2]:1
+     let nx=rot[0]*u+rot[3]*v+rot[6]*w,ny=rot[1]*u+rot[4]*v+rot[7]*w,nz=rot[2]*u+rot[5]*v+rot[8]*w
+     const len=(nz<0?-1:1)/Math.sqrt(nx*nx+ny*ny+nz*nz+.000000001)
+     nx*=len;ny*=len;nz*=len
+     const light=.21+.73*Math.max(0,-.49*nx+.72*ny+.49*nz)+.33*Math.max(0,.84*nx+.46*ny+.27*nz)+.096*ny
+     let spec=Math.max(0,-.32*nx+.51*ny+.795*nz)
+     spec*=spec;spec*=spec;spec*=spec
+     const rim=1-nz
+     const highlight=(.05+.27*metal)*rim*rim+spec*spec*(.03+.45*metal)+metal*(.1*Math.max(0,1-Math.abs(ny-.36)*6)+.05*Math.max(0,1-Math.abs(ny+.46)*8))
+     shade[i]=255*Math.sqrt(Math.min(1,r*light+.83*highlight+er))
+     shade[i+1]=255*Math.sqrt(Math.min(1,g*light+.93*highlight+eg))
+     shade[i+2]=255*Math.sqrt(Math.min(1,b*light+highlight+eb))
+   }
+   if(xmin>=W||ymin>=H||xmax<0||ymax<0)return
+   const bytes=pixels.data,alpha=mat.opacity
+   const length=indices?indices.length:points.length/3
+   for(let j=0;j<length;j+=3){
+     const a=3*(indices?indices[j]:j),b=3*(indices?indices[j+1]:j+1),c=3*(indices?indices[j+2]:j+2)
+     const az=screen[a+2],bz=screen[b+2],cz=screen[c+2]
+     if(!az||!bz||!cz)continue
+     const ax=screen[a],ay=screen[a+1],bx=screen[b],by=screen[b+1],cx=screen[c],cy=screen[c+1]
+     const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),right=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)))
+     if(right<left)continue
+     const top=Math.max(0,Math.ceil(Math.min(ay,by,cy))),bottom=Math.min(H-1,Math.floor(Math.max(ay,by,cy)))
+     if(bottom<top)continue
+     const dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay,det=dx*ey-dy*ex
+     if(Math.abs(det)<.0001)continue
+     const inv=1/det,du=ey*inv,dv=-dy*inv
+     for(let y=top;y<=bottom;y++){
+       let p=y*W+left,u=((left-ax)*ey-(y-ay)*ex)*inv,v=((y-ay)*dx-(left-ax)*dy)*inv
+       for(let x=left;x<=right;x++,p++,u+=du,v+=dv){
+         const w=1-u-v
+         if(u<0||v<0||w<0)continue
+         const z=az*w+bz*u+cz*v
+         if(z<=depth[p])continue
+         depth[p]=z
+         const off=p*4,R=shade[a]*w+shade[b]*u+shade[c]*v,G=shade[a+1]*w+shade[b+1]*u+shade[c+1]*v,B=shade[a+2]*w+shade[b+2]*u+shade[c+2]*v
+         if(glass&&bytes[off+3]){
+           // Thin transparent shells. Retain just the nearest glazing layer.
+           if(bytes[off+3]===255){
+             bytes[off]+=alpha*(R-bytes[off]);bytes[off+1]+=alpha*(G-bytes[off+1]);bytes[off+2]+=alpha*(B-bytes[off+2])
+             bytes[off+3]=254
+           }
+         }else{
+           bytes[off]=R;bytes[off+1]=G;bytes[off+2]=B;bytes[off+3]=glass?255*alpha:255
+         }
+       }
+     }
+   }
+ }
+ software={
+   resize(w,h){
+     const ratio=Math.min(1.6,1250/Math.max(w,h))
+     const x=Math.max(1,Math.round(w*ratio)),y=Math.max(1,Math.round(h*ratio))
+     if(x===W&&y===H)return
+     surface.width=W=x;surface.height=H=y
+     pixels=ctx.createImageData(W,H);depth=new Float32Array(W*H)
+   },
+   render(scene,camera){
+     scene.updateMatrixWorld();camera.updateMatrixWorld()
+     depth.fill(0);pixels.data.fill(0)
+     const glass=[]
+     scene.traverseVisible(mesh=>{
+       if(!mesh.isMesh||!mesh.material.emissive)return
+       if(mesh.material.opacity<1)glass.push(mesh)
+       else draw(mesh,camera,false)
+     })
+     glass.sort((a,b)=>b.material.opacity-a.material.opacity)
+     for(const mesh of glass)draw(mesh,camera,true)
+     ctx.putImageData(pixels,0,0)
+   }
+ }
+ software.resize(lf.clientWidth,lf.clientHeight)
+ dirty=true
 }
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on))
 const icon=(el,id)=>runtime?mf(el,id):el.textContent=({play:'▶',pause:'Ⅱ',info:'ⓘ',expand:'⛶',rotate:'↺',x:'×'})[id]||''
@@ -227,8 +311,9 @@ function resize(){
  const scale=Math.min(2,window.devicePixelRatio||1)
  traceLayer.width=Math.round(w*scale);traceLayer.height=Math.round(h*scale)
  ink.setTransform(scale,0,0,scale,0,0)
- if(qs)V3.setPixelRatio(Math.min(1,870/Math.max(w,h)))
- V3.setSize(w,h,false);lt.aspect=w/h;lt.fov=29;lt.updateProjectionMatrix()
+ if(software)software.resize(w,h)
+ else V3.setSize(w,h,false)
+ lt.aspect=w/h;lt.fov=29;lt.updateProjectionMatrix()
  zoomHome()
 }
 function include(key){
@@ -254,6 +339,7 @@ function showOwner(o){
  if(l===1&&!section&&!spin)return false
  if(mode==='vent'||cabin){
    if(section)return false
+   if(o.name.startsWith('Type_badge'))return false
    if(l<6)return mode==='model'&&l!==5&&l!==1
    if(l===26)return mode==='model'
    return [12,17,18,19].includes(l)||(l===10&&mode==='model')||l===11
@@ -264,7 +350,7 @@ function showOwner(o){
 }
 function appearance(){
  if(!runtime)return
- const shape=[cabin,mode,cameraKey,section,explode,spin,s.leak,s.baffle,s.block,mode==='valves'||mode==='model'&&cabin?s.heat:0,mode==='valves'||mode==='model'&&cabin?s.dist:0,typeof pick==='string'?pick:pick?.uuid].join('|')
+ const shape=[cabin,mode,cameraKey,section,explode,spin,s.leak,s.baffle,s.block,(mode==='valves'||mode==='model'&&cabin)?s.heat:0,(mode==='valves'||mode==='model'&&cabin)?s.dist:0,typeof pick==='string'?pick:pick?.uuid].join('|')
  needsTrace=true
  if(shape===viewState)return
  viewState=shape
@@ -456,7 +542,7 @@ function scenario(i){
  if(i==='')return
  const options=cabin?presets.cabin:presets.engine
  tracers=true;playback();s={...initial,...options[+i][1]};history=[head=calc(initial).target]
- if(!runtime||lost||mode==='plan'){update();return}
+ if(!runtime||mode==='plan'){update();return}
  if(s.leak)switchMode('muff')
  else if(s.block||s.baffle)switchMode('seals')
  else switchMode('model')
@@ -564,14 +650,14 @@ function frame(t){
  const dt=last?Math.min((t-last)/1000,.3)*Number($('rate').value):0;last=t
  const active=!pause&&(tracers||spin||mode==='plan')
  if(active)clock=(clock+dt)%8
- if(runtime&&!lost&&mode!=='plan'&&Bt.enableDamping)Bt.update()
+ if(runtime&&mode!=='plan'&&Bt.enableDamping)Bt.update()
  if(active||dirty||needsTrace){
    range($('time'),clock);$('clock').innerHTML='<b>'+clock.toFixed(1).padStart(4,'0')+' s</b><span> / 8.0 s</span>'
-   if(runtime&&!lost&&mode!=='plan'){
+   if(runtime&&mode!=='plan'){
      if(dirty||(active&&spin&&!cabin&&mode==='model')){
        Ot.set('engine',spin?clock:0);Ot.apply()
        lt.near=Math.max(.002,Math.min(.2,lt.position.distanceTo(Bt.target)*.012));lt.updateProjectionMatrix()
-       V3.render(Cn,lt);positionLabels()
+       ;(software||V3).render(Cn,lt);positionLabels()
        if(firstPaint){firstPaint=false;requestAnimationFrame(()=>{$('loader').hidden=true})}
      }
      streams()
@@ -594,9 +680,9 @@ function setupLesson(){
    btn($('tabs'),name,()=>{tab=key;buildTray()},'tab-'+key)
  }
  $('swap').textContent=cabin?'Engine cooling & exhaust →':'Cabin heat, ventilation & CO →'
- tab='controls';switchMode(runtime&&!lost?'model':'plan');buildTray()
+ tab='controls';switchMode(runtime?'model':'plan');buildTray()
  if(!runtime){
-   document.querySelector('.wordmark span').textContent='WEBGL 2 UNAVAILABLE · DIAGRAM'
+   document.querySelector('.wordmark span').textContent='3D LOAD ERROR · DIAGRAM'
    $('event').textContent='Diagram mode'
  }
 }
@@ -616,9 +702,10 @@ async function init(){
        mesh.receiveShadow=true;targets.push(mesh)
      })
    })
-   if(qs)for(const mesh of targets)studio(mesh)
+
    if(!modelNodes.heatFlap||!modelNodes.seal)throw Error('Thermal hardware missing')
    setupFlow()
+   if(qs||!V3||V3.getContext?.().isContextLost?.())startSoftware()
  }
  const existing=$('diagram')
  if(existing)existing.remove()
@@ -664,17 +751,8 @@ async function init(){
    bindModel();resize()
    ks.addEventListener('webglcontextlost',e=>{
      e.preventDefault()
-     lost=true;previousMode=mode
-     $('loader').hidden=true
-     for(const button of $('modes').children)button.disabled=button.id!=='view-plan'
-     switchMode('plan')
-     document.querySelector('.wordmark span').textContent='GRAPHICS INTERRUPTED · DIAGRAM'
-   })
-   ks.addEventListener('webglcontextrestored',()=>{
-     lost=false
-     for(const button of $('modes').children)button.disabled=false
-     document.querySelector('.wordmark span').textContent=cabin?'CABIN AIR':'COOLING & EXHAUST'
-     switchMode(previousMode);dirty=true
+     startSoftware()
+     dirty=true
    })
  }else $('loader').hidden=true
  setInterval(()=>{

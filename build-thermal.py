@@ -39,7 +39,10 @@ def makepage(cabin):
     # Avoid the costly HDR environment prefilter on CPU-only WebGL.
     page=page.replace('function Vh(){let i=new ko,e=new Gi(V3);','function Vh(){if(!qs){let i=new ko,e=new Gi(V3);').replace('e.dispose(),i.dispose();function t(f,U,u,c,p)','e.dispose(),i.dispose()}function t(f,U,u,c,p)')
     assert 'function Vh(){if(!qs)' in page and 'i.dispose()}function t(f,U,u,c,p)' in page
-    bindings='{mf,geometries:{Vector:A,Shader:T3},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,cf,nu,Eh}'
+    # Keep the GLTF loaders and real OrbitControls even without WebGL 2.
+    page=page.replace('function Oh(){V3=new No(', 'function Oh(){try{V3=new No(').replace('V3.toneMappingExposure=1.13;let t=await new Go()', 'V3.toneMappingExposure=1.13}catch{V3=null;qs=true}let t=await new Go()')
+    assert 'catch{V3=null;qs=true}' in page
+    bindings='{mf,geometries:{Vector:A},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,cf,nu,Eh}'
     return page.replace(boot,'Vh(),await thermalLesson('+bindings+')')
 for phase in ['Cabin','Cooling']:
     name='DA40-'+phase

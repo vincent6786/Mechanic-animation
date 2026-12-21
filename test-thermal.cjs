@@ -6,11 +6,11 @@ async function run(phase,fallback=false){
  const page=fs.readFileSync('public/systems/DA40-'+phase+'.html','utf8')
  const ids={},make=id=>{
    const e={id,children:[],style:{setProperty(){}},dataset:{},classList:{toggle(){},remove(){},contains(){return false}},
-     addEventListener(){},removeEventListener(){},getRootNode:()=>document,clientWidth:1000,clientHeight:660,
+     addEventListener(){},removeEventListener(){},getRootNode:()=>document,clientWidth:960,clientHeight:646,
      setAttribute(k,v){this[k]=v},set innerHTML(s){for(const m of s.matchAll(/id="(\w+)"/g))make(m[1]);this.html=s},
      append(...args){for(const a of args)if(a?.id)ids[a.id]=a;this.children.push(...args)},add(a){this.append(a)},
      replaceChildren(...args){this.children=[];this.append(...args)},insertAdjacentHTML(){},remove(){},
-     after(){},getContext:()=>({setTransform(){},clearRect(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
+     after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0))},setTransform(){},clearRect(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
    if(id)ids[id]=e
    return e
  }
@@ -21,8 +21,8 @@ async function run(phase,fallback=false){
  const env={document,window:global,self:global,Option:class{},ResizeObserver:class{observe(){}},
   setInterval(){},matchMedia:()=>({matches:false}),requestAnimationFrame(){},assert,phase,console}
  let code=page.split('<script>').slice(1).map(x=>x.split('</script>')[0]).join('\n')
- code=code.replace(/function Oh\(\)\{V3=new No.*?let t=await new Go/, 'function Oh(){V3={setPixelRatio(){},setSize(){},render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld()}};qs=true;let t=await new Go')
-  .replace(/function Vh\(\)\{let i=new ko.*?function t\(/,'function Vh(){function t(')
+ code=code.replace(/function Oh\(\)\{try\{V3=new No.*?let t=await new Go/, 'function Oh(){V3={setPixelRatio(){},setSize(){},render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld()}};qs=true;let t=await new Go')
+  .replace(/function Vh\(\)\{if\(!qs\)\{let i=new ko.*?function t\(/,'function Vh(){function t(')
   .replace(/Oh\(\).catch\(i=>\{console.error\(i\).*?\}\);\}\)\(\);/,'return Oh()})();')
   .replace('await init()','await init();('+tests.toString()+')()')
  if(fallback)code=code.split('window.thermalFallback=')[0]+'return thermalLesson(null)'
@@ -47,7 +47,6 @@ async function run(phase,fallback=false){
    assert(ta.getObjectByName('Lycoming_IO_360_M1A').visible)
    assert.equal(tracers,false);$('play').onclick();assert(tracers)
    for(const [id] of modes()){
-     switchMode(id)
      for(const fault of [false,true]){switchMode(id)
        s={...initial,baffle:fault,leak:fault,block:fault}
        labels=true;update();frame(last+60)
