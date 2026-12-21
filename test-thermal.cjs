@@ -10,7 +10,7 @@ async function run(phase,fallback=false){
      setAttribute(k,v){this[k]=v},set innerHTML(s){for(const m of s.matchAll(/id="(\w+)"/g))make(m[1]);this.html=s},
      append(...args){for(const a of args)if(a?.id)ids[a.id]=a;this.children.push(...args)},add(a){this.append(a)},
      replaceChildren(...args){this.children=[];this.append(...args)},insertAdjacentHTML(){},remove(){},
-     getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
+     after(){},getContext:()=>({setTransform(){},clearRect(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
    if(id)ids[id]=e
    return e
  }
@@ -21,7 +21,7 @@ async function run(phase,fallback=false){
  const env={document,window:global,self:global,Option:class{},ResizeObserver:class{observe(){}},
   setInterval(){},matchMedia:()=>({matches:false}),requestAnimationFrame(){},assert,phase,console}
  let code=page.split('<script>').slice(1).map(x=>x.split('</script>')[0]).join('\n')
- code=code.replace(/function Oh\(\)\{V3=new No.*?let t=await new Go/, 'function Oh(){V3={setSize(){},render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld()}};qs=true;let t=await new Go')
+ code=code.replace(/function Oh\(\)\{V3=new No.*?let t=await new Go/, 'function Oh(){V3={setPixelRatio(){},setSize(){},render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld()}};qs=true;let t=await new Go')
   .replace(/function Vh\(\)\{let i=new ko.*?function t\(/,'function Vh(){function t(')
   .replace(/Oh\(\).catch\(i=>\{console.error\(i\).*?\}\);\}\)\(\);/,'return Oh()})();')
   .replace('await init()','await init();('+tests.toString()+')()')
@@ -45,17 +45,18 @@ async function run(phase,fallback=false){
    assert(Object.keys(modelNodes).length>=30)
    assert(xf.size>200)
    assert(ta.getObjectByName('Lycoming_IO_360_M1A').visible)
+   assert.equal(tracers,false);$('play').onclick();assert(tracers)
    for(const [id] of modes()){
      switchMode(id)
      for(const fault of [false,true]){switchMode(id)
        s={...initial,baffle:fault,leak:fault,block:fault}
        labels=true;update();frame(last+60)
        if(id!=='plan'){
-         assert(jet.count>0,id)
-         assert(!jet.instanceMatrix.array.some(Number.isNaN))
+         assert(traceCount>0,id)
+         assert(motion.every(m=>Number.isFinite(m.length)))
          for(const marker of htmlMarkers)identify(marker.key)
          $('section').onclick();frame(last+60)
-         if(id==='muff'){$('explode').onclick();frame(last+60);assert.equal(jet.count,0)}
+         if(id==='muff'){$('explode').onclick();frame(last+60);assert.equal(traceCount,0)}
        }
      }
    }

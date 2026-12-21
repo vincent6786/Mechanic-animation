@@ -36,7 +36,7 @@ def makepage(cabin):
     # devices without WebGL. Keep the entire assembly embedded for offline use.
     code=js.replace('START_PHASE',str(cabin).lower()).replace('ASSET_METADATA',metadata).replace('BINARY_ASSET',model)
     page=page.replace('<script>(()=>','<script>async function thermalLesson(runtime){\n'+code+'\n}\nwindow.thermalFallback=()=>thermalLesson(null);</script>\n<script>(()=>',1)
-    bindings='{ge,Ys,mf,nn,Uu,geometries:{Box:ln,Instances:Jn,Group:kt,Material:e3,Color:De,Vector:A},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,v3,cf,nu,Eh}'
+    bindings='{ge,Ys,mf,nn,Uu,geometries:{Vector:A},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,v3,cf,nu,Eh}'
     return page.replace(boot,'Vh(),await thermalLesson('+bindings+')')
 for phase in ['Cabin','Cooling']:
     name='DA40-'+phase

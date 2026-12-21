@@ -2,7 +2,7 @@
 <style>
 #legend{position:absolute;bottom:20px;left:23px;display:flex;flex-wrap:wrap;gap:8px 16px;pointer-events:none;color:#d6e2eb;font:11px Inter,sans-serif;text-shadow:0 1px 3px #000}
 #legend span:before{content:"";display:inline-block;background:var(--ink);width:13px;height:3px;border-radius:3px;margin:0 6px 3px 0}
-#hint{display:none}#filters{flex-shrink:0}#alert{position:absolute;top:72px;left:24px;padding:7px 10px;color:#ffdce3;background:#591e31f2;border:1px solid #ee638599;border-radius:6px;font:11px var(--mono);pointer-events:none}
+#viewport:has(#legend span) #hint{display:none}#traceLayer{position:absolute;inset:0;pointer-events:none}#filters{flex-shrink:0}#alert{position:absolute;top:72px;left:24px;padding:7px 10px;color:#ffdce3;background:#591e31f2;border:1px solid #ee638599;border-radius:6px;font:11px var(--mono);pointer-events:none}
 #tray{gap:16px}#tray select,#swap{border:1px solid #364759;border-radius:8px;background:#172535;font-size:12px;padding:9px 11px;width:100%;min-width:0}
 #swap{color:var(--mint);flex:none}#swap:hover{background:#243c49}
 #note{padding-top:12px}#noteHead{line-height:1.4;letter-spacing:1.1px}
@@ -40,7 +40,7 @@
 <h2>Inside the DA40-180</h2>
 <p>Drag to orbit, pinch or scroll to zoom, and use two fingers or the right mouse button to pan. Tap a component to identify it. The tag button adds labels. Home restores the camera.</p>
 <h3>Trace one path</h3>
-<p>Use the tabs above the model to focus on a system. Select <b>Flow</b> to toggle the tracers. They remain visible through surfaces so you can follow air inside ducts. <b>Section</b> exposes hidden parts. Use the camera menu to switch between a detail and the aircraft installation. Space pauses the animation. You can still move a valve or change the view while paused.</p>
+<p>Use the tabs above the model to focus on a system. Select <b>Flow</b> to toggle the tracers. On Cooling, open Monitor and select Turn crankshaft to animate the drive. They remain visible through surfaces so you can follow air inside ducts. <b>Section</b> exposes hidden parts. Use the camera menu to switch between a detail and the aircraft installation. Space pauses the animation. You can still move a valve or change the view while paused.</p>
 <h3>Compare the two lessons</h3>
 <p>Choose a muffler crack in Scenarios, then select Exchanger. Move the shroud halves apart and inspect the wall. Return to the assembly and follow the heater air with cabin heat open and closed. The companion lesson carries over the fault. In cooling, compare the inlet restriction with a gap in the seal and watch Monitor.</p>
 <h3>Scope and references</h3>
@@ -50,7 +50,7 @@
 </guide>
 <script>
 const $=s=>document.getElementById(s),blue='#64ceff',warm='#ffc168',gas='#ff7950',co='#ff557f',green='#76e1c4',gray='#849db4'
-let cabin=START_PHASE,view='model',pause=matchMedia('(prefers-reduced-motion: reduce)').matches
+let cabin=START_PHASE,pause=matchMedia('(prefers-reduced-motion: reduce)').matches
 const initial={heat:72,dist:24,vent:65,leak:false,power:65,speed:112,amb:18,baffle:false,block:false}
 let s={...initial},head=50,history=[]
 function calc(a){
@@ -152,7 +152,7 @@ const modes=()=>cabin?[['model','Cabin','cube'],['valves','Heat','flame'],['vent
  [['model','Cooling','cube'],['seals','Baffles','layers'],['pipes','Exhaust','flame'],['muff','Exchanger','cut'],['plan','Diagram','pulse']]
 const cameras={
  model:['Installation',[-1,.39,.59],[0,-2.025,1.088],4.15,2.4],
- motor:['Engine bay',[1,.32,-1.19],[0,-.757,.913],1.78,1.52],
+ motor:['Engine bay',[1,.32,-1.19],[0,-.757,.913],1.74,1.439],
  valves:['Firewall',[-1,.31,.33],[-.102,-1.247,.756],.82,.79],
  vent:['Ventilation',[-.81,.52,.8],[0,-2.64,1.181],2.76,2.14],
  seals:['Upper plenum',[.58,1.2,-.62],[0,-.721,1.175],1.54,1.394],
@@ -166,10 +166,10 @@ const cameras={
  aft:['Tail outlet',[-1,.07,.126],[0,-5.65,1.202],5.57,2.84],
  plane:['Full aircraft',[-.87,.49,-.86],[0,-3.61,1.021],13.33,8.94],
 }
-let mode='model',cameraKey,tab='controls',labels=false,tracers=true,section=false,pick=null,explode=0,clock=0,dirty=true,diagram='overview',last=0
-let htmlMarkers=[],motion=[],modelNodes={},targets=[],mats=[],jet,handle,axis
+let mode='model',cameraKey,tab='controls',labels=false,tracers=false,section=false,pick=null,explode=0,clock=0,dirty=true,diagram='overview',last=0
+let htmlMarkers=[],motion=[],modelNodes={},targets=[],traceLayer,ink,traceCount=0,viewState,spin=false,needsTrace=true
 const {geometries={},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,mf,cf,Eh,nu}=runtime||{}
-const {Vector,Material,Instances,Group,Box,Color}=geometries
+const {Vector}=geometries
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(on))
 const icon=(el,id)=>runtime?mf(el,id):el.textContent=({play:'▶',pause:'Ⅱ',info:'ⓘ',expand:'⛶',rotate:'↺',x:'×'})[id]||''
 const btn=(parent,text,fn,id)=>{
@@ -188,12 +188,17 @@ function zoomHome(){
 }
 function resize(){
  const w=Math.max(1,lf.clientWidth),h=Math.max(1,lf.clientHeight)
+ const scale=Math.min(2,window.devicePixelRatio||1)
+ traceLayer.width=Math.round(w*scale);traceLayer.height=Math.round(h*scale)
+ ink.setTransform(scale,0,0,scale,0,0)
+ if(qs)V3.setPixelRatio(Math.min(1,850/Math.max(w,h)))
  V3.setSize(w,h,false);lt.aspect=w/h;lt.fov=29;lt.updateProjectionMatrix()
  zoomHome()
 }
 function include(key){
  const group=parts[key].section
  if(mode==='plan')return false
+ if(cameraKey==='aft')return key==='aft'
  if(key==='sealSegment'&&s.baffle)return false
  if(key==='breach')return s.leak&&mode!=='vent'&&mode!=='seals'&&mode!=='valves'
  if(key==='block'||key==='bypass')return !cabin&&['model','seals'].includes(mode)&&(key==='block'?s.block:s.baffle)
@@ -222,6 +227,10 @@ function showOwner(o){
 }
 function appearance(){
  if(!runtime)return
+ const shape=[cabin,mode,cameraKey,section,explode,s.leak,s.baffle,s.block,mode==='valves'||mode==='model'&&cabin?s.heat:0,mode==='valves'||mode==='model'&&cabin?s.dist:0,typeof pick==='string'?pick:pick?.uuid].join('|')
+ needsTrace=true
+ if(shape===viewState)return
+ viewState=shape
  const full=cameraKey==='plane',aft=cameraKey==='aft'
  for(const root of ru)root.visible=showOwner(root)
  yf.visible=full
@@ -321,29 +330,33 @@ function bindModel(){
    identify(hit?(hit.userData.key||xf.get(hit)?.owner):null)
  })
  $('home').onclick=zoomHome;$('zoomIn').onclick=()=>{nu(.79);dirty=true};$('zoomOut').onclick=()=>{nu(1.26);dirty=true}
- $('labels').onclick=()=>{labels=!labels;pressed($('labels'),labels);markParts();dirty=true}
+ $('labels').onclick=()=>{labels=!labels;pressed($('labels'),labels);markParts();positionLabels()}
  $('clear').onclick=()=>identify(null)
  $('camera').onchange=e=>{cameraKey=e.target.value;identify(null);zoomHome();markParts()}
  Bt.addEventListener('change',()=>{dirty=true})
  new ResizeObserver(resize).observe(lf)
 }
 function setupFlow(){
- // All moving slugs share a geometry and a single instanced draw call.
- const mesh=new Box(1,1,1)
- const field=new Material({transparent:true,depthTest:false,depthWrite:false,opacity:.94,toneMapped:false})
- let total=0
+ // Only the moving ink needs continuous updates. Sample the same world-space
+ // paths as the hardware and reproject through the active Three.js camera.
+ traceLayer=document.createElement('canvas');traceLayer.id='traceLayer'
+ traceLayer.setAttribute('aria-hidden','true');ks.after(traceLayer)
+ ink=traceLayer.getContext('2d')
  for(const flow of flows){
    const points=flow.p.map(vec),dist=[0]
    for(let i=1;i<points.length;i++)dist.push(dist[i-1]+points[i].distanceTo(points[i-1]))
-   const length=dist.at(-1),count=Math.max(2,Math.ceil(length/Math.max(.059,flow.r*11)))
+   const length=dist.at(-1),count=Math.max(2,Math.ceil(length/Math.max(.10,flow.r*16)))
    motion.push({...flow,points,dist,length,count})
-   total+=count
+
  }
- jet=new Instances(mesh,field,total);jet.frustumCulled=false;jet.renderOrder=20
- jet.setColorAt(0,new Color(blue));Cn.add(jet)
- handle=new Group();axis=new Vector(0,0,1)
 }
 function streams(){
+ traceCount=0
+ const w=lf.clientWidth,h=lf.clientHeight
+ ink.clearRect(0,0,w,h)
+ if(!tracers||explode)return
+ const pos=new Vector(),end=new Vector()
+ ink.lineCap='round'
  const q=calc(s),hot=s.leak?co:warm,admitted=q.risk?co:warm
  const table={
   gas:[gas,.22+s.power/95],crack:[co,+s.leak],cold:[blue,.9],heated:[hot,.95],admit:[admitted,q.h],
@@ -351,28 +364,29 @@ function streams(){
   exit:[q.risk?co:green,Math.max(q.h,s.vent/100)],ram:[blue,q.ram],use:[blue,q.use],
   spent:[green,q.use],bypass:[co,s.baffle?.8:0]
  }
- let index=0
+ const scale=cameraKey==='plane'?1.12:Math.max(.72,Math.min(1.4,2.1/lt.position.distanceTo(Bt.target)))
  for(const f of motion){
-   if(!include(f.key)||!tracers||mode==='muff'&&explode>.01)continue
+   if(!include(f.key))continue
+   if(mode==='model'&&!cabin&&['cold','heated'].includes(f.kind)&&!s.leak)continue
    if(f.key==='aft'&&!['aft','plane'].includes(cameraKey)&&mode==='model'&&section)continue
-   if(mode==='muff'&&f.key==='outlet'&&!section&&explode)continue
    const [hue,speed]=table[f.kind]
    if(!speed)continue
-   const color=new Color(hue)
+   ink.strokeStyle=hue;ink.beginPath()
    const rate=Math.max(1,Math.round(8*(.095+speed*.28)/f.length))
-   const r=f.r*(cameraKey==='plane'?3.8:1)*Math.min(1.2,.58+.5*speed)
+   ink.lineWidth=scale*(f.kind==='crack'||hue===co?4.6:Math.max(2.1,Math.min(3.25,f.r*440)))*Math.min(1,.6+.5*speed)
    for(let n=0;n<f.count;n++){
      const d=((clock*rate/8+n/f.count)%1)*f.length
      let j=1;while(j<f.dist.length-1&&f.dist[j]<d)j++
      const a=f.points[j-1],b=f.points[j]
-     handle.position.lerpVectors(a,b,(d-f.dist[j-1])/(f.dist[j]-f.dist[j-1]||1))
-     handle.quaternion.setFromUnitVectors(axis,b.clone().sub(a).normalize())
-     handle.scale.set(r*1.09,r*1.09,Math.min(r*4.3,f.length*.42/f.count))
-     handle.updateMatrix()
-     jet.setMatrixAt(index,handle.matrix);jet.setColorAt(index++,color)
+     pos.lerpVectors(a,b,(d-f.dist[j-1])/(f.dist[j]-f.dist[j-1]||1)).project(lt)
+     end.copy(b).project(lt)
+     if(Math.abs(pos.z)>1||Math.abs(pos.x)>1.04||Math.abs(pos.y)>1.04)continue
+     const x=(1+pos.x)*w/2,y=(1-pos.y)*h/2
+     const dx=(end.x-pos.x)*w,dy=(pos.y-end.y)*h,k=scale*5.5/(Math.hypot(dx,dy)||1)
+     ink.moveTo(x,y);ink.lineTo(x+dx*k,y+dy*k);traceCount++
    }
+   ink.stroke()
  }
- jet.count=index;jet.instanceMatrix.needsUpdate=true;jet.instanceColor.needsUpdate=true
 }
 function setupCamera(){
  const first=mode==='model'?(cabin?'model':'motor'):mode
@@ -381,7 +395,7 @@ function setupCamera(){
  $('camera').replaceChildren(...names.map(k=>new Option(cameras[k][0],k)))
 }
 function switchMode(id){
- mode=id;explode=0;section=mode==='muff'||mode==='pipes';pick=null
+ mode=id;explode=0;if(mode!=='model'){spin=false;if($('spin'))pressed($('spin'),false)}section=mode==='muff'||mode==='pipes';pick=null
  $('part').hidden=true
  for(const button of $('modes').children)pressed(button,button.id==='view-'+id)
  $('diagram').hidden=mode!=='plan';$('diagram').classList.remove('big')
@@ -390,10 +404,11 @@ function switchMode(id){
  const filter=(label,key,fn,value)=>{
    const el=btn($('filters'),label,fn,key);pressed(el,value)
  }
- filter('Flow','flow',()=>{tracers=!tracers;update()},tracers)
+ filter('Flow','flow',()=>{tracers=!tracers;if(tracers)pause=false;playback();update()},tracers)
  filter('Section','section',()=>{section=!section;explode=0;identify(null);update()},section)
  if(mode==='muff')filter('Explode','explode',()=>{explode=explode?0:1;section=true;identify(null);update()},false)
  if(mode==='plan')diagram='overview'
+ playback()
  update()
 }
 function bar(n,v,c){
@@ -402,7 +417,7 @@ function bar(n,v,c){
 function scenario(i){
  if(i==='')return
  const options=cabin?presets.cabin:presets.engine
- s={...initial,...options[+i][1]};history=[head=calc(initial).target]
+ tracers=true;playback();s={...initial,...options[+i][1]};history=[head=calc(initial).target]
  if(!runtime||mode==='plan'){update();return}
  if(s.leak)switchMode('muff')
  else if(s.block||s.baffle)switchMode('seals')
@@ -415,7 +430,7 @@ function buildTray(){
  const switches=()=>{
    for(const k of faults){
     let label=({leak:'Muffler wall crack',baffle:'Baffle seal gap',block:'Inlet restriction'})[k]
-    const el=btn(tray,label,()=>{s[k]=!s[k];if($('preset'))$('preset').value='';identify(null);update()},k)
+    const el=btn(tray,label,()=>{s[k]=!s[k];if(s[k]){tracers=true;playback()}if($('preset'))$('preset').value='';identify(null);update()},k)
     el.className='switch fault';el.append(document.createElement('i'))
    }
  }
@@ -426,7 +441,7 @@ function buildTray(){
      const box=document.createElement('div');box.className='group';box.style.setProperty('--accent',c)
      box.innerHTML='<div class="row"><label for="'+k+'">'+name+'</label><output id="val'+k+'" for="'+k+'"></output></div><input type="range" min="'+min+'" max="'+max+'" id="'+k+'"><div class="range-labels"><span>'+lo+'</span><span>'+hi+'</span></div>'
      tray.append(box)
-     $(k).oninput=e=>{s[k]=+e.target.value;update()}
+     $(k).oninput=e=>{s[k]=+e.target.value;if(!tracers){tracers=true;playback()}update()}
    }
    switches()
  }else if(tab==='cases'){
@@ -440,6 +455,10 @@ function buildTray(){
    tray.append(tip)
  }else{
    tray.innerHTML='<div id="meters"></div><div>'+(cabin?'':'<div class="row"><span class="eyebrow">CHT TREND</span><span class="sectiontip">Relative</span></div><svg id="trend" viewBox="0 0 290 72" aria-label="Relative CHT trend"></svg>')+'<p class="sectiontip">Illustrative response only. Bars show relative quantities.</p></div>'
+   if(!cabin&&runtime){
+     const drive=btn(tray,'Turn crankshaft',()=>{if(mode!=='model')switchMode('model');spin=!spin;pressed(drive,spin);pause=false;playback();dirty=true},'spin')
+     drive.className='switch';drive.append(document.createElement('i'));pressed(drive,spin)
+   }
  }
  update()
 }
@@ -474,11 +493,11 @@ function update(){
  }
  if(explode)body='Shroud halves separated for inspection. Flow is hidden until you reassemble them. '+body
  $('noteHead').textContent=title.toUpperCase();$('noteHead').style.color=s.leak?co:green;$('noteText').textContent=body
- $('alert').hidden=!s.leak&&!s.block&&!s.baffle
- $('alert').textContent=[s.leak?(q.risk?'CO PATH · HEAT OPEN':'WALL CRACK · HEAT OFF'):'',s.baffle?'SEAL GAP':'',s.block?'RESTRICTION':''].filter(Boolean).join('  /  ')
+ $('alert').hidden=!s.leak&&(cabin||!s.block&&!s.baffle)
+ $('alert').textContent=[s.leak?(q.risk?'CO PATH · HEAT OPEN':'WALL CRACK · HEAT OFF'):'',!cabin&&s.baffle?'SEAL GAP':'',!cabin&&s.block?'RESTRICTION':''].filter(Boolean).join('  /  ')
  let keys=mode==='vent'?[[blue,'Fresh air'],[green,'Exit']]:mode==='seals'?[[blue,'Ram air'],[green,'Cooling exit']]:mode==='valves'?[[warm,'Heater air']]:[[blue,'Fresh air'],[warm,'Heated air'],[gas,'Exhaust']]
- if(!cabin&&mode==='model')keys.push([green,'Cooling exit'])
- if(s.leak||s.baffle)keys.push([co,s.leak?'CO path':'Bypass'])
+ if(!cabin&&mode==='model'){if(!s.leak)keys=keys.filter(([c])=>c!==warm);keys.push([green,'Cooling exit'])}
+ if(s.leak||s.baffle&&!cabin)keys.push([co,s.leak?'CO path':'Bypass'])
  $('legend').innerHTML=tracers&&!explode?keys.map(([c,t])=>'<span style="--ink:'+c+'">'+t+'</span>').join(''):''
  if(mode==='plan'){
   const source=diagram==='muff'?exchanger(q):cabin?cabinArt(q):coolingArt(q)
@@ -486,7 +505,7 @@ function update(){
   for(const [id,n] of [['overview','System'],['muff','Heat exchanger']])pressed(btn($('schemes'),n,()=>{diagram=id;update()}),diagram===id)
   btn($('schemes'),$('diagram').classList.contains('big')?'Fit':'Zoom',()=>{$('diagram').classList.toggle('big');update()})
  }
- appearance();markParts()
+ appearance();markParts();if(runtime&&!dirty)positionLabels()
 }
 function range(el,v){
  el.value=v
@@ -495,25 +514,30 @@ function range(el,v){
 }
 function playback(){
  document.body.classList.toggle('paused',pause)
- icon($('play'),pause?'play':'pause')
- $('play').setAttribute('aria-label',$('play').title=pause?'Play animation':'Pause animation')
- $('playtitle').textContent=pause?'Paused':'Flow animation'
- $('event').textContent='Study speed'
+ const ready=tracers||spin||mode==='plan'||!runtime
+ icon($('play'),pause||!ready?'play':'pause')
+ $('play').setAttribute('aria-label',$('play').title=pause||!ready?'Play animation':'Pause animation')
+ $('playtitle').textContent=!ready?'Play airflow':pause?'Paused':spin?'Mechanism':'Flow animation'
+ $('event').textContent=!ready?'See the air paths':'Study speed'
 }
 function frame(t){
  if(document.hidden){last=0;requestAnimationFrame(frame);return}
  if(last&&t-last<(qs?59:24)){requestAnimationFrame(frame);return}
  const dt=last?Math.min((t-last)/1000,.3)*Number($('rate').value):0;last=t
- if(!pause){clock=(clock+dt)%8;dirty=true}
+ const active=!pause&&(tracers||spin||mode==='plan')
+ if(active)clock=(clock+dt)%8
  if(runtime&&mode!=='plan'&&Bt.enableDamping)Bt.update()
- if(dirty){
+ if(active||dirty||needsTrace){
    range($('time'),clock);$('clock').innerHTML='<b>'+clock.toFixed(1).padStart(4,'0')+' s</b><span> / 8.0 s</span>'
    if(runtime&&mode!=='plan'){
-     Ot.set('engine',clock);Ot.apply()
-     lt.near=Math.max(.002,Math.min(.2,lt.position.distanceTo(Bt.target)*.012));lt.updateProjectionMatrix()
-     streams();V3.render(Cn,lt);positionLabels()
+     if(dirty||(active&&spin&&!cabin&&mode==='model')){
+       Ot.set('engine',spin?clock:0);Ot.apply()
+       lt.near=Math.max(.002,Math.min(.2,lt.position.distanceTo(Bt.target)*.012));lt.updateProjectionMatrix()
+       V3.render(Cn,lt);positionLabels()
+     }
+     streams()
    }
-   dirty=false
+   dirty=false;needsTrace=false
  }
  requestAnimationFrame(frame)
 }
@@ -569,11 +593,11 @@ async function init(){
  }
  document.addEventListener('fullscreenchange',()=>icon($('full'),document.fullscreenElement?'shrink':'expand'))
  $('reset').onclick=()=>{
-   s={...initial};clock=0;history=[head=calc(s).target];tracers=true;labels=false
+   s={...initial};clock=0;history=[head=calc(s).target];tracers=false;spin=false;labels=false
    pressed($('labels'),false);$('rate').value='1';setupLesson()
  }
- $('play').onclick=()=>{pause=!pause;playback();dirty=true}
- $('time').oninput=e=>{pause=true;clock=+e.target.value;playback();dirty=true}
+ $('play').onclick=()=>{if(!tracers&&!spin&&mode!=='plan'){tracers=true;pause=false;update()}else pause=!pause;playback();needsTrace=true}
+ $('time').oninput=e=>{pause=true;clock=+e.target.value;tracers=true;playback();update();if(spin)dirty=true}
  document.onkeydown=e=>{
    if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,select,button,dialog')){
      e.preventDefault();$('play').click()
@@ -586,13 +610,13 @@ async function init(){
        sessionStorage.setItem('thermal-transfer',JSON.stringify({id,s,head,history,at:Date.now()}));parent.location.hash='lab/'+id;return
      }
    }catch{}
-   cabin=!cabin;setupLesson()
+   cabin=!cabin;spin=false;setupLesson()
  }
  history=[head=calc(s).target]
  try{
    const prev=JSON.parse(sessionStorage.getItem('thermal-transfer'));sessionStorage.removeItem('thermal-transfer')
    if(prev&&Date.now()-prev.at<30000&&prev.id===(cabin?'cabin':'cooling')){
-      s=prev.s;head=prev.head;history=prev.history
+      s=prev.s;head=prev.head;history=prev.history;tracers=!!s.leak
    }
  }catch{}
  playback();setupLesson()
