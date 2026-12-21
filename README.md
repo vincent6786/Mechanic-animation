@@ -2,7 +2,7 @@
 
 This standalone branch contains a static Vercel project. The entry point is public/index.html. Select the Other framework preset and public output directory. No installation, secrets, external data service or build command is required.
 
-Run python3 check.py to verify all 19 module files, 15 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
+Run python3 check.py to verify all 20 module files, 15 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
 
@@ -35,3 +35,16 @@ The CG plot uses flight limits from the supplied DA40 FCTM Rev. 10, 1 Dec 2025, 
 Edit `aero.html` and `aero-cases.js` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, the existing airframe viewer’s Three.js and meshoptimizer bundle, the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
 
 Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use the Node package `@napi-rs/canvas` with `AERO_PROOF` set to an existing temporary output directory. Set `SMALL=1` for compact render sizes. The viewer documents its models, assumptions and sources through the information button. All nine lessons illustrate principles. No DA40 performance data or spin procedures are supplied.
+
+## Instrument & Navigation Lab
+
+Open `#lab/nav` from the classroom site. Topics are `vor`, `hsi`, `ils`, `gps`, `hold`, `arc`, `track`, `wind`, `compass` and `afcs`. The optional final number chooses a 1-based case. For example, `#lab/nav/afcs/3` demonstrates LOC and GS acquisition. The offline HTML takes the fragment `#afcs/3`. A shared URL opens the starting conditions without sending answers, progress or modified flight state.
+
+1. Open **All 31 cases** to start a prediction, or choose a preset in any lesson.
+2. Use **Controls** to set heading, course, bank, airspeed, altitude and vertical speed. Use **NAV radios** for standby selection, transfer and synthetic Morse identification. Drag the plan to reposition the airplane. Arrow buttons, direct entry and range inputs are available.
+3. Run at 1× through 16× or advance 10 seconds while paused. Pause before examining the FD, active and armed modes, pointer, ground track and sensing.
+4. Use **Debrief** to explain the indications. **Guide** contains assumptions, school techniques and a source map. The first GFC 700 case starts in director-only operation. The coupled ILS case starts in HDG and ALT with LOC and GS armed.
+
+The viewer is an independent ground aid using synthetic facilities, level terrain, a simplified point-mass model, and selected optional equipment. It cannot predict actual RAIM, provide chart data, certify an installation or supply flight guidance. The supplied AFMS Rev. 9 and the broader Pilot’s Guide Rev. D cover different configurations. The KAP 140 is not simulated. Reference notes distinguish the legacy loss-on-final example from SBAS operation.
+
+Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. Run `node test-navigation.cjs` for cases, boundary conditions and mode transitions, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.

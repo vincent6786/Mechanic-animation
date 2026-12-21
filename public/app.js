@@ -19,7 +19,10 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const aeroLessons=['flow','prop','spin','ground','yaw','slip','cg','load','power']
 const validTopic=t=>typeof t==='string'&&/^[a-z]+(?:\/[1-9])?$/.test(t)&&aeroLessons.includes(t.split('/')[0])
+const navLessons=['vor','hsi','ils','gps','hold','arc','track','wind','compass','afcs']
+const validNav=t=>typeof t==='string'&&/^[a-z]+(?:\/[1-9])?$/.test(t)&&navLessons.includes(t.split('/')[0])
 const systems=[
+ ['nav','Instrument & Navigation Lab','Avionics','10 lessons and 31 instrument flight cases','Navigation','navigation.webp','IFR instrument navigation training CDI VOR HSI GPS RAIM ILS glide slope glideslope localizer hold holding patterns direct parallel teardrop DME arc wind crosswind compass magnetic OBS heading radial intercept tracking autopilot GFC 700 flight director G1000 AFCS'],
  ['aero','Aerodynamics Lab','Aerodynamics','9 experiments and 24 student flight cases','Aerodynamics','aerodynamics.webp','student flight cases loading arm flare baggage CG balance pitch stability boundary layer laminar turbulent flow separation angle of attack AOA left turning tendencies torque gyroscopic precession spiraling slipstream P-factor adverse yaw aileron rudder coordination stall spin autorotation load factor steep turns forward slip sideslip crosswind CG center of gravity stability ground effect wingtip vortices induced drag float power curves reversed command best glide endurance'],
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.png','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
@@ -41,7 +44,7 @@ const systems=[
  ['aircraft','DA40-180 Airframe','Airframe','Explore the aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail']
 ].map(([id,name,category,desc,base,img,tags])=>{
  const file=base==='engine'?'engine':'DA40-'+base
- const model=({aero:null,architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
+ const model=({nav:null,aero:null,architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
  return {id,name,category,desc,file,img:img||file+'.webp',tags,model:model===undefined?file:model}
 })
 const byId=id=>systems.find(s=>s.id===id)
@@ -130,7 +133,7 @@ function route(){
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
  const [path,...parts]=hash.slice(4).split('/'),topic=parts.join('/')
  const s=hash.startsWith('lab/')&&byId(path)
- if(s){show(s,s.id==='aero'&&validTopic(topic)?topic:'');return}
+ if(s){show(s,(s.id==='aero'&&validTopic(topic)||s.id==='nav'&&validNav(topic))?topic:'');return}
  const dest=['saved','resources'].includes(hash)?hash:'hangar'
  const restore=current&&dest===returnPage
  if(!restore){
@@ -155,7 +158,11 @@ function route(){
 }
 // The offline viewer owns the experiment, while the shell owns the share URL.
 window.addEventListener('message',e=>{
- if(current?.id!=='aero'||e.origin!==location.origin||e.source!==$('stage').querySelector('iframe')?.contentWindow)return
+ if(!['nav','aero'].includes(current?.id)||e.origin!==location.origin||e.source!==$('stage').querySelector('iframe')?.contentWindow)return
+ if(current.id==='nav'){
+  if(validNav(e.data?.navigation))history.replaceState(null,'','#lab/nav/'+e.data.navigation)
+  return
+ }
  const topic=e.data?.lesson
  if(validTopic(topic))history.replaceState(null,'','#lab/aero/'+topic)
 })
@@ -208,7 +215,7 @@ let clearNotice
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current?.id==='aero'?location.hash:current?'lab/'+current.id:page==='resources'?'resources':'hangar'
+ u.hash=['aero','nav'].includes(current?.id)?location.hash:current?'lab/'+current.id:page==='resources'?'resources':'hangar'
  const message=current?current.name+' link copied':page==='resources'?'Resources link copied':'Hangar link copied'
  try{
   await navigator.clipboard.writeText(u.href)

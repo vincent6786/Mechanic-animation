@@ -1,0 +1,490 @@
+const $=id=>document.getElementById(id),pressed=(id,v)=>$(id).setAttribute('aria-pressed',String(!!v))
+const keys=['FD','AP','HDG','NAV','APR','ALT','VS','FLC','UP','DN','GA','DISC']
+const total=lessons.reduce((a,b)=>a+b[5].length,0),reviewed=new Set()
+let idx=0,which=0,s,run=false,answered=false,mode='set',showFD=false,view,mapInfo,drag=null,draw=true,fields=[],area={},lastUI=0
+const isNav=()=>s.source===1&&s.nav1===0
+const read=k=>k==='course'?course(s):k==='radial'?wrap(course(s)+(s.outbound?0:180)):s[k]
+function knob(k,title,min=0,max=359,step=1,angle=max===359){
+ fields.push({k,min,max,step,angle})
+ return '<div class="knob"><label for="n_'+k+'" class="label">'+title+'</label><div class="adjust"><button aria-label="Decrease '+title+'" data-step="-1" data-name="'+k+'">−</button><input type="number" inputmode="decimal" id="n_'+k+'" data-name="'+k+'" aria-label="'+title+'" min="'+min+'" max="'+(angle?360:max)+'" step="'+step+'"><button data-step="1" data-name="'+k+'" aria-label="Increase '+title+'">+</button></div><input type="range" aria-label="Slide '+title+'" id="r_'+k+'" data-name="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>'
+}
+function pick(k,title,opts){
+ fields.push({k,list:true})
+ return '<label>'+title+'<select id="n_'+k+'" data-name="'+k+'">'+opts.map(op=>{let [v,t]=Array.isArray(op)?op:[op,op];return '<option value="'+v+'">'+t+'</option>'}).join('')+'</select></label>'
+}
+const pair=(...children)=>'<div class="pair">'+children.join('')+'</div>'
+const action=(...els)=>'<div class="action">'+els.map(([id,t])=>'<button id="a_'+id+'" data-action="'+id+'">'+t+'</button>').join('')+'</div>'
+const section=(title,children)=>'<div class="block"><h2>'+title+'</h2>'+children+'</div>'
+const sidePick=()=>pick('turn','Turn direction',[[1,'Right'],[-1,'Left']])
+const catalogs=navaids.map((n,j)=>[j,n.freq+' · '+(n.silent?'No signal':n.code)])
+function controls(){
+ fields=[]
+ $('primary').innerHTML=[knob('hdg','Heading °'),knob('course','Course °'),knob('bank','Bank °',-30,30),knob('tas','TAS kt',65,170),knob('alt','Altitude ft',0,18000,10),knob('vs','V/S fpm',-3000,1500,50)].join('')
+ let extra=''
+ switch(s.topic){
+  case 'vor':case 'hsi':
+   extra=section('Navigation source',pair(pick('source','CDI',[[0,'GPS'],[1,'NAV1'],[2,'NAV2']]),pick('brg','BRG1',[[0,'Off'],[1,'NAV1'],[2,'NAV2'],[3,'GPS']]))+
+    action(['to','Center TO'],['from','Center FROM'],['reverse','Reciprocal'])+
+    pair(knob('bug','HDG bug °'),pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['dme','DME only']])))
+   break
+  case 'ils':
+   extra=section('Front course · 360°',action(['selectILS','Tune LOC1'],['center','Center LOC'],['slope','On slope'],['sink','Set 3° rate'])+
+   pair(knob('distance','To threshold NM',.2,16,.1),knob('offset','Right of LOC NM',-2,2,.01))+
+   pair(pick('fail','Failure',[['none','Normal'],['nav','LOC lost'],['gs','GS lost']]),knob('sel','ALT bug ft',0,16000,100)))
+   break
+  case 'gps':
+   extra=section('Conventional GPS · synthetic',pair(pick('phase','Phase',[['ENR','Enroute'],['TERM','Terminal'],['DPRT','Departure'],['FAF','Before FAF'],['FINAL','After FAWP']]),pick('fault','Receiver',[['ok','Normal'],['raim','RAIM lost'],['warn','WARN'],['pos','Position lost']]))+
+    pair(knob('sats','Satellites',0,12),pick('geometry','Geometry',[['good','Good'],['poor','Poor']]))+
+    pair(pick('baro','Baro aiding',[[false,'Off'],[true,'Available']]),knob('leg','GPS leg °'))+
+    action(['endLoss','Advance loss to 5 min'],['resetLoss','Restart loss'])+
+    '<p class="small" id="raimText"></p><details open><summary>AUX · RAIM prediction</summary><p>FIX A · fictional arrival. Select a forecast independently of the live receiver state.</p>'+
+    pair(pick('forecast','Test forecast',[['good','Favorable'],['poor','Unavailable']]),'<button data-action="predict">Compute RAIM?</button>')+
+    '<p id="forecastText"></p></details>')
+   break
+  case 'hold':
+   extra=section('Holding clearance',pair(knob('inbound','Inbound °'),knob('arrival','Arrival HDG °'))+
+    pair(sidePick(),knob('legSec','Outbound seconds',30,120,5))+
+    action(['rejoin','Reset arrival'],['trace','Trace entry'],['std','Standard rate'],['wings','Wings level'])+
+    '<p id="holdInfo" class="small"></p>'+action(['timer','Start timer'],['zero','Zero'],['inWCA','Inbound WCA'],['outWCA','Outbound 3×']))
+   break
+  case 'arc':
+   extra=section('DIA · slant distance',pair(knob('radius','Arc DME',3,25,.5),sidePick())+
+    action(['place','Set up arc'],['ten','Turn 10°'],['twist','Twist 10°'],['stepArc','Turn + twist'],['std','Standard rate'],['wings','Wings level'])+
+    '<p class="small" id="rmi"></p>')
+   break
+  case 'track':
+   extra=section('DIA · radial and intercept',pair(knob('radial','Target radial °'),pick('outbound','Direction',[[false,'Inbound'],[true,'Outbound']]))+
+    pair(knob('intercept','Intercept angle °',5,90,5),knob('bug','HDG bug °'))+
+    action(['join','Intercept'],['correct','Track'],['std','Bank right'],['left','Bank left'],['wings','Wings level']))
+   break
+  case 'wind':
+   extra=section('Air mass',pair(knob('leg','Desired track °'),knob('bug','HDG bug °'))+action(['straight','No correction'],['correct','Apply WCA'],['calm','Calm wind']))
+   break
+  case 'compass':
+   extra=section('Dip and deviation',pair(knob('lat','Latitude ° N',-65,65),pick('accel','Speed change',[[0,'Steady'],[1,'Accelerate'],[-1,'Decelerate']]))+
+   pair(knob('variation','Variation ° E',-30,30),knob('deviation','Compass bias °',-10,10))+
+   action(['north','North turn'],['south','South turn'],['east','East'],['west','West'],['wings','Level']))
+   break
+  case 'afcs':
+   extra=section('Mode references',pair(knob('bug','HDG bug °'),knob('sel','Selected ALT ft',0,18000,100))+
+    pair(knob('power','FLC power margin¹',-1000,1000,50),pick('fail','Signal',[['none','Normal'],['gs','GS lost'],['nav','NAV lost']]))+
+    '<p class="small">¹ Equivalent ft/min available for FLC in the energy model. It is a power input, not a commanded climb rate.</p>'+action(['selectILS','Tune LOC1'],['gps','Select GPS']))
+   break
+ }
+ $('inputs').innerHTML=extra
+ $('common').innerHTML=(s.topic!=='compass'?section('Wind · magnetic',pair(knob('from','From °'),knob('wind','Speed kt',0,45))):'')+
+ '<details id="position"><summary>Position &amp; flight setup</summary>'+pair(knob('x','East NM',-40,40,.05),knob('y','North NM',-40,40,.05))+
+ (!['hsi','vor','afcs','track','wind'].includes(s.topic)?pair(knob('bug','HDG bug °'),...(!['ils'].includes(s.topic)?[knob('sel','Selected ALT ft',0,18000,100)]:[])):'')+
+ action(['zeroWind','Clear wind'],['clear','Clear trail'])+'<p>Drag on the plan to reposition. The simulator pauses while you move the aircraft. Heading and bank are independent when paused.</p></details>'+
+ '<details><summary>Receivers &amp; failures</summary>'+pair(pick('nav1','NAV1 active',catalogs),pick('nav2','NAV2 active',catalogs))+
+ pair(pick('dme','Optional DME',[[0,'Off'],[1,'NAV1'],[2,'NAV2']]),...(!['vor','hsi','ils','afcs'].includes(s.topic)?[pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['dme','DME'],['gs','GS']])]:[]))+
+ action(['tune','Standby & identify'])+'<p>All identifiers and frequencies are illustrative. Select a receiver with CDI. BRG1 and DME are independent.</p></details>'+
+ '<details><summary>Technique &amp; source notes</summary><p>'+lessons[idx][4]+'</p></details>'
+ updateFD()
+}
+function setCourse(x){
+ const c=wrap(x)
+ if(s.source)s['crs'+(s.source===1?'':'2')]=c
+ else if(s.obs)s.obsCourse=c
+ else s.leg=c
+}
+function stopMove(){run=false;s.path=[];s.stop=''}
+function write(k,v){
+ s.alertLife=0
+ if(k==='course')setCourse(v)
+ else if(k==='source')changeSource(s,v)
+ else if(k==='nav1'||k==='nav2'){let j=+k.slice(-1);s['stby'+j]=v;changeRadio(s,j)}
+ else if(k==='radial'){s.crs=wrap(v+(s.outbound?0:180))}
+ else if(k==='distance'||k==='offset'){stopMove();if(k==='distance')s.y=-v;else s.x=v}
+ else{
+  if(k==='outbound'&&s.outbound!==v)s.crs=wrap(s.crs+180)
+  s[k]=v
+  if(['x','y'].includes(k))stopMove()
+  if(['phase','fault','baro','geometry','sats'].includes(k)){
+   if(k==='phase'||integrity(s).raim)s.loss=0
+  }
+  if(k==='forecast')s.prediction=false
+  if(k==='arrival'||k==='inbound'){stopMove();placeHold(s)}
+  if(k==='turn'&&s.topic==='arc')inform(s,'Use Set up arc to start in the selected direction')
+  if(k==='alt')s.stop=''
+ }
+ monitor(s,nav(s));refresh()
+}
+function changeField(el,inc){
+ let k=el.dataset.name,f=fields.find(a=>a.k===k)
+ if(!f||el.disabled)return
+ if(f.list){let v=el.value;write(k,v==='true'||v==='false'?v==='true':v!==''&&Number.isFinite(+v)?+v:v);return}
+ let old=valueOfKey(k)
+ let v=inc?old+f.step*inc:+el.value
+ if(!Number.isFinite(v))return
+ v=+(Math.round(v/f.step)*f.step).toFixed(4)
+ write(k,f.angle?wrap(v):clamp(v,f.min,f.max))
+}
+function valueOfKey(k){return k==='distance'?-s.y:k==='offset'?s.x:read(k)}
+function updateFields(){
+ for(let f of fields){
+  let k=f.k,el=$('n_'+k),v=valueOfKey(k)
+  const disabled=(s.ap&&['bank','vs','hdg'].includes(k))||(k==='course'&&s.source===0&&!s.obs)||(k==='radial'&&!isNav())
+  if(f.list){el.value=String(v);continue}
+  let r=$('r_'+k)
+  let display=f.angle?Math.round(wrap(v))%360||360:Math.round(v*100)/100
+  if(f.step>=1&&!f.angle)display=Math.round(v)
+  if(document.activeElement!==el)el.value=display
+  if(document.activeElement!==r||run)r.value=f.angle?wrap(v):v
+  el.disabled=r.disabled=disabled
+  el.parentNode.querySelectorAll('button').forEach(b=>b.disabled=disabled)
+ }
+}
+function updateFD(){
+ $('flightKeys').hidden=!showFD;pressed('afcs',showFD)
+ $('afcs').textContent=showFD?'Hide keys':'AFCS'
+}
+function actionClick(key){
+ s.alertLife=0
+ const q=nav(s)
+ const guard=()=>{if(!s.ap)return false;inform(s,'AP engaged · disconnect for manual control');return true}
+ if(['inWCA','outWCA','std','left','wings','ten','stepArc','join','correct','straight','sink','north','south','east','west'].includes(key)&&guard())return refresh()
+ const setHeading=v=>{s.hdg=s.bug=wrap(v);s.bank=0}
+ switch(key){
+ case 'CDI':changeSource(s,(s.source+1)%3);break
+ case 'BRG':s.brg=(s.brg+1)%4;break
+ case 'DME':s.dme=(s.dme+1)%3;break
+ case 'OBS':if(!s.obs)s.obsCourse=s.leg;s.obs=!s.obs;break
+ case 'sync':s.bug=Math.round(s.hdg)%360;break
+ case 'to':case 'from':case 'direct':
+  if(q.loc)setCourse(0)
+  else if(q.range<.05)inform(s,'No bearing at the fix')
+  else if(q.st.silent||s.fail==='nav'&&!q.gps||q.gps&&q.gpsStat.flagged)inform(s,'Bearing unavailable')
+  else if(q.gps&&!s.obs&&key==='direct'){s.leg=q.bearing;inform(s,'Practice leg set direct to FIX A')}
+  else {if(q.gps)s.obs=true;setCourse(Math.round(key==='from'?q.radial:q.bearing))}
+  break
+ case 'reverse':if(q.gps&&!s.obs)s.obs=true;setCourse(q.c+180);break
+ case 'selectILS':if(s.nav1!==2){s.stby1=2;changeRadio(s,1)}changeSource(s,1);s.crs=0;break
+ case 'center':stopMove();s.x=0;break
+ case 'slope':s.alt=Math.max(0,(1000-s.y*ft)*Math.tan(3*rad));break
+ case 'sink':s.vs=-q.wind.w[1]*ft/60*Math.tan(3*rad);break
+ case 'gps':changeSource(s,0);break
+ case 'endLoss':s.loss=300;break
+ case 'resetLoss':s.loss=0;break
+ case 'predict':s.prediction=true;break
+ case 'rejoin':stopMove();placeHold(s);s.timer=0;s.timing=false;break
+ case 'trace':view.trace=!view.trace;view.traceTime=0;break
+ case 'std':case 'left':s.bank=(key==='left'?-1:s.topic==='track'?1:s.turn)*Math.atan(3*rad*s.tas*.514444/9.80665)/rad;break
+ case 'wings':s.bank=0;break
+ case 'timer':s.timing=!s.timing;break
+ case 'zero':s.timer=0;break
+ case 'inWCA':setHeading(s.inbound+q.wind.wca);break
+ case 'outWCA':setHeading(s.inbound+180-3*q.wind.wca);break
+ case 'place':stopMove();s.nav1=0;s.source=1;s.dme=s.brg=1;s.bank=0;placeArc(s);break
+ case 'ten':case 'stepArc':setHeading(s.hdg+10*s.turn);if(key==='stepArc')s.crs=wrap(s.crs+10*s.turn);break
+ case 'twist':s.crs=wrap(s.crs+10*s.turn);break
+ case 'join':setHeading(q.intWind.corrected);break
+ case 'correct':setHeading(q.wind.corrected);break
+ case 'straight':setHeading(q.desired);break
+ case 'calm':case 'zeroWind':s.wind=0;break
+ case 'clear':s.path=[];break
+ case 'north':case 'south':setHeading(key==='north'?345:165);s.accel=0;s.bank=15;break
+ case 'east':case 'west':setHeading(key==='east'?90:270);break
+ case 'tune':tune();break
+ }
+ monitor(s,nav(s));refresh()
+}
+const words=(q)=>!q.valid?q.why:Math.abs(q.dev)<.01?'Centered':(q.dev>0?'Right ':'Left ')+fix(Math.min(2,Math.abs(q.dots)))+(Math.abs(q.dev)>1?'+':'')+' dots'
+function assess(s,q){
+ const w=q.wind,e=q.depth,g=q.gpsStat
+ const navStats=[['Radial',q.loc||q.gps||!q.valid?'—':hd(q.radial)],['Bearing',!q.valid||q.loc?'—':hd(q.bearing)],['CDI',words(q),q.valid?sourceColor(q):gold],['Sense',q.flag||'—']]
+ const issue='Indications and readouts follow the selected receiver. Restore the exercise source or reset this case.'
+ if(['track','arc'].includes(s.topic)&&!isNav()||['gps','wind','hold'].includes(s.topic)&&(!q.gps||s.obs)||s.topic==='ils'&&!q.loc)return ['Check CDI · '+q.signal,issue,...navStats]
+ if(s.topic==='hold'){
+  const target=s.alt>14000?90:60
+  return [e.type+' sector'+(e.edge<=1?' · boundary nearby':''),e.type==='Direct'?'Cross the fix and follow the '+(s.turn===1?'right':'left')+' turns. The first outbound course is '+hd(e.out)+'.':e.type==='Teardrop'?'Fly to the fix. The no-wind illustration uses '+hd(e.first)+' for one minute into the holding side.':'Fly outbound parallel on the nonholding side, then return to the fix or intercept inbound.',
+  ['Entry',e.type,mint],['Outbound',hd(e.first)],['Inbound goal',clock(target)],['Leg timer',clock(s.timer),gold]]
+ }
+ if(s.topic==='arc'){
+  const diff=q.arcError
+  return [Math.abs(diff)<.05?'On the arc':diff>0?'Outside the arc':'Inside the arc',
+   s.dme!==1||q.dme===null?'DIA distance requires valid NAV1 DME. The chart still shows simulated position.':'Compare the bearing with the wingtip. '+(diff>.05?'Bring the station ahead of the wingtip to close the distance.':diff<-.05?'Let the station move behind the wingtip to increase distance.':'Watch the range trend while moving to the next radial.'),
+   ['DME 1',s.dme===1&&q.dme!==null?fix(q.dme,2):'—'],['Arc error',s.dme===1&&q.dme!==null?signed(diff,2)+' NM':'—',gold],['Radial',q.valid?hd(q.radial):'—'],['Tangent',hd(q.desired),mint]]
+ }
+ if(s.topic==='wind'){
+  return ['Crab '+(Math.abs(w.wca)<.05?'not needed':fix(Math.abs(w.wca))+'° '+(w.wca>0?'right':'left')),
+   'Aim for '+hd(w.corrected)+' to track '+hd(q.desired)+'. '+(Math.abs(delta(w.track-q.desired))<.5?'The crosswind is balanced.':'Current drift from the desired track is '+signed(delta(w.track-q.desired),1)+'°.'),
+   ['Crosswind',Math.abs(w.cross)<.05?'Calm':fix(Math.abs(w.cross))+' kt '+(w.cross>0?'R':'L'),gold],[w.head<0?'Tailwind':'Headwind',fix(Math.abs(w.head))+' kt'],['Required HDG',hd(w.corrected),cyan],['On-track GS',fix(w.onGS)+' kt',mint]]
+ }
+ if(s.topic==='compass')return [s.lat===0?'Equatorial dip model':s.lat>0?'Northern hemisphere':'Southern hemisphere',
+  'Compare the amber compass pointer with the cyan AHRS heading. '+(s.accel?'Acceleration changes the compass indication most near east or west.':s.bank?'Compare lag and lead around north and south.':'Use a turn or acceleration to introduce dip error.'),
+  ['AHRS',hd(s.hdg),cyan],['Wet compass',hd(q.magnetic),gold],['Model dip error',signed(q.compassErr,1)+'°'],['True heading',hd(s.hdg+s.variation)]]
+ if(s.topic==='gps')return [g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. Use suitable alternate navigation.':!g.raim?s.phase==='FINAL'?'After the FAWP, climb and execute the missed approach. Any retained indication is advisory only.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
+  ['Position',g.fixOK?'Available':'Lost',g.fixOK?mint:red],['RAIM',g.raim?'Available':'Lost',g.raim?mint:gold],['Full scale',g.flagged?'—':'±'+g.scale+' NM'],['Cross-track',q.valid?fix(Math.abs(q.right),2)+' NM':'—']]
+ if(s.topic==='afcs')return [s.ap?'AP engaged':s.fd?'FD only · hand fly':'Manual flight',s.arm?'Watch '+s.arm+' in white. '+s.latMode+' is still active in green.':s.gsArm?'GS is armed. Check the localizer and watch the vertical deviation.':s.fd?'Active commands are green. '+(s.ap?'The model follows the FD when time runs.':'The bars show the command. The pilot must move the controls.'):'Choose FD for command bars or AP for coupled guidance.',
+  ['Lateral',s.fd?s.latMode:'—',green],['Armed',s.arm||'—'],['Vertical',s.fd?s.vert:'—',green],['Armed',[s.alts?'ALTS':'',s.gsArm?'GS':''].join(' ').trim()||'—']]
+ if(q.loc)return [!q.valid?'Localizer unavailable':!q.gsValid?'Lateral guidance only':Math.abs(s.alt-q.gp)<8?'On the 3° slope':s.alt>q.gp?'Above the slope':'Below the slope',
+  !q.gsValid?'No valid glide slope. A localizer indication alone gives no descent authorization.':'The G diamond shows where the path is. Horizontal deviation is angular. Change distance and hold lateral offset constant to compare sensitivity.',
+  ['Localizer',words(q),q.valid?green:gold],['GS error',q.gsValid?signed(s.alt-q.gp)+' ft':'—'],['Path altitude',q.gsValid?Math.round(q.gp)+' ft':'—'],['3° rate',q.gsValid?Math.round(-w.w[1]*ft/60*Math.tan(3*rad))+' fpm':'—',cyan]]
+ if(s.topic==='track')return [q.flag&&q.flag!==(s.outbound?'FROM':'TO')?'Check station side':Math.abs(q.right)<.04?'On course':'Intercept then track',
+  !q.valid?'Guidance unavailable. Check receiver and position.':'Close the course line, then lead the turn toward '+hd(w.corrected)+'. The buttons set headings instantly for comparison.',
+  ['Radial',q.valid?hd(q.radial):'—'],['Line offset',fix(Math.abs(q.right),2)+' NM'],['Join HDG',hd(q.intWind.corrected),cyan],['Track HDG',hd(w.corrected),mint]]
+ if(q.gps)return ['GPS · '+(s.obs?'OBS':'active leg'),'GPS uses distance-based sensitivity here. Use OBS to select a course through FIX A.', ['DTK',hd(q.c)],['Track',hd(w.track)],['CDI',words(q),pink],['Scale','±'+g.scale+' NM']]
+ return [!q.valid?q.why==='CONE'?'Station passage · unreliable bearing':'No course guidance':q.signal+' · '+q.flag+' · '+words(q),
+  !q.valid?'The course needle is removed. Check identification, position and signal status.':s.topic==='hsi'?'Cyan is the heading bug and bearing pointer. The magenta diamond reads '+hd(w.track)+' ground track. Compare receivers independently.':'You are on the '+hd(q.radial)+' radial. Bearing to '+q.st.code+' is '+hd(q.bearing)+'. '+(Math.abs(delta(q.c-s.hdg))>90?'The selected course points behind you. Check for reverse sensing.':'Turn only the heading and watch the fixed-card CDI.'),
+  ...navStats]
+}
+function refresh(){
+ const q=nav(s),[title,note,...stats]=assess(s,q)
+ $('status').textContent=title;$('note').textContent=note
+ $('status').style.color=!q.valid||q.gps&&!q.gpsStat.raim||q.loc&&!q.gsValid?gold:mint
+ const notice=s.stop||(s.alertLife>0?s.alert:'')
+ $('notice').hidden=!notice;$('notice').textContent=notice
+ const statHTML=stats.map(([label,v,col])=>'<div><span>'+label+'</span><b style="color:'+(col||ink)+'">'+v+'</b></div>').join('')
+ if(statHTML!==area.stats){$('stats').innerHTML=statHTML;area.stats=statHTML}
+ $('run').textContent=run?'Ⅱ Pause':'▶ Run';$('elapsed').textContent=clock(s.elapsed)
+ $('step').disabled=run||!!s.stop;$('run').disabled=!!s.stop;$('goLevel').disabled=s.ap
+ $('goLevel').title='Set wings level and vertical speed to zero'
+ $('OBS').disabled=!q.gps;pressed('OBS',q.gps&&s.obs);pressed('DME',s.dme);pressed('BRG',s.brg)
+ $('CDI').title='Source '+q.signal+' · cycle CDI'
+ pressed('lock',view.lock);$('monitor').setAttribute('aria-label','PFD. Heading '+hd(s.hdg)+'. '+q.signal+' course '+hd(q.c)+'. '+title+'. '+note)
+ $('instrument').setAttribute('aria-label',stats.map(t=>t[0]+' '+t[1]).join(', '))
+ if(s.topic==='hold'){
+  $('a_timer').textContent=(s.timing?'Stop ':'Start ')+clock(s.timer)
+  pressed('a_trace',view.trace)
+  $('holdInfo').textContent=(view.trace?'Magenta trace shows initial entry only, independent of flight time. ':'')+'Start outbound timing at rollout or abeam the fix, whichever occurs later. The timer advances with simulation time.'
+ }
+ if(s.topic==='arc'){
+  let bearing=atan(-s.x,-s.y)
+  $('rmi').textContent=q.valid?'Station relative bearing '+hd(bearing-s.hdg)+'. Ground radius '+fix(Math.hypot(s.x,s.y),2)+' NM.':'Bearing unavailable.'
+ }
+ if(s.topic==='gps'){
+  const a=q.gpsStat
+  $('raimText').textContent=a.advisory?'Advisory. Up to '+clock(300-s.loss)+' remaining in this legacy display example.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
+  $('forecastText').textContent=s.prediction?(s.forecast==='good'?'RAIM AVAILABLE':'RAIM NOT AVAILABLE')+' · simulated forecast':'No prediction computed.'
+  $('a_endLoss').disabled=$('a_resetLoss').disabled=s.phase!=='FINAL'||a.raim||!a.fixOK||s.fault==='warn'
+ }
+ if(showFD){
+  for(let k of keys){
+   let active=({AP:s.ap,FD:s.fd,HDG:s.latMode==='HDG',NAV:['GPS','VOR','LOC'].includes(s.latMode)||!!s.arm,APR:s.gsArm||s.vert==='GS'||s.latMode==='VAPP'||s.arm==='VAPP',VS:s.vert==='VS',FLC:s.vert==='FLC',ALT:s.vert==='ALT',GA:s.vert==='GA'})[k]
+   if(active!==undefined)pressed('k'+k,s.fd&&active&&!(k==='NAV'&&(s.gsArm||s.vert==='GS'||s.arm==='VAPP')))
+  }
+  $('kFD').disabled=s.ap
+  $('modeNote').textContent=(s.ap?'AP on':s.fd?'Hand fly':'FD off')+' · '+(s.fd?s.latMode+' / '+s.vert:'ROL and PIT on initial engagement')+(s.fd&&s.vert==='PIT'?' '+signed(s.pitchRef,1)+'°':'')+' · '+(s.topic==='afcs'?'GFC 700 exercise':'Open AFCS lesson for all references')
+ }
+ updateFields();draw=true
+}
+function showMode(k){
+ mode=k
+ for(let key of ['set','quiz','read'])pressed(key+'Mode',key===k)
+ $('hands').hidden=k!=='set';$('read').hidden=k!=='read';$('prediction').hidden=k!=='quiz'
+}
+function predict(){
+ const [name,setup,question,answers,correct,why]=lessons[idx][5][which]
+ answered=false;$('question').textContent=question;$('answers').hidden=false;$('feedback').hidden=true
+ $('answers').innerHTML=answers.map((a,j)=>'<button data-choice="'+j+'"><span>'+String.fromCharCode(65+j)+'</span>'+a+'</button>').join('')
+ $('answers').onclick=e=>{
+  const btn=e.target.closest('[data-choice]')
+  if(!btn||answered)return
+  const j=+btn.dataset.choice
+  answered=true;reviewed.add(s.topic+'/'+(which+1))
+  $('answers').hidden=true;$('feedback').hidden=false
+  $('caseTitle').textContent=(j===correct?'Correct · ':'Review · ')+answers[correct]
+  $('caseTitle').style.color=j===correct?mint:gold;$('explain').textContent=why
+  $('nextCase').textContent=idx===lessons.length-1&&which===lessons[idx][5].length-1?'Review cases':'Next case →'
+ }
+}
+function announce(){
+ const lesson=s.topic+'/'+(which+1)
+ if(parent!==window)parent.postMessage({navigation:lesson},location.origin==='null'?'*':location.origin)
+ else try{history.replaceState(null,'','#'+lesson)}catch{}
+}
+function start(k,n=0,nextMode='set',notify=true){
+ idx=(k+lessons.length)%lessons.length
+ const l=lessons[idx]
+ which=l[5][n]?n:0;s=initial(topics[idx],l[5][which][1]);run=false;showFD=s.topic==='afcs'
+ view={lock:false,zoom:1,ghost:true,trace:false,traceTime:0}
+ drag=null
+ $('title').textContent=l[1];document.title=l[1]+' · DA40 Navigation'
+ $('count').textContent='Navigation  /  '+String(idx+1).padStart(2,'0')+' of 10'
+ $('index').textContent='All '+total+' cases ↗'
+ $('intro').textContent=l[2];$('chapter').textContent=l[3]
+ $('cases').innerHTML=l[5].map(([name],j)=>'<option value="'+j+'">'+(j+1)+' / '+l[5].length+'   ·   '+name+'</option>').join('')
+ $('cases').value=which
+ $('read').innerHTML='<h2>How it works</h2><p>'+l[4]+'</p><h3 id="caseTitleRead">'+l[5][which][0]+'</h3><p>'+l[5][which][5]+'</p><p class="small">'+l[3]+'</p>'
+ Array.from($('tabs').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===idx)))
+ const tab=$('tabs').children[idx]
+ $('tabs').scrollLeft=tab.offsetLeft-$('tabs').offsetLeft-($('tabs').clientWidth-tab.clientWidth)/2
+ controls();predict();showMode(nextMode);refresh()
+ $('side').scrollTop=0
+ if(notify)announce()
+}
+function route(){
+ const [topic,n]=location.hash.slice(1).split('/')
+ const k=Math.max(0,topics.indexOf(topic)),valid=/^[1-9]$/.test(n)&&lessons[k][5][+n-1]
+ start(k,valid?+n-1:0,'set',false)
+}
+function dialog(title,html){
+ $('modalTitle').textContent=title;$('content').innerHTML=html
+ if(!$('modal').open)$('modal').showModal()
+ $('modal').scrollTop=0
+}
+function index(){
+ let html='<p>'+reviewed.size+' of '+total+' reviewed this visit. Choose a case, predict the outcome, then use Controls to test it. The link icon shares the initial setup.</p>'
+ lessons.forEach(([tab,title,,,,cases],i)=>{
+  html+='<h3>'+title+'</h3>'+cases.map(([name],j)=>'<button class="caseLink" data-go="'+i+'/'+j+'"><span>'+String(i+1).padStart(2,'0')+'·'+(j+1)+'</span> '+name+(reviewed.has(topics[i]+'/'+(j+1))?'<b>✓</b>':'')+'</button>').join('')
+ })
+ dialog('Practice by scenario',html)
+}
+function guide(){
+ const l=lessons[idx]
+ dialog('How to use the lab','<h3>'+l[1]+'</h3><p>'+l[4]+'</p><p class="small">'+l[3]+'</p>'+guideText)
+}
+function tune(){
+ const list=j=>catalogs.map(([n,v])=>'<option value="'+n+'" '+(n===s['stby'+j]?'selected':'')+'>'+v+'</option>').join('')
+ let html='<p>Choose a fictional standby channel and transfer it to active. Use CDI to select the receiver. The instrument frequency box shows active on the left and standby on the right.</p>'
+ for(let j of [1,2]){
+  let r=radio(s,j)
+  html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3><div class="radio"><select aria-label="NAV'+j+' standby" id="radio'+j+'">'+list(j)+'</select><button data-swap="'+j+'">⇄ Transfer</button><button data-ident="'+j+'">Identify</button></div>'
+ }
+ dialog('NAV radios',html+'<p id="morse" role="status"></p><p>DIA 113.60 and RIV 116.20 are sample VOR/DME stations. I-LAB 110.30 is a front-course ILS without DME. The blank channel demonstrates loss of signal. Ident audio is synthesized. COM fields are visual references.</p>')
+ for(let j of [1,2])$('radio'+j).onchange=e=>{s['stby'+j]=+e.target.value;refresh()}
+}
+let audio
+function identify(j){
+ const st=radio(s,j),dict={D:'-..',I:'..',A:'.-',R:'.-.',V:'...-',L:'.-..',B:'-...'}
+ if(st.silent||s.fail==='nav'){$('morse').textContent='No identification signal';return}
+ const code=st.code.replace('-','').split('').map(l=>dict[l]).join(' ')
+ $('morse').textContent=st.code+'   '+code.replaceAll(' ','   /   ')
+ try{
+  if(audio)audio.close()
+  audio=new AudioContext()
+  let t=audio.currentTime+.035
+  for(let c of code){
+   if(c===' '){t+=.18;continue}
+   const end=t+(c==='.'?.09:.27),osc=audio.createOscillator(),gain=audio.createGain()
+   osc.frequency.value=1020;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.04,t+.004)
+   gain.gain.setValueAtTime(.04,end-.004);gain.gain.linearRampToValueAtTime(0,end)
+   osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(end);t=end+.09
+  }
+ }catch{$('morse').textContent+=' · audio unavailable'}
+}
+function fitCanvas(id,w,h){
+ const el=$(id),scale=Math.min(2,Math.max(1,devicePixelRatio))
+ el.width=Math.round(w*scale);el.height=Math.round(h*scale)
+ const g=el.getContext('2d');g.setTransform(scale,0,0,scale,0,0)
+ return g
+}
+function size(){
+ const glass=$('glass'),a=Math.min((glass.clientWidth-16)/720,(glass.clientHeight-14)/660)
+ if(a>0){
+  $('monitor').style.width=a*720+'px';$('monitor').style.height=a*660+'px'
+  area.pfd=fitCanvas('monitor',720,660)
+ }else area.pfd=null
+ for(const [name,key] of [['map','mapArea'],['instrument','aux']]){
+  const box=$(key),scale=Math.max(1,(name==='map'?400:425)/Math.max(box.clientWidth,1))
+  if(!box.clientWidth||!box.clientHeight){area[name]=null;continue}
+  let w=box.clientWidth*scale,h=box.clientHeight*scale
+  area[name]={w,h,g:fitCanvas(name,w,h)}
+ }
+ draw=true
+}
+function render(){
+ const q=nav(s)
+ if(area.pfd)pfd(area.pfd,s,q)
+ if(area.map){
+  const {g,w,h}=area.map
+  mapInfo=chart(g,s,q,w,h,view)
+ }
+ if(area.instrument){
+  const {g,w,h}=area.instrument
+  g.save();g.scale(h/170,h/170)
+  // Fit the auxiliary diagram without stretching a circular instrument.
+  const space=w*170/h
+  if(space<414){const a=space/414;g.translate(0,85*(1-a));g.scale(a,a)}
+  dial(g,s,q,Math.max(414,space),170);g.restore()
+ }
+ draw=false
+}
+function move(e){
+ if(!drag)return
+ const box=$('map').getBoundingClientRect()
+ let [x,y]=drag.world((e.clientX-box.left)/box.width*area.map.w,(e.clientY-box.top)/box.height*area.map.h)
+ s.x=clamp(x,-40,40);s.y=clamp(y,-40,40)
+ if(s.topic==='hold'){s.arrival=atan(-s.x,-s.y);s.hdg=s.arrival}
+ monitor(s,nav(s));refresh()
+}
+function advance(seconds){
+ while(seconds>1e-6&&!s.stop){const dt=Math.min(.1,seconds);step(s,dt);seconds-=dt}
+ if(s.stop)run=false
+ draw=true
+}
+let last=0
+function frame(now){
+ requestAnimationFrame(frame)
+ let dt=Math.min(.16,(now-last)/1000);last=now
+ if(document.hidden||$('modal').open)return
+ if(run){advance(dt*Number($('speed').value));if(!run||now-lastUI>95){refresh();lastUI=now}}
+ if(view.trace){view.traceTime+=dt;draw=true}
+ if(draw)render()
+}
+function mobileMap(on){
+ $('panes').classList.toggle('showMap',on);pressed('showPfd',!on);pressed('showMap',on);size()
+}
+function init(){
+ $('tabs').innerHTML=lessons.map((l,i)=>'<button data-i="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span>'+l[0]+'</button>').join('')
+ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)start(+b.dataset.i)}
+ $('prev').onclick=()=>start(idx-1);$('next').onclick=()=>start(idx+1)
+ $('cases').onchange=e=>start(idx,+e.target.value,mode)
+ $('retry').onclick=()=>start(idx,which,'quiz')
+ $('nextCase').onclick=()=>{if(which+1<lessons[idx][5].length)start(idx,which+1,'quiz');else if(idx<lessons.length-1)start(idx+1,0,'quiz');else index()}
+ for(let k of ['set','quiz','read'])$(k+'Mode').onclick=()=>{if(k==='quiz'&&!answered){run=false;refresh()}showMode(k)}
+ $('keys').innerHTML=keys.map(k=>'<button id="k'+k+'" data-fd="'+k+'">'+({UP:'NOSE ↑',DN:'NOSE ↓',DISC:'AP DISC'}[k]||k)+'</button>').join('')
+ $('afcs').onclick=()=>{showFD=!showFD;showMode('set');updateFD();refresh();if(showFD)$('flightKeys').scrollIntoView({block:'nearest'})}
+ $('refs').onclick=$('openGuide').onclick=guide;$('index').onclick=index
+ $('close').onclick=()=>$('modal').close()
+ $('content').onclick=e=>{
+  let d=e.target.closest('button')?.dataset;if(!d)return
+  if(d.go){let [i,j]=d.go.split('/').map(Number);$('modal').close();start(i,j,'quiz')}
+  if(d.swap){changeRadio(s,+d.swap);monitor(s,nav(s));refresh();tune()}
+  if(d.ident)identify(+d.ident)
+ }
+ $('run').onclick=()=>{run=!run;refresh()}
+ $('goLevel').onclick=()=>{s.vs=s.bank=0;refresh()}
+ $('step').onclick=()=>{advance(10);refresh()}
+ $('reset').onclick=()=>start(idx,which,mode)
+ $('fit').onclick=()=>{view.lock=false;view.zoom=1;refresh()}
+ $('plus').onclick=()=>{view.zoom=Math.min(9,view.zoom*1.4);draw=true}
+ $('minus').onclick=()=>{view.zoom=Math.max(.32,view.zoom/1.4);draw=true}
+ $('lock').onclick=()=>{view.lock=!view.lock;refresh()}
+ $('trail').onclick=()=>{s.path=[];draw=true}
+ $('showPfd').onclick=()=>mobileMap(false);$('showMap').onclick=()=>mobileMap(true)
+ $('toInputs').onclick=()=>$('side').scrollIntoView({block:'start'})
+ $('backPanel').onclick=()=>window.scrollTo(0,0)
+ const map=$('map')
+ map.onpointerdown=e=>{
+  if(!mapInfo||!area.map)return
+  map.setPointerCapture(e.pointerId);stopMove();drag=mapInfo
+  view.freeze=drag.center;view.freezeScale=drag.sc;move(e)
+ }
+ map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))move(e)}
+ map.onlostpointercapture=()=>{drag=null;view.freeze=view.freezeScale=null;draw=true}
+ for(let k of ['tune','CDI','BRG','DME','OBS','direct','sync'])$(k).onclick=()=>actionClick(k)
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return
+  const d=b.dataset
+  if(d.step)changeField(b,+d.step)
+  if(d.action)actionClick(d.action)
+  if(d.fd){afcs(s,d.fd);monitor(s,nav(s));refresh()}
+ })
+ document.addEventListener('input',e=>{if(e.target.dataset.name&&e.target.type==='range')changeField(e.target)})
+ document.addEventListener('change',e=>{if(e.target.dataset.name&&e.target.type!=='range'){changeField(e.target);if(e.target.type==='number'){e.target.blur();refresh()}}})
+ document.addEventListener('keydown',e=>{
+  if($('modal').open||e.repeat)return
+  if(e.target.type==='number'&&e.key==='Enter')e.target.blur()
+  if(e.code==='Space'&&!e.target.closest('input,button,select,summary,a')){e.preventDefault();$('run').click()}
+ })
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){run=false;refresh()}})
+ window.addEventListener('hashchange',route)
+ route();mobileMap(false)
+ const obs=new ResizeObserver(size)
+ for(let key of ['glass','mapArea','aux'])obs.observe($(key))
+ document.fonts.ready.then(()=>draw=true)
+ requestAnimationFrame(frame)
+}
+init()
