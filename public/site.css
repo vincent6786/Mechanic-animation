@@ -209,3 +209,6 @@ nav{gap:5px}nav a{font-size:.85rem}.btn{padding-inline:11px}.desc{padding:11px}.
 @media(max-width:710px){nav svg{display:block}.head{gap:0}.tools .share{width:30px}.search input{width:110px}}
 @media(max-width:410px){.search input{width:75px}.tools{gap:2px}.bar .icon{width:29px}.bar{padding:0 5px;gap:3px}}
 @media(max-width:355px){.search input{width:61px}.logo{font-size:.91rem}.logo img{width:20px}nav svg{display:none}}
+
+.art.aero img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;filter:none}
+@media(min-width:991px) and (max-width:1250px){.filters button{padding-inline:8px}.filters{gap:3px}.toolbar{gap:12px}}

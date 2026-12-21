@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DA40 · Aerodynamics</title>
+<style>
+@font-face{font-family:Inter;src:url(data:font/woff2;base64,%%INTER%%);font-weight:100 900}
+@font-face{font-family:Plex;src:url(data:font/woff2;base64,%%MONO%%)}
+:root{color-scheme:dark;--bg:#0c1520;--panel:#101c2a;--line:#27394b;--muted:#a7b9cd;--mint:#6febd1;--sky:#69d4ff;--gold:#ffc070;--red:#ff868e;--mono:Plex,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f7fc;font:14px Inter,system-ui,sans-serif}button,input,select{font:inherit;color:inherit;touch-action:manipulation}button,select{cursor:pointer;border:1px solid transparent;background:transparent;border-radius:7px;display:inline-flex;gap:7px;align-items:center;justify-content:center;font-size:12px;font-weight:530;min-height:34px;padding:0 11px}
+button:hover,select:hover{background-color:#24394b;color:white}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:2px}button[aria-pressed=true]{color:var(--mint);background:#18383f;border-color:#32615f}
+svg{width:17px;height:17px;flex:none;pointer-events:none}h1,h2,h3,p{margin:0}p{font-size:13px;line-height:1.56;color:#c4d3e2}a{color:var(--sky)}
+[hidden]{display:none!important}.bar,.row,.tools,.tabs,.layers,.status,.head,.group,.metrics{display:flex;align-items:center}.bar{height:58px;border-bottom:1px solid var(--line);background:#101b28;padding:0 15px;gap:9px}
+#back,#next,#guide,#expand,#close,#home,#pause{width:34px;padding:0;flex:none}
+.tabs{flex:1;gap:3px;overflow-x:auto;scrollbar-width:none;height:100%}.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap;flex:1;gap:7px;color:#bdccdc;min-height:36px;font-size:13px;padding:0 10px}
+.tabs button[aria-pressed=true]{color:var(--mint)}.tabs span,.mono,.eyebrow,.tag,output,.foot,.badge{font-family:var(--mono);font-size:11px;letter-spacing:.055em}
+.tabs span{color:#8094a9}.tabs button[aria-pressed=true] span{color:var(--mint)}
+#guide{border:1px solid var(--line);color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(316px,25vw,390px);height:calc(100dvh - 58px);min-height:525px}
+#world{display:grid;grid-template-rows:minmax(0,1fr) clamp(185px,26vh,275px);min-width:0}
+#viewport{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse 70% 78% at 52% 41%,#24435a,#152a3b 59%,#0e1d2d)}
+canvas{display:block;width:100%;height:100%}#viewport canvas{position:absolute;inset:0;pointer-events:none}
+#viewport #plane{pointer-events:auto;cursor:grab;touch-action:none}#viewport #plane:active{cursor:grabbing}
+.tools,.status{position:absolute;left:18px;right:18px;justify-content:space-between;pointer-events:none;gap:6px;flex-wrap:wrap}.tools{top:16px}.group,.layers,#home,#speed,.chip{pointer-events:auto;background:#0c1926de;border:1px solid #345063;border-radius:9px}
+.group,.layers{padding:3px;gap:2px}.tools button,.tools select,.status button,.status select{min-height:31px}.tools select{max-width:150px}option{background:var(--panel)}.group #home{border:0;border-left:1px solid var(--line);border-radius:0;background:transparent}
+.layers button{min-width:65px;color:#c1d0df}.layers button[aria-pressed=true]{color:var(--mint);background:#22424b;border-color:transparent}
+.status{bottom:15px}.status .group{gap:5px}.status #pause{background:var(--mint);color:#06232a;border-radius:6px}.status select{border:0!important;background:transparent!important;padding:0 3px}.foot{color:#9fb6cc;letter-spacing:0;font-size:11px;text-shadow:0 1px 2px #081623}.badge{padding:7px 10px;color:#b0ccdc;background:#102434cc;border-radius:6px;letter-spacing:.06em}
+#loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#112333;z-index:4;padding:20px}
+#strip{border-top:1px solid var(--line);background:#0d1926;display:grid;grid-template-columns:minmax(0,1fr) clamp(215px,28%,325px);min-height:0}
+#strip.large{position:absolute;inset:0;z-index:6;grid-template-columns:1fr;grid-template-rows:1fr auto}
+#world{position:relative}#plotBox{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;padding:10px 15px 8px}
+.row,.head{justify-content:space-between;gap:8px}.eyebrow{color:#88a6c3;letter-spacing:.105em;font-size:10.5px;text-transform:uppercase}
+#plotTitle{color:#c4d8e9}#split{min-height:24px;font-size:11px;padding:0 7px;border-color:#38566c;margin-left:auto}#split:not([hidden])+#scrub{display:none}#scrub{margin-left:auto;color:#85acbf;font-size:10px;letter-spacing:.035em}@media(max-width:460px){#scrub{display:none}#plotTitle{font-size:10px}}#chart.interactive{cursor:ew-resize;touch-action:pan-y}#chart.interactive:active{cursor:grabbing}#graph{position:relative;flex:1;min-height:0}#chart{position:absolute;inset:0}
+#expand{min-height:26px;color:#9fb6cc}
+.metrics{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--line);align-content:center;gap:23px 15px;padding:18px}
+.metric{display:grid;gap:6px;min-width:0}.metric small{color:var(--muted);font-size:11.5px}.metric b{font-size:clamp(16px,1.5vw,23px);letter-spacing:-.055em;font-weight:570;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.large .metrics{grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:24px 32px}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:clamp(17px,1.6vw,26px);scrollbar-width:thin;scrollbar-color:#334a61 transparent}
+.head .eyebrow{color:var(--mint)}#reset{color:#c7d7e7;border-color:#34475a;min-height:30px;font-size:11px}
+#caution{color:var(--gold);border-left:2px solid var(--gold);padding-left:9px;font-size:12px;line-height:1.4;margin:10px 0}.control:has(input:disabled){opacity:.53}input[type=range]:disabled{cursor:default}h1{font-size:clamp(22px,1.78vw,28px);letter-spacing:-.043em;font-weight:620;line-height:1.14;margin:12px 0 9px}
+#intro{min-height:38px}.block{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#presets{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+#presets button{border-color:#344a61;color:#d5e4f3;background:#172738;padding:4px 9px;min-height:31px;flex:auto}
+#presets button[aria-pressed=true]{background:#1a3d44;color:var(--mint);border-color:#356960}
+#presets button:hover{border-color:var(--sky)}#controls{display:grid;gap:17px;margin-top:21px}
+.control .row{font-size:13px;font-weight:500}output{color:var(--sky);font-size:13px;letter-spacing:0}
+input[type=range]{appearance:none;display:block;width:100%;height:22px;margin:3px 0 0;background:none;cursor:pointer;--track:linear-gradient(to right,var(--sky) var(--v),#34495d var(--v))}
+input::-webkit-slider-runnable-track{height:4px;background:var(--track);border-radius:6px}
+input::-moz-range-track{height:4px;background:var(--track);border-radius:6px}
+input::-webkit-slider-thumb{appearance:none;background:#f0f7ff;border-radius:50%;box-shadow:0 0 0 3px #78d9ff29;width:13px;height:13px;margin-top:-4.5px}
+input::-moz-range-thumb{background:#f0f7ff;border-radius:50%;width:13px;height:13px;border:none}
+.ends{color:#90a6bb;font-size:10px}.ends span:last-child{text-align:right}
+#readout h3{font-size:14px;letter-spacing:-.01em;color:var(--mint);margin-bottom:7px}
+#scope{color:#97afc6;font-size:11.5px;margin-top:11px}#scope strong{color:var(--gold)}#sources{color:#9bbbd4;padding:0;font-size:11px;text-align:left;margin-top:10px;justify-content:start}
+dialog{max-width:min(600px,94vw);max-height:88dvh;border:1px solid #385269;background:#101f30;color:inherit;border-radius:16px;padding:22px}dialog::backdrop{background:#040c16bb}dialog h2{font-size:20px}dialog p{margin:9px 0}dialog h3{font-size:15px;margin:19px 0 6px}dialog a{font-size:13px}dialog li{margin:7px 0}
+@media(max-width:1100px){.tabs button{font-size:12px;padding:0 8px}.tabs span{display:none}.bar{padding:0 9px;gap:3px}.metrics{padding:13px;gap:18px 9px}.foot{display:none}.layers button{min-width:0;padding:0 7px}}
+@media(max-width:940px){#strip:not(.large){grid-template-columns:1fr;grid-template-rows:1fr auto}.metrics{grid-template-columns:repeat(4,minmax(0,1fr));border:0;border-top:1px solid var(--line);padding:11px 14px}.metric{gap:4px}.metric small{font-size:10px}.metric b{font-size:15px}#world{grid-template-rows:minmax(0,1fr) clamp(225px,33vh,295px)}.status,.tools{left:10px;right:10px}.badge{font-size:10px}.group select{max-width:120px}.layers svg{display:none}}
+@media(max-width:760px) and (min-height:501px), (max-width:600px){
+ main{display:flex;flex-direction:column;height:auto;min-height:0}.bar{height:49px;position:sticky;top:0;z-index:7}.tabs span{display:inline}.tabs button{min-height:32px}
+ #world{grid-template-rows:clamp(295px,42dvh,460px) 220px;flex:none}aside{overflow:visible;border-left:none;border-top:1px solid var(--line);padding:16px 19px 28px}h1{font-size:22px;margin:6px 0}#intro{min-height:0}.block{margin-top:13px;padding-top:12px}
+ .tools{top:9px}.status{bottom:9px}#plotBox{padding:7px 10px 5px}.layers button{font-size:11px;padding:0 6px}.badge{letter-spacing:0}
+ .large .metrics{padding:13px}#controls{gap:15px}.metric b{font-size:14px}
+}
+@media(max-height:500px) and (min-width:601px), (min-width:761px) and (max-height:570px){.bar{height:43px}main{height:calc(100dvh - 43px);min-height:315px;grid-template-columns:minmax(0,1fr) 262px}#world{grid-template-rows:1fr 135px}#strip:not(.large){grid-template-columns:minmax(0,1fr) 155px;grid-template-rows:1fr}.metrics{grid-template-columns:1fr 1fr;gap:10px;padding:7px}.metrics b{font-size:13px}.badge{display:none}#plotBox{padding:2px 8px}.tools,.status{top:6px;left:6px;right:6px}.status{top:auto;bottom:6px}.layers button,.tools select,.status select{font-size:10px;min-height:24px}.tools button,.status button{min-height:24px}aside{padding:12px}h1{font-size:19px}#controls{gap:11px}}
+@media(max-width:380px){.layers button{font-size:10px;padding:0 4px}.group select{max-width:95px;padding:0 3px}.badge{font-size:9px}.metrics{padding:10px 7px;gap:7px}.metric b{font-size:12px}.eyebrow{font-size:10px}}
+</style></head>
+<body>
+<header class="bar">
+<button id="back" title="Previous lesson"></button><nav id="tabs" class="tabs" aria-label="Aerodynamics lessons"></nav><button id="next" title="Next lesson"></button><button id="guide" title="Model and references"></button>
+</header>
+<main>
+<div id="world">
+<section id="viewport" aria-label="DA40 in the wind tunnel">
+<canvas id="grid"></canvas><canvas id="plane" aria-label="3D DA40. Drag to orbit and scroll to zoom. Use camera presets for keyboard navigation."></canvas><canvas id="overlay"></canvas>
+<div class="tools">
+<div class="group"><select id="camera" aria-label="Camera"><option value="orbit">Perspective</option><option value="chase">Chase</option><option value="top">Overhead</option><option value="side">Profile</option><option value="front">Head-on</option></select><button id="home" title="Reset camera"></button></div>
+<div class="layers"><button id="air">Flow</button><button id="forces">Forces</button><button id="labels">Labels</button></div>
+</div>
+<div class="status"><div class="group"><button id="pause" title="Pause"></button><select id="speed" aria-label="Animation rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select></div><span class="foot">Drag to orbit · Scroll to zoom</span><span class="badge" id="badge"></span></div>
+<div id="loading">Loading the DA40…</div>
+</section>
+<div id="strip"><div id="plotBox"><div class="row"><h2 class="eyebrow" id="plotTitle"></h2><button hidden id="split">Drag components</button><span id="scrub">↔ Drag plot</span><button id="expand" title="Enlarge diagram"></button></div><div id="graph"><canvas id="chart" role="img"></canvas></div></div>
+<div class="metrics" id="metrics"></div></div>
+</div>
+<aside>
+<div class="head"><div class="eyebrow" id="count"></div><button id="reset">Reset</button></div>
+<h1 id="title"></h1><div hidden id="caution">Intentional spins are prohibited in this DA40.</div><p id="intro"></p>
+<div class="block"><h2 class="eyebrow">Experiment</h2><div id="presets"></div><div id="controls"></div></div>
+<div class="block" id="readout"><h3 id="state"></h3><p id="message"></p><p id="scope"></p><button id="sources">Model & references ↗</button></div>
+</aside>
+</main>
+<dialog id="about"><div class="row"><h2>About this experiment</h2><button id="close" title="Close"></button></div>
+<div id="detail"></div>
+<h3>Using the lab</h3><p>Choose a preset and change one input. Drag the plot horizontally when marked, or enlarge it for a closer look. Drag the aircraft to orbit, pinch or scroll to zoom, and use the crosshair to restore the camera. Pause holds the airflow and motion while you adjust the controls.</p>
+<p>The aircraft is the classroom DA40-180. The forces, angles, wake shapes and animation speeds are explanatory models. They do not provide operating data or a fluid simulation. Use the approved AFM and instructor guidance for flight.</p>
+<h3>Reading</h3><ul>
+<li><a target="_blank" rel="noopener" href="https://www.faa.gov/regulationspolicies/handbooksmanuals/aviation/phak/chapter-5-aerodynamics-flight">FAA Pilot’s Handbook · Ch. 5, Aerodynamics of Flight</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/phak/13_phak_ch11.pdf">FAA Pilot’s Handbook · Ch. 11, Aircraft Performance</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/06_afh_ch5.pdf">FAA Airplane Flying Handbook · Ch. 5, Upsets</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/10_afh_ch9.pdf">FAA Airplane Flying Handbook · Ch. 9, Approaches and Landings</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/07_afh_ch6.pdf">FAA Airplane Flying Handbook · Ch. 6, Ground Effect</a></li>
+<li><a target="_blank" rel="noopener" href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/boundary-layer/">NASA Glenn · Boundary layer</a></li>
+</ul></dialog>
+<script>%%THREE%%</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),D=Math.PI/180,T=2*Math.PI,clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
+const cyan='#65d8ff',green='#6aefd0',gold='#ffbe74',red='#ff818e',white='#f1f7fd',lilac='#baa5ff',grey='#a4bed2'
+const icons={back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',guide:'M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',home:'M9 3H4v5m11-5h5v5M4 16v5h5m11-5v5h-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',reset:'M3 5v6h6M4 10a8 8 0 1 1 1 7',close:'M5 5l14 14M19 5L5 19',expand:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',pause:'M8 5v14M16 5v14',play:'M7 4l12 8-12 8z'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='pause'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
+for(const k of Object.keys(icons))if($(k)){$(k).insertAdjacentHTML('afterbegin',icon(k));if($(k).title)$(k).setAttribute('aria-label',$(k).title)}
+const fmt=(n,d=0)=>Number(n).toFixed(d),pct=n=>fmt(n*100)+'%',deg=n=>fmt(n)+'°',mult=n=>fmt(n,2)+'×'
+const side=(n,unit='°')=>Math.abs(n)<.0001?'Neutral':fmt(Math.abs(n))+unit+(n<0?' L':' R')
+const dir=n=>Math.abs(n)<.001?'None':n<0?'Left':'Right'
+const aoa=['Angle of attack',0,22,1,deg],speed=['Airspeed',1,2.4,.05,v=>mult(v)+' Vₛ'],bias=['Yaw bias',-100,100,5,v=>side(v,'%'),'Left','Right']
+const lessons=[
+ ['flow','Airflow','Airflow & boundary layer','Raise the angle of attack and watch where air separates from the upper surface.','Wing section · flow from left','orbit',
+ [aoa,['Transition point',5,90,5,v=>v+'% chord','Leading edge','Trailing edge'],['Free-stream speed',.5,1.5,.05,mult]],
+ [['Attached',6,55,1],['Near stall',13,35,.85],['Separated',19,25,.7]],
+ '15° is an illustrative critical angle. The boundary layer is enlarged.',
+ 'The transition slider moves the change from laminar to turbulent flow. A turbulent boundary layer usually has more skin friction and can resist separation better. The separation location here is prescribed. Relative lift uses peak lift at reference speed as its baseline. Speed changes the flow animation and lift through dynamic pressure. A wing stalls at critical angle even if the speed is high. The section is generic. NASA Glenn, Boundary Layer and FAA PHAK Ch. 5.'],
+ ['prop','Left turn','Left-turning tendencies','Isolate each effect with the buttons below. Watch the difference between a rolling moment and a yawing moment.','Propeller effects · cockpit view','orbit',
+ [['Power',0,100,5,v=>v+'%'],['Disc angle to airflow',-8,16,1,deg],['Pitch rate',-12,12,1,v=>v+'°/s','Nose down','Nose up']],
+ [['All',90,12,0],['P-factor',95,14,0],['Torque',95,0,0],['Slipstream',90,6,0],['Gyro',80,4,-9]],
+ 'Clockwise propeller as viewed from the pilot seat. Rotation is slowed.',
+ 'The descending blade is on the aircraft’s right. At positive disc angle it produces more thrust. The reaction torque rolls the airplane left. The rotating wake pushes the fin right. For a clockwise propeller a nose-down rate produces a left gyroscopic reaction and a nose-up rate produces a right reaction. Pitch attitude alone produces neither. Relative strength bars are separate teaching scales. RPM is held constant for the gyro example. FAA PHAK Ch. 5.'],
+ ['spin','Stall & spin','Stall & spin awareness','Compare a symmetric stall with a yawed stall. Watch the two wings lose lift and gain drag unevenly.','Left and right wings · local AOA','orbit',
+ [aoa,bias],
+ [['Attached',9,0],['Stall',17,0],['Left rotation',19,-65],['Right rotation',19,65]],
+ 'Illustrative rotation. The 15° threshold is a model assumption. See FCTM Rev. 10 §1.8, pp. 12–13.',
+ 'A spin requires a stall and yaw. The descending wing can be more deeply stalled, with more drag and less lift. Rotation and descent are a possible outcome, not a prediction. The yaw slider stands in for a developing asymmetry. Local angles, the 15° threshold, rotation and descent path are illustrative. FAA Airplane Flying Handbook Ch. 5, Spin Awareness.'],
+ ['ground','Ground effect','Ground effect','Bring the wing closer to the runway. Compare induced drag at the same lift and speed with the free-air value.','Induced drag · fraction of free air','chase',
+ [['Wing height / span',.07,1.5,.01,v=>fmt(v,2)+' b','Near ground','Clear'],['Arrival speed ratio',1,1.3,.01,mult,'Reference','30% faster']],
+ [['Clear',1.3,1],['Quarter span',.25,1],['Near surface',.1,1],['Fast arrival',.1,1.2]],
+ 'b is wingspan. Wing height is measured from the wing to the runway.',
+ 'The curve interpolates approximate induced drag reductions of 50% at 0.10 span and 25% at 0.25 span, tapering toward zero high above the surface. At constant lift, induced drag varies inversely with speed squared. Kinetic energy varies with speed squared. No float distance or landing performance is computed. FAA Airplane Flying Handbook Ch. 6, Ground Effect.'],
+ ['yaw','Adverse yaw','Adverse yaw','Move the ailerons to initiate a roll. Compare the yaw tendency before and after adding rudder.','Roll input · differential drag','chase',
+ [['Roll input',-100,100,5,v=>side(v,'%'),'Left','Right'],['Rudder input',-100,100,5,v=>side(v,'%'),'Left','Right']],
+ [['Roll right',75,0],['Coordinated',75,45],['Roll left',-75,0],['Excess rudder',60,95]],
+ 'The center marker shows yaw imbalance during roll entry. Rudder scaling is illustrative.',
+ 'The down-going aileron raises lift on the rising wing. Its extra drag tends to yaw the nose opposite the intended roll. The model uses an arbitrary balance point of 0.6 units of rudder per unit of roll input. Actual coordination varies with aircraft, speed and control movement. FAA PHAK Ch. 5, Flight Controls Ch. 6.'],
+ ['slip','Slips','Forward slip & sideslip','Compare heading, travel through the air and ground track. The runway centerline is the reference.','Plan view · wind triangle','chase',
+ [['Bank / slip input',-15,15,1,deg,'Left wing low','Right wing low'],['Crosswind',-15,15,1,v=>!v?'Calm':Math.abs(v)+' kt from '+(v>0?'L':'R'),'From right','From left']],
+ [['Forward slip',-11,0],['Sideslip',-8,10],['Drift',0,10]],
+ 'Angles and wind are an example vector triangle. Bank and slip angle are separate quantities.',
+ 'In the forward-slip example, the heading changes while the ground track follows the centerline. In sideslip mode the nose stays parallel to the runway. The air velocity plus wind gives ground velocity. This simplified illustration uses a fixed 70 kt horizontal airspeed and maps bank input to a lateral airspeed of 1.25 kt per degree. It does not prescribe a control input. DA40 FCTM Rev. 10 §4.8.7 and FAA Airplane Flying Handbook Ch. 9.'],
+ ['cg','Stability','Stability & CG','Move the center of gravity and disturb the pitch. Compare the restoring tendency and tail load.','Static stability · pitching moment','side',
+ [['CG position',0,100,5,v=>v+'% of range','Forward','Aft'],['AOA disturbance',-6,6,.5,v=>fmt(v,1)+'°','Decrease','Increase']],
+ [['Forward',10,4],['Middle',50,4],['Aft',95,4],['Trimmed',50,0]],
+ 'The CG travel is magnified. This is a generic stable airplane, outside any weight-and-balance calculation.',
+ 'With a conventional tail in this example, moving CG forward increases trim downforce and the wing lift needed to balance weight. Aft CG brings the neutral point closer to CG and reduces the restoring moment per degree. A positive AOA disturbance produces a nose-down restoring tendency. Static margin is the distance from CG to neutral point as a fraction of mean aerodynamic chord. The trim load and perturbation are shown separately. Static stability does not describe damping. FAA PHAK Ch. 5 and Ch. 10.'],
+ ['load','Load factor','Load factor','Increase bank in a coordinated level turn. Find when the requested lift exceeds what the wing can produce.','Level turn · stall speed multiplier','chase',
+ [['Bank angle',0,60,1,deg],speed,['One-g reference stall speed',40,70,1,v=>v+' kt']],
+ [['Level',0,1.55,50],['Steep turn',45,1.55,50],['Two g',60,1.55,50],['Accelerated stall',55,1.2,50]],
+ 'Generic example speeds. Lift vectors show the requirement to hold altitude.',
+ 'For a coordinated, constant-altitude turn, n = 1 / cos(bank). At fixed weight and configuration the stall speed at load n is Vₛ × √n. Apparent weight is n times the one-g weight if the turn can be sustained. Below the required speed the displayed load is a demand, not an achieved load. FCTM Rev. 10 §5.4.3 and FAA PHAK Ch. 5.'],
+ ['power','Power & drag','Power & drag curves','Move the speed marker. Compare minimum drag, minimum power and the power available for level flight.','Normalized drag and power · V / Vₛ','side',
+ [['Speed / reference Vₛ',1,2.5,.01,v=>mult(v)+' Vₛ'],['Power available',.65,2.1,.01,mult],['Weight / reference',.75,1.15,.01,mult]],
+ [['Cruise',1.95,1.5,1],['Best glide',1.50,1,1],['Endurance',1.14,.88,1],['Slow',1.02,.86,1]],
+ 'Still air, fixed configuration and constant propeller efficiency. Vₛ is the reference one-g stall speed.',
+ 'Select Split drag to compare induced and parasite drag. At minimum drag their contributions are equal. The gold band marks reversed command and the red band is below stall. This generic parabolic polar uses u = V / (1.5 × reference Vₛ) and w = relative weight. Drag = (u² + w²/u²) / 2. Power = u × drag. Each vertical scale is normalized to its own reference value. Still-air best glide occurs at maximum L/D. Minimum power is an endurance proxy at constant efficiency and fuel consumption per unit power. The region below minimum-power speed requires more power as you slow. No steady solution is shown below stall. FAA PHAK Ch. 11, Fig. 11-14.']
+]
+const lift=a=>a<=15?(a+2)/17:Math.max(.32,1-.056*(a-15))
+const dragGE=x=>{
+ const pairs=[[0,.1],[.1,.5],[.25,.75],[.5,.9],[1,.986],[1.5,1]]
+ for(let i=1;i<pairs.length;i++){
+  const [p,a]=pairs[i-1],[z,b]=pairs[i];if(x<=z)return a+(x-p)/(z-p)*(b-a)
+ }return 1
+}
+const polar=(v,w)=>{let u=v/1.5,d=(u*u+w*w/(u*u))/2;return [d,d*u]}
+function calculate(id,v,variant){
+ const [a,b,c]=v
+ const q={pitch:4,bank:0,yaw:0,beta:0,roll:0,rudder:0,elev:0,rate:1,spin:0,sep:0,liftL:1,liftR:1,wind:0,warning:false}
+ const show=(state,message,...metrics)=>Object.assign(q,{state,message,metrics})
+ switch(id){
+ case 'flow':{
+  q.pitch=a;q.transition=b/100;q.rate=c;q.sep=clamp((a-9)/15+.008*(b-50)*clamp((a-9)/8),0,.93)
+  q.liftL=q.liftR=lift(a)*c*c;q.warning=a>=15
+  return show(a>=15?'Critical angle reached':q.sep>.05?'Separation starts aft':'Attached flow',
+   (a>=15?'Increasing AOA now reduces lift and enlarges the wake. ':q.sep>.05?'Some flow separates before the wing stalls. ':'A turbulent boundary layer can stay attached. ')+(a>=15?'Lower the angle and watch the lift return.':'Move transition forward to compare mixing near the surface.'),
+   ['AOA',deg(a),cyan],['Relative lift',mult(q.liftL),green],['Separated',pct(q.sep),gold],['Critical AOA','15°',white])
+ }
+ case 'prop':{
+  let on=k=>variant===0||variant===k,p=a/100
+  q.factors=[on(1)?-p*b/16:0,on(2)?-p:0,on(3)?-p*.8:0,on(4)?c/12:0]
+  q.pitch=b;q.throttle=p;q.rate=.55+.35*p
+  const [pf,t,sw,g]=q.factors
+  return show(['Four different mechanisms','Asymmetric thrust','Reaction torque','Helical propeller wake','Gyroscopic precession'][variant],
+   [!p&&!c?'No thrust or pitch-rate effects in this example.':'Read each bar separately. Torque acts in roll. P-factor, the wake and precession act in yaw and can oppose one another.',
+   !pf?'With zero disc angle or zero thrust, this example has equal blade loading.':pf<0?'The descending right blade develops more thrust. Its longer thrust arrow shows why the nose tends left.':'At negative disc angle the thrust imbalance reverses and the nose tends right.',
+   !t?'With no applied shaft torque the modeled reaction is zero.':'The propeller turns clockwise from the cockpit. Its reaction rolls the airframe left. Compare the roll arrow with the yaw arrows in the other views.',
+   !sw?'The powered wake disappears at zero power in this example.':'The rotating slipstream meets the left side of the fin, pushing the tail right and yawing the nose left.',
+   !g?'A steady pitch attitude creates no gyroscopic yaw. Change pitch rate in either direction.':g<0?'Pitching down produces a left yaw reaction. Reverse the pitch rate and watch the arrow change sides.':'Pitching up produces a right yaw reaction. Hold pitch steady and this term disappears.'][variant],
+   ['P-factor',dir(pf),gold],['Torque roll',dir(t),lilac],['Wake yaw',dir(sw),green],['Gyro yaw',dir(g),cyan])
+ }
+ case 'spin':{
+  let bias=b/100
+  q.pitch=a;q.local=[a-bias*3,a+bias*3]
+  const stall=Math.max(...q.local)>=15,rot=stall&&Math.abs(bias)>.08
+  q.liftL=lift(Math.max(-1,q.local[0]));q.liftR=lift(Math.max(-1,q.local[1]))
+  if(rot){if(bias<0)q.liftL=Math.min(q.liftL,q.liftR*(1-.4*Math.abs(bias)))
+   else q.liftR=Math.min(q.liftR,q.liftL*(1-.4*Math.abs(bias)))}
+  q.sep=clamp((a-10)/10);q.bank=bias*(rot?32:7);q.yaw=bias*10;q.spin=rot?bias:0;q.warning=stall
+  if(rot)q.pitch=-27
+  return show(rot?'Possible autorotation':stall?'Stall without sustained rotation':'Below the model threshold',rot?'The '+dir(bias).toLowerCase()+' wing is more deeply stalled. Unequal drag and lift can sustain the yaw and roll. The animation slows the descent for observation.':stall?'Both wings have reached the model’s critical angle. A symmetric stall alone does not produce a spin.':'Yaw alone does not create a spin. Compare the local angles on each wing with the 15° reference.',
+   ['Left AOA',fmt(q.local[0],1)+'°',q.local[0]>=15?red:cyan],['Right AOA',fmt(q.local[1],1)+'°',q.local[1]>=15?red:cyan],['Yaw',dir(bias),gold],['Rotation',dir(q.spin),white])
+ }
+ case 'ground':{
+  q.height=a;q.ge=dragGE(a);q.rate=b;q.pitch=4
+  return show(a<.5?'Less downwash near the surface':'Approaching free-air conditions',
+   'Induced drag is '+pct(1-q.ge)+' lower than in free air at this speed and lift. '+(b>1.005?'Extra speed adds '+pct(b*b-1)+' kinetic energy, increasing the tendency to float.':'Raise arrival speed and compare the energy that must dissipate.'),
+   ['Height / span',fmt(a,2),white],['Induced drag',pct(q.ge),cyan],['Energy',mult(b*b),gold],['Speed',mult(b),green])
+ }
+ case 'yaw':{
+  q.roll=a/100;q.rudder=b/100;q.imb=q.rudder-.6*q.roll;q.yaw=q.imb*11;q.bank=19*q.roll;q.liftL=1+.42*q.roll;q.liftR=1-.42*q.roll
+  const balanced=Math.abs(q.imb)<1e-6,adverse=q.imb*q.roll<0
+  return show(balanced?'Yaw tendency balanced':adverse?'Nose yaws against the roll':'Rudder dominates',(!a?'Ailerons are neutral. ':('The '+dir(-a).toLowerCase()+' aileron goes down. That wing rises and develops more drag. '))+(balanced?'The modeled yaw moments balance.':'Adjust rudder until the marker centers.'),
+   ['Roll input',dir(a),cyan],['More drag',dir(-a),gold],['Rudder',dir(b),white],['Yaw bias',balanced?'Balanced':dir(q.imb),green])
+ }
+ case 'slip':{
+  q.bank=a;q.beta=Math.asin(1.25*a/70)/D;q.yaw=variant===0?-q.beta:0;q.wind=b
+  q.rudder=-a/16;q.roll=a/19
+  q.airDir=q.yaw+q.beta;q.vx=70*Math.sin(q.airDir*D)+b;q.vz=70*Math.cos(q.airDir*D);q.track=Math.atan2(q.vx,q.vz)/D
+  let centered=Math.abs(q.vx)<.1
+  return show(variant===0?(a?'Heading offset':'Wings level'):centered?'Drift balanced':'Crosswind drift',
+   (variant===0?'In calm air the ground track stays straight while the nose points off track. The slip increases drag.':'The nose remains aligned with the runway. ')+(centered?'The ground track follows the centerline.':'The ground track moves '+dir(q.vx).toLowerCase()+'. Compare the air path and wind.'),
+   ['Heading',side(q.yaw),gold],['Ground track',side(q.track),green],['Slip angle',side(q.beta),cyan],['Drift',fmt(Math.abs(q.vx),1)+' kt',white])
+ }
+ case 'cg':{
+  q.cg=a/100;q.margin=.23-.18*q.cg;q.tail=.12-.09*q.cg;q.moment=-q.margin*b;q.pitch=3+b;q.elev=-q.tail*2
+  return show(b===0?'In trim':(b>0?'Nose-down':'Nose-up')+' restoring tendency','Moving the CG aft reduces the tail downforce needed for trim. '+(b===0?'Add a disturbance to see the restoring moment.':'Compare the slope at forward and aft CG. A shallower slope gives a weaker restoring response.'),
+   ['CG slider',a+'%',white],['Tail / weight',pct(q.tail),gold],['Wing lift / W',mult(1+q.tail),green],['Static margin',pct(q.margin),cyan])
+ }
+ case 'load':{
+  q.n=1/Math.cos(a*D);q.vs=Math.sqrt(q.n);q.bank=a;q.warning=b<=q.vs;q.pitch=clamp(q.n/(b*b))*17-2;q.rate=b/1.5
+  return show(q.warning?'Requested lift reaches its limit':'Coordinated, level turn',q.warning?'At this speed, meeting the level-turn demand reaches or exceeds critical AOA. The lift arrow shows demand only.':'The vertical lift component balances weight. Banking increases the total lift required and raises the stall speed by '+pct(q.vs-1)+'.',
+   ['Required load',fmt(q.n,2)+' g',cyan],['Stall speed',fmt(c*q.vs,1)+' kt',q.warning?red:gold],['Airspeed',fmt(b*c,1)+' kt',white],['Felt weight',q.warning?'At limit':mult(q.n),green])
+ }
+ case 'power':{
+  q.glide=1.5*Math.sqrt(c);q.endurance=q.glide/Math.pow(3,.25);q.vs=Math.sqrt(c);q.warning=a<=q.vs
+  ;[q.drag,q.power]=polar(a,c);q.pitch=17*clamp(c/(a*a))-2;q.rate=a/1.5
+  let low=a<q.endurance,deficit=b<q.power
+  return show(q.warning?'At or below stall':Math.abs(a-q.endurance)<.006?'Minimum power':Math.abs(a-q.glide)<.006?'Maximum L/D':low?'Reversed command':'Faster than minimum power',
+   q.warning?'A steady level-flight solution is unavailable here. Increase the speed ratio or reduce weight.':(low?'Slowing further increases the power needed for level flight. ':'Minimum drag gives the shallowest still-air glide. Minimum power occurs at a lower speed. ')+(deficit?'Available power is below demand.':'Available power meets demand.'),
+   ['Drag',q.warning?'—':mult(q.drag),cyan],['Power needed',q.warning?'—':mult(q.power),gold],['Best glide',mult(q.glide),green],['Min. power',mult(q.endurance),lilac])
+ }
+ }
+}
+const {Vector,Scene,Group,Camera,Control,Renderer,Light,Loader,decoder,unpack,aces}=flightKit
+const ks=$('plane'),lf=$('viewport'),scene=new Scene(),cam=new Camera(30,1,.1,200),pivot=new Group()
+const vec=(x=0,y=0,z=0)=>new Vector(x,y,z)
+let breakdown=false
+let i=0,variant=0,val=[],id,q,clock=0,speedRate=1,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+let air=true,forces=true,labels=true,dirty=true,software=null,ready=false,gpu,ctrl,model,surfaces={},width=1,height=1
+%%SOFTWARE%%
+const ctx=k=>$(k).getContext('2d'),bg=ctx('grid'),fg=ctx('overlay'),ch=ctx('chart')
+const pos=(x,y,z)=>vec(x,y,z).sub(vec(0,1,2.8)).applyQuaternion(pivot.quaternion)
+const project=pt=>{let p=pt.clone().project(cam);return [(1+p.x)*width/2,(1-p.y)*height/2,p.z]}
+const body=(x,y,z)=>project(pos(x,y,z))
+const point=(x,y,z)=>project(vec(x,y,z))
+function path(g,pts,col,w=1,alpha=1,dash=[]){
+ if(pts.length<2)return
+ g.beginPath();g.moveTo(...pts[0]);for(let j=1;j<pts.length;j++)g.lineTo(...pts[j])
+ g.strokeStyle=col;g.lineWidth=w;g.globalAlpha=alpha;g.setLineDash(dash);g.stroke();g.setLineDash([]);g.globalAlpha=1
+}
+function dot(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,T);g.fill()}
+function text(g,x,y,s,col=white,size=11,align='center',font='Inter'){
+ g.font='500 '+size+'px '+font;g.textBaseline='middle';g.textAlign=align;g.fillStyle=col;g.fillText(s,x,y)
+}
+function arrow(g,a,b,col,w=2){
+ const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),d=Math.hypot(b[1]-a[1],b[0]-a[0])
+ if(d<3)return
+ const l=Math.min(d*.55,4+w*2.6),dx=Math.cos(angle)*l,dy=Math.sin(angle)*l
+ path(g,[a,[b[0]-dx*.64,b[1]-dy*.64]],col,w)
+ g.fillStyle=col;g.beginPath();g.moveTo(...b);g.lineTo(b[0]-dx-dy*.45,b[1]-dy+dx*.45);g.lineTo(b[0]-dx+dy*.45,b[1]-dy-dx*.45);g.fill()
+}
+const seq=(n,fn)=>Array.from({length:n},(_,j)=>fn(j/(n-1),j))
+function stream(g,pts,col,fade=.45,rate=1,w=1.4,seed=0){
+ path(g,pts,col,w*.75,fade*.57)
+ g.lineDashOffset=-((clock*rate*86+seed)%63)
+ path(g,pts,col,w,fade,[13,50]);g.lineDashOffset=0
+}
+let tags=[]
+function tag(p,s,color,offset=0){
+ if(!labels||!s||p[2]>1||p[2]<-1)return
+ const size=width<500?10:11.5,w=s.length*size*.61+15
+ if(p[0]<-15||p[0]>width+15||p[1]<0||p[1]>height)return
+ let x=clamp(p[0]+offset,7+w/2,width-7-w/2),y=clamp(p[1]+(p[1]>height*.545?17:-17),60,height-58)
+ for(let k=0;k<6;k++){
+  if(tags.every(([u,v,d])=>Math.abs(x-u)>(d+w)/2+5||Math.abs(y-v)>24))break
+  y+=y<height*.5?26:-26
+ }
+ if(tags.some(([u,v,d])=>Math.abs(x-u)<(d+w)/2&&Math.abs(y-v)<22))return
+ tags.push([x,y,w])
+ if(Math.hypot(x-p[0],y-p[1])>23)path(fg,[p,[x,y]],color,1,.52)
+ fg.fillStyle='#081725ed';fg.beginPath();fg.roundRect(x-w/2,y-11,w,22,5);fg.fill()
+ text(fg,x,y,s,color,size,'center','Plex')
+}
+function vector(p,end,col,label,offset=0){
+ let a=project(p),b=project(end)
+ if(Math.abs(a[2])>1||Math.abs(b[2])>1)return
+ arrow(fg,a,b,col,width<600?2.3:3.1);dot(fg,a[0],a[1],3.2,col)
+ tag(b,label,col,offset)
+}
+const bodyArrow=(x,y,z,dx,dy,dz,col,label,offset=0)=>vector(pos(x,y,z),pos(x+dx,y+dy,z+dz),col,label,offset)
+function arc(fn,color,label){
+ const pts=seq(29,fn)
+ path(fg,pts.slice(0,-2),color,2.6);arrow(fg,pts.at(-4),pts.at(-1),color,2.6)
+ tag(pts.at(-1),label,color)
+}
+function base(){
+ const runway=id==='ground'||id==='slip'
+ const y=id==='ground'?-.12-11.9*q.height:runway?-1.62:-2.56
+ const line=(a,b,c,w,o,d=[])=>{
+  let prev=null
+  for(let t=0;t<=32;t++){
+   const p=project(a.clone().lerp(b,t/32))
+   if(p[2]>-1&&p[2]<1){if(prev)path(bg,[prev,p],c,w,o,d);prev=p}else prev=null
+  }
+ }
+ if(runway&&cam.position.y>y){
+  for(let k=-24;k<26;k++){
+   const rect=[[ -7,k],[7,k],[7,k+1],[-7,k+1]].map(([x,z])=>point(x,y,z))
+   if(rect.every(p=>p[2]<1&&p[2]>-1)){bg.beginPath();for(let p of rect)bg.lineTo(...p);bg.closePath();bg.fillStyle='#263847';bg.fill()}
+  }
+  for(const s of [-1,1])line(vec(s*6.6,y,-24),vec(s*6.6,y,26),'#acbdc5',2,.66)
+  for(let z=-25;z<25;z+=3){
+   const d=z+(clock*1.5*q.rate)%3,a=point(0,y,d),b=point(0,y,d+1.6)
+   if(a[2]<1&&b[2]<1)path(bg,[a,b],'#c8d4d8',4,.66)
+  }
+  if(id==='ground'){
+   let p=point(0,y,.2)
+   if(p[2]<1){
+    bg.save();bg.translate(p[0],p[1]);bg.scale(1,.23);let r=width*.38
+    let grd=bg.createRadialGradient(0,0,0,0,0,r);grd.addColorStop(0,'#050f1f80');grd.addColorStop(1,'#07172400')
+    dot(bg,0,0,r,grd);bg.restore()
+   }
+  }
+ }else if(!runway){
+  for(let j=-12;j<=12;j+=2){
+   line(vec(j,y,-10),vec(j,y,14),'#6e9cbe',.8,.115)
+   line(vec(-13,y,j),vec(13,y,j),'#6e9cbe',.8,.115)
+  }
+ }
+}
+function wakes(){
+ const a=id==='spin'&&q.spin?16:q.pitch
+ const tan=Math.tan(a*D)
+ const strips=id==='flow'||id==='spin'?7:4
+ for(let side of [-1,1])for(let j=0;j<strips;j++){
+  let x=side*(.96+j*(4.62/(strips-1))),y=.75+.055*Math.abs(x)
+  const off=id==='spin'?clamp((q.local[side<0?0:1]-10)*.095):q.sep
+  const effect=id==='ground'?q.ge:1,sep=3.45-off*1.18
+  const coords=z=>{
+   let d=z-2.05,te=Math.max(0,z-sep)
+   let h=y+.085+Math.sin(clamp(d/1.42)*Math.PI)*.17
+   h+=Math.min(0,d)*tan
+   h+=Math.max(0,z-3.42)*(tan-.109*effect)
+   if(off>0)h+=off*Math.min(te,1.2)*(.36+.12*Math.sin(te*6-clock*4+j*2))
+   return body(x+Math.sin(q.beta*D)*(2.7-z),h,z)
+  }
+  let end=id==='ground'?6.7:8.4
+  stream(bg,seq(46,t=>coords(-3+t*(end+3))),cyan,.56,q.rate,1.5,j*9)
+  stream(fg,seq(19,t=>coords(1.96+t*1.55)),cyan,.86,q.rate,1.5,j*10)
+  if(off>.02){
+   let pts=seq(38,t=>coords(sep+t*(end-sep)))
+   stream(fg,pts,gold,.92,q.rate*.65,1.7,j*13)
+  }
+ }
+ if(id==='ground'||id==='flow'){
+  for(const sign of [-1,1]){
+   const intensity=id==='ground'?q.ge:1
+   for(let j=0;j<3;j++){
+    let pts=seq(90,t=>{
+     const r=(.09+t*.54)*intensity,angle=sign*(t*19-clock*q.rate*2+j*T/3)
+     return body(sign*5.84+Math.cos(angle)*r,1.21-t*.73*intensity+Math.sin(angle)*r+t*5.7*tan,3.12+t*5.7)
+    })
+    stream(bg,pts,id==='ground'?green:cyan,(id==='ground'?.93:.36)*intensity,.66,1.55,j*11)
+   }
+  }
+ }
+}
+function drawMotion(){
+ bg.clearRect(0,0,width,height);fg.clearRect(0,0,width,height);tags=[]
+ base()
+ if(air)wakes()
+ if(id==='prop'){
+  const [pf,torque,wake,gyro]=q.factors
+  if(wake&&air)for(let j=0;j<4;j++){
+   const pts=seq(104,t=>{
+    let a=-clock*2-t*8+j*Math.PI*.5
+    return body(Math.cos(a)*(.87+.08*t),1.12+Math.sin(a)*(.87+.08*t),.26+t*7.32)
+   })
+   stream(fg,pts,green,.69,1.3,1.8,j*9)
+  }
+  if(forces){
+   if(variant===0||variant===1)for(let s of [-1,1])if(q.throttle)bodyArrow(.69*s,1.12,.27,0,0,-1.85*(q.throttle-s*pf*.52),gold,variant===0?'':s===1?'Descending':'Ascending',s*43)
+   if(torque)arc(t=>{let a=-.9+t*3.45;return body(Math.cos(a)*1.34,1.12+Math.sin(a)*1.34,.7)},lilac,'Roll L')
+   if(wake)bodyArrow(-.1,1.67,7.3,-wake*2.75,0,0,green,'Tail right')
+   if(gyro)bodyArrow(0,1.34,.2,gyro*2.6,0,0,cyan,'Gyro '+dir(gyro))
+  }
+  return
+ }
+ if(id==='spin'&&q.spin){
+  for(let s of [-1,1]){
+   const pts=seq(140,t=>{let a=(clock*Math.abs(q.spin)*1.36-t*8)*Math.sign(q.spin)
+    return point(s*5.1*Math.cos(a),t*6,s*5.1*Math.sin(a))})
+   path(bg,pts,s*q.spin>0?gold:cyan,1.6,.53,[4,5])
+  }
+ }
+ if(!forces)return
+ if(id==='slip'){
+  let o=vec(0,.3,0)
+  vector(o,pos(0,1.1,-2),gold,'Heading',q.yaw<0?-68:68)
+  vector(o,vec(q.vx*.077,.3,-q.vz*.077),green,'Track',q.yaw<0?60:-60)
+  const streamX=q.yaw<0?4:-4
+  vector(vec(streamX,1.05,-4.3),vec(streamX-2.8*Math.sin(q.airDir*D),1.05,-4.3+2.8*Math.cos(q.airDir*D)),cyan,'Relative wind',streamX*6)
+  if(q.wind)vector(vec(0,.85,3.8),vec(q.wind*.218,.85,3.8),lilac,'Wind')
+ }else if(id==='cg'){
+  const z=1.95+q.cg*.91
+  bodyArrow(0,1,7.55,0,-q.tail*14,0,gold,'Tail load')
+  vector(pos(0,1,2.94),pos(0,1,2.94).add(vec(0,1.64*(1+q.tail),0)),green,'Lift')
+  vector(pos(0,1,z),pos(0,1,z).add(vec(0,-1.64,0)),white,'Weight')
+  const p=body(0,1,z);dot(fg,p[0],p[1],7,'#102131');dot(fg,p[0],p[1],4.4,gold);tag(p,'CG',gold,-28)
+  if(q.moment)arc(t=>{let a=(-.55+t*1.2)*Math.sign(q.moment);return body(0,1+Math.sin(a)*1.75,z-Math.cos(a)*1.75)},cyan,'Restore')
+ }else if(id==='load'){
+  const w=1.75,n=q.n,x=w*Math.tan(q.bank*D),o=vec(),l=vec(x,w,0)
+  vector(o,l,q.warning?red:cyan,q.warning?'Lift demand':'Lift')
+  vector(o,vec(0,-w,0),gold,'Weight')
+  if(x>.12){
+   vector(o,vec(0,w,0),green,'Vertical')
+   vector(o,vec(x,0,0),lilac,'Turn')
+   path(fg,[point(0,w,0),project(l),point(x,0,0)],white,1,.5,[4,5])
+  }
+ }else if(id==='power'){
+  if(!q.warning){
+   vector(vec(0,.43,0),vec(0,.43,2.7*q.drag),cyan,'Drag')
+   vector(vec(0,.43,0),vec(0,.43,-2.7*val[1]/(val[0]/1.5)),gold,'Available thrust')
+  }
+  vector(vec(),vec(0,-val[2]*1.6,0),white,'Weight')
+  if(!q.warning)vector(vec(),vec(0,val[2]*1.6,0),green,'Lift')
+ }else{
+  for(let s of [-1,1]){
+   const x=3.6*s,L=s<0?q.liftL:q.liftR
+   const v=pos(x,1,2.75)
+   const name=id==='yaw'?(s*q.roll>0?'Aileron up':s*q.roll<0?'Aileron down':'Neutral'):id==='spin'?fmt(q.local[s<0?0:1],1)+'°':'Lift'
+   vector(v,v.clone().add(vec(0,(id==='flow'?2.12:1.66)*L,0)),green,s===-1||['spin','yaw'].includes(id)?name:'')
+   if(id==='yaw'||id==='spin'){
+    const d=id==='yaw'?1.25-.83*s*q.roll:.68+clamp((q.local[s<0?0:1]-10)/10)*2.08
+    bodyArrow(x,1,3.44,0,0,d,gold,'Drag')
+   }
+  }
+  if(id==='yaw'&&Math.abs(q.imb)>1e-6)bodyArrow(0,1.1,.15,q.imb*2,0,0,gold,'Yaw '+dir(q.imb))
+  if(id==='yaw'&&q.rudder)bodyArrow(0,1.57,7.4,-2*q.rudder,0,0,cyan,'Rudder')
+  if(id==='flow'||id==='ground')vector(vec(),vec(0,-1.7,0),gold,'Weight')
+  if(id==='ground')vector(vec(0,.58,0),vec(0,.58,2.8*q.ge/q.rate**2),lilac,'Induced drag')
+ }
+}
+const angles={orbit:[-.76,.53,-.97],chase:[.035,.39,1],side:[-1,.14,.06],top:[0,1,.001],front:[0,.074,-1]}
+function camera(k){
+ if(!ready)return
+ $('camera').value=k;let dir=vec(...(id==='slip'&&k==='chase'?[.01,.82,1]:angles[k])).normalize()
+ let scale=k==='orbit'?13.9:k==='side'?11.4:14.3
+ const top=k==='top',spinning=id==='spin'&&q.spin
+ const h=top||spinning?12.7:k==='side'?6.65:k==='chase'?id==='load'?11.85:id==='slip'?9.8:7.7:k==='orbit'?8.55:6.3
+ const dist=Math.max(scale/cam.aspect,h)*.5/Math.tan(cam.fov*D/2)
+ ctrl.target.set(0,id==='ground'?-.25:0,k==='side'?1.32:.5)
+ cam.position.copy(ctrl.target).addScaledVector(dir,dist);cam.lookAt(ctrl.target);ctrl.update();dirty=true
+}
+function pose(){
+ if(!ready)return
+ const yaw=q.yaw*D+q.spin*clock*1.36
+ pivot.rotation.set(q.pitch*D,-yaw,-q.bank*D,'YXZ')
+ for(let [part,amount,axis] of [['Aileron_L',q.roll*16,'x'],['Aileron_R',-q.roll*16,'x'],['Rudder',q.rudder*24,'y'],['Elevator',q.elev*23,'x'],['Propeller_hub',id==='prop'?-clock*108:0,'z']]){
+   surfaces[part].rotation[axis]=amount*D
+ }
+ dirty=true
+}
+function resize(){
+ width=lf.clientWidth;height=lf.clientHeight
+ for(const el of [$('grid'),$('overlay'),$('chart')]){
+  let r=Math.min(2,window.devicePixelRatio||1)
+  el.width=Math.round(el.clientWidth*r);el.height=Math.round(el.clientHeight*r)
+  el.getContext('2d').setTransform(r,0,0,r,0,0)
+ }
+ if(!ready||height<2||width<2)return
+ if(software)software.resize(width,height);else gpu.setSize(width,height,false)
+ cam.aspect=width/height;cam.updateProjectionMatrix()
+ camera($('camera').value)
+}
+async function loadPlane(){
+ let asset=unpack('%%AIRCRAFT%%')
+ model=(await new Loader().setMeshoptDecoder(decoder).parseAsync(asset.buffer,'')).scene
+ model.position.set(0,-1,-2.8);pivot.add(model);scene.add(pivot)
+ for(let name of ['Aileron_L','Aileron_R','Rudder','Elevator','Propeller_hub'])surfaces[name]=model.getObjectByName(name)
+ model.traverse(o=>{
+  if(!o.isMesh)return
+  let m=o.material
+  if(m.name==='Canopy tint'){m.transparent=true;m.opacity=.42;m.depthWrite=false}
+  else{m.metalness=Math.min(m.metalness,.47);m.roughness=Math.max(.33,m.roughness)}
+ })
+ for(let [color,power,x,y,z] of [[0xfff7ea,2.21,-5,10,-4],[0xc2e6ff,1.33,5,5,-7],[0xc2ddff,2.1,0,5,9],[0x86b5d1,.86,1,-6,-1]]){
+  let l=new Light(color,power);l.position.set(x,y,z);scene.add(l)
+ }
+ let gl=ks.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+ if(gl){
+  const ext=gl.getExtension('WEBGL_debug_renderer_info')
+  if(!(ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))){
+   try{gpu=new Renderer({canvas:ks,context:gl,alpha:true,antialias:true});gpu.setPixelRatio(Math.min(2,devicePixelRatio||1));gpu.toneMapping=aces;gpu.toneMappingExposure=1.18}catch{gpu=null}
+  }
+ }
+ if(!gpu)startSoftware()
+ ks.addEventListener('webglcontextlost',e=>{e.preventDefault();startSoftware();dirty=true})
+ ctrl=new Control(cam,ks);ctrl.enablePan=false;ctrl.minDistance=5;ctrl.maxDistance=95;ctrl.addEventListener('change',()=>dirty=true)
+ ready=true;pose();resize()
+}
+function drawPlot(){
+ let W=$('graph').clientWidth,H=$('graph').clientHeight
+ if(!W||!H)return
+ ch.clearRect(0,0,W,H)
+ const fs=clamp(Math.min(W/39,H/12),10,14)
+ const t=(x,y,s,c=white,align='center')=>text(ch,x,y,s,c,fs,align)
+ const line=(p,c,w=1,a=1,d=[])=>path(ch,p,c,w,a,d)
+ const [a,b,c]=val
+ const mark=(x,y,col)=>{dot(ch,x,y,5,'#0a1724');dot(ch,x,y,3.4,col)}
+ if(id==='flow'){
+   const len=Math.min(W*.635,H*1.38),ang=a*D,mid=H*.54
+   const xy=(f,v)=>[W*.5+len*(f-.5),mid+len*((f-.5)*Math.tan(ang)-v)]
+   const shape=f=>{let x=clamp(f);return .75*(.2969*Math.sqrt(x)-.126*x-.3516*x*x+.2843*x**3-.1036*x**4)}
+   const up=f=>shape(f)+.023*Math.sin(Math.PI*f)
+   const sep=1-q.sep
+   for(let j=-3;j<=4;j++){
+    if(!j)continue
+    const pts=seq(97,f=>{
+     const x=(f-.5)*W/len+.5,r=clamp(x)
+     let v=j*.043+Math.sign(j)*shape(x)*Math.exp(-Math.abs(j)*.14)+.023*Math.sin(Math.PI*r)
+     if(j>0&&x>sep)v+=q.sep*Math.min(.19,(x-sep)*.44)*(.94+.17*Math.sin(x*32-clock*4+j))
+     return xy(x,v+(x-r)*Math.tan(ang))
+    })
+    stream(ch,pts,cyan,.45,q.rate*.76,1.35,j*8)
+   }
+   let foil=[...seq(81,f=>xy(f,up(f))),...seq(81,f=>xy(1-f,-shape(1-f)+.023*Math.sin(Math.PI*f)))]
+   ch.fillStyle='#344d62';ch.beginPath();foil.forEach(p=>ch.lineTo(...p));ch.closePath();ch.fill()
+   line(foil,white,1.35);line([xy(0,0),xy(1,0)],grey,1,.8,[5,4])
+   for(let j=0;j<3;j++){
+    let start=j===0?0:j===1?Math.min(q.transition,sep):sep
+    let end=j===0?Math.min(q.transition,sep):j===1?sep:1
+    if(start>=end)continue
+    const col=[cyan,green,gold][j]
+    for(let r=0;r<3;r++){
+     const points=seq(74,f=>{
+      let x=start+(end-start)*f,wavy=j===0?0:Math.sin(f*45+r+clock*6)*(.003+.003*r)
+      let lift=j===2?.13*f+.025*Math.sin(f*8+r+clock*3)*f:0
+      return xy(x,up(x)+.008+.012*r+wavy+lift)
+     })
+     stream(ch,points,col,.89,.8,1.7,j*14+r*8)
+    }
+    mark(...xy(start,up(start)),col)
+   }
+   if(q.sep>.15)for(let k=0;k<3;k++){
+    const x=sep+q.sep*(.33+.23*k)
+    const pts=seq(18,f=>xy(x+.044*Math.cos(T*f+clock*3),up(x)+.048+.034*Math.sin(T*f+clock*3)))
+    stream(ch,pts,gold,.87,.37,1.45,k*8)
+   }
+   ch.fillStyle='#0d1926ed';ch.fillRect(0,0,W,18)
+   t(W*.015,9,'Laminar',cyan,'left');t(W*.5,9,'Turbulent',q.transition<sep?green:grey);t(W*.985,9,'Separated',q.sep>0?gold:grey,'right')
+   let p=xy(0,0)
+   arrow(ch,[6,p[1]],[p[0]-5,p[1]],white,1.6)
+   t(4,H-11,'Air →',grey,'left');t(W-4,H-11,'α '+deg(a),white,'right')
+ }else if(id==='prop'){
+   let r=Math.min(W*.155,H*.365),x=W*.194,y=H*.47
+   for(let k=0;k<3;k++){
+    const p=-Math.PI/2+clock*108*D+k*T/3
+    ch.save();ch.translate(x,y);ch.rotate(p)
+    ch.beginPath();ch.moveTo(0,-r*.06);ch.bezierCurveTo(.6*r,-.22*r,.89*r,-.11*r,r,0);ch.quadraticCurveTo(.96*r,.14*r,.08*r,.05*r);ch.closePath();ch.fillStyle='#9fb7c9';ch.fill()
+    line([[r*.84,-.057*r],[r*.84,.06*r]],gold,3)
+    ch.restore()
+   }
+   dot(ch,x,y,r*.17,white)
+   const pts=seq(46,k=>[x+r*1.08*Math.cos(T*k*.9+.19),y+r*1.08*Math.sin(T*k*.9+.19)])
+   line(pts,cyan,1.3);arrow(ch,pts.at(-4),pts.at(-1),cyan,1.5)
+   t(x,H-8,'Pilot view',grey)
+   const mid=W*.78
+   ;['P-factor','Torque','Wake','Gyro'].forEach((s,k)=>{
+    let y=H*(.22+k*.207)
+    t(W*.41,y,s,white,'left');line([[W*.585,y],[.975*W,y]],'#273c51',6)
+    line([[mid,y-7],[mid,y+7]],grey,1.2)
+    line([[mid,y],[mid+q.factors[k]*W*.19,y]],[gold,lilac,green,cyan][k],6)
+   })
+   t(.6*W,9,'L',grey);t(.96*W,9,'R',grey)
+ }else if(id==='spin'||id==='yaw'){
+   let spin=id==='spin'
+   const base=W/2,half=W*.44
+   for(let s of [-1,1]){
+    let name=s<0?'Left':'Right',x=base+s*W*.246
+    let local=spin?q.local[s===-1?0:1]:-q.roll*s*16
+    const col=spin&&local>=15?red:cyan
+    t(x,H*.1,name+(spin?'  '+fmt(local,1)+'°':local>0?'  ↓ down':local<0?'  ↑ up':'  neutral'),col)
+    if(spin){
+     let yy=H*.48,h=H*.26
+     ch.fillStyle='#273c50';ch.fillRect(x-half*.38,yy-h,half*.76,h)
+     ch.fillStyle=col;ch.fillRect(x-half*.38,yy-h*Math.max(0,local)/25,half*.76,h*Math.max(0,local)/25)
+     line([[x-half*.42,yy-h*.6],[x+half*.42,yy-h*.6]],gold,1.8,1,[5,4])
+    }else{
+     const p=[[base,H*.29],[base+s*half,H*.23],[base+s*half,H*.39],[base,H*.36]]
+     line(p.concat([p[0]]),grey,1.3)
+     line([[x,H*.365],[x+s*half*.44,H*.39]],local>0?gold:cyan,6)
+    }
+    let d=spin?.3+.7*clamp((local-10)/10):.55-.38*q.roll*s
+    arrow(ch,[x,H*.5],[x,H*(.5+.26*d)],gold,3)
+    t(x,H*.80,'Drag',gold)
+   }
+   t(base,H*.93,spin?'Dashed line = 15° model threshold':'Balance the yaw moments',grey)
+   if(!spin){
+    line([[W*.2,H*.58],[W*.8,H*.58]],grey,1)
+    for(let s of [-1,1])line([[base+s*10,H*.52],[base+s*10,H*.65]],grey,1.4)
+    dot(ch,base+clamp(q.imb,-1.6,1.6)*W*.17,H*.58,6,Math.abs(q.imb)<1e-6?green:gold)
+   }
+ }else if(id==='slip'){
+   let x=.33*W,y=.91*H,scale=H*.69/70
+   const p=[x,y],tip=[x+Math.sin(q.airDir*D)*scale*70,y-q.vz*scale],end=[x+q.vx*scale,tip[1]]
+   for(let sign of [-1,1])line([[x+sign*.1*W,y],[x+sign*.1*W,4]],grey,1,.4)
+   line([p,[x,0]],white,1,.63,[5,5])
+   arrow(ch,p,[x+Math.sin(q.yaw*D)*scale*48,y-Math.cos(q.yaw*D)*scale*48],gold,4)
+   arrow(ch,p,tip,cyan,3.4);arrow(ch,tip,end,lilac,2.8);arrow(ch,p,end,green,1.6)
+   if(!q.wind)t(x,8,'Air path = track',green)
+   for(let [j,s] of ['Heading','Air path','Wind','Ground track'].entries()){
+    let y=H*(.15+j*.227)
+    arrow(ch,[W*.6,y],[W*.66,y],[gold,cyan,lilac,green][j],2)
+    t(W*.69,y,s,white,'left')
+   }
+ }else{
+   const L=38,R=W-18,U=28,B=H-25
+   let range={load:[0,60,1,1.5],power:[1,2.5,.5,2.9],cg:[-6,6,-1.5,1.5],ground:[0,1.5,0,1]}[id]
+   let [x0,x1,y0,y1]=range
+   if(id==='power'&&breakdown){y0=0;y1=2}
+   const X=v=>L+(R-L)*(v-x0)/(x1-x0),Y=v=>B-(B-U)*(v-y0)/(y1-y0)
+   const curve=(fn,col,from=x0,w=2)=>line(seq(121,f=>{let v=from+(x1-from)*f;return [X(v),Y(fn(v))]}),col,w)
+   const cursor=(v,c)=>line([[X(v),U],[X(v),B]],c,1.25,.95,[4,3])
+   for(let j=0;j<=2;j++){
+    let v=y0+(y1-y0)*j/2,y=Y(v)
+    line([[L,y],[R,y]],grey,1,.23)
+    t(L-7,y,id==='ground'?pct(v):String(+fmt(v,2)),grey,'right')
+   }
+   for(let j=0;j<=6;j++){
+    const v=x0+j*(x1-x0)/6
+    t(X(v),B+14,(+fmt(v,2))+(id==='load'||id==='cg'?'°':''),grey)
+   }
+   if(id==='load'){
+    curve(v=>Math.sqrt(1/Math.cos(v*D)),cyan)
+    if(b<=1.5)line([[L,Y(b)],[R,Y(b)]],gold,1.5,.9,[4,4])
+    cursor(a,white);mark(X(a),Y(q.vs),q.warning?red:cyan)
+    t(L,10,'Vₛ × √n',cyan,'left');t(R,10,'n = 1 / cos(bank)',grey,'right')
+   }else if(id==='ground'){
+    curve(dragGE,cyan);cursor(a,white)
+    for(let v of [.1,.25,1])mark(X(v),Y(dragGE(v)),grey)
+    mark(X(a),Y(q.ge),green);t(L,10,'Wing height / span',grey,'left');t(R,10,pct(q.ge)+' of free air',green,'right')
+   }else if(id==='cg'){
+    line([[X(0),U],[X(0),B]],grey);line([[L,Y(0)],[R,Y(0)]],grey)
+    for(let m of [.23,.05])curve(v=>-v*m,'#41566e',-6,1.5)
+    curve(v=>-v*q.margin,cyan);cursor(b,white);mark(X(b),Y(q.moment),green)
+    t(L,10,'Nose up (+)',grey,'left');t(R,10,'AOA change →',grey,'right')
+   }else{
+    const start=Math.max(1,q.vs)
+    if(breakdown){
+     const induced=v=>.5*(1.5*c/v)**2,parasite=v=>.5*(v/1.5)**2
+     if(q.vs>1){ch.fillStyle='#ff818e35';ch.fillRect(L,U,X(q.vs)-L,B-U)}
+     for(let [fn,col] of [[induced,lilac],[parasite,gold],[v=>polar(v,c)[0],cyan]]){
+       curve(fn,col,start);if(!q.warning)mark(X(a),Y(fn(a)),col)
+     }
+     cursor(a,white);mark(X(q.glide),Y(polar(q.glide,c)[0]),green)
+     t(L,10,'Induced',lilac,'left');t((L+R)*.5,10,'Parasite',gold);t(R,10,'Total',cyan,'right')
+     return
+    }
+    ch.fillStyle='#ffc07018';ch.fillRect(X(start),U,X(q.endurance)-X(start),B-U)
+    if(q.vs>1){ch.fillStyle='#ff818e35';ch.fillRect(L,U,X(q.vs)-L,B-U)}
+    curve(v=>polar(v,c)[0],cyan,start);curve(v=>polar(v,c)[1],gold,start)
+    line([[L,Y(b)],[R,Y(b)]],grey,1.5,.95,[5,4])
+    cursor(a,white)
+    for(let [v,y,col] of [[q.glide,polar(q.glide,c)[0],green],[q.endurance,polar(q.endurance,c)[1],lilac]])mark(X(v),Y(y),col)
+    if(!q.warning){mark(X(a),Y(q.drag),cyan);mark(X(a),Y(q.power),gold)}
+    t(L,10,'Drag',cyan,'left');t((L+R)*.46,10,'Power',gold);t(R,10,'– – Available',grey,'right')
+   }
+ }
+}
+let last=0
+function tick(time){
+ requestAnimationFrame(tick)
+ if(document.hidden||time-last<(software&&(id==='prop'||q.spin)?58:26))return
+ const dt=Math.min((time-last)*.001,.16);last=time
+ if(!paused){clock+=dt*speedRate;if(ready&&(id==='prop'||q.spin))pose()}
+ if(ready){
+  if(dirty){(software||gpu).render(scene,cam);$('loading').hidden=true}
+  if(dirty||!paused)drawMotion()
+ }
+ if(dirty||!paused&&['flow','prop'].includes(id))drawPlot()
+ dirty=false
+}
+function play(){
+ $('pause').innerHTML=icon(paused?'play':'pause')
+ $('pause').title=paused?'Play':'Pause';$('pause').setAttribute('aria-label',$('pause').title)
+}
+function refresh(){
+ const l=lessons[i]
+ q=calculate(id,val,variant)
+ l[6].forEach(([name,lo,hi,step,format],j)=>{
+  let r=$('v'+j),v=val[j];r.value=v
+  r.disabled=id==='prop'&&variant!==0&&(variant===4?j!==2:variant===1?j===2:j!==0)
+  r.style.setProperty('--v',(100*(v-lo)/(hi-lo))+'%')
+  $('out'+j).textContent=format(v);r.setAttribute('aria-valuetext',format(v))
+ })
+ Array.from($('presets').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(variant===j&&(id==='prop'||id==='slip'||l[7][j].slice(1).every((x,k)=>Math.abs(x-val[k])<.00001)))))
+ $('state').textContent=q.state;$('state').style.color=q.warning?red:green
+ $('message').textContent=q.message;$('chart').setAttribute('aria-label',l[4]+'. '+q.state+'. '+q.message)
+ $('metrics').innerHTML=q.metrics.map(([name,v,color])=>'<div class="metric"><small>'+name+'</small><b style="color:'+color+'">'+v+'</b></div>').join('')
+ $('badge').textContent=id==='spin'?'AWARENESS ONLY':'DA40-180  /  '+('0'+(i+1)).slice(-2)
+ pose();dirty=true
+}
+function preset(j){
+ variant=j;val=lessons[i][7][j].slice(1);clock=0
+ refresh();camera(lessons[i][5])
+}
+function plotInput(e){
+ if($('scrub').hidden)return
+ const box=$('chart').getBoundingClientRect(),f=clamp((e.clientX-box.left-38)/(box.width-56))
+ const k=id==='cg'?1:0,r=$('v'+k),[,lo,hi,step]=lessons[i][6][k]
+ const value=id==='ground'?f*1.5:lo+f*(hi-lo)
+ r.value=clamp(lo+Math.round((value-lo)/step)*step,lo,hi).toFixed(3)
+ r.oninput({target:r})
+}
+function lesson(j,announce=true){
+ i=(j+lessons.length)%lessons.length
+ let l=lessons[i];id=l[0];document.title=l[2]+' · DA40 Aerodynamics'
+ $('count').textContent='Aerodynamics  /  0'+(i+1)+' of 09'
+ $('caution').hidden=id!=='spin';$('title').textContent=l[2];$('intro').textContent=l[3];$('plotTitle').textContent=l[4];$('scope').innerHTML=l[8]
+ $('detail').innerHTML='<h3>'+l[2]+'</h3><p>'+l[9]+'</p>'
+ $('tabs').querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)))
+ const tab=$('tabs').children[i]
+ $('tabs').scrollLeft=tab.offsetLeft-$('tabs').offsetLeft-($('tabs').clientWidth-tab.clientWidth)/2
+ $('presets').replaceChildren();l[7].forEach(([name],k)=>{
+  const el=document.createElement('button');el.textContent=name;el.onclick=()=>preset(k);$('presets').append(el)
+ })
+ $('controls').innerHTML=l[6].map(([name,min,max,step,format,start,end],k)=>'<div class="control"><div class="row"><label for="v'+k+'">'+name+'</label><output id="out'+k+'" for="v'+k+'"></output></div><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="v'+k+'"><div class="row ends"><span>'+(start||format(min))+'</span><span>'+(end||format(max))+'</span></div></div>').join('')
+ l[6].forEach((_,k)=>$('v'+k).oninput=e=>{val[k]=Number(e.target.value);refresh()})
+ breakdown=false
+ $('split').hidden=id!=='power';$('split').setAttribute('aria-pressed','false')
+ $('split').textContent='Split drag'
+ $('scrub').hidden=!['ground','cg','load','power'].includes(id)
+ $('chart').classList.toggle('interactive',!$('scrub').hidden)
+ $('camera').value=l[5];preset(0)
+ document.querySelector('aside').scrollTop=0
+ if(announce){
+  if(parent!==window)parent.postMessage({lesson:id},location.origin==='null'?'*':location.origin)
+  else try{history.replaceState(null,'','#'+id)}catch{}
+  if(window.innerWidth<=760)window.scrollTo(0,0)
+ }
+}
+function setExpanded(b){
+ $('strip').classList.toggle('large',b);$('expand').innerHTML=icon(b?'close':'expand');$('expand').title=b?'Reduce diagram':'Enlarge diagram';$('expand').setAttribute('aria-label',$('expand').title);dirty=true
+}
+function setup(){
+ lessons.forEach((l,j)=>{
+  let btn=document.createElement('button');btn.innerHTML='<span>0'+(j+1)+'</span>'+l[1];btn.title=l[2];btn.onclick=()=>lesson(j);$('tabs').append(btn)
+ })
+ $('split').onclick=()=>{
+  breakdown=!breakdown
+  $('split').textContent=breakdown?'Show power':'Split drag'
+  $('split').setAttribute('aria-pressed',String(breakdown))
+  dirty=true
+ }
+ $('chart').onpointerdown=e=>{
+  if(!$('scrub').hidden){$('chart').setPointerCapture(e.pointerId);plotInput(e)}
+ }
+ $('chart').onpointermove=e=>{if($('chart').hasPointerCapture(e.pointerId))plotInput(e)}
+ $('back').onclick=()=>lesson(i-1);$('next').onclick=()=>lesson(i+1)
+ $('home').onclick=()=>camera(lessons[i][5])
+ $('camera').onchange=()=>camera($('camera').value)
+ $('expand').onclick=()=>setExpanded(!$('strip').classList.contains('large'))
+ $('guide').onclick=$('sources').onclick=()=>$('about').showModal()
+ $('close').onclick=()=>$('about').close()
+ $('pause').onclick=()=>{paused=!paused;play()}
+ $('speed').onchange=e=>speedRate=+e.target.value
+ const layers=()=>{
+  for(const [k,v] of [['air',air],['forces',forces],['labels',labels]])$(k).setAttribute('aria-pressed',String(v))
+  dirty=true
+ }
+ $('air').onclick=()=>{air=!air;layers()};$('forces').onclick=()=>{forces=!forces;layers()};$('labels').onclick=()=>{labels=!labels;layers()}
+ $('reset').onclick=()=>{air=forces=labels=true;layers();if(breakdown)$('split').onclick();speedRate=1;$('speed').value='1';preset(0)}
+ document.addEventListener('keydown',e=>{
+  if($('about').open)return
+  if(e.key==='Escape')setExpanded(false)
+  if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,button,select,a')){e.preventDefault();$('pause').click()}
+ })
+ layers();play();lesson(Math.max(0,lessons.findIndex(l=>l[0]===location.hash.slice(1))),false)
+ new ResizeObserver(resize).observe(lf);new ResizeObserver(()=>{resize();dirty=true}).observe($('graph'))
+ document.fonts.ready.then(()=>{dirty=true})
+ window.addEventListener('hashchange',()=>{let j=lessons.findIndex(l=>l[0]===location.hash.slice(1));if(j>=0&&i!==j)lesson(j,false)})
+ requestAnimationFrame(tick)
+ loadPlane().catch(e=>{console.error(e);$('loading').textContent='The 3D aircraft could not load. The diagrams and controls are available below.'})
+}
+setup()
+</script></body></html>

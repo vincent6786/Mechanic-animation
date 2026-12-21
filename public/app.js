@@ -17,7 +17,9 @@ const icons={
 }
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
+const aeroLessons=['flow','prop','spin','ground','yaw','slip','cg','load','power']
 const systems=[
+ ['aero','Aerodynamics Lab','Aerodynamics','9 experiments with airflow and forces','Aerodynamics','aerodynamics.webp','boundary layer laminar turbulent flow separation angle of attack AOA left turning tendencies torque gyroscopic precession spiraling slipstream P-factor adverse yaw aileron rudder coordination stall spin autorotation load factor steep turns forward slip sideslip crosswind CG center of gravity stability ground effect wingtip vortices induced drag float power curves reversed command best glide endurance'],
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.png','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
  ['engine','IO-360-M1A Engine','Engine','Four-stroke engine cycle','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway'],
@@ -38,13 +40,13 @@ const systems=[
  ['aircraft','DA40-180 Airframe','Airframe','Explore the aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail']
 ].map(([id,name,category,desc,base,img,tags])=>{
  const file=base==='engine'?'engine':'DA40-'+base
- const model=({architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
+ const model=({aero:null,architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
  return {id,name,category,desc,file,img:img||file+'.webp',tags,model:model===undefined?file:model}
 })
 const byId=id=>systems.find(s=>s.id===id)
 const html=s=>'systems/'+s.file+'.html'
 const art=s=>'<div class="art '+s.id+'"><img loading="lazy" src="images/'+s.img+'" alt=""></div>'
-const categories=['All systems','Engine','Propeller','Airframe','Avionics','Electrical']
+const categories=['All systems','Engine','Propeller','Airframe','Avionics','Electrical','Aerodynamics']
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('da40:'+key))??fallback}catch{return fallback}}
 const store=(key,val)=>{try{localStorage.setItem('da40:'+key,JSON.stringify(val))}catch{}}
 let saved=new Set(read('saved',[]).filter(byId)),mode=read('view','grid'),category=0,page='hangar',current=null,returnPage='hangar',previousScroll=0
@@ -104,7 +106,7 @@ $('search').oninput=()=>{
  else {library();window.scrollTo(0,0)}
 }
 $('help').onclick=()=>$('guide').showModal()
-function show(s){
+function show(s,topic){
  if(!current){previousScroll=scrollY;returnPage=page}
  current=s
  document.title=s.name+' · DA40 Systems Lab'
@@ -117,7 +119,7 @@ function show(s){
  const frame=document.createElement('iframe')
  frame.title=s.name
  frame.allowFullscreen=true
- frame.src=html(s)
+ frame.src=html(s)+(topic?'#'+topic:'')
  $('stage').replaceChildren(frame)
  $('choices').innerHTML=systems.map(l=>'<a href="#lab/'+l.id+'" '+(s===l?'aria-current="page"':'')+'>'+art(l)+l.name+'</a>').join('')
  window.scrollTo(0,0)
@@ -125,8 +127,9 @@ function show(s){
 function route(){
  const hash=location.hash.slice(1)
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
- const s=hash.startsWith('lab/')&&byId(hash.slice(4))
- if(s){show(s);return}
+ const [path,topic]=hash.slice(4).split('/')
+ const s=hash.startsWith('lab/')&&byId(path)
+ if(s){show(s,s.id==='aero'&&aeroLessons.includes(topic)?topic:'');return}
  const dest=['saved','resources'].includes(hash)?hash:'hangar'
  const restore=current&&dest===returnPage
  if(!restore){
@@ -149,6 +152,12 @@ function route(){
  library()
  window.scrollTo(0,restore?previousScroll:0)
 }
+// The offline viewer owns the experiment, while the shell owns the share URL.
+window.addEventListener('message',e=>{
+ if(current?.id!=='aero'||e.origin!==location.origin||e.source!==$('stage').querySelector('iframe')?.contentWindow)return
+ const topic=e.data?.lesson
+ if(aeroLessons.includes(topic))history.replaceState(null,'','#lab/aero/'+topic)
+})
 $('return').onclick=()=>{location.hash=returnPage}
 $('jump').onclick=()=>$('switcher').showModal()
 $('choices').onclick=e=>{if(e.target.closest('a'))$('switcher').close()}
@@ -198,7 +207,7 @@ let clearNotice
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current?'lab/'+current.id:page==='resources'?'resources':'hangar'
+ u.hash=current?.id==='aero'?location.hash:current?'lab/'+current.id:page==='resources'?'resources':'hangar'
  const message=current?current.name+' link copied':page==='resources'?'Resources link copied':'Hangar link copied'
  try{
   await navigator.clipboard.writeText(u.href)
