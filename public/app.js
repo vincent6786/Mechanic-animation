@@ -19,6 +19,7 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const systems=[
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.png','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
+ ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
  ['engine','IO-360-M1A Engine','Engine','Four-stroke engine cycle','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway'],
  ['propeller','Constant-Speed Propeller','Propeller','Blade pitch and governor action','Propeller','prop.webp','rpm hub oil prop'],
  ['controls','Flight Controls','Airframe','Ailerons, elevator, rudder and trim','Flight-Controls','','primary secondary flaps linkages stick'],
@@ -35,7 +36,7 @@ const systems=[
  ['aircraft','DA40-180 Airframe','Airframe','Explore the aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail']
 ].map(([id,name,category,desc,base,img,tags])=>{
  const file=base==='engine'?'engine':'DA40-'+base
- const model=({g1000:null,starting:null,engine:'IO-360-M1A'})[id]
+ const model=({architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
  return {id,name,category,desc,file,img:img||file+'.webp',tags,model:model===undefined?file:model}
 })
 const byId=id=>systems.find(s=>s.id===id)

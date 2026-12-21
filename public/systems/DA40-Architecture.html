@@ -1,0 +1,184 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DA40 · G1000 signal paths</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f18;color:#eff5ff;font:15px/1.45 system-ui,sans-serif;color-scheme:dark}main{max-width:1500px;margin:auto;padding:16px 2vw}header,.row,nav,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}small,.label,summary{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.09em;color:#8ca4ba;text-transform:uppercase}small,b,a{color:#6ae3d2}h1,h2,p{margin:0}h1{font-size:clamp(21px,2vw,29px);letter-spacing:-.04em}h2{font-size:21px;line-height:1.2;margin:6px 0}button,select{border:1px solid #36495f;background:#182636;border-radius:8px;font:600 14px system-ui;color:inherit;padding:10px 13px;cursor:pointer;max-width:100%}button:hover,select:hover,button:focus-visible{border-color:#76eddf}button[aria-pressed=true]{color:#66e9d8;border-color:currentColor}section{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:14px;margin:14px 0}article,aside,details{background:#0e1926;border:1px solid #25374a;border-radius:15px;min-width:0;overflow:hidden}article{background:radial-gradient(#253444 0.8px,transparent 1px) 0 0/18px 18px,#0c1622;align-self:start}.legend{padding:11px 14px;font-size:12px;color:#bacadd;background:#101d2a;justify-content:space-between}.legend span{white-space:nowrap}.legend i{display:inline-block;width:16px;border-top:2px solid;margin:0 5px 3px 0}.scroll{overflow:auto}svg{display:block;width:100%;font-family:ui-monospace,monospace;font-weight:600;user-select:none}svg text{fill:#eff6ff;font-size:15px}svg .sub{fill:#abc0d4;font:13px system-ui}svg .tiny{font-size:12px}svg .part{cursor:pointer;outline:none}.part:hover .case,.part:focus-visible .case{stroke:#fff;stroke-width:3}.signal{stroke-dasharray:4 20;animation:move 1.35s linear infinite}@keyframes move{to{stroke-dashoffset:-48}}@media(prefers-reduced-motion:reduce){.signal{animation:none}}
+aside{padding:17px}aside select{width:100%;margin:6px 0 12px}aside p,details{color:#bed0e1;font-size:14px}#action{width:100%;background:#40252d;color:#ffb5b6;border-color:#88404d;margin:13px 0 0}#action.restore{background:#113a39;color:#79e6cd;border-color:#286c67}.block{border-top:1px solid #273a4d;padding-top:12px;margin-top:13px}#effects p{margin-top:7px}#chips button{font-size:12px;color:#ffafb0;background:#39202c;padding:5px;margin:5px 5px 0 0}#loc{color:#7adaca;font-size:13px;margin-bottom:6px}#backup:before{content:"";display:inline-block;border-radius:50%;background:#fb5760;width:10px;height:10px;margin-right:8px}summary{cursor:pointer}details{padding:13px 16px}details p{margin-top:9px}.mobile{display:none}#path{color:#c6d8e9;font-size:13px;margin-top:5px}footer{color:#93a7be;font-size:12px;margin:12px 0}
+@media(max-width:1060px){section{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:15px}.block{border:0;padding:0;margin:0}main{max-width:950px}}@media(max-width:650px){main{padding:10px}aside{display:block}.block{margin-top:15px}nav{gap:6px}nav>*{flex:1 auto}nav select{width:100%}svg{min-width:720px}.mobile{display:inline}aside{padding:13px}.legend{gap:5px;font-size:11px}.scroll{max-height:67vh}.fit svg{min-width:0}#fit{padding:5px 9px}}
+</style>
+<main><header><div><small>DA40-180  /  Avionics</small><h1>G1000 signal paths</h1></div><nav>
+<select id="case" aria-label="Load a scenario"><option value="">Load a scenario…</option><option value="mag">Heading disappears</option><option value="gps1,gps2">Both GPS inputs lost</option><option value="gps1,gps2,adc">GPS + ADC failure</option><option value="oil">One missing engine value</option><option value="gea">All engine data lost</option><option value="pfd">PFD goes dark</option><option value="mfd,mag">MFD + heading loss</option></select>
+<button id="backup">Display backup</button><button id="reset">Reset</button></nav></header>
+<section><article><div class="legend"><span><i style="color:#63e4d1"></i>Selected path</span><span><i style="color:#88a8cf"></i>Available</span><span><i style="color:#ff7886;border-top-style:dashed"></i>Lost</span><span style="color:#ffd17b">△ Degraded</span><button id="fit" class="mobile">Zoom in</button></div>
+<div class="scroll fit"><svg id="board" viewBox="0 0 960 702" aria-label="Interactive G1000 component diagram"></svg></div>
+<div class="legend"><span>Select a unit, then use Fail to remove its input.</span><button id="motion">Pause flow</button></div></article>
+<aside><div><label class="label" for="unit">Inspect a component</label><select id="unit"></select><small id="code"></small><h2 id="name"></h2><p id="loc"></p><p id="desc"></p><div id="path"></div><button id="action"></button><div id="chips"></div></div>
+<div class="block"><div class="row"><span class="label">Display effects</span><b id="count"></b></div><div id="effects" aria-live="polite"></div>
+<div class="block"><label class="label" for="phase">GPS loss context</label><select id="phase"><option>Enroute</option><option>Terminal</option></select><p id="lesson"></p></div></div></aside></section>
+<details><summary>How to read this model · Sources &amp; limits</summary>
+<p>Follow the moving dots toward the displays. A selected unit highlights its downstream routes. A dual line of communication is simplified to the direction being studied. The GIA units pair with their own displays. The two displays exchange information over Ethernet. No direct GIA-to-GIA bus is modeled. Crossings without a box are separate links.</p>
+<p>Study assumptions include aligned equipment in flight, recognized failures, valid standby instruments with independent power, and a representative legacy DA40 installation. Values, map, flags and channel losses are illustrative. Each probe exercise isolates a detected invalid input. A blockage can instead produce plausible wrong values. Use the Pitot-Static lab for pressure faults. GPS failures here affect the receiver only. Optional autopilot servos, weather, traffic, internal sensor voting, electrical faults, switch wiring and exact timing are outside this model.</p>
+<p><b>Garmin G1000 Pilot’s Guide for Diamond DA40/40F</b> 190-00592-07 Rev D, pp. 2–5, fig. 1-1, pp. 9–13, fig. 1-10, EIS §3.4, p. 130, Flight Management fig. 5-146 and Appendix A. <b>Diamond DA40 AMM</b> 6.02.01 Rev 7, 31-42-00 fig. 1 and pp. 10–12 for equipment and locations. The diagram follows these schematics for distribution to both sides. Some Garmin prose describes the primary path only.</p>
+<p><b>DA40 G1000 AFMS</b> 190-00303-02 Rev 9, §§3.8.1–3.8.3 and pp. 38–39. Garmin describes automatic reversion for detected display failures and an inset map. The supplement calls for DISPLAY BACKUP and describes composite mode without map functions. This exercise assumes automatic detection and uses the supplement’s map-free layout. The manual button also lets you compare both healthy displays. A GMA audio failure here isolates audio only.</p></details>
+<footer>Independent study simulation · Use the applicable approved AFM, supplements and checklists for flight. Equipment and software may differ.</footer></main>
+<script>
+const $=s=>document.getElementById(s), aqua='#66e8d2',red='#ff7584',gold='#ffd079',blue='#86a4c7'
+const units={
+mag:['GMU 44','Magnetometer','Right outer wing','Measures the local magnetic field. The AHRS supplies its power and computes heading.','RS-485 → GRS 77 → both displays','Compare heading with attitude. With GPS available, magnetic input loss alone leaves pitch and roll.'],
+ahrs:['GRS 77','Attitude & heading','Aft fuselage · beside avionics rack','Rate sensors and accelerometers work with GPS, magnetic field and air data to estimate attitude and heading.','ARINC 429 → displays and GIAs','An internal inertial failure removes both attitude and heading. A second display cannot replace the AHRS.'],
+adc:['GDC 74A','Air data computer','Instrument panel shelf','Combines pitot and static pressure with air temperature. Supplies airspeed, pressure altitude, vertical speed and temperature.','ARINC 429 → displays, GIAs and AHRS','Fail both GPS inputs, then the ADC. The AHRS loses the airspeed reference needed in no-GPS mode.'],
+air:['PITOT','Pitot pressure','Pressure plumbing','Total pressure and static pressure determine indicated airspeed. This exercise marks total pressure invalid.','Total pressure → GDC 74A','Altitude and vertical speed still have static pressure. A real blockage can give a false airspeed without a red X.'],
+static:['STATIC','Static pressure','Pressure plumbing','The ADC uses static pressure for altitude, vertical speed and the pressure difference needed for airspeed.','Static pressure → GDC 74A','This assumes invalid pressure at the computer. A shared plumbing blockage can also affect standby instruments.'],
+oat:['GTP 59','Temperature probe','Outside air','Provides outside air temperature for air data calculations. This exercise removes OAT and derived TAS and wind.','Probe → GDC 74A','Pressure-based IAS and altitude remain in this isolated probe exercise.'],
+gea:['GEA 71','Engine & airframe','Instrument panel shelf','Conditions engine and airframe sensor inputs. The EIS shows the processed values.','RS-485 → both GIAs → displays','Compare a single invalid oil signal with loss of all GEA data. Missing readings alone do not establish an engine failure.'],
+oil:['OIL P','Oil pressure sender','Engine sensing','Measures oil pressure. This exercise marks only that channel invalid.','Sender → GEA 71 → EIS','A missing indication differs from measured low pressure. This model does not diagnose actual oil pressure.'],
+gtx:['GTX 33','Transponder','Aft avionics rack','Provides Mode A, C and S functions. Its controls appear on the flight display.','RS-232 ↔ both GIAs → displays','A transponder failure alone does not remove the ADC altitude indication.'],
+gma:['GMA 1347','Audio panel','Between displays','Routes audio and hosts the red display backup control. Select this unit to simulate audio failure only.','RS-232 ↔ GIAs · backup control → displays','Fail-safe connects the pilot headset and microphone directly to COM1 if available. The speaker is unavailable.'],
+}
+for(const [k,title,label] of [['rpm','RPM','Engine speed'],['map','MAP','Manifold pressure'],['ff','FF','Fuel flow']]){
+units[k]=[title,label+' sensor','Engine sensing',label+' is monitored through a separate engine input. This exercise removes just that indication.','Sensor → GEA 71 → both GIAs','Compare a single missing channel with a GEA failure. Other engine readings remain in this isolated fault exercise.']
+}
+for(let i of [1,2]){
+let side=i===1?'PFD':'MFD'
+units['gps'+i]=['GPS '+i,'GPS receiver '+i,'Inside GIA '+i,'Supplies position and aiding data. A receiver failure leaves the other functions of this GIA intact.','GIA '+i+' → AHRS and display network','With one GPS input lost the AHRS can use the other. Try losing both, then the magnetometer.']
+units['gia'+i]=['GIA '+i,'Integrated avionics '+i,'GIA 63 / 63W · aft rack','Combines GPS, COM, NAV and glideslope functions with data integration. Each GIA pairs with one display.','HSDB ↔ '+side+' ↔ opposite display','Losing the entire unit also removes its radio channels. Compare with a GPS-only failure.']
+units[side.toLowerCase()]=[side,i===1?'Primary flight display':'Multifunction display','GDU · instrument panel',i===1?'Shows attitude, air data, heading and navigation.':'Normally shows the moving map and engine strip.','Ethernet ↔ GIA '+i+' and opposite display','Detected display failure invokes automatic reversion here. The surviving display loses the opposite radio pair. See the AFMS note below.']
+}
+let selected='mag',faults=new Set(),manual=false,paused=false
+const has=id=>faults.has(id)
+const txt=(x,y,t,c='#eff6ff',size=15)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" style="fill:'+c+';font-size:'+size+'px">'+t+'</text>'
+const box=(x,y,w,h,c,s='none',r=7)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+s+'"/>'
+const line=(d,c,w=2)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none"/>'
+const cross=(x,y,w,h)=>line('M'+x+' '+y+'l'+w+' '+h+'m0 -'+h+'l-'+w+' '+h,red,3)
+function compute(){
+ const power=[1,2].filter(i=>!has('gia'+i)),gps=power.filter(i=>!has('gps'+i)),rad=power.filter(i=>!has(i===1?'pfd':'mfd')),nav=gps.filter(i=>rad.includes(i))
+ const alt=!has('adc')&&!has('static'),air=alt&&!has('air'),temp=!has('adc')&&!has('oat'),att=!has('ahrs')&&(gps.length>0||air&&!has('mag')),hdg=att&&!has('mag'),eis=!has('gea')&&!!rad.length
+ const auto=has('pfd')||has('mfd'),rev=auto||manual,dr=!nav.length&&$('phase').selectedIndex===0,position=nav.length?'GPS '+nav.join('+'):dr?(air&&hdg?'DR · ESTIMATE':'DR · UNRELIABLE'):'NO GPS POSITION'
+ return {alt,air,temp,att,hdg,eis,auto,rev,dr,position,nav,gps,rad}
+}
+function screen(id,s){
+const primary=id==='pfd',flight=primary||s.rev,strip=!primary||s.rev,start=strip?84:9,W=344-start-9,m=start+W/2
+let g=box(7,26,330,177,'#03090f')
+if(has(id))return g+txt(172,120,'DISPLAY OFF','#697887')
+g+=txt(85,41,s.rad.includes(1)?'NAV1   COM1':'NAV1 × COM1 ×',s.rad.includes(1)?aqua:red,13)+txt(259,41,s.rad.includes(2)?'NAV2   COM2':'NAV2 × COM2 ×',s.rad.includes(2)?aqua:red,13)
+if(strip){
+g+=box(9,48,72,151,'#121f2b')
+;[['RPM','2400'],['MAP','22.5'],['OIL PSI','72'],['FF GPH','9.1']].forEach(([k,v],i)=>{
+let ok=s.eis&&!has(['rpm','map','oil','ff'][i]),y=61+i*37
+g+=txt(45,y,k,blue,12)+txt(45,y+17,ok?v:'×',ok?'#72e2a2':red,17)
+})
+}
+if(flight){
+if(s.att){
+g+=box(start,48,W,58,'#1961a1','none',0)+box(start,106,W,50,'#845132','none',0)
+g+=line('M'+start+' 106h'+W+'M'+(m-19)+' 88h38m-28 9h18m-18 18h18m-28 9h38','#fff',1.4)+line('M'+(m-50)+' 106h27v6m46 0v-6h27M'+(m-12)+' 109l12 -5 12 5','#ffdf52',4)
+}else g+=cross(m-57,52,114,97)+box(m-56,96,112,21,'#070e17')+txt(m,111,'AHRS FAILURE',gold,13)
+;[[start+29,'IAS','106'],[start+W-31,'ALT','3500']].forEach(([x,k,v])=>{
+g+=box(x-26,51,52,99,'#162333cf','none',1)+txt(x,67,k,'#ddd',12)
+if(!(k==='IAS'?s.air:s.alt))g+=cross(x-19,74,38,69)
+else g+=box(x-25,94,50,24,'#040b10','#aaa',1)+txt(x,112,v,'white',17)+txt(x,85,k==='IAS'?110:3600,'#c7d5e6',12)+txt(x,137,k==='IAS'?100:3400,'#c7d5e6',12)
+})
+g+=txt(m,169,s.hdg?'HDG  222°':'HDG  ×',s.hdg?'white':gold,14)
+g+=txt(start+32,170,s.alt?'VS 0':'VS ×',s.alt?'white':red,12)+txt(start+W-33,170,!has('gtx')&&s.rad.length?'ALT 1200':'XPDR ×',!has('gtx')&&s.rad.length?aqua:red,12)
+g+=txt(start+37,192,s.temp?'OAT 12°C':'OAT ×',s.temp?'white':red,12)+txt(start+W-35,192,s.air&&s.temp?'TAS 112':'TAS ×',s.air&&s.temp?'white':red,12)+txt(m,192,s.nav.length?'GPS':s.dr?'DR':'NO GPS',s.nav.length?'#ff9af9':gold,12)
+}else{
+g+=box(84,48,251,151,'#193431','none',1)+line('M90 80l48 18 34 -27 52 35 71 -46 31 32M91 188l64 -40 107 7 69 -24','#32544d',12)+line('M220 49q-31 39 20 71t-4 78','#427894',5)+line('M101 158L301 75',s.nav.length?'#ed78e5':'#758783',2)
+g+=txt(136,88,'KMHR','#ccc',13)+txt(274,150,'KRIU','#ccc',13)+txt(302,64,'N ↑','white',13)
+if(s.nav.length||s.dr&&s.air&&s.hdg)g+='<path d="M210 94l4 16 16 8v4l-16 -3v11l6 5h-20l6 -5v-11l-16 3v-4l16 -8Z" fill="'+(s.nav.length?'white':gold)+'"/>'
+g+=box(91,171,237,23,'#09141a')+txt(210,187,s.position,s.nav.length?aqua:gold,14)
+}
+return g
+}
+const nodes={
+pfd:[24,36,344,212],mfd:[592,36,344,212],gma:[400,99,160,69,'Audio panel'],
+gia1:[24,312,174,70,'COM1 · NAV1'],gia2:[762,312,174,70,'COM2 · NAV2'],
+adc:[394,312,172,70,'Air data'],air:[212,285,80,52,'Total'],static:[297,285,80,52,'Ambient'],oat:[597,285,145,52,'OAT probe'],
+gps1:[24,426,174,60,'Inside GIA 1'],gps2:[762,426,174,60,'Inside GIA 2'],
+ahrs:[394,421,172,70,'AHRS'],mag:[394,537,172,66,'Magnetic field'],gea:[24,537,174,66,'Engine data'],oil:[24,632,87,55,'Oil press.'],rpm:[117,632,87,55,'Speed'],map:[210,632,87,55,'Manifold'],ff:[303,632,87,55,'Fuel flow'],gtx:[762,537,174,66,'Transponder']}
+const links=[
+['pfd','mfd','M196 36V16H764V36',1],
+['gma','pfd','M400 131H368'],['gma','mfd','M560 131H592'],
+['gma','gia1','M435 168V268H62V312',1],['gma','gia2','M525 168V268H898V312',1],
+['gia1','pfd','M115 312V248',1],['gia2','mfd','M845 312V248',1],
+['gps1','gia1','M112 426V382'],['gps2','gia2','M848 426V382'],
+['gia1','ahrs','M165 382V401H270V466H394',0,'gps1'],['gia2','ahrs','M795 382V401H690V466H566',0,'gps2'],
+['air','adc','M253 337V346H394'],['static','adc','M377 326H394'],['oat','adc','M597 310H584V326H566'],
+['adc','pfd','M453 312V281H327V248'],['adc','mfd','M507 312V281H633V248'],
+['adc','gia1','M394 357H198'],['adc','gia2','M566 357H762'],
+['adc','ahrs','M480 382V421',0,'air'],['mag','ahrs','M480 537V491'],
+['ahrs','pfd','M394 438H383V255H285V248'],['ahrs','mfd','M566 438H577V255H675V248'],
+['ahrs','gia1','M394 449H304V372H198'],['ahrs','gia2','M566 449H656V372H762'],
+['oil','gea','M70 632V603'],['rpm','gea','M162 632V603'],['map','gea','M255 632V589H198'],['ff','gea','M347 632V550H198'],['gea','gia1','M57 537V503H10V367H24',1],['gea','gia2','M198 567H238V515H949V367H936',1],
+['gtx','gia2','M903 537V502H750V367H762',1],['gtx','gia1','M762 568H720V501H209V367H198',1]]
+function draw(s){
+let active=new Set([selected])
+if(selected==='mfd')active.add('pfd')
+for(let i=0;i<5;i++)for(let [a,b,,,input] of links)if(active.has(a)&&!(b==='ahrs'&&a.startsWith('gia')&&selected!==a&&selected!==input))active.add(b)
+let paths='',parts=''
+for(let [a,b,d,both,input] of links){
+let bad=has(a)||has(b)||has(input)||input==='air'&&!s.air||a==='ahrs'&&!s.att,show=active.has(a)&&(b!=='ahrs'||!input||input==='air'||selected===a||selected===input),color=bad?red:show?aqua:blue
+paths+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+(show?2.7:1.65)+'" opacity="'+(show||bad?1:.56)+'" stroke-dasharray="'+(bad?'5 5':'none')+'"/>'
+if(both&&show&&!bad&&a==='pfd'&&selected==='mfd')d='M764 36V16H196V36'
+if(!bad&&show&&!paused)paths+='<path class="signal" d="'+d+'" stroke="white" stroke-width="3" fill="none"/>'
+}
+for(let [id,[x,y,w,h,sub]] of Object.entries(nodes)){
+let dead=has(id),focus=id===selected,degraded=id==='ahrs'&&(!s.hdg||s.gps.length<2||!s.air)||id==='adc'&&(!s.air||!s.temp)||id==='gea'&&['oil','rpm','map','ff'].some(has)||id.startsWith('gia')&&has('gps'+id.slice(-1)),c=dead?red:degraded?gold:focus?aqua:active.has(id)?'#4ba89e':'#536d89'
+parts+='<g class="part" data-id="'+id+'" tabindex="0" role="button" aria-label="'+units[id][0]+' '+units[id][1]+'" aria-pressed="'+focus+'" transform="translate('+x+' '+y+')"><rect class="case" x="0" y="0" width="'+w+'" height="'+h+'" rx="9" fill="'+(dead?'#351e2a':focus?'#153d40':'#162437')+'" stroke="'+c+'" stroke-width="'+(focus?3:1.5)+'"/>'
+if(!sub)parts+=txt(w/2,18,id.toUpperCase()+'  /  '+(dead?'OFF':s.rev?'REVERSIONARY':id==='pfd'?'FLIGHT':'ENGINE + MAP'),dead?red:focus?aqua:blue,14)+screen(id,s)
+else parts+=txt(w/2,h/2-2,(dead?'× ':degraded?'△ ':'')+units[id][0],dead||degraded||focus?c:'white',w<100?13:17)+txt(w/2,h/2+17,dead?'FAILED':sub,dead?red:'#bad0e4',w<100?12:14)
+parts+='</g>'
+}
+$('board').innerHTML=paths+box(417,3,126,25,'#0c1622')+txt(480,21,'ETHERNET',blue,13)+txt(480,80,'GMA · CONTROL',blue,13)+txt(480,637,'AHRS AIDING',blue,13)+txt(480,661,!s.att?'ATTITUDE INVALID':!s.hdg?'NO MAG':!s.gps.length?'NO GPS MODE':!s.air?'GPS AIDED':'GPS + MAG + AIR',!s.hdg||!s.air||!s.gps.length?gold:aqua,17)+parts
+}
+function render(){
+const s=compute(),[code,name,loc,desc,path,lesson]=units[selected]
+$('unit').value=selected
+for(const [k,v] of Object.entries({code,name,loc,desc,path,lesson}))$(k).textContent=v
+$('action').textContent=(has(selected)?'Restore ':'Fail ')+code+(selected==='gma'?' audio':'')
+$('action').className=has(selected)?'restore':''
+$('chips').innerHTML=[...faults].map(k=>'<button data-clear="'+k+'" aria-label="Restore '+units[k][0]+'">'+units[k][0]+' ×</button>').join(' ')
+$('count').textContent=faults.size?faults.size+' failed':'Normal'
+$('count').style.color=faults.size?gold:aqua
+$('backup').setAttribute('aria-pressed',s.rev)
+$('backup').textContent=s.auto?'Auto backup':manual?'Exit backup':'Display backup'
+$('backup').disabled=s.auto
+let p=[]
+function add(k,v){p.push('<p><b>'+k+'</b> '+v+'</p>')}
+const flight=!s.att?'Attitude and heading invalid.':!s.hdg?'Heading invalid. Attitude remains.':'Attitude and heading available.'
+const data=!s.alt?' IAS, altitude, VSI and TAS invalid.':!s.air?' IAS and TAS invalid. Altitude and VSI remain.':!s.temp?' OAT and TAS invalid.':' Air data available.'
+const missing=['oil','rpm','map','ff'].filter(has).map(k=>units[k][0])
+const eng=!s.eis?'Engine data unavailable.':missing.length?missing.join(', ')+' unavailable.':'Engine data available.'
+const composite=flight+data+' '+eng
+add('PFD',has('pfd')?'Screen dark.':s.rev?composite:flight+data)
+add('MFD',has('mfd')?'Screen dark.':s.rev?composite:eng+' '+s.position+'.')
+if(!s.hdg&&s.att)add('Heading','The magnetometer input is lost. GPS aiding keeps attitude available.')
+if(s.rev)add('Backup',has('pfd')&&has('mfd')?'No surviving display.':'Composite view without moving map. Reversion does not restore missing sensor data.')
+if(has('ahrs'))add('AHRS','Internal reference offline. No attitude or heading source remains on the display network.')
+else if(!s.gps.length)add('AHRS',s.att?'No-GPS mode uses valid airspeed and magnetic input.':'No GPS aiding and insufficient remaining references, or AHRS offline.')
+else if(s.gps.length===1)add('AHRS input','GPS '+s.gps[0]+' remains as the sole GPS input.')
+if(!s.nav.length)add('Position',!s.rad.length?'No display link to either GIA.':s.dr?'Dead reckoning estimates position from the last fix. Error grows. Do not navigate using this estimate.':'No GPS position in terminal phase.')
+if(!s.temp||!s.air||!s.hdg||!s.nav.length)add('Derived data',(!s.temp?'OAT unavailable. ':'')+'Wind calculation unavailable in this exercise.')
+if(s.rad.length<2)add('COM / NAV',s.rad.length?'Only pair '+s.rad[0]+' remains on the display network.':'Neither pair is accessible on the displays.')
+if(has('gtx')||!s.rad.length)add('XPDR','Transponder indication unavailable.')
+if(has('gma'))add('Audio',has('gia1')?'COM1 also failed. No COM1 fail-safe audio.':'Pilot headset and microphone routed to COM1. Speaker unavailable.')
+$('effects').innerHTML=p.join('')
+draw(s)
+}
+$('unit').innerHTML=Object.entries(units).map(([id,u])=>'<option value="'+id+'">'+u[0]+' · '+u[1]+'</option>').join('')
+$('unit').onchange=e=>{selected=e.target.value;render()}
+function inspect(e){
+const part=e.target.closest('[data-id]')
+if(!part)return
+selected=part.dataset.id;render()
+if(e.type==='keydown')$('board').querySelector('[data-id="'+selected+'"]').focus()
+}
+$('board').onclick=inspect
+$('board').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();inspect(e)}}
+$('action').onclick=()=>{has(selected)?faults.delete(selected):faults.add(selected);render()}
+$('chips').onclick=e=>{if(e.target.dataset.clear){faults.delete(e.target.dataset.clear);render()}}
+$('phase').onchange=render
+$('backup').onclick=()=>{manual=!manual;render()}
+$('case').onchange=e=>{if(!e.target.value)return;faults=new Set(e.target.value.split(','));selected=[...faults].pop();manual=false;e.target.value='';render()}
+$('reset').onclick=()=>{faults.clear();manual=false;$('phase').selectedIndex=0;render()}
+$('motion').onclick=()=>{paused=!paused;$('motion').textContent=paused?'Resume flow':'Pause flow';draw(compute())}
+$('fit').onclick=()=>{$('fit').textContent=$('board').parentNode.classList.toggle('fit')?'Zoom in':'Fit diagram'}
+render()
+</script></html>
