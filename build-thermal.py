@@ -36,12 +36,16 @@ def makepage(cabin):
     # devices without WebGL. Keep the entire assembly embedded for offline use.
     code=js.replace('START_PHASE',str(cabin).lower()).replace('ASSET_METADATA',metadata).replace('BINARY_ASSET',model)
     page=page.replace('<script>(()=>','<script>async function thermalLesson(runtime){\n'+code+'\n}\nwindow.thermalFallback=()=>thermalLesson(null);</script>\n<script>(()=>',1)
-    bindings='{ge,Ys,mf,nn,Uu,geometries:{Vector:A},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,v3,cf,nu,Eh}'
+    # Avoid the costly HDR environment prefilter on CPU-only WebGL.
+    page=page.replace('function Vh(){let i=new ko,e=new Gi(V3);','function Vh(){if(!qs){let i=new ko,e=new Gi(V3);').replace('e.dispose(),i.dispose();function t(f,U,u,c,p)','e.dispose(),i.dispose()}function t(f,U,u,c,p)')
+    assert 'function Vh(){if(!qs)' in page and 'i.dispose()}function t(f,U,u,c,p)' in page
+    bindings='{mf,geometries:{Vector:A,Shader:T3},Go,Rf,ks,lf,Cn,lt,V3,Bt,ta,Ot,qs,ru,xf,yf,tu,cf,nu,Eh}'
     return page.replace(boot,'Vh(),await thermalLesson('+bindings+')')
 for phase in ['Cabin','Cooling']:
     name='DA40-'+phase
     page=makepage(phase=='Cabin')
     (root/'systems'/(name+'.html')).write_text(page)
+    if '--viewer-only' in sys.argv: continue
     with zipfile.ZipFile(root/'models'/(name+'.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for ext in ['.glb','.blend']:
             z.write(export/(name+ext),name+ext)
