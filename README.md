@@ -6,6 +6,10 @@ Run python3 check.py to verify all 20 module files, 15 model archives and video 
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
 
+## Resources
+
+The [Resources tab](https://mechanic-animation-da40-180.vercel.app/#resources) links to manufacturer catalogs. In Diamond Technical Publications, choose **Aircraft Publications → DA40-180**, then the AFM or AMM. Check the basic manual, temporary revisions and applicable supplements for the aircraft. Match Garmin guides to installed software. Keep classroom videos and downloads separate from these references. Do not package copies of manuals or superseded review sheets in the site.
+
 ## Thermal modules
 
 Run `python3 build-thermal.py` with Blender 4.3 available to regenerate both offline viewers and model archives. The input `public/systems/DA40-180.html` is read-only. Both thermal viewers use its existing Three.js renderer, cockpit, Lycoming engine, animation, responsive layout and controls. If that input changes, check the bootstrap bindings in the builder. The new meshes are generated from `thermal-model.py`. The Blender coordinates use metres with the nose near y = 0, aft toward negative y, right along positive x and up along positive z.

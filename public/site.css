@@ -15,7 +15,7 @@ h1,h2,h3,p{margin:0}
 h1,h2,h3{font-weight:620;line-height:1.18;letter-spacing:-.035em}
 svg{display:block;width:20px;height:20px;flex:none}
 header{border-bottom:1px solid var(--border);background:#0b121c}
-.head,nav,nav a,.tools,.search,.logo,.actions,.btn,.toolbar,.flat,.bar,.right,.filters,.modes,.document,.file,.file a{display:flex;align-items:center}
+.head,nav,nav a,.tools,.search,.logo,.actions,.btn,.toolbar,.flat,.bar,.right,.filters,.modes,.file,.file a{display:flex;align-items:center}
 .head{height:74px;gap:clamp(25px,5vw,84px)}
 .logo{font-size:1.23rem;white-space:nowrap;letter-spacing:-.045em;font-weight:500}
 .logo strong{margin-right:5px;font-weight:760}
@@ -97,7 +97,7 @@ h2{font-size:1.55rem;letter-spacing:-.034em}
 .bookmark[aria-pressed=true] svg{fill:currentColor}
 .desc{padding:17px 19px 19px}
 .desc h3{font-size:1.1rem;font-weight:610;letter-spacing:-.023em}
-.desc p,.file p,.document p,#resources>p,dialog p{color:var(--secondary);line-height:1.5;font-size:.92rem;margin-top:7px}
+.desc p,.file p,.manuals p,#resources>p,dialog p{color:var(--secondary);line-height:1.5;font-size:.92rem;margin-top:7px}
 .desc small{display:none}
 #cards.list{display:flex;flex-direction:column;gap:10px}
 .list .card>a{display:flex;align-items:center;padding-right:60px}
@@ -132,13 +132,40 @@ dialog p{font-size:1rem}
 #choices .art{width:94px;flex:none;border-radius:7px 0 0 7px}
 #choices a:hover,#choices a[aria-current]{color:var(--cyan);border-color:#4e8caf}
 #resources{padding-top:45px}
-#resources h2{font-size:2.2rem;margin:13px 0 26px}
-.document,.file{gap:20px;border-bottom:1px solid var(--border);padding:16px 0}
-.document{padding:24px;border-radius:12px;border:1px solid #2a4258;background:linear-gradient(120deg,#152c3f,#101c29)}
-.document>svg{width:35px;height:35px;color:var(--cyan)}
-.document span,.file a{margin-left:auto;color:var(--cyan);font-size:.92rem;white-space:nowrap;font-weight:540}
-.document:hover,.file a:hover{color:white;border-color:var(--cyan)}
+#resources h2{font-size:clamp(1.75rem,3vw,2.2rem);margin:13px 0 10px}
+.manuals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0 38px}
+.manuals article{display:flex;flex-direction:column;padding:clamp(17px,1.6vw,25px);border:1px solid #2a4258;border-radius:12px;background:linear-gradient(140deg,#122537,#101a26)}
+.manuals h3,.manuals a{display:flex;align-items:center;gap:10px}
+.manuals h3{font-size:1.2rem;margin-bottom:12px}
+.manuals svg,.manuals a{color:var(--cyan)}
+.manuals dl{margin:0 0 6px}
+.manuals dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;padding:8px 0;border-bottom:1px solid #263e52;font-size:.93rem}
+.manuals dd{font: .86rem/1.6 var(--mono);color:#c3d8eb;margin:0}
+.manuals strong{color:#dce9f7;font-weight:550}
+.manuals article>p{margin-bottom:16px}
+.manuals a{margin-top:auto;padding-top:12px;min-height:44px;border-top:1px solid #2b4255;justify-content:space-between;font-size:.93rem;font-weight:570}
+.manuals a span{font:1.25rem/1 Arial,sans-serif}
+.manuals a:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+.component{display:flex;flex:1;flex-direction:column;justify-content:center}
+.component+.component{border-top:1px solid #2b4255;padding-top:8px;margin-top:8px}
+.component p{color:var(--text);font-size:1rem}
+.component a{margin:0;padding:4px 0;border:0}
+.classroom{border-top:1px solid var(--border);padding-top:32px}
+.file{gap:20px;border-bottom:1px solid var(--border);padding:16px 0}
+.file a{color:var(--cyan);font-size:.92rem;white-space:nowrap;font-weight:540}
+.file a:hover{color:white;border-color:var(--cyan)}
 #resources .sub{font-size:1.35rem;margin:36px 0 17px}
+#resources .classroom+.sub{margin-top:14px}
+@media(max-width:1020px){
+.manuals{grid-template-columns:repeat(2,minmax(0,1fr))}
+.manuals article:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px}
+.manuals article:last-child h3{grid-column:1/-1}
+.component+.component{border-top:0;padding-top:0;margin-top:0}
+}
+@media(max-width:700px){
+.manuals,.manuals article:last-child{grid-template-columns:minmax(0,1fr)}
+.component+.component{border-top:1px solid #2b4255;padding-top:8px;margin-top:8px}
+}
 #movies button{display:block;text-align:left;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface)}
 #movies button:hover{border-color:var(--cyan)}
 #movies .art{aspect-ratio:2}
@@ -190,7 +217,7 @@ h2{font-size:1.25rem}#cards,#movies{gap:11px}.card{border-radius:10px}.art{aspec
 .list .art{width:28%;aspect-ratio:1.45}.list .save{right:10px}.list .card>a{padding-right:36px}.list .desc p{display:none}
 .bar{gap:6px;padding:0 8px;height:48px}.flat{padding-inline:6px;gap:6px}.right{gap:0}.bar .icon{width:32px}
 #return span{display:none}.title span{font-size:.87rem}#choices{grid-template-columns:1fr}
-dialog{padding:20px}#resources{padding-top:26px}.document{flex-wrap:wrap;padding:16px;gap:8px}.document span{margin:0}.document>svg{display:none}
+dialog{padding:20px}#resources{padding-top:26px}
 .file{flex-wrap:wrap;gap:7px}.file h3{min-width:100%;margin-bottom:4px}
 #movies span{padding:12px;font-size:.9rem}.file a{font-size:.875rem}
 }

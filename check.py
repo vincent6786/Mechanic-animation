@@ -1,7 +1,23 @@
 """Check the deployed static catalog against the files it references."""
 from pathlib import Path
+from urllib.parse import urlsplit
 import re,zipfile,json,struct
 root=Path('public')
+home=(root/'index.html').read_text()
+assert not (root/'DA40-Review.pdf').exists() and 'DA40-Review.pdf' not in home
+references=home.split('<div class="manuals">',1)[1].split('<div class="eyebrow classroom">',1)[0]
+for number in ['6.01.01-E','6.02.01','60297-36','E-124']:
+ assert number in references,number
+publishers={'partners.diamondaircraft.com','support.garmin.com','www.lycoming.com','www.mt-propeller.com'}
+links=re.findall(r'<a\s+href="([^"]+)"',references)
+assert all(urlsplit(url).scheme=='https' for url in links)
+assert {urlsplit(url).hostname for url in links}==publishers
+# Review new publishers explicitly before adding links inside offline simulators.
+sources=publishers | {'static.garmin.com','www.faa.gov','www.easa.europa.eu','www1.grc.nasa.gov','precisionairmotive.com'}
+for page in (root/'systems').glob('*.html'):
+ for url in re.findall(r'''href=["'](https?://[^"']+)["']''',page.read_text()):
+  assert urlsplit(url).hostname in sources,(page,url)
+print('Verified manufacturer references and simulator source domains.')
 source=(root/'app.js').read_text()
 rows=re.findall(r"^ \['([^']+)','[^']*','([^']+)','[^']*','([^']+)','([^']*)','[^']*'\]",source,re.M)
 assert len(rows)==len(set(r[0] for r in rows))==20
