@@ -1,0 +1,274 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DA40 · Thermal systems</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f18;color:#edf5ff;font:15px/1.45 system-ui,sans-serif;color-scheme:dark}main{max-width:1520px;margin:auto;padding:16px 2vw}header,.row,nav,.keys{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,.row{justify-content:space-between}small,summary,.tag{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;color:#9cb1c6;text-transform:uppercase}small,b,output,a{color:#6ce3d3}h1,h2,p{margin:0}h1{font-size:clamp(21px,2vw,30px);letter-spacing:-.04em}h2{font-size:18px;margin-bottom:6px}button,select{border:1px solid #34485c;background:#172639;border-radius:8px;font:600 14px system-ui;color:inherit;padding:10px 13px;cursor:pointer}button:hover,select:hover,button:focus-visible{border-color:#72ebd5}button[aria-pressed=true]{background:#123539;color:#7bf2de;border-color:#4ea59c}button.fault[aria-pressed=true]{background:#412331;color:#ff9da7;border-color:#aa5364}section{display:grid;grid-template-columns:minmax(0,1fr) 326px;gap:14px;margin:15px 0}aside,article,details,.step{border:1px solid #26394b;border-radius:14px;background:#0e1a28;min-width:0;overflow:hidden}article{align-self:start;background:radial-gradient(#213144 .8px,transparent 1px) 0 0/16px 16px,#0a1521}aside,details,.step{padding:15px}aside>*+*{margin-top:12px}aside select,aside button{width:100%}label{display:block;font-size:14px;font-weight:600}output{float:right;font:600 13px monospace}input{width:100%;accent-color:#64decf;margin:8px 0 0}#stage{overflow:auto}svg{display:block;width:100%}#stage svg{font:600 16px system-ui}svg text{fill:#dde9f5}svg .mono{font:bold 13px monospace;letter-spacing:1px}svg .flow{animation:stream var(--d) linear infinite;stroke-dasharray:4 22;stroke-linecap:round}svg .pulse{animation:glow 1.5s ease-in-out infinite alternate}@keyframes stream{to{stroke-dashoffset:-52}}@keyframes glow{to{opacity:.38}}.paused svg *{animation-play-state:paused!important}#note,.keys{padding:12px 15px;background:#101f30}.keys{font-size:13px;gap:15px}.keys span:before{content:'';display:inline-block;width:18px;height:4px;border-radius:3px;margin-right:6px;vertical-align:middle;background:var(--c)}#note{min-height:86px;border-top:1px solid #2c3d50}#note p,.step p,details,footer{font-size:14px;color:#b4c9da}#note strong{color:#80e6d8}.danger strong{color:#ff9ca5!important}#note.danger{background:#311e2a}#meters{padding-top:12px;border-top:1px solid #344759;font-size:13px}#meters div{margin:6px 0}#meters i{display:block;height:6px;border-radius:7px;background:linear-gradient(90deg,var(--c) var(--v),#2c4053 var(--v))}.step{margin-bottom:10px}.step button{margin-top:10px}summary{cursor:pointer}details p{margin:10px 0}footer{font-size:12px;margin-top:12px}.keyline{border-top:1px solid #2d4258;padding-top:10px}canvas{width:100%;display:block;aspect-ratio:940/510;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#turn{padding:8px 15px}#turn input{max-width:175px}#turn[hidden]{display:none}#trend{margin-top:8px}.zoom{display:none}#toggle{margin-left:auto;padding:5px 9px}
+@media(max-width:1000px){section{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:13px;align-items:start}aside>*+*{margin:0}#meters,aside select{grid-column:1/-1}#meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:680px){main{padding:10px}nav{gap:5px}button,select{font-size:13px;padding:9px}.keys{gap:7px;font-size:12px}.zoom{display:block}#stage.big svg{min-width:760px}aside{padding:10px;gap:10px}#meters{grid-template-columns:1fr}aside button{height:100%}output{float:none;display:block;margin-top:3px}#stage canvas{aspect-ratio:1.35}}
+</style>
+<main><header><div><small id="sub"></small><h1 id="title"></h1></div><nav><button id="overview">Flow</button><button id="muff">Heat exchanger</button><button id="orbit">3D assembly</button><button id="reset">Reset</button></nav></header>
+<section><article><div class="keys" id="keys"></div><div id="stage"></div>
+<div class="row" id="turn" hidden><label>Separate parts <input type="range" id="explode" value="0"></label><span>Drag to rotate</span><button id="home">Home view</button></div>
+<div id="note" aria-live="polite"></div></article>
+<aside id="controls"></aside></section>
+<div class="step"><div class="tag">Compare the two systems</div><p id="task"></p><button id="swap"></button></div>
+<details><summary>Sources, assumptions &amp; CO safety</summary>
+<p>Diamond DA 40 Series AMM 6.02.01 Rev 7, Lycoming IO-360-M1A sections 21-00-00 pp. 1–4, 75-00-00 pp. 1–2 and 78-00-00 pp. 1–2. The standard left stub-wing ventilation system is shown. Optional forward inlets, exact duct geometry and attachment hardware are omitted. Diagram positions are separated for clarity. 3D shows the common exhaust and heater hardware.</p>
+<p>FAA <a href="https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-32B.pdf" target="_blank" rel="noopener">AC 20-32B</a> covers carbon monoxide contamination. CO is colorless and odorless. A red tracer makes a possible path visible for study. No detector reading, safe concentration, clearance time or diagnosis is simulated. Closing a valve or opening vents does not establish safe air. Other entry paths are possible. Follow the applicable emergency checklist for suspected exposure.</p>
+<p>Only an outward leak within the shroud is modeled. Valve travel is mapped linearly for illustration. The cooling response uses relative airflow and a lagged cylinder head temperature (CHT) index. Power, airspeed and outside temperature are independent inputs. The model omits mixture, detailed pressure fields, oil cooling and aircraft performance. The bars and chart are qualitative comparisons, never limits, predictions or operating targets. Exhaust colors identify streams, not measured EGT.</p></details>
+<footer>Independent DA40-180 study aid · Use current approved aircraft documents for flight and maintenance.</footer></main>
+<script>
+const $=s=>document.getElementById(s),blue='#64ceff',warm='#ffc168',gas='#ff7950',co='#ff557f',green='#76e1c4',gray='#849db4'
+let cabin=true,view='overview',pause=matchMedia('(prefers-reduced-motion: reduce)').matches,theta=-.53,tilt=.36,drag=null
+const initial={heat:72,dist:24,vent:65,leak:false,power:65,speed:112,amb:18,baffle:false,block:false}
+let s={...initial},head=50,history=[]
+function calc(a){
+ const ram=(.16+.84*a.speed/120)*(a.block?.49:1),use=ram*(a.baffle?.56:1)
+ const target=Math.max(0,Math.min(100,22+.78*a.power-29*use+.34*(a.amb-15)))
+ const h=a.heat/100,d=a.dist/100
+ return {ram,use,target,h,d,floor:h*(1-d),glass:h*d,risk:a.leak&&h>0}
+}
+const defs=`<defs>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#334a60"/><stop offset=".24" stop-color="#a1b8c7"/><stop offset=".42" stop-color="#607d98"/><stop offset=".82" stop-color="#243748"/><stop offset="1" stop-color="#506475"/></linearGradient>
+<linearGradient id="glass" x2="0" y2="1"><stop stop-color="#296584" stop-opacity=".55"/><stop offset="1" stop-color="#1e3a50" stop-opacity=".12"/></linearGradient>
+<linearGradient id="hot"><stop stop-color="#254d68"/><stop offset=".58" stop-color="#8d613d"/><stop offset="1" stop-color="#c4803d"/></linearGradient>
+<linearGradient id="steel"><stop stop-color="#2d4557"/><stop offset=".45" stop-color="#9bacb6"/><stop offset="1" stop-color="#263e53"/></linearGradient></defs>`
+const path=(d,c,w=2,fill='none',attr='')=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="'+fill+'" stroke-linejoin="round" '+attr+'/>'
+const box=(x,y,w,h,c,r=7,b='#4d6378')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+b+'"/>'
+const circle=(x,y,r,c,b='#7791a3')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+b+'"/>'
+const text=(x,y,t,c='#daeaf6',z=16)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" style="fill:'+c+';font-size:'+z+'px">'+t+'</text>'
+const label=(x,y,t,c=gray)=>box(x-t.length*4.45-10,y-17,t.length*8.9+20,25,'#0a1725',5,'none')+text(x,y,t,c,15)
+function flow(d,c,v=1,w=10){
+ return path(d,'#06121f',w+5)+path(d,v?c:'#364558',w,'none','opacity=".42"')+(v?path(d,c,Math.min(w*.6,5),'none','class="flow" style="--d:'+(.8/(.16+v)).toFixed(2)+'s"'):'')
+}
+function valve(x,y,k){
+ return circle(x,y,20,'#182939','#c5d3de')+'<g transform="rotate('+(k*90-45)+' '+x+' '+y+')">'+box(x-18,y-3,36,6,'#d2e2e7',3)+'</g>'+circle(x,y,5,'#283f56')
+}
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+function heater(x,y,w,h){
+ return box(x,y,w,h,'url(#metal)',h*.19)+box(x+9,y+9,w-18,h-18,'url(#hot)',h*.14)+box(x+38,y+h*.34,w-76,h*.32,'#562b28',9,'#ffc298')+repeat(2,i=>box(x+12+i*(w-31),y-3,7,h+6,'url(#steel)',2))
+}
+function cabinArt(q){
+ const hot=q.risk?co:warm
+ return path('M31 251Q52 197 118 188L329 157Q395 53 533 54Q632 51 734 157L886 223L915 299L788 374Q555 398 344 371L84 353Q33 341 31 251Z','#54748c',2,'#132637')+
+ path('M347 158Q409 64 529 66Q633 61 715 158Z','#6699b5',2,'url(#glass)')+
+ path('M557 69L583 158M328 157V365M751 177V364','#425b70',8)+
+ repeat(2,i=>'<g transform="translate('+(462+i*168)+' 189)">'+box(0,84,101,25,'url(#metal)',10)+path('M97 90L119 2','#4c647b',24)+box(105,-15,30,34,'#44596d')+path('M45 107V140','#526778',11)+'</g>')+
+ flow('M20 221H86Q103 221 103 237V279H136',blue,1,16)+flow('M79 221V160H148',blue,.46,8)+circle(167,160,20,'url(#metal)')+circle(167,160,10,'#1c2d3b')+
+ label(130,128,'Alternator branch',blue)+label(98,198,'Right cowl inlet',blue)+
+ heater(113,250,150,80)+flow('M119 290H247V346H273',gas,1,12)+flow('M125 268H194',blue,1,7)+flow('M194 268H302',s.leak?co:warm,1,8)+
+ (s.leak?flow('M176 290L194 268',co,1,6):'')+
+ flow('M302 268V404H250',s.leak?co:warm,1-q.h,12)+flow('M302 268H384',hot,q.h,13)+
+ flow('M384 268V185Q384 158 411 133L441 109',hot,q.glass,11)+
+ flow('M384 268V337H624',hot,q.floor,11)+flow('M433 337V290',hot,q.floor,8)+flow('M609 337V291',hot,q.floor,8)+
+ valve(302,268,q.h)+valve(384,268,q.d)+label(274,227,'Heat valve')+label(420,226,'Distributor')+label(476,105,'Canopy',warm)+label(520,320,'Footwells',warm)+label(174,380,'Muffler + shroud',gas)+label(261,434,'Overboard',warm)+
+ path('M447 478L477 447H510L487 478Z',blue,2,'#1e425a')+flow('M490 467H533V390H694V174H462',blue,s.vent/100,11)+
+ flow('M534 390H411V363',blue,s.vent/100,9)+flow('M694 211H636',blue,s.vent/100,9)+flow('M571 174V206H497',blue,s.vent/100,9)+
+ repeat(4,i=>circle(581+i*23,174,6,s.vent?blue:gray))+label(608,147,'Roll bar × 4',blue)+label(551,416,'Cross duct + side vents',blue)+label(657,473,'Left stub-wing NACA inlet',blue)+
+ flow('M719 248H810L916 266',q.risk?co:green,q.h+s.vent/100,10)+label(809,209,'Baggage frame')+label(848,306,'To rudder gap',green)+
+ (q.risk?repeat(13,i=>circle(435+((i*67)%283),190+(i*19)%110,3,co,'none'))+label(541,253,'Possible CO entry',co):'')+
+ label(197,57,'01   HEATER',warm)+label(803,57,'02   VENTILATION',blue)
+}
+function exchanger(q){
+ const c=s.leak?co:warm
+ return heater(108,125,695,256)+
+ flow('M24 92H132V178H384',blue,1,19)+flow('M384 178H516',warm,1,19)+flow('M516 178H782V91H841V171',c,1,19)+
+ flow('M132 178V325H428',blue,.5,12)+flow('M428 325H782V178',warm,.5,12)+flow('M20 252H813V420H871',gas,1.1,30)+
+ repeat(5,i=>path('M'+(285+i*53)+' 218v-21l-5 6m5 -6l5 6',warm,2.6))+
+ (s.leak?path('M484 216l8 -10 7 17 10 -17 7 10',co,5)+flow('M486 252L498 218L516 178',co,1,9)+label(494,285,'Wall breach',co):label(461,285,'Sealed exhaust wall',gas))+
+ flow('M841 171H910V93',c,q.h,15)+flow('M841 171V332H909',c,1-q.h,13)+valve(841,171,q.h)+
+ label(122,62,'Fresh air',blue)+label(456,92,'Air space under shroud',warm)+label(83,219,'Exhaust in',gas)+label(830,60,'To cabin',q.risk?co:warm)+label(838,216,'Heat valve')+label(867,365,'Dump',c)+label(807,448,'Tailpipe',gas)+label(287,407,'Metal shroud')+label(462,473,'Heat crosses the wall · gas stays inside unless the wall leaks',green)
+}
+function coolingArt(q){
+ return path('M80 197Q151 53 358 55H680Q766 55 831 116L849 387H768L712 439H200Q72 417 80 197Z','#58758c',3,'#132534')+
+ path('M134 170L183 98Q214 81 319 81H717V295H165Z','none',0,'#16394c')+
+ path('M152 171V235M716 256V88H186L145 148','#67869f',8)+
+ path('M184 80H'+(s.baffle?'584':'722'),'#bed2d9',8)+
+ flow('M24 137H180Q220 114 279 114H676',blue,q.ram,19)+
+ label(102,107,'Cowl inlet',blue)+label(402,45,'Upper plenum · baffle seal',blue)+
+ (s.block?repeat(4,i=>path('M'+(107+11*i)+' 115l-15 46',co,6))+label(106,187,'Restricted',co):'')+
+ (s.baffle?flow('M615 114Q639 64 672 76H756V311L846 402',blue,.93,13)+label(801,92,'Seal gap',co):'')+
+ box(171,259,542,75,'url(#metal)',24)+circle(163,296,53,'url(#metal)')+circle(163,296,38,'#1e3245')+circle(163,296,21,'#617384')+
+ repeat(4,i=>{
+ let x=199+129*i
+ return box(x,181,92,103,'url(#steel)',14)+repeat(11,j=>box(x-6,184+8*j,104,4,'#99adba',1,'#3f5667'))+
+ box(x+6,157,80,35,'url(#metal)',9)+circle(x+17,174,4,'#bccad4')+circle(x+75,174,4,'#bccad4')+
+ text(x+46,181,'Cyl',head>70?warm:'#eef7f9',14)+
+ flow('M'+(x-16)+' 115v177q0 54 40 68',blue,q.use,10)+
+ flow('M'+(x+48)+' 282V330Q'+(x+48)+' 379 498 399',gas,.25+s.power/95,12)+repeat(2,j=>box(x+36,300+13*j,24,5,'url(#metal)',2))
+ })+
+ flow('M674 115Q694 115 694 142V295Q694 344 756 344L895 418',blue,q.use,14)+
+ heater(402,376,200,75)+flow('M406 413H739L867 482',gas,s.power/80,15)+flow('M317 390H451',blue,.65,7)+flow('M451 390H572',warm,.7,7)+flow('M572 390H630V355H692',s.leak?co:warm,.7,7)+
+ (s.leak?flow('M546 414L572 390',co,1,7):'')+
+ label(582,350,'Heater air',s.leak?co:warm)+label(215,372,'Downpipes',gas)+label(120,334,'Crankcase')+label(798,314,'Lower rear exit',blue)+label(472,478,'Shrouded muffler',warm)+label(748,464,'Rear-right exhaust',gas)+label(818,212,'Fin airflow',blue)+label(204,477,'Banks unfolded',gray)
+}
+function assembly(time){
+ const canvas=$('model'),ctx=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight,D=Math.min(devicePixelRatio,2)
+ if(!W||!H)return
+ if(canvas.width!==Math.round(W*D)||canvas.height!==Math.round(H*D)){canvas.width=W*D;canvas.height=H*D}
+ ctx.setTransform(D,0,0,D,W/2,H/2)
+ ctx.clearRect(-W/2,-H/2,W,H)
+ const zoom=Math.min(W/790,H/580),ex=+$('explode').value/100,objs=[]
+ function project([x,y,z]){
+ const u=x*Math.cos(theta)+z*Math.sin(theta),v=z*Math.cos(theta)-x*Math.sin(theta)
+ return [u*zoom,(y*Math.cos(tilt)+v*Math.sin(tilt))*zoom,v*Math.cos(tilt)-y*Math.sin(tilt)]
+ }
+ function rod(a,b,r,c,alpha=1){
+ const [x,y,z]=project(a),[X,Y,Z]=project(b)
+ objs.push([(z+Z)/2,()=>{ctx.globalAlpha=alpha;ctx.lineCap='round'
+ for(const [k,l] of [[1,'#0c1721'],[.92,c],[.53,'#ffffff24'],[.19,'#ffffff36']]){
+ ctx.strokeStyle=l;ctx.lineWidth=Math.max(.5,zoom*r*k);ctx.beginPath();ctx.moveTo(x,y-r*zoom*(1-k)*.31);ctx.lineTo(X,Y-r*zoom*(1-k)*.31);ctx.stroke()
+ }ctx.globalAlpha=1}])
+ }
+ function run(points,r,c,v){
+ for(let i=1;i<points.length;i++){
+ const a=points[i-1],b=points[i],pos=t=>a.map((n,j)=>n+(b[j]-n)*t)
+ for(let j=0;j<8;j++)rod(pos(j/8),pos((j+1)/8),r,c)
+ if(v)for(let j=0;j<3;j++){let p=(time*v+j/3)%1;rod(pos(p),pos(Math.min(1,p+.07)),r*.46,'#fff6c4')}
+ }
+ }
+ function hoop(x,y,r,c,f=1){
+ let last
+ for(let i=0;i<=30*f;i++){const a=i*Math.PI/15,pt=[x,y+r*Math.cos(a),r*Math.sin(a)];if(i)rod(last,pt,5,c);last=pt}
+ }
+ for(const x of [-100,100])for(const sign of [-1,1]){
+ let z=sign*(106+ex*60)
+ rod([x,-105,sign*26],[x,-105,z],87,'#576b7b')
+ rod([x,-105,z],[x,-105,z+sign*67],73,'#253547')
+ for(let i=0;i<11;i++){
+  const a=z+sign*i*6
+  for(let j=0;j<16;j++){
+   const edge=k=>[x+48*Math.cos(k*Math.PI/8),-105+48*Math.sin(k*Math.PI/8),a]
+   rod(edge(j),edge(j+1),4.5,i%2?'#839db0':'#637988')
+  }
+ }
+ for(let y of [-136,-74]){
+  let a=z+sign*68
+  rod([x-29,y,a],[x+29,y,a],25,'#8195a5')
+  for(let off of [-26,26])rod([x+off,y,a+sign*12],[x+off,y,a+sign*14],9,'#243547')
+ }
+ run([[x,-71,z],[x,3,z],[x,-3+ex*26,sign*69],[x,70,0]],22,gas,.3+s.power/100)
+ for(let j of [-1,1])run([[x+j*61,-204,z],[x+j*61,-44,z]],8,blue,calc(s).use)
+ }
+ rod([-173,-105,0],[173,-105,0],110,'#405365')
+ let h=86+ex*120
+ run([[-165,86,0],[165,86,0],[226,86,0],[267,167,110]],64,'#b55637',.56)
+ for(let i of [-154,154])hoop(i,86,34,'#eac6a1')
+ for(let i=-160;i<165;i+=16)hoop(i,h,53,'#526f83',.51)
+ for(let i of [-167,167])hoop(i,h,54,'#b3c8d6')
+ for(let a=0;a<=15;a++){
+ let y=h+53*Math.cos(a*Math.PI/15),z=53*Math.sin(a*Math.PI/15)
+ rod([-160,y,z],[160,y,z],11,'#a2c9d5',.18)
+ }
+ run([[-282,h-46,0],[-46,h-46,0]],12,blue,.68)
+ run([[-46,h-46,0],[145,h-46,0],[281,h-46,0]],12,s.leak?co:warm,.68)
+ if(s.leak)run([[30,86,0],[30,40,0]],10,co,.9)
+ objs.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
+}
+const presets={
+ cabin:[['Normal heat',{heat:72}],['Canopy defrost',{dist:100,heat:100}],['Muffler leak · heat on',{heat:100,vent:0,leak:true}],['Muffler leak · heat off',{leak:true,heat:0,vent:100}],['Fresh air only',{heat:0,vent:100}]],
+ engine:[['Cruise comparison',{}],['Slow, high power',{power:95,speed:66,amb:32}],['Baffle seal gap',{baffle:true}],['Restricted inlet',{block:true}],['Muffler wall crack',{leak:true}],['Lower power descent',{power:28,speed:123}]]
+}
+const config={heat:['Cabin heat','%'],dist:['Floor → canopy','% canopy'],vent:['Fresh outlets','% open'],speed:['Airspeed',' kt',40,150],power:['Power demand','%',20,100],amb:['Outside air',' °C',-15,45]}
+function build(){
+ $('title').textContent=document.title=cabin?'Cabin heat, ventilation & CO':'Engine cooling & exhaust'
+ $('sub').textContent='DA40-180   /   '+(cabin?'01   Cabin air':'02   Lycoming IO-360-M1A')
+ const opts=cabin?presets.cabin:presets.engine
+ $('controls').innerHTML='<select id="preset" aria-label="Load scenario"><option value="">Choose a scenario…</option>'+opts.map(([title],i)=>'<option value="'+i+'">'+title+'</option>').join('')+'</select>'+
+ (cabin?['heat','dist','vent']:['power','speed','amb']).map(k=>{
+ const [name,u,min=0,max=100]=config[k]
+ return '<label>'+name+'<output id="val'+k+'"></output><input aria-label="'+name+'" type="range" min="'+min+'" max="'+max+'" id="'+k+'"></label>'
+ }).join('')+
+ (cabin?['leak']:['baffle','block','leak']).map(k=>'<button class="fault" id="'+k+'"></button>').join('')+
+ '<div id="meters"></div>'+(cabin?'':'<div><div class="row"><small>CHT response</small><span class="tag">Relative</span></div><svg id="trend" viewBox="0 0 290 72" aria-label="Relative cylinder head temperature trend"></svg></div>')
+ $('task').textContent=cabin?'Select a muffler leak with heat on. Move the distributor from floor to canopy. Now close cabin heat and trace where the shroud air goes. Switch to the engine to inspect the same leak.':'Start in cruise. Change only airspeed, then introduce a seal gap. Compare useful airflow against incoming air and watch the delayed CHT trend. A muffler crack is a separate fault. Trace it into the cabin.'
+ $('swap').textContent=cabin?'Inspect engine cooling →':'Trace cabin air →'
+ $('preset').onchange=e=>{
+ if(e.target.value==='')return
+ s={...initial,...opts[+e.target.value][1]};head=calc(initial).target;history=[head];e.target.value='';update()
+ }
+ Object.keys(config).forEach(k=>{if($(k))$(k).oninput=e=>{s[k]=+e.target.value;update()}})
+ for(let k of ['baffle','block','leak'])if($(k))$(k).onclick=()=>{s[k]=!s[k];update()}
+ update()
+}
+function bar(n,v,c){
+ return '<div>'+n+'<i role="img" aria-label="'+n+' '+Math.round(100*v)+' relative units" style="--c:'+c+';--v:'+Math.min(100,v*100)+'%"></i></div>'
+}
+function update(){
+ const q=calc(s)
+ for(const k of Object.keys(config))if($(k)){$(k).value=s[k];$('val'+k).textContent=s[k]+config[k][1]}
+ for(const [k,n] of Object.entries({leak:'Muffler wall crack',baffle:'Baffle seal gap',block:'Inlet restriction'}))if($(k)){
+ $(k).setAttribute('aria-pressed',s[k]);$(k).textContent=n+' · '+(s[k]?'ON':'OFF')
+ }
+ for(const id of ['overview','muff','orbit'])$(id).setAttribute('aria-pressed',view===id)
+ $('note').className=s.leak?'danger':''
+ let title,body
+ if(s.leak){
+ title=q.risk?'Possible CO entry into the cabin':'Contaminated heater air diverted overboard'
+ body=q.risk?'A crack lets exhaust enter the space inside the shroud. The open heat valve admits that mixture. Changing the outlet or opening fresh vents does not remove the leak.':'The heat valve diverts this stream below the cowling. The exhaust fault remains. This does not establish that cabin air is safe.'
+ }else if(view==='muff'){
+ title='Two streams, one metal wall'
+ body='Exhaust stays inside the muffler. Fresh air flows between the hot wall and the shroud. Only heat crosses an intact wall. The surrounding shroud also shields adjacent parts.'
+ }else if(cabin){
+ title=q.h?'Heated air through the firewall':'Heater air goes overboard'
+ body=(q.h?'The distributor directs heated air to '+(q.d===1?'the canopy.':q.d===0?'the footwells.':'the floor and canopy.'):'Air still passes around the muffler with cabin heat off.')+' Fresh ventilation follows a separate route from the left stub wing. Cabin air exits through the baggage frame and rear fuselage.'
+ }else{
+ title=s.baffle?'Air bypasses the fins':s.block?'Less air reaches the upper plenum':'Cooling air crosses the cylinder fins'
+ body=(s.baffle?'A seal gap gives some air a route around the cylinders. ':s.block?'The restricted inlet reduces available cooling flow. ':'The sealed baffle directs ram air down between and around the cylinders. ')+'Cooling air exits low at the rear. Four stainless downpipes carry exhaust via expansion joints to one muffler and a rear-right outlet.'
+ }
+ if(view==='orbit')body+=' Drag to rotate the opposed cylinders. Separate parts to lower the shroud. Flow is schematic and gaps in the exploded view are for inspection.'
+ $('note').innerHTML='<strong>'+title+'</strong><p>'+body+'</p>'
+ $('meters').innerHTML=cabin?bar('To footwells',q.floor,warm)+bar('To canopy',q.glass,warm)+bar('Overboard',1-q.h,warm)+bar('Fresh ventilation',s.vent/100,blue):bar('Incoming air',q.ram/1.21,blue)+bar('Through fins',q.use/1.21,green)+bar('Heat input',s.power/100,warm)+'<div id="temp"></div>'
+ $('keys').innerHTML=[[blue,'Fresh air'],[warm,'Heated air'],[gas,'Exhaust'],...(s.leak?[[co,'CO risk']]:[])].map(([c,t])=>'<span style="--c:'+c+'">'+t+'</span>').join('')+'<button id="toggle">'+(pause?'Play':'Pause')+'</button>'+(view==='orbit'?'':'<button class="zoom" id="zoom">Zoom</button>')
+ $('toggle').onclick=()=>{pause=!pause;document.body.classList.toggle('paused',pause);$('toggle').textContent=pause?'Play':'Pause'}
+ if($('zoom'))$('zoom').onclick=()=>{$('zoom').textContent=$('stage').classList.toggle('big')?'Fit':'Zoom'}
+ $('turn').hidden=view!=='orbit'
+ if(view!=='orbit'){
+ $('stage').innerHTML='<svg role="img" aria-label="'+title+'" viewBox="0 0 940 510">'+defs+(view==='muff'?exchanger(q):cabin?cabinArt(q):coolingArt(q))+'</svg>'
+ }else if(!$('model')){
+ $('stage').innerHTML='<canvas id="model" aria-label="Rotatable four-cylinder exhaust assembly"></canvas>'
+ const m=$('model')
+ m.onpointerdown=e=>{drag=[e.clientX,e.clientY];m.setPointerCapture(e.pointerId)}
+ m.onpointermove=e=>{if(!drag)return;theta+=(e.clientX-drag[0])*.012;tilt=Math.max(-1.35,Math.min(1.35,tilt+(e.clientY-drag[1])*.012));drag=[e.clientX,e.clientY];assembly(clock)}
+ m.onlostpointercapture=()=>drag=null
+ }
+ if(view==='orbit')assembly(clock)
+ plot()
+}
+function plot(){
+ if(cabin)return
+ const diff=calc(s).target-head
+ $('temp').innerHTML=bar(Math.abs(diff)<1?'CHT · steady':diff>0?'CHT · rising':'CHT · falling',head/100,warm)
+ $('trend').innerHTML=box(0,0,290,72,'#08141f')+path('M0 36H290','#25394c',1)+path('M0 '+(66-.6*calc(initial).target)+'H290',gray,1,'none','stroke-dasharray="4 6"')+
+ path(history.map((v,i)=>(i?'L':'M')+(289-3*(history.length-1-i))+' '+(66-v*.6)).join(''),warm,2.3)+text(56,15,'Cruise reference',gray,11)
+}
+let clock=0
+function switchView(k){view=k;$('stage').classList.remove('big');update()}
+for(let k of ['overview','muff','orbit'])$(k).onclick=()=>switchView(k)
+$('reset').onclick=()=>{s={...initial};history=[];head=calc(s).target;home();switchView('overview')}
+function home(){theta=-.53;tilt=.36;$('explode').value=0;if($('model'))assembly(clock)}
+$('home').onclick=home;$('explode').oninput=()=>assembly(clock)
+$('swap').onclick=()=>{
+ const id=cabin?'cooling':'cabin'
+ if(parent!==window&&location.protocol!=='file:'&&parent.location.hash==='#lab/'+(cabin?'cabin':'cooling')){
+ try{sessionStorage.setItem('thermal-transfer',JSON.stringify({id,s,head,history,at:Date.now()}));parent.location.hash='lab/'+id;return}catch{}
+ }
+ cabin=!cabin;view='overview';build();window.scrollTo(0,0)
+}
+head=calc(s).target;history=[head]
+try{
+ const prev=JSON.parse(sessionStorage.getItem('thermal-transfer'))
+ sessionStorage.removeItem('thermal-transfer')
+ if(prev&&Date.now()-prev.at<30000&&prev.id===(cabin?'cabin':'cooling')){s=prev.s;head=prev.head;history=prev.history}
+}catch{}
+document.body.classList.toggle('paused',pause)
+build()
+setInterval(()=>{
+ if(pause||document.hidden)return
+ clock+=.05
+ if(view==='orbit'&&!drag)assembly(clock)
+},50)
+setInterval(()=>{
+ if(pause||document.hidden)return
+ head+=(calc(s).target-head)*.065;history.push(head);if(history.length>96)history.shift();plot()
+},200)
+window.onresize=()=>{if(view==='orbit')assembly(clock)}
+</script></html>

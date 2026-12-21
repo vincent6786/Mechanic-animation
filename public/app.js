@@ -27,6 +27,8 @@ const systems=[
  ['fuel','Fuel & Injection','Engine','Fuel tanks, selector and injection servo','Fuel','','pump mechanical electric fuel flow'],
  ['ignition','Dual Magnetos','Engine','Ignition timing and mag checks','Ignition','','spark plugs ignition'],
  ['oil','Oil System','Engine','Oil circulation, cooler and bypass','Oil','','lubrication pressure temperature'],
+ ['cabin','Cabin Heat, Ventilation & CO','Airframe','Trace airflow and a muffler leak','Cabin','cabin.webp','carbon monoxide cabin heat exhaust fresh air ventilation defrost'],
+ ['cooling','Engine Cooling & Exhaust','Engine','Baffles, cylinder fins and exhaust flow','Cooling','cooling.webp','baffle plenum CHT cooling shroud muffler exhaust'],
  ['starting','Engine Starting','Engine','Cold, warm and flooded starts','Starting','starter.webp','hot starter no spark crank'],
  ['drive','Starter & Combustion','Engine','Starter drive, detonation and preignition','Engine-Lab','','pre-ignition solenoid pinion'],
  ['induction','Induction & Alternate Air','Engine','Intake flow and filter blockage','Induction','','intake bypass alternate air'],
@@ -36,7 +38,7 @@ const systems=[
  ['aircraft','DA40-180 Airframe','Airframe','Explore the aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail']
 ].map(([id,name,category,desc,base,img,tags])=>{
  const file=base==='engine'?'engine':'DA40-'+base
- const model=({architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
+ const model=({cabin:null,cooling:null,architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
  return {id,name,category,desc,file,img:img||file+'.webp',tags,model:model===undefined?file:model}
 })
 const byId=id=>systems.find(s=>s.id===id)
