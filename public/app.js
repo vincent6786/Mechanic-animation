@@ -38,7 +38,7 @@ const systems=[
  ['aircraft','DA40-180 Airframe','Airframe','Explore the aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail']
 ].map(([id,name,category,desc,base,img,tags])=>{
  const file=base==='engine'?'engine':'DA40-'+base
- const model=({cabin:null,cooling:null,architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
+ const model=({architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
  return {id,name,category,desc,file,img:img||file+'.webp',tags,model:model===undefined?file:model}
 })
 const byId=id=>systems.find(s=>s.id===id)

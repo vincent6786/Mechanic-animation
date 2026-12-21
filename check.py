@@ -6,7 +6,7 @@ source=(root/'app.js').read_text()
 rows=re.findall(r"^ \['([^']+)','[^']*','([^']+)','[^']*','([^']+)','([^']*)','[^']*'\]",source,re.M)
 assert len(rows)==len(set(r[0] for r in rows))==18
 assert len(list((root/'systems').glob('*.html')))==18
-assert len(list((root/'models').glob('*.zip')))==13
+assert len(list((root/'models').glob('*.zip')))==15
 assert len(list((root/'films').glob('*.mp4')))==4
 for id,cat,base,img in rows:
  name=base if base=='engine' else 'DA40-'+base
@@ -14,7 +14,7 @@ for id,cat,base,img in rows:
  assert (root/'images'/(img or name+'.webp')).is_file(),id
  if id in ['controls','electrical','ignition','governor']:
   assert (root/'films'/(name+'.mp4')).is_file()
- if id in ['cabin','cooling','architecture','g1000','starting']:continue
+ if id in ['architecture','g1000','starting']:continue
  if base=='engine':name='IO-360-M1A'
  with zipfile.ZipFile(root/'models'/(name+'.zip')) as z:
   assert z.testzip() is None
@@ -23,4 +23,4 @@ for id,cat,base,img in rows:
   assert struct.unpack_from('<4sII',data)==(b'glTF',2,len(data))
   n=struct.unpack_from('<I',data,12)[0]
   assert json.loads(data[20:20+n])['meshes']
-print('Verified 18 system pages, all thumbnails, 13 model sets and 4 film paths.')
+print('Verified 18 system pages, all thumbnails, 15 model sets and 4 film paths.')
