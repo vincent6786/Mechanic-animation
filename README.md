@@ -14,8 +14,24 @@ For a viewer-only rebuild, extract the model ZIPs to a working directory, copy T
 
 ## Aerodynamics Lab
 
-Open `#lab/aero` for the full lab or `#lab/aero/load` for the load factor lesson. The nine topic IDs are `flow`, `prop`, `spin`, `ground`, `yaw`, `slip`, `cg`, `load` and `power`. The link icon shares the current topic. Experiments start at the initial preset.
+Open `#lab/aero` for the full lab or `#lab/aero/load` for the load factor lesson. The nine topic IDs are `flow`, `prop`, `spin`, `ground`, `yaw`, `slip`, `cg`, `load` and `power`. The link icon shares the current topic or case. For instance, `#lab/aero/cg/1` opens the baggage moment exercise and `#lab/aero/cg/4` compares pitch response at the same weight. The offline viewer accepts `#cg/1` and `#cg/4`. Shared links open the initial question so classmates can make their own predictions.
 
-Edit `aero.html` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, the existing airframe viewer’s Three.js and meshoptimizer bundle, the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
+### Student briefing
+
+Open **All 24 cases** for a suggested flight sequence. Pick a case, predict the change, then toggle **Before** and **After**. Use **Try with sliders** to keep the selected condition. Change one variable and describe the resulting forces, visible cockpit cue and pilot decision aloud. The topic selector stays within a lesson. **Next case** follows the flight sequence. Check marks record reviewed cases in memory until the viewer closes.
+
+| Phase | Cases | Discussion |
+| --- | --- | --- |
+| Preflight and loading | 3 | Can the same CG arm become unacceptable at a higher weight? |
+| Takeoff and climb | 5 | Which forces affect roll and which affect yaw? |
+| Cruise and airwork | 8 | How do trim, stability, loading and energy change? |
+| Glide planning | 2 | What changes when the objective shifts from distance to time? |
+| Return and landing | 6 | Which cues signal that the approach should be discontinued? |
+
+The CG plot uses flight limits from the supplied DA40 FCTM Rev. 10, 1 Dec 2025, §§1.6–1.7. The forward limit is 94.5 in from 1,720 to 2,161 lb and varies linearly to 97.6 in at 2,646 lb. The aft limit is 102.0 in. Comparisons use the unrounded limits. This plot checks CG only. Weight, baggage, category and individual aircraft requirements must be evaluated separately. The 3D model exaggerates CG travel and tail load. The slopes and forces are qualitative. The scenarios are hypothetical ground exercises, with no authorization to fly outside limits or practice spins.
+
+### Development
+
+Edit `aero.html` and `aero-cases.js` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, the existing airframe viewer’s Three.js and meshoptimizer bundle, the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
 
 Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use the Node package `@napi-rs/canvas` with `AERO_PROOF` set to an existing temporary output directory. Set `SMALL=1` for compact render sizes. The viewer documents its models, assumptions and sources through the information button. All nine lessons illustrate principles. No DA40 performance data or spin procedures are supplied.

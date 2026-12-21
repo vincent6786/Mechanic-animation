@@ -32,7 +32,7 @@ canvas{display:block;width:100%;height:100%}#viewport canvas{position:absolute;i
 #strip.large{position:absolute;inset:0;z-index:6;grid-template-columns:1fr;grid-template-rows:1fr auto}
 #world{position:relative}#plotBox{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;padding:10px 15px 8px}
 .row,.head{justify-content:space-between;gap:8px}.eyebrow{color:#88a6c3;letter-spacing:.105em;font-size:10.5px;text-transform:uppercase}
-#plotTitle{color:#c4d8e9}#split{min-height:24px;font-size:11px;padding:0 7px;border-color:#38566c;margin-left:auto}#split:not([hidden])+#scrub{display:none}#scrub{margin-left:auto;color:#85acbf;font-size:10px;letter-spacing:.035em}@media(max-width:460px){#scrub{display:none}#plotTitle{font-size:10px}}#chart.interactive{cursor:ew-resize;touch-action:pan-y}#chart.interactive:active{cursor:grabbing}#graph{position:relative;flex:1;min-height:0}#chart{position:absolute;inset:0}
+#plotTitle{color:#c4d8e9}#plotMode,#split{min-height:24px;font-size:11px;padding:0 7px;border-color:#38566c;margin-left:auto}#plotMode:not([hidden])~#scrub,#split:not([hidden])+#scrub{display:none}#scrub{margin-left:auto;color:#85acbf;font-size:10px;letter-spacing:.035em}@media(max-width:460px){#scrub{display:none}#plotTitle{font-size:10px}}#chart.interactive{cursor:ew-resize;touch-action:pan-y}#chart.interactive:active{cursor:grabbing}#graph{position:relative;flex:1;min-height:0}#chart{position:absolute;inset:0}
 #expand{min-height:26px;color:#9fb6cc}
 .metrics{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--line);align-content:center;gap:23px 15px;padding:18px}
 .metric{display:grid;gap:6px;min-width:0}.metric small{color:var(--muted);font-size:11.5px}.metric b{font-size:clamp(16px,1.5vw,23px);letter-spacing:-.055em;font-weight:570;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -65,6 +65,35 @@ dialog{max-width:min(600px,94vw);max-height:88dvh;border:1px solid #385269;backg
 }
 @media(max-height:500px) and (min-width:601px), (min-width:761px) and (max-height:570px){.bar{height:43px}main{height:calc(100dvh - 43px);min-height:315px;grid-template-columns:minmax(0,1fr) 262px}#world{grid-template-rows:1fr 135px}#strip:not(.large){grid-template-columns:minmax(0,1fr) 155px;grid-template-rows:1fr}.metrics{grid-template-columns:1fr 1fr;gap:10px;padding:7px}.metrics b{font-size:13px}.badge{display:none}#plotBox{padding:2px 8px}.tools,.status{top:6px;left:6px;right:6px}.status{top:auto;bottom:6px}.layers button,.tools select,.status select{font-size:10px;min-height:24px}.tools button,.status button{min-height:24px}aside{padding:12px}h1{font-size:19px}#controls{gap:11px}}
 @media(max-width:380px){.layers button{font-size:10px;padding:0 4px}.group select{max-width:95px;padding:0 3px}.badge{font-size:9px}.metrics{padding:10px 7px;gap:7px}.metric b{font-size:12px}.eyebrow{font-size:10px}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid #304254;border-radius:10px;background:#0c1724;margin:12px 0}
+.pair button{font-size:12px;font-weight:600;min-height:30px;padding:3px 5px;color:#b6c9dc}
+.pair button[aria-pressed=true]{background:#1a3d44;color:var(--mint)}
+#plotMode:disabled{opacity:.4;cursor:default}#chart.interactive.envelope{cursor:crosshair;touch-action:none}
+#compareCG{width:100%;justify-content:space-between;color:#d6e6f3;border-color:#385367;margin:0 0 12px;min-height:34px}
+#compareCG span,#retry,#seeModel{color:var(--sky);font-size:11.5px}
+#caseSelect{display:block;width:100%;font-size:13px;color:#dcf0ff;font-weight:600;min-height:38px;background:#192e42;border-color:#3a556d;padding:0 8px;margin-bottom:11px;text-overflow:ellipsis}
+#practice h3{font-size:14px;line-height:1.42;font-weight:600;letter-spacing:-.012em}
+#prediction,#debrief{margin-top:15px;border-top:1px solid var(--line);padding-top:13px}
+#prediction h2,#debrief>h2{margin:2px 0 7px;color:var(--mint)}
+#choices{display:grid;gap:7px;margin-top:13px}
+#choices button{color:#e0edfb;text-align:left;border:1px solid #365066;background-color:#17283a;font-size:13px;line-height:1.4;min-height:46px;padding:9px;justify-content:start;gap:10px}
+#choices button:hover{border-color:var(--sky);background:#1c3546}
+#choices span{font-family:var(--mono);color:var(--sky);display:grid;place-items:center;min-width:23px;height:23px;background:#254055;border-radius:5px;font-size:12px}
+#retry{padding:0 4px;min-height:25px}#solution{margin:5px 0}#debrief>h2{margin-top:16px}
+#response,#reference,.fine{color:#9eb3c9;font-size:11.5px}
+#reading{border-left:2px solid #48667d;padding-left:10px;margin:0 0 11px}
+#reading h3{font-size:13px}#caseReading{font-size:11.5px;color:#c3d6e5;margin-top:3px}
+#caseActions{margin:14px 0 10px;flex-wrap:wrap}#caseActions button{flex:auto;border-color:#395166;padding:0 8px}
+#caseActions #nextCase{color:#0c2931;background:var(--mint);font-weight:650}
+#practice:not([hidden])~#scope{border-top:1px solid var(--line);padding-top:10px}
+#seeModel{display:none}#tradeoffs{width:min(675px,95vw);max-width:none}#tradeoffs table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;line-height:1.45}
+#tradeoffs td,#tradeoffs th{padding:10px 8px;vertical-align:top;border-bottom:1px solid #30465a}
+#tradeoffs th{font-weight:600;color:#d6e5f2}#tradeoffs th:first-child{width:23%}#tradeoffs thead th:not(:first-child){color:var(--mint);width:38.5%}
+#tradeoffs td{color:#c8d8e9}#tradeoffs strong{color:var(--gold)}#doneCG{border-color:#456074}
+@media(max-width:760px){#seeModel{display:flex;width:100%;border:1px solid #345063;margin:0 0 10px}#tradeoffs{padding:15px 11px}#tradeoffs table{font-size:12px}#tradeoffs td,#tradeoffs th{padding:7px 4px}.pair button{min-height:35px}}
+#indexBar{margin:-8px 0 8px;color:#a2b7cd;font-size:11px;flex-wrap:wrap;gap:3px}#indexButton{color:var(--sky);min-height:29px;padding:0 2px;font-size:11.5px}
+#caseIndex{width:min(580px,95vw)}#closeIndex{border-color:#456074}#phaseList h3{color:var(--mint);margin-bottom:4px}#phaseList p{font-size:12px;margin:4px 0 8px}#phaseList button{display:flex;justify-content:start;gap:9px;width:100%;font-size:13px;min-height:39px;border-top:1px solid #2a4054;border-radius:0;text-align:left;padding:5px}#phaseList button span{color:#87a7c1;width:20px;flex:none;font:12px var(--mono)}
+#phaseList [data-reviewed] span{color:var(--mint)}#phaseList small{margin-left:auto;color:#abc1d9;text-align:right}#phaseList [aria-current]{background:#1b3f4c}
 </style></head>
 <body>
 <header class="bar">
@@ -81,21 +110,73 @@ dialog{max-width:min(600px,94vw);max-height:88dvh;border:1px solid #385269;backg
 <div class="status"><div class="group"><button id="pause" title="Pause"></button><select id="speed" aria-label="Animation rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select></div><span class="foot">Drag to orbit · Scroll to zoom</span><span class="badge" id="badge"></span></div>
 <div id="loading">Loading the DA40…</div>
 </section>
-<div id="strip"><div id="plotBox"><div class="row"><h2 class="eyebrow" id="plotTitle"></h2><button hidden id="split">Drag components</button><span id="scrub">↔ Drag plot</span><button id="expand" title="Enlarge diagram"></button></div><div id="graph"><canvas id="chart" role="img"></canvas></div></div>
+<div id="strip"><div id="plotBox"><div class="row"><h2 class="eyebrow" id="plotTitle"></h2><button hidden id="plotMode">Pitch response</button><button hidden id="split">Drag components</button><span id="scrub">↔ Drag plot</span><button id="expand" title="Enlarge diagram"></button></div><div id="graph"><canvas id="chart" role="img"></canvas></div></div>
 <div class="metrics" id="metrics"></div></div>
 </div>
 <aside>
 <div class="head"><div class="eyebrow" id="count"></div><button id="reset">Reset</button></div>
-<h1 id="title"></h1><div hidden id="caution">Intentional spins are prohibited in this DA40.</div><p id="intro"></p>
+<h1 id="title"></h1>
+<div class="pair" id="modes" role="group" aria-label="Lesson mode"><button id="goExplore">Explore</button><button id="goPractice">Flight cases</button></div>
+<div class="row" id="indexBar"><span id="progress"></span><button id="indexButton">All cases ↗</button></div>
+<div hidden id="caution" role="status">Intentional spins are prohibited in this DA40.</div>
+<button hidden id="compareCG">Forward vs. aft CG <span>Compare ↗</span></button>
+<div id="explore"><p id="intro"></p>
 <div class="block"><h2 class="eyebrow">Experiment</h2><div id="presets"></div><div id="controls"></div></div>
-<div class="block" id="readout"><h3 id="state"></h3><p id="message"></p><p id="scope"></p><button id="sources">Model & references ↗</button></div>
+<div class="block" id="readout"><h3 id="state"></h3><p id="message"></p></div></div>
+<section id="practice" hidden aria-label="Flight cases">
+<select id="caseSelect" aria-label="Choose a flight case"></select>
+<p id="situation"></p>
+<div id="prediction">
+<h2 class="eyebrow">Predict the outcome</h2>
+<h3 id="question"></h3>
+<div id="choices"></div>
+</div>
+<div id="debrief" hidden>
+<div class="row"><h2 id="result" class="eyebrow" aria-live="polite"></h2><button id="retry">Retry</button></div>
+<p id="response"></p><h3 id="solution"></h3>
+<div class="pair" role="group" aria-label="Compare conditions"><button id="before">Before</button><button id="after">After</button></div>
+<div id="reading" aria-live="polite"><h3 id="caseState"></h3><p id="caseReading"></p></div>
+<button id="seeModel">↑ View aircraft &amp; plot</button>
+<p id="reason"></p>
+<h2 class="eyebrow">Pilot takeaway</h2><p id="takeaway"></p>
+<div class="row" id="caseActions"><button id="trySliders">Try with sliders</button><button id="nextCase"></button></div>
+<p id="reference"></p>
+</div>
+</section>
+<p id="scope"></p><button id="sources">Model &amp; references ↗</button>
 </aside>
 </main>
+<dialog id="caseIndex" aria-labelledby="indexTitle">
+<div class="row"><h2 id="indexTitle">Flight cases</h2><button id="closeIndex">Close</button></div>
+<p>Pick a phase or follow a full flight on the ground. Predict each outcome, compare the model and explain the pilot decision aloud. Check marks track cases reviewed during this visit.</p>
+<div id="phaseList"></div>
+</dialog>
+<dialog id="tradeoffs" aria-labelledby="cgHeading">
+<div class="row"><h2 id="cgHeading">Forward vs. aft CG</h2><button id="doneCG">Close</button></div>
+<p>Compare two positions <strong>inside the limits</strong> at the same weight, configuration and flight conditions. The trends below assume a conventional tail carrying a downward load.</p>
+<table><thead><tr><th>What changes</th><th>More forward</th><th>More aft</th></tr></thead>
+<tbody>
+<tr><th>Pitch feel</th><td>Heavier stick forces. Stronger tendency to return toward trimmed AOA.</td><td>Lighter forces. More sensitive to small inputs and less stable in pitch.</td></tr>
+<tr><th>Rotation &amp; flare</th><td>More nose-up elevator authority needed.</td><td>Less nose-up input needed. Easier to overcontrol.</td></tr>
+<tr><th>Lift &amp; drag</th><td>More tail downforce and wing lift. More induced drag.</td><td>Less tail downforce and wing lift. Less induced drag.</td></tr>
+<tr><th>Performance</th><td>May reduce cruise speed and climb at the same power.</td><td>Can improve cruise efficiency and climb at the same power.</td></tr>
+<tr><th>Stall</th><td>Generally higher 1 g stall speed. Stronger nose-down tendency.</td><td>Generally lower 1 g stall speed. Less help lowering the nose.</td></tr>
+</tbody></table>
+<h3>Outside the CG limits</h3>
+<p><strong>Too forward</strong> can leave insufficient elevator authority to rotate or flare. <strong>Too aft</strong> can make pitch unstable and stall recovery difficult or impossible. Do not fly either loading. Correct it and recheck all limits.</p>
+<h3>Which arm are we measuring?</h3>
+<p>A station arm runs from the datum to the item. Weight × arm gives its moment. Divide the sum of the moments by total weight to find the CG arm.</p>
+<p>The <strong>tail arm</strong> runs from the CG to the tail force line. Moving the CG forward lengthens it, but also increases the moment from the wing lift. The tail must generally push down harder to balance the airplane.</p>
+<p class="fine">DA40 FCTM Rev. 10 §§1.6–1.7 · FAA Pilot’s Handbook, Ch. 5 · FAA Weight &amp; Balance Handbook, Ch. 1. These are qualitative trends. Check the current AFM and aircraft-specific weight and balance for flight.</p>
+</dialog>
 <dialog id="about"><div class="row"><h2>About this experiment</h2><button id="close" title="Close"></button></div>
 <div id="detail"></div>
+<h3>Flying a case</h3><p>Choose Flight cases, predict the outcome, then switch between Before and After to compare the same two snapshots. Try with sliders keeps the displayed snapshot. Change one input and say what would change in the cockpit. Cases are for ground study.</p>
 <h3>Using the lab</h3><p>Choose a preset and change one input. Drag the plot horizontally when marked, or enlarge it for a closer look. Drag the aircraft to orbit, pinch or scroll to zoom, and use the crosshair to restore the camera. Pause holds the airflow and motion while you adjust the controls.</p>
 <p>The aircraft is the classroom DA40-180. The forces, angles, wake shapes and animation speeds are explanatory models. They do not provide operating data or a fluid simulation. Use the approved AFM and instructor guidance for flight.</p>
 <h3>Reading</h3><ul>
+<li><a target="_blank" rel="noopener" href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/FAA-H-8083-1.pdf">FAA Weight &amp; Balance Handbook · Ch. 1, Control of Weight and Balance</a></li>
+<li>DA40 Flight Crew Training Manual, Rev. 10, 1 Dec 2025. Flight CG limits in §§1.6–1.7, maneuvers in §1.8 and training scenarios in Chs. 4–5. Consult the current AFM and your aircraft records.</li>
 <li><a target="_blank" rel="noopener" href="https://www.faa.gov/regulationspolicies/handbooksmanuals/aviation/phak/chapter-5-aerodynamics-flight">FAA Pilot’s Handbook · Ch. 5, Aerodynamics of Flight</a></li>
 <li><a target="_blank" rel="noopener" href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/phak/13_phak_ch11.pdf">FAA Pilot’s Handbook · Ch. 11, Aircraft Performance</a></li>
 <li><a target="_blank" rel="noopener" href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/06_afh_ch5.pdf">FAA Airplane Flying Handbook · Ch. 5, Upsets</a></li>
@@ -113,6 +194,7 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 for(const k of Object.keys(icons))if($(k)){$(k).insertAdjacentHTML('afterbegin',icon(k));if($(k).title)$(k).setAttribute('aria-label',$(k).title)}
 const fmt=(n,d=0)=>Number(n).toFixed(d),pct=n=>fmt(n*100)+'%',deg=n=>fmt(n)+'°',mult=n=>fmt(n,2)+'×'
 const side=(n,unit='°')=>Math.abs(n)<.0001?'Neutral':fmt(Math.abs(n))+unit+(n<0?' L':' R')
+const angleSide=n=>Math.abs(n)<.05?'0°':fmt(Math.abs(n),1)+'° '+(n<0?'L':'R')
 const dir=n=>Math.abs(n)<.001?'None':n<0?'Left':'Right'
 const aoa=['Angle of attack',0,22,1,deg],speed=['Airspeed',1,2.4,.05,v=>mult(v)+' Vₛ'],bias=['Yaw bias',-100,100,5,v=>side(v,'%'),'Left','Right']
 const lessons=[
@@ -146,11 +228,11 @@ const lessons=[
  [['Forward slip',-11,0],['Sideslip',-8,10],['Drift',0,10]],
  'Angles and wind are an example vector triangle. Bank and slip angle are separate quantities.',
  'In the forward-slip example, the heading changes while the ground track follows the centerline. In sideslip mode the nose stays parallel to the runway. The air velocity plus wind gives ground velocity. This simplified illustration uses a fixed 70 kt horizontal airspeed and maps bank input to a lateral airspeed of 1.25 kt per degree. It does not prescribe a control input. DA40 FCTM Rev. 10 §4.8.7 and FAA Airplane Flying Handbook Ch. 9.'],
- ['cg','Stability','Stability & CG','Move the center of gravity and disturb the pitch. Compare the restoring tendency and tail load.','Static stability · pitching moment','side',
- [['CG position',0,100,5,v=>v+'% of range','Forward','Aft'],['AOA disturbance',-6,6,.5,v=>fmt(v,1)+'°','Decrease','Increase']],
- [['Forward',10,4],['Middle',50,4],['Aft',95,4],['Trimmed',50,0]],
- 'The CG travel is magnified. This is a generic stable airplane, outside any weight-and-balance calculation.',
- 'With a conventional tail in this example, moving CG forward increases trim downforce and the wing lift needed to balance weight. Aft CG brings the neutral point closer to CG and reduces the restoring moment per degree. A positive AOA disturbance produces a nose-down restoring tendency. Static margin is the distance from CG to neutral point as a fraction of mean aerodynamic chord. The trim load and perturbation are shown separately. Static stability does not describe damping. FAA PHAK Ch. 5 and Ch. 10.'],
+ ['cg','Stability','Stability & CG','Compare the same weight at different CG arms. Drag the dot or change weight to test the limits.','Flight CG · in aft of datum','side',
+ [['CG arm',92,104,.1,v=>fmt(v,1)+' in','Forward','Aft'],['Flight weight',1720,2646,1,v=>v+' lb'],['AOA disturbance',-6,6,.5,v=>fmt(v,1)+'°','Decrease','Increase']],
+ [['Middle',99,2400,3],['Forward',96.5,2400,3],['Aft',101.5,2400,3],['Too forward',95,2400,3],['Too aft',102.6,2400,3],['Trimmed',99,2400,0]],
+ 'DA40 FCTM Rev. 10 §§1.6–1.7, pp. 11–12. Normal category example. Other limits still apply, including a maximum landing weight of 2,535 lb. Check the current AFM and aircraft records.',
+ 'CG arm = total moment ÷ total weight. A station arm is measured from the datum. The tail moment arm is measured from the CG to the line of action of the tail force. Those two distances have different origins. For a fixed wing force location, a forward CG increases the nose-down lever arm of the wing lift. The tail arm also grows, but more tail downforce is still needed to balance moments. In level flight the wing must carry both weight and that downforce. The model magnifies the CG travel and tail arrow. The solid dot shows the selected loading. In a case, the hollow ring marks the other loading. In Pitch response, cyan shows the selected response and the thinner gray lines give comparison slopes. The pitch graph shows a relative restoring moment, not measured DA40 stability derivatives.'],
  ['load','Load factor','Load factor','Increase bank in a coordinated level turn. Find when the requested lift exceeds what the wing can produce.','Level turn · stall speed multiplier','chase',
  [['Bank angle',0,60,1,deg],speed,['One-g reference stall speed',40,70,1,v=>v+' kt']],
  [['Level',0,1.55,50],['Steep turn',45,1.55,50],['Two g',60,1.55,50],['Accelerated stall',55,1.2,50]],
@@ -170,6 +252,9 @@ const dragGE=x=>{
  }return 1
 }
 const polar=(v,w)=>{let u=v/1.5,d=(u*u+w*w/(u*u))/2;return [d,d*u]}
+// DA40 FCTM Rev 10 §1.7. Compare against the unrounded forward boundary.
+const cgLimit=w=>94.5+3.1*clamp((w-2161)/485)
+let pitchPlot=false
 function calculate(id,v,variant){
  const [a,b,c]=v
  const q={pitch:4,bank:0,yaw:0,beta:0,roll:0,rudder:0,elev:0,rate:1,spin:0,sep:0,liftL:1,liftR:1,wind:0,warning:false}
@@ -226,12 +311,30 @@ function calculate(id,v,variant){
   let centered=Math.abs(q.vx)<.1
   return show(variant===0?(a?'Heading offset':'Wings level'):centered?'Drift balanced':'Crosswind drift',
    (variant===0?'In calm air the ground track stays straight while the nose points off track. The slip increases drag.':'The nose remains aligned with the runway. ')+(centered?'The ground track follows the centerline.':'The ground track moves '+dir(q.vx).toLowerCase()+'. Compare the air path and wind.'),
-   ['Heading',side(q.yaw),gold],['Ground track',side(q.track),green],['Slip angle',side(q.beta),cyan],['Drift',fmt(Math.abs(q.vx),1)+' kt',white])
+   ['Heading',angleSide(q.yaw),gold],['Ground track',angleSide(q.track),green],['Slip angle',angleSide(q.beta),cyan],['Drift',fmt(Math.abs(q.vx),1)+' kt',white])
  }
  case 'cg':{
-  q.cg=a/100;q.margin=.23-.18*q.cg;q.tail=.12-.09*q.cg;q.moment=-q.margin*b;q.pitch=3+b;q.elev=-q.tail*2
-  return show(b===0?'In trim':(b>0?'Nose-down':'Nose-up')+' restoring tendency','Moving the CG aft reduces the tail downforce needed for trim. '+(b===0?'Add a disturbance to see the restoring moment.':'Compare the slope at forward and aft CG. A shallower slope gives a weaker restoring response.'),
-   ['CG slider',a+'%',white],['Tail / weight',pct(q.tail),gold],['Wing lift / W',mult(1+q.tail),green],['Static margin',pct(q.margin),cyan])
+  const lo=cgLimit(b),hi=102
+  q.arm=a;q.weight=b;q.front=lo;q.aft=hi
+  q.out=a<lo-1e-8?-1:a>hi+1e-8?1:0;q.warning=!!q.out
+  // Geometric travel uses a common scale. The boundary moves with weight, the marker does not.
+  q.cg=(a-94.5)/7.5
+  q.tail=.12-.09*q.cg;q.margin=.23-.18*q.cg
+  q.pitch=q.warning?3:3+c;q.moment=q.warning?0:-q.margin*c
+  q.elev=q.warning?0:-q.tail*2
+  const f=(a-lo)/(hi-lo)
+  q.balance=q.out<0?'Too forward':q.out>0?'Too aft':f<.32?'Forward':f>.68?'Aft':'Middle'
+  const metrics=[['CG arm',fmt(a,1)+' in',q.warning?red:white],['Weight',b+' lb',white],['Fwd limit',fmt(lo,2)+' in',q.out<0?red:cyan],['Aft limit','102.0 in',q.out>0?red:cyan]]
+  if(q.out){
+   let distance=(q.out<0?lo-a:a-hi)
+   return show(q.balance+' · outside limits',
+    (distance<.01?'Less than 0.01':fmt(distance,2))+' in beyond the limit. '+(q.out<0?'At low speed the elevator may be unable to raise the nose enough for rotation or flare.':'Reduced stability and inadequate nose-down authority can make stall recovery difficult or impossible.')+' Resolve the loading before flight and recheck the full weight and balance.',...metrics)
+  }
+  const state=q.balance==='Forward'?'Forward · stronger restoring tendency':q.balance==='Aft'?'Aft · lighter pitch feel':'Inside the CG limits'
+  let msg=q.balance==='Forward'?'Extra tail downforce requires more wing lift. Expect heavier pitch forces, more trim drag and generally a higher stall speed than at the same weight farther aft.':
+   q.balance==='Aft'?'Less tail downforce can reduce drag and improve cruise efficiency. Pitch is more sensitive and the restoring tendency is weaker. Stall recovery margin decreases.':
+   'Move only the CG arm. A forward shift increases balancing tail load. An aft shift reduces it and also weakens longitudinal stability.'
+  return show(state,msg+(c?' The model responds to this disturbance with a nose-'+(c>0?'down':'up')+' moment.':''),...metrics)
  }
  case 'load':{
   q.n=1/Math.cos(a*D);q.vs=Math.sqrt(q.n);q.bank=a;q.warning=b<=q.vs;q.pitch=clamp(q.n/(b*b))*17-2;q.rate=b/1.5
@@ -283,11 +386,11 @@ function stream(g,pts,col,fade=.45,rate=1,w=1.4,seed=0){
  path(g,pts,col,w,fade,[13,50]);g.lineDashOffset=0
 }
 let tags=[]
-function tag(p,s,color,offset=0){
+function tag(p,s,color,offset=0,shift=0){
  if(!labels||!s||p[2]>1||p[2]<-1)return
  const size=width<500?10:11.5,w=s.length*size*.61+15
  if(p[0]<-15||p[0]>width+15||p[1]<0||p[1]>height)return
- let x=clamp(p[0]+offset,7+w/2,width-7-w/2),y=clamp(p[1]+(p[1]>height*.545?17:-17),60,height-58)
+ let x=clamp(p[0]+offset,7+w/2,width-7-w/2),y=clamp(p[1]+shift+(p[1]>height*.545?17:-17),60,height-58)
  for(let k=0;k<6;k++){
   if(tags.every(([u,v,d])=>Math.abs(x-u)>(d+w)/2+5||Math.abs(y-v)>24))break
   y+=y<height*.5?26:-26
@@ -420,11 +523,23 @@ function drawMotion(){
   if(q.wind)vector(vec(0,.85,3.8),vec(q.wind*.218,.85,3.8),lilac,'Wind')
  }else if(id==='cg'){
   const z=1.95+q.cg*.91
+  const p=body(0,1,z)
+  const marker=()=>{dot(fg,p[0],p[1],7,'#102131');dot(fg,p[0],p[1],4.7,q.warning?red:gold);tag(p,'CG '+fmt(q.arm,1)+' in',q.warning?red:gold,width<500?-68:-49,width<500&&q.moment?-43:0)}
+  if(q.warning){
+   vector(pos(0,1,z),pos(0,1,z).add(vec(0,-1.64,0)),red,q.balance)
+   marker();return
+  }
   bodyArrow(0,1,7.55,0,-q.tail*14,0,gold,'Tail load')
   vector(pos(0,1,2.94),pos(0,1,2.94).add(vec(0,1.64*(1+q.tail),0)),green,'Lift')
   vector(pos(0,1,z),pos(0,1,z).add(vec(0,-1.64,0)),white,'Weight')
-  const p=body(0,1,z);dot(fg,p[0],p[1],7,'#102131');dot(fg,p[0],p[1],4.4,gold);tag(p,'CG',gold,-28)
-  if(q.moment)arc(t=>{let a=(-.55+t*1.2)*Math.sign(q.moment);return body(0,1+Math.sin(a)*1.75,z-Math.cos(a)*1.75)},cyan,'Restore')
+  if(labels){
+   const pt1=body(0,2.28,z),pt2=body(0,2.28,7.55)
+   path(fg,[pt1,pt2],gold,1.2,.75,[5,4])
+   for(let pt of [pt1,pt2])path(fg,[[pt[0],pt[1]-4],[pt[0],pt[1]+4]],gold,1.8)
+   tag(body(0,2.28,(z+7.55)/2),'Tail arm',gold)
+  }
+  if(q.moment)arc(t=>{let a=(-.55+t*(.39+Math.abs(q.moment)*1.05))*Math.sign(q.moment);return body(0,1+Math.sin(a)*1.75,z-Math.cos(a)*1.75)},cyan,'Restore')
+  marker()
  }else if(id==='load'){
   const w=1.75,n=q.n,x=w*Math.tan(q.bank*D),o=vec(),l=vec(x,w,0)
   vector(o,l,q.warning?red:cyan,q.warning?'Lift demand':'Lift')
@@ -631,6 +746,29 @@ function drawPlot(){
     arrow(ch,[W*.6,y],[W*.66,y],[gold,cyan,lilac,green][j],2)
     t(W*.69,y,s,white,'left')
    }
+ }else if(id==='cg'&&(!pitchPlot||q.warning)){
+   const L=47,R=W-17,U=23,B=H-23
+   const X=x=>L+(R-L)*(x-92)/12,Y=y=>B-(B-U)*(y-1720)/926
+   const region=[[X(94.5),B],[X(94.5),Y(2161)],[X(97.6),U],[X(102),U],[X(102),B]]
+   ch.fillStyle='#ff818e11';ch.fillRect(L,U,R-L,B-U)
+   ch.beginPath();for(let p of region)ch.lineTo(...p);ch.closePath();ch.fillStyle='#143a40';ch.fill()
+   for(let y of [1720,2161,2646]){
+    line([[L,Y(y)],[R,Y(y)]],grey,1,.31,[3,4]);t(L-6,Y(y),String(y),grey,'right')
+   }
+   for(let x=92;x<=104;x+=2)t(X(x),B+13,String(x),grey)
+   line(region.concat([region[0]]),green,1.45,.8)
+   t(L,8,'lb',grey,'right');t(X(93.65),8,'Fwd',red);t(X(99.6),8,'CG limits',green);t(X(103),8,'Aft',red)
+   const cx=X(a),cy=Y(b)
+   line([[L,cy],[R,cy]],white,1,.67,[4,4]);line([[cx,U],[cx,B]],white,1,.58,[4,4])
+   line([[X(q.front),cy],[X(q.aft),cy]],green,2.6)
+   if(q.out)line([[X(q.out<0?q.front:q.aft),cy],[cx,cy]],red,3)
+   if(studying&&choice!==-1){
+    const [,arm,mass]=snapshot(cases.cg[caseNo][after?1:2])
+    const dx=X(arm),dy=Y(mass)
+    line([[cx,cy],[dx,dy]],white,1.6,.8,[3,3])
+    ch.beginPath();ch.arc(dx,dy,5.2,0,T);ch.strokeStyle=white;ch.lineWidth=1.5;ch.stroke()
+   }
+   dot(ch,cx,cy,6.3,'#081521');dot(ch,cx,cy,4.3,q.out?red:gold)
  }else{
    const L=38,R=W-18,U=28,B=H-25
    let range={load:[0,60,1,1.5],power:[1,2.5,.5,2.9],cg:[-6,6,-1.5,1.5],ground:[0,1.5,0,1]}[id]
@@ -660,8 +798,13 @@ function drawPlot(){
    }else if(id==='cg'){
     line([[X(0),U],[X(0),B]],grey);line([[L,Y(0)],[R,Y(0)]],grey)
     for(let m of [.23,.05])curve(v=>-v*m,'#41566e',-6,1.5)
-    curve(v=>-v*q.margin,cyan);cursor(b,white);mark(X(b),Y(q.moment),green)
-    t(L,10,'Nose up (+)',grey,'left');t(R,10,'AOA change →',grey,'right')
+    if(studying&&choice!==-1){
+     const [mode,...args]=snapshot(cases.cg[caseNo][after?1:2])
+     const other=calculate('cg',args,mode)
+     if(!other.warning)curve(v=>-v*other.margin,grey,-6,1.5)
+    }
+    curve(v=>-v*q.margin,cyan);cursor(c,white);mark(X(c),Y(q.moment),green)
+    t(L,10,'Relative moment (+ up)',grey,'left');t(R,10,'AOA change →',grey,'right')
    }else{
     const start=Math.max(1,q.vs)
     if(breakdown){
@@ -702,20 +845,33 @@ function play(){
  $('pause').innerHTML=icon(paused?'play':'pause')
  $('pause').title=paused?'Play':'Pause';$('pause').setAttribute('aria-label',$('pause').title)
 }
+%%CASES%%
 function refresh(){
  const l=lessons[i]
  q=calculate(id,val,variant)
+ $('plotMode').hidden=id!=='cg'
+ $('chart').classList.toggle('envelope',id==='cg'&&!pitchPlot)
+ if(id==='cg'){
+  if(q.warning){pitchPlot=false;$('chart').classList.toggle('envelope',true)}
+  $('plotMode').disabled=q.warning
+  $('plotMode').textContent=pitchPlot?'CG limits':'Pitch response'
+  $('plotTitle').textContent=pitchPlot?'Pitch response':l[4]
+  $('plotMode').setAttribute('aria-pressed',String(pitchPlot))
+  $('caution').hidden=!q.warning
+  if(q.warning)$('caution').textContent=q.balance+' · Outside flight CG limits. Do not fly this loading.'
+ }
  l[6].forEach(([name,lo,hi,step,format],j)=>{
   let r=$('v'+j),v=val[j];r.value=v
-  r.disabled=id==='prop'&&variant!==0&&(variant===4?j!==2:variant===1?j===2:j!==0)
+  r.disabled=(id==='cg'&&j===2&&q.warning)||id==='prop'&&variant!==0&&(variant===4?j!==2:variant===1?j===2:j!==0)
   r.style.setProperty('--v',(100*(v-lo)/(hi-lo))+'%')
   $('out'+j).textContent=format(v);r.setAttribute('aria-valuetext',format(v))
  })
  Array.from($('presets').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(variant===j&&(id==='prop'||id==='slip'||l[7][j].slice(1).every((x,k)=>Math.abs(x-val[k])<.00001)))))
  $('state').textContent=q.state;$('state').style.color=q.warning?red:green
- $('message').textContent=q.message;$('chart').setAttribute('aria-label',l[4]+'. '+q.state+'. '+q.message)
+ $('message').textContent=q.message;$('chart').setAttribute('aria-label',$('plotTitle').textContent+'. '+q.state+'. '+q.message)
  $('metrics').innerHTML=q.metrics.map(([name,v,color])=>'<div class="metric"><small>'+name+'</small><b style="color:'+color+'">'+v+'</b></div>').join('')
- $('badge').textContent=id==='spin'?'AWARENESS ONLY':'DA40-180  /  '+('0'+(i+1)).slice(-2)
+ $('badge').textContent=id==='cg'?(q.warning?'OUTSIDE CG LIMITS':q.balance.toUpperCase()+' CG'):id==='spin'?'AWARENESS ONLY':'DA40-180  /  '+('0'+(i+1)).slice(-2)
+ $('badge').style.color=id==='cg'&&q.warning?red:''
  pose();dirty=true
 }
 function preset(j){
@@ -725,16 +881,22 @@ function preset(j){
 function plotInput(e){
  if($('scrub').hidden)return
  const box=$('chart').getBoundingClientRect(),f=clamp((e.clientX-box.left-38)/(box.width-56))
- const k=id==='cg'?1:0,r=$('v'+k),[,lo,hi,step]=lessons[i][6][k]
+ if(id==='cg'&&!pitchPlot){
+  val[0]=Math.round((92+12*clamp((e.clientX-box.left-47)/(box.width-64)))*10)/10
+  val[1]=Math.round(2646-926*clamp((e.clientY-box.top-23)/(box.height-46)))
+  refresh();return
+ }
+ const k=id==='cg'?2:0,r=$('v'+k),[,lo,hi,step]=lessons[i][6][k]
  const value=id==='ground'?f*1.5:lo+f*(hi-lo)
  r.value=clamp(lo+Math.round((value-lo)/step)*step,lo,hi).toFixed(3)
  r.oninput({target:r})
 }
-function lesson(j,announce=true){
+function lesson(j,announce=true,startCase=0){
+ caseNo=0;choice=-1
  i=(j+lessons.length)%lessons.length
  let l=lessons[i];id=l[0];document.title=l[2]+' · DA40 Aerodynamics'
  $('count').textContent='Aerodynamics  /  0'+(i+1)+' of 09'
- $('caution').hidden=id!=='spin';$('title').textContent=l[2];$('intro').textContent=l[3];$('plotTitle').textContent=l[4];$('scope').innerHTML=l[8]
+ pitchPlot=false;$('caution').textContent='Intentional spins are prohibited in this DA40.'; $('caution').hidden=id!=='spin';$('title').textContent=l[2];$('intro').textContent=l[3];$('plotTitle').textContent=l[4];$('scope').innerHTML=l[8]
  $('detail').innerHTML='<h3>'+l[2]+'</h3><p>'+l[9]+'</p>'
  $('tabs').querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)))
  const tab=$('tabs').children[i]
@@ -747,13 +909,11 @@ function lesson(j,announce=true){
  breakdown=false
  $('split').hidden=id!=='power';$('split').setAttribute('aria-pressed','false')
  $('split').textContent='Split drag'
- $('scrub').hidden=!['ground','cg','load','power'].includes(id)
- $('chart').classList.toggle('interactive',!$('scrub').hidden)
- $('camera').value=l[5];preset(0)
- document.querySelector('aside').scrollTop=0
+ $('camera').value=l[5]
+ if(studying)openCase(startCase,false)
+ else{showMode();preset(0)}
  if(announce){
-  if(parent!==window)parent.postMessage({lesson:id},location.origin==='null'?'*':location.origin)
-  else try{history.replaceState(null,'','#'+id)}catch{}
+  announceTopic()
   if(window.innerWidth<=760)window.scrollTo(0,0)
  }
 }
@@ -764,6 +924,7 @@ function setup(){
  lessons.forEach((l,j)=>{
   let btn=document.createElement('button');btn.innerHTML='<span>0'+(j+1)+'</span>'+l[1];btn.title=l[2];btn.onclick=()=>lesson(j);$('tabs').append(btn)
  })
+ $('plotMode').onclick=()=>{pitchPlot=!pitchPlot;refresh()}
  $('split').onclick=()=>{
   breakdown=!breakdown
   $('split').textContent=breakdown?'Show power':'Split drag'
@@ -787,16 +948,16 @@ function setup(){
   dirty=true
  }
  $('air').onclick=()=>{air=!air;layers()};$('forces').onclick=()=>{forces=!forces;layers()};$('labels').onclick=()=>{labels=!labels;layers()}
- $('reset').onclick=()=>{air=forces=labels=true;layers();if(breakdown)$('split').onclick();speedRate=1;$('speed').value='1';preset(0)}
+ $('reset').onclick=()=>{air=forces=labels=true;layers();if(breakdown)$('split').onclick();speedRate=1;$('speed').value='1';pitchPlot=false;if(studying)openCase(caseNo);else preset(0)}
  document.addEventListener('keydown',e=>{
-  if($('about').open)return
+  if($('about').open||$('tradeoffs').open||$('caseIndex').open)return
   if(e.key==='Escape')setExpanded(false)
   if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,button,select,a')){e.preventDefault();$('pause').click()}
  })
- layers();play();lesson(Math.max(0,lessons.findIndex(l=>l[0]===location.hash.slice(1))),false)
+ setupCases();layers();play();routeLesson()
  new ResizeObserver(resize).observe(lf);new ResizeObserver(()=>{resize();dirty=true}).observe($('graph'))
  document.fonts.ready.then(()=>{dirty=true})
- window.addEventListener('hashchange',()=>{let j=lessons.findIndex(l=>l[0]===location.hash.slice(1));if(j>=0&&i!==j)lesson(j,false)})
+ window.addEventListener('hashchange',routeLesson)
  requestAnimationFrame(tick)
  loadPlane().catch(e=>{console.error(e);$('loading').textContent='The 3D aircraft could not load. The diagrams and controls are available below.'})
 }

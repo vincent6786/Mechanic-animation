@@ -18,8 +18,9 @@ const icons={
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const aeroLessons=['flow','prop','spin','ground','yaw','slip','cg','load','power']
+const validTopic=t=>typeof t==='string'&&/^[a-z]+(?:\/[1-9])?$/.test(t)&&aeroLessons.includes(t.split('/')[0])
 const systems=[
- ['aero','Aerodynamics Lab','Aerodynamics','9 experiments with airflow and forces','Aerodynamics','aerodynamics.webp','boundary layer laminar turbulent flow separation angle of attack AOA left turning tendencies torque gyroscopic precession spiraling slipstream P-factor adverse yaw aileron rudder coordination stall spin autorotation load factor steep turns forward slip sideslip crosswind CG center of gravity stability ground effect wingtip vortices induced drag float power curves reversed command best glide endurance'],
+ ['aero','Aerodynamics Lab','Aerodynamics','9 experiments and 24 student flight cases','Aerodynamics','aerodynamics.webp','student flight cases loading arm flare baggage CG balance pitch stability boundary layer laminar turbulent flow separation angle of attack AOA left turning tendencies torque gyroscopic precession spiraling slipstream P-factor adverse yaw aileron rudder coordination stall spin autorotation load factor steep turns forward slip sideslip crosswind CG center of gravity stability ground effect wingtip vortices induced drag float power curves reversed command best glide endurance'],
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.png','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
  ['engine','IO-360-M1A Engine','Engine','Four-stroke engine cycle','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway'],
@@ -127,9 +128,9 @@ function show(s,topic){
 function route(){
  const hash=location.hash.slice(1)
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
- const [path,topic]=hash.slice(4).split('/')
+ const [path,...parts]=hash.slice(4).split('/'),topic=parts.join('/')
  const s=hash.startsWith('lab/')&&byId(path)
- if(s){show(s,s.id==='aero'&&aeroLessons.includes(topic)?topic:'');return}
+ if(s){show(s,s.id==='aero'&&validTopic(topic)?topic:'');return}
  const dest=['saved','resources'].includes(hash)?hash:'hangar'
  const restore=current&&dest===returnPage
  if(!restore){
@@ -156,7 +157,7 @@ function route(){
 window.addEventListener('message',e=>{
  if(current?.id!=='aero'||e.origin!==location.origin||e.source!==$('stage').querySelector('iframe')?.contentWindow)return
  const topic=e.data?.lesson
- if(aeroLessons.includes(topic))history.replaceState(null,'','#lab/aero/'+topic)
+ if(validTopic(topic))history.replaceState(null,'','#lab/aero/'+topic)
 })
 $('return').onclick=()=>{location.hash=returnPage}
 $('jump').onclick=()=>$('switcher').showModal()

@@ -11,7 +11,7 @@ async function run(){
   const [w,h]=graph?sizes.slice(2):sizes
   const ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(i){assert(i.data.some(x=>x))},createRadialGradient(){return {addColorStop(){}}}}, {get:(t,k)=>t[k]||(()=>{})})
   const el={id,children:[],style:{setProperty(){}},classList:{toggle(){},contains(){}},dataset:{},clientWidth:w,clientHeight:h,offsetLeft:0,
-   addEventListener(){},removeEventListener(){},getRootNode:()=>document,
+   showModal(){this.open=true},close(){this.open=false},addEventListener(){},removeEventListener(){},getRootNode:()=>document,
    append(...args){this.children.push(...args)},replaceChildren(){this.children=[]},after(){},querySelectorAll(){return this.children},
    insertAdjacentHTML(){},setAttribute(k,v){this[k]=v},set innerHTML(s){for(let m of s.matchAll(/id="(\w+)"/g))make(m[1]);this.html=s},
    getContext:k=>k==='webgl2'?null:ctx}
@@ -73,7 +73,68 @@ async function run(){
   assert(Math.abs(calculate('yaw',[75,45],0).imb)<1e-10)
   assert(calculate('prop',[90,4,-3],4).factors[3]<0)
   assert(calculate('prop',[90,4,3],4).factors[3]>0)
-  assert(calculate('cg',[90,3],0).margin<calculate('cg',[0,3],0).margin)
+  assert(calculate('cg',[101.5,2400,3],0).margin<calculate('cg',[96.5,2400,3],0).margin)
+  assert.equal(cgLimit(1720),94.5);assert.equal(cgLimit(2161),94.5)
+  assert.equal(cgLimit(2646),97.6);assert.equal(cgLimit(2400).toFixed(2),'96.03')
+  for(const w of [1720,2161,2400,2646]){
+   for(const a of [cgLimit(w),102])assert.equal(calculate('cg',[a,w,0],0).out,0)
+   assert.equal(calculate('cg',[cgLimit(w)-.001,w,0],0).out,-1)
+   assert.equal(calculate('cg',[102.1,w,0],0).out,1)
+  }
+  assert.equal(calculate('cg',[95,2100,0],0).out,0)
+  assert.equal(calculate('cg',[95,2400,0],0).out,-1)
+  assert.equal((101.8+30*24/2400).toFixed(1),'102.1')
+  let count=0
+  for(let k=0;k<9;k++){
+   const key=lessons[k][0]
+   assert(cases[key].length>=2)
+   for(const [n,card] of cases[key].entries()){
+    count++
+    location.hash='#'+key+'/'+(n+1);routeLesson()
+    assert.equal(id,key);assert(studying);assert.equal(caseNo,n)
+    assert.equal($('choices').children.length,3)
+    assert(card.length===10&&card[6]>=0&&card[6]<3)
+    assert($('scrub').hidden)
+    for(const stage of [1,2]){
+     const st=snapshot(card[stage])
+     assert.equal(st.length,lessons[k][6].length+1)
+     assert(lessons[k][7][st[0]])
+     for(const [j,[label,min,max,step]] of lessons[k][6].entries()){
+      const input=st[j+1],steps=(input-min)/step
+      assert(input>=min&&input<=max&&Math.abs(steps-Math.round(steps))<1e-6,card[0]+' '+label)
+     }
+    }
+    const initial=snapshot(card[1]),end=snapshot(card[2])
+    assert.notDeepEqual(initial,end)
+    assert.deepEqual([variant,...val],initial)
+    $('choices').children[(card[6]+1)%3].onclick()
+    assert.equal($('result').textContent,'Review your prediction')
+    assert.equal($('solution').textContent,card[5][card[6]])
+    assert.deepEqual([variant,...val],end)
+    assert(!/undefined|NaN/.test($('caseReading').textContent+JSON.stringify(q.metrics)))
+    if(id==='cg'||!out){tick(ms+=70);if(id==='cg')save('case'+(n+1))}
+    if(id==='cg'&&n===3){$('plotMode').onclick();tick(ms+=70);save('pitch');assert(pitchPlot)}
+    $('before').onclick();assert.deepEqual([variant,...val],initial)
+    $('after').onclick();assert.deepEqual([variant,...val],end)
+    $('reset').onclick();assert.equal(choice,-1);assert.deepEqual([variant,...val],initial)
+    $('choices').children[card[6]].onclick()
+    assert.equal($('result').textContent,'Correct')
+    $('trySliders').onclick();assert(!studying);assert.deepEqual([variant,...val],end)
+    $('goPractice').onclick();assert(studying);assert.equal(caseNo,n)
+    const next=sequence[sequence.indexOf(caseKey())+1]
+    $('nextCase').onclick()
+    if(next)assert.equal(caseKey(),next)
+    else{assert($('caseIndex').open);$('closeIndex').onclick()}
+   }
+  }
+  assert.equal(count,24);assert.equal(sequence.length,count);assert.equal(reviewed.size,count)
+  assert.deepEqual(new Set(sequence),reviewed)
+  $('indexButton').onclick();assert.equal($('phaseList').children.length,5)
+  $('phaseList').children[0].children[0].onclick()
+  assert.equal(caseKey(),'cg/1');assert(!$('caseIndex').open)
+  location.hash='#cg/9';routeLesson();assert.equal(id,'cg');assert(!studying)
+  console.log('Passed '+count+' flight cases, CG boundaries, before/after comparisons, debriefs and routing.')
+
   for(let w of [.75,1,1.15]){
    let q=calculate('power',[1.5,1,w],0)
    for(let v=1;v<=2.5;v+=.01){

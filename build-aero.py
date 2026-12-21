@@ -49,7 +49,7 @@ lib='\n'.join(line.rstrip() for line in lib.split('\n'))
 lib+='window.flightKit={Vector:A,Scene:Hn,Group:kt,Camera:mt,Control:Zo,Renderer:No,Light:Wn,Loader:Go,decoder:QU,unpack:Rf,aces:to}})();'
 cpu=Path('thermal.html').read_text().split('let software=null\n')[1].split('const pressed=')[0]
 html=Path('aero.html').read_text()
-for tag,src in [('THREE',lib),('SOFTWARE',cpu),('AIRCRAFT',encode(aircraft())),('INTER',encode((p/'fonts/inter.woff2').read_bytes())),('MONO',encode((p/'fonts/mono.woff2').read_bytes()))]:
+for tag,src in [('CASES',Path('aero-cases.js').read_text()),('THREE',lib),('SOFTWARE',cpu),('AIRCRAFT',encode(aircraft())),('INTER',encode((p/'fonts/inter.woff2').read_bytes())),('MONO',encode((p/'fonts/mono.woff2').read_bytes()))]:
     assert html.count('%%'+tag+'%%')==1
     html=html.replace('%%'+tag+'%%',src)
 html+=air.split('</html>',1)[1]+'\n<!--\n'+(p/'fonts/Plex.txt').read_text()+'\n-->\n'
