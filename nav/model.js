@@ -51,12 +51,13 @@ function windSolution(s,desired){
 function integrity(s){
  const req=s.baro?4:5,fixOK=s.sats>=4&&s.fault!=='pos'
  const raim=fixOK&&s.sats>=req&&s.geometry==='good'&&s.fault==='ok'
- // Without integrity after the FAWP the non-WAAS approach is no longer active and the CDI is flagged.
+ // GIA 63 (non-WAAS): RAIM UNAVAIL on an approach segment makes the approach inactive. Missed approach
+ // guidance may still be available at 1 NM CDI sensitivity (AFMS 190-00492-11 Rev 8, section 3).
  const inactive=fixOK&&s.fault!=='warn'&&!raim&&s.phase==='FINAL'
- const flagged=!fixOK||s.fault==='warn'||inactive
+ const flagged=!fixOK||s.fault==='warn'
  return {req,raim,fixOK,inactive,flagged,fde:raim&&s.sats>=req+1,
   message:!fixOK?'POSN ERROR':s.fault==='warn'?'WARN':!raim?'RAIM UNAVAIL':'',
-  scale:({DPRT:.3,TERM:1,ENR:2,FAF:1,FINAL:.3})[s.phase]}
+  scale:inactive?1:({DPRT:.3,TERM:1,ENR:2,FAF:1,FINAL:.3})[s.phase]}
 }
 function course(s){return s.source===0?(s.obs?s.obsCourse:s.leg):s.source===1?s.crs:s.crs2}
 function radio(s,j){return navaids[s['nav'+j]]}

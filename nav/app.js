@@ -208,7 +208,7 @@ function assess(s,q){
  if(s.topic==='compass')return [s.lat===0?'Equatorial dip model':s.lat>0?'Northern hemisphere':'Southern hemisphere',
   'Compare the amber compass pointer with the cyan AHRS heading. '+(s.accel?'Acceleration changes the compass indication most near east or west.':s.bank?'Compare lag and lead around north and south.':'Use a turn or acceleration to introduce dip error.'),
   ['AHRS',hd(s.hdg),cyan],['Wet compass',hd(q.magnetic),gold],['Model dip error',signed(q.compassErr,1)+'°'],['True heading',hd(s.hdg+s.variation)]]
- if(s.topic==='gps')return [g.inactive?'Approach not active · RAIM UNAVAIL':g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. '+(s.phase==='FINAL'?'Fly the missed approach. ':'')+'Use suitable alternate navigation.':!g.raim?g.inactive?'Loss of integrity. The CDI is flagged. Fly the missed approach.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
+ if(s.topic==='gps')return [g.inactive?'Approach not active · RAIM UNAVAIL':g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. '+(s.phase==='FINAL'?'Fly the missed approach. ':'')+'Use suitable alternate navigation.':!g.raim?g.inactive?'The approach is no longer active. The CDI reverts to 1 NM and may still guide the missed approach. Fly the missed approach.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
   ['Position',g.fixOK?'Available':'Lost',g.fixOK?mint:red],['RAIM',g.raim?'Available':'Lost',g.raim?mint:gold],['Full scale',g.flagged?'—':'±'+g.scale+' NM'],['Cross-track',q.valid?fix(Math.abs(q.right),2)+' NM':'—']]
  if(s.topic==='afcs')return [s.ap?'AP engaged':s.fd?'FD only · hand fly':'Manual flight',s.arm?'Watch '+s.arm+' in white. '+s.latMode+' is still active in green.':s.gsArm?'GS is armed. Check the localizer and watch the vertical deviation.':s.fd?'Active commands are green. '+(s.ap?'The model follows the FD when time runs.':'The bars show the command. The pilot must move the controls.'):'Choose FD for command bars or AP for coupled guidance.',
   ['Lateral',s.fd?s.latMode:'—',green],['Armed',s.arm||'—'],['Vertical',s.fd?s.vert:'—',green],['Armed',[s.alts?'ALTS':'',s.gsArm?'GS':''].join(' ').trim()||'—']]
@@ -249,7 +249,7 @@ function refresh(){
  }
  if(s.topic==='gps'){
   const a=q.gpsStat
-  $('raimText').textContent=a.inactive?'Approach not active. CDI flagged. Fly the missed approach.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
+  $('raimText').textContent=a.inactive?'Approach not active. CDI at 1 NM for the missed approach only. Fly the missed approach.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
   $('forecastText').textContent=s.prediction?(s.forecast==='good'?'RAIM AVAILABLE':'RAIM NOT AVAILABLE')+' · simulated forecast':'No prediction computed.'
  }
  if(showFD){

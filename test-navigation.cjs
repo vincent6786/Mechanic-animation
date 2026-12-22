@@ -61,7 +61,7 @@ function checks(){
  a=initial('gps',gps);const term=nav(a).dev;a.phase='ENR';near(nav(a).dev,term/2)
  a.sats=4;assert(integrity(a).fixOK&&!integrity(a).raim);a.baro=true;assert(integrity(a).raim&&!integrity(a).fde)
  a.sats=5;assert(integrity(a).fde);a.geometry='poor';assert(!integrity(a).raim)
- a.phase='FINAL';assert(integrity(a).inactive&&!nav(a).valid)
+ a.phase='FINAL';assert(integrity(a).inactive&&!integrity(a).flagged&&integrity(a).scale===1&&nav(a).valid)
  a.fault='pos';assert(!integrity(a).fixOK)
  for(const side of [1,-1])for(const inbound of [0,47,90,193,315])for(let [d,t] of [[0,'Direct'],[109,'Direct'],[111,'Teardrop'],[179,'Teardrop'],[-179,'Parallel'],[-71,'Parallel'],[-69,'Direct']])assert.equal(entry(inbound,wrap(inbound+d*side),side).type,t)
  a=initial('arc',arc);near(nav(a).dme,20);near(a.hdg,270);near(a.crs,350)
