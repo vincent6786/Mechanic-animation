@@ -6,6 +6,7 @@ from mathutils import Vector
 
 FPS = 24
 DURATION = 32
+RELEASE = 9.25  # key returns from START to BOTH; only then does the pinion withdraw
 
 
 def sat(x):
@@ -20,10 +21,10 @@ def sample(t):
         theta=theta,
         angle=a if t >= 17 else -75,
         mode=b if t >= 17 else -1,
-        mesh=sat((t - 4) / 1.6) - sat((t - 9) / 0.72),
-        key=2.35 <= t < 9.75,
-        relay=2.85 <= t < 9.75,
-        motor=6 <= t < 9.75,
+        mesh=sat((t - 4) / 1.6) - sat((t - RELEASE) / 0.72),
+        key=2.35 <= t < RELEASE,
+        relay=2.85 <= t < RELEASE,
+        motor=6 <= t < RELEASE,
         spin=120 * min(3, max(0, t - 6)),
     )
 
@@ -82,7 +83,7 @@ def transform(o, t, q, lookup):
     if k == "contact":
         return dict(z=16 if q["relay"] else 36)
     if k == "key":
-        return dict(ry=radians(-60 if q["key"] else -30 if t >= 9.75 else 60))
+        return dict(ry=radians(-60 if q["key"] else -30 if t >= 9.25 else 60))
     if k == "flow":
         x, y, z = path(list(o["path"]), (0.48 * t + o["offset"]) % 1)
         return dict(

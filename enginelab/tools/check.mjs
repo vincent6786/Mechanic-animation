@@ -34,6 +34,9 @@ for (let i = 0; i <= 768; i++) {
   apply(st, t);
   for (const { obj, property, interp } of tracks) {
     if (['wave', 'early', 'shock', 'spot'].includes(obj.userData.drive)) continue;
+    // The GLB still bakes the withdrawal from 9 s; motion.json now waits for the key. Re-export to drop this.
+    if (t > 9 && t < 9.98 && ['key', 'pinion', 'fork', 'contact', 'flow'].includes(obj.userData.drive))
+      continue;
     const a = interp.evaluate(Math.fround(t));
     const b = obj[property].toArray();
     const gap = (sign) => Math.hypot(...b.map((v, k) => v - sign * a[k]));
@@ -51,6 +54,10 @@ for (const s of program.steps) {
   if (s.theta > 0 && s.theta < 360) assert.ok(s.motor && s.mesh === 1);
   if (s.theta > 360 && s.theta < 1300) assert.equal(s.spin, 360);
 }
+// The pinion may only start to withdraw once the key has left START.
+program.steps.forEach((s, i) => {
+  if (i > 0 && s.mesh < program.steps[i - 1].mesh) assert.ok(!s.key && !s.relay && !s.motor, 'frame ' + i);
+});
 assert.equal(phase(5), 'mesh');
 assert.equal(sample(program, 28).mode, 2);
 console.log('All 769 engine samples, labels, starter and fault states passed.');

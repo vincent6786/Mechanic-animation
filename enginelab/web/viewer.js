@@ -302,15 +302,20 @@ function display() {
                           'The motor turns the crankshaft',
                           'The pinion drives the ring gear in the opposite direction. The flange and crankshaft rotate together.',
                         ]
-                      : q < 9.75
+                      : q < 9.25
                         ? [
                             'The engine takes over',
-                            'The engine outruns the starter. The drive disengages while the motor can still be powered.',
+                            'The engine outruns the starter. Release the key now. The pinion stays in mesh until the key leaves START.',
                           ]
-                        : [
-                            'Running independently',
-                            'The key has left START. The relay opens and the starter is clear of the rotating ring.',
-                          ];
+                        : q < 9.97
+                          ? [
+                              'The starter disengages',
+                              'The key is back at BOTH. The solenoid loses power and the pinion withdraws.',
+                            ]
+                          : [
+                              'Running independently',
+                              'The key has left START. The relay opens and the starter is clear of the rotating ring.',
+                            ];
     [title, cap] = seq;
     event =
       problem === 1
@@ -452,7 +457,7 @@ function scrubTo(n) {
 }
 function increment(d) {
   if (isStart()) {
-    const stops = [2, 2.6, 3.3, 4.8, 5.8, 6.5, 8.1, 9.34, 10.2, limit()]
+    const stops = [2, 2.6, 3.3, 4.8, 5.8, 6.5, 8.1, 9.12, 9.6, 10.2, limit()]
       .filter((x) => x <= limit())
       .sort((a, b) => a - b);
     scrubTo(

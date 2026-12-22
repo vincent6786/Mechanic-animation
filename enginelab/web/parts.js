@@ -108,7 +108,7 @@ export const parts = {
   ],
   pinion: [
     'Sliding drive pinion',
-    'The small gear slides axially, then turns the larger ring gear. After the engine takes over, the starter drive disengages.',
+    'The small gear slides axially, then turns the larger ring gear. After the engine takes over and the key returns to BOTH, the starter drive disengages.',
   ],
   chamber: [
     'Cylinder 1 · projected bore',

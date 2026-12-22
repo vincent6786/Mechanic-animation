@@ -261,7 +261,7 @@ function draw() {
     for (const o of objects) o.visible = visible(o);
     frame();
   }
-  const clock = t < 4 ? 2 : t < 6 ? 2.4 + (t - 4) * 0.8 : t < 11 ? t - 2 : 9 + Math.min(1.6, t - 11);
+  const clock = t < 4 ? 2 : t < 6 ? 2.4 + (t - 4) * 0.8 : t < 11 ? t - 2 : t < 12 ? 9 + 0.25 * (t - 11) : 9.25 + Math.min(1.35, t - 12);
   const s = sample(program, clock, dead ? 1 : 0);
   if (caught) s.theta = 360 + (t - 11) * 235;
   if (!ok && t >= 11)

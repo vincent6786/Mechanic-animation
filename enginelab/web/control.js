@@ -95,7 +95,7 @@ export function motion(root) {
           o.position.y = s.relay ? 0.016 : 0.036;
           break;
         case 'key':
-          rotate((s.key ? -60 : t >= 9.75 ? -30 : 60) * rad);
+          rotate((s.key ? -60 : t >= 9.25 ? -30 : 60) * rad);
           break;
         case 'flow':
           show([s.relay, s.relay, s.key, s.key, s.motor][i]);
