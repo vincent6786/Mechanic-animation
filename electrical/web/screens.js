@@ -158,7 +158,6 @@ function draw(c, isPfd, s, q) {
     23,
     ice,
   );
-  text(q.av ? 'AFCS PWR' : 'AFCS OFF', 752, 603, 21, q.av ? mint : '#ffcc75');
 }
 export function screens(root) {
   const planes = [];
@@ -197,4 +196,45 @@ export function screens(root) {
       map.needsUpdate = true;
     }
   };
+}
+// Bus-view legends are baked into the GLB. Swap the ones that name equipment this aircraft does not have.
+export function relabel(root) {
+  for (const [name, body, size, color] of [
+    ['av_legend002', 'COM 2', 14, '#a9bccb'],
+    ['av1_legend', 'AUDIO  \u00b7  GMA 1347', 21.5, '#ffffff'],
+  ]) {
+    const old = root.getObjectByName(name),
+      canvas = document.createElement('canvas'),
+      c = canvas.getContext('2d'),
+      font = 'bold 64px Arial';
+    c.font = font;
+    canvas.width = Math.ceil(c.measureText(body).width) + 8;
+    canvas.height = 80;
+    c.font = font;
+    c.fillStyle = color;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(body, canvas.width / 2, 42);
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    const k = (size * 0.001) / 64;
+    const plane = new T.Mesh(
+      new T.PlaneGeometry(canvas.width * k, canvas.height * k),
+      new T.MeshStandardMaterial({
+        color: 0x000000,
+        emissive: 0xffffff,
+        emissiveMap: map,
+        map,
+        transparent: true,
+        roughness: 1,
+        toneMapped: false,
+      }),
+    );
+    new T.Box3().setFromObject(old).getCenter(plane.position);
+    old.parent.worldToLocal(plane.position);
+    plane.userData = old.userData;
+    old.parent.add(plane);
+    old.removeFromParent();
+  }
 }

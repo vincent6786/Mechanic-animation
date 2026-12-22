@@ -32,7 +32,7 @@ let demo = true,
   clock = 0,
   state = sample(program, 0),
   pausedToRead = false;
-import { screens } from './screens.js';
+import { screens, relabel } from './screens.js';
 let updatePanels,
   angle = 0;
 const coloured = [];
@@ -609,6 +609,7 @@ async function start() {
   root = g.scene;
   scene.add(root);
   apply = motion(root, program);
+  relabel(root);
   updatePanels = screens(root);
   root.traverse((o) => {
     if (o.userData.layer) objects.push(o);

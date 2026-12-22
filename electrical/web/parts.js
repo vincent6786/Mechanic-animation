@@ -43,7 +43,7 @@ export const parts = {
   ],
   audio: [
     'GMA 1347 audio panel',
-    'The G1000 power distribution diagram puts it on the Main Avionics bus. With ESS BUS on or the avionics master off it loses power and fails safe to COM1 on the pilot headset, with no speaker. Its feed is not animated here.',
+    'The G1000 power distribution diagram puts it on the Main Avionics bus. With ESS BUS on or the avionics master off it loses power and fails safe to COM1 on the pilot headset, with no speaker. See Equipment for its lamp.',
   ],
   alert: [
     'ALTERNATOR · 0 A',
@@ -108,7 +108,7 @@ const groups = {
   ],
   av: [
     ['GIA 2', 'GPS 2, NAV 2 and COM 2 depend on avionics bus power.'],
-    ['Optional autopilot', 'Illustrative feed only. AFMS Rev 9 discusses an optional KAP 140. Verify the actual breaker panel.'],
+    ['GMA 1347 audio panel', 'Main avionics bus, AUDIO breaker. With the avionics master off or ESS BUS on it loses power and fails safe to COM1 on the pilot headset, with no speaker.'],
     ['Datalink', 'Optional GDL 69 equipment.'],
     ['DME', 'Optional distance measuring equipment.'],
     ['ADF', 'Optional automatic direction finder.'],
