@@ -43,7 +43,7 @@ export const parts = {
   ],
   audio: [
     'GMA 1347 audio panel',
-    'The supplied AFMS does not assign this panel in its bus list. Its feed is unmodeled.',
+    'The G1000 power distribution diagram puts it on the Main Avionics bus. With ESS BUS on or the avionics master off it loses power and fails safe to COM1 on the pilot headset, with no speaker. Its feed is not animated here.',
   ],
   alert: [
     'ALTERNATOR · 0 A',

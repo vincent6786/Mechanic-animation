@@ -204,7 +204,7 @@ function bind() {
       }),
   );
   all('#steps button').forEach((b, i) => (b.onclick = () => seek(stops[i] + [1, 1, 1.15, 1, 0.24, 1][i])));
-  $('data').innerHTML = ['Aux pump', 'Mixture', 'Starter', 'Spark', 'Crankshaft', 'Oil pressure']
+  $('data').innerHTML = ['Fuel pump', 'Mixture', 'Starter', 'Spark', 'Crankshaft', 'Oil pressure']
     .map((x) => '<div>' + x + '<b></b></div>')
     .join('');
   $('time').oninput = (e) => seek(+e.target.value);
@@ -316,7 +316,7 @@ function draw() {
     ],
     [
       'The starter relay closes',
-      'The electric fuel pump is off. START energizes the relay. Battery power reaches the starter solenoid. The red cable carries the heavy feed.',
+      'The school SOP turns the electric fuel pump off before START. The AFM supplement keeps it on until oil pressure is green. START energizes the relay. Battery power reaches the starter solenoid. The red cable carries the heavy feed.',
     ],
     [
       'The pinion engages',
@@ -330,7 +330,7 @@ function draw() {
       t < 12 ? 'The first charge fires' : 'The starter disengages',
       t < 12
         ? 'A spark ignites a compressed charge. The amber pulse marks a power stroke. Fresh fuel sustains the next combustion events.'
-        : 'The crankshaft now outruns the starter drive. The pinion withdraws and the starter supply switches off.',
+        : 'The engine now runs on its own. Release the key from START: the solenoid loses power and the pinion withdraws. Move the mixture rapidly to RICH. In the aircraft the pinion stays in mesh until the key is released.',
     ],
     [
       'Combustion keeps the crank turning',
