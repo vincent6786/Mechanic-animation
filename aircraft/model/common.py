@@ -46,6 +46,7 @@ def clamp(v, lo=0, hi=1):
 # explorer and flight-controls pages. The default matches the sources as published.
 CLASSROOM = os.environ.get("DA40_PROFILE") == "classroom"
 ELEV_UP, ELEV_DOWN = (18, 17) if CLASSROOM else (23, 16)
+RUD_RIGHT, RUD_LEFT = (31, 29) if CLASSROOM else (26, 24)
 BLADE_TIP = 915 if CLASSROOM else 938
 GOVERNOR_FINE, GOVERNOR_RANGE = (11.5, 19) if CLASSROOM else (15, 24)
 
@@ -314,7 +315,7 @@ def pitch_ang(v):
 
 
 def yaw_ang(v):
-    return radians(26 * v if v > 0 else 24 * v)
+    return radians(RUD_RIGHT * v if v > 0 else RUD_LEFT * v)
 
 
 def trim_ang(v):
