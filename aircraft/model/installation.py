@@ -72,14 +72,14 @@ def powerplant():
             (158, 823, "Graphite"),
             (823, 845, "Porcelain"),
             (845, 875, "Graphite"),
-            (875, 938, "Pinstripe"),
+            (875, BLADE_TIP, "Pinstripe"),
         ]:
             loft(p, [blade_row(r) for r in samples(a, b, max(2, int((b - a) / 14)))], mat)
         p.tube((0, 0, 189), "z", 52, 45, "Nickel", 24, bevel=5)
         p.tube((0, 0, 211), "z", 51, 8, "Hose", 24, bevel=2)
         obj = p.finish()
         obj.parent = offset
-        hinge(obj, "governor", Z, lambda v: radians(15 - 24 * v))
+        hinge(obj, "governor", Z, lambda v: radians(GOVERNOR_FINE - GOVERNOR_RANGE * v))
 
 
 def wheel(name, parent, r, width, side):

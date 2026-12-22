@@ -2,6 +2,7 @@
 Station t increases aft from the spinner tip. All motion is baked for portability.
 """
 
+import os
 import bpy
 from math import pi, sin, cos, radians
 from mathutils import Vector, Quaternion, Matrix
@@ -39,6 +40,14 @@ def mix(a, b, k):
 
 def clamp(v, lo=0, hi=1):
     return min(hi, max(lo, v))
+
+
+# DA40_PROFILE=classroom reproduces the values baked into the prebuilt classroom
+# explorer and flight-controls pages. The default matches the sources as published.
+CLASSROOM = os.environ.get("DA40_PROFILE") == "classroom"
+ELEV_UP, ELEV_DOWN = (18, 17) if CLASSROOM else (23, 16)
+BLADE_TIP = 915 if CLASSROOM else 938
+GOVERNOR_FINE, GOVERNOR_RANGE = (11.5, 19) if CLASSROOM else (15, 24)
 
 
 def samples(a, b, n):
@@ -301,7 +310,7 @@ def roll_ang(side, v):
 
 
 def pitch_ang(v):
-    return radians(-23 * v if v > 0 else -16 * v)
+    return radians(-ELEV_UP * v if v > 0 else -ELEV_DOWN * v)
 
 
 def yaw_ang(v):
