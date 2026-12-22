@@ -32,7 +32,7 @@ for scene in scenes:
         return part(name).scale.x > 0.5
 
     if scene.name == "Engine":
-        for t, side in [(0, "LR"), (10, "L"), (14, "LR"), (18, "R"), (22, "LR")]:
+        for t, side in [(0, "LR"), (10, "R"), (14, "LR"), (18, "L"), (22, "LR")]:
             for i, cyl in enumerate([1, 3, 2, 4]):
                 scene.frame_set(t * 24 + 1 + i * 12)
                 for mag in "LR":
@@ -45,17 +45,17 @@ for scene in scenes:
         assert part("Moving_contact").rotation_euler.y < -0.08
         scene.frame_set(103)
         assert abs(part("Moving_contact").rotation_euler.y) < 1e-5
-        scene.frame_set(433)
+        scene.frame_set(289)  # t = 12: R selected, the displayed left magneto is grounded
         assert not lit("Output_1")
     if scene.name == "Switch":
-        for t, side in [(1, ""), (11, "R"), (15, ""), (18, "L"), (22, "")]:
+        for t, side in [(1, ""), (11, "L"), (15, ""), (18, "R"), (22, "")]:
             scene.frame_set(1 + t * 24)
             for mag in "LR":
                 assert lit("Ground_path_" + mag) == (mag == side)
                 assert (abs(part("Contact_" + mag).rotation_euler.y) < 0.01) == (mag == side)
     if scene.name == "Combustion":
         scene.frame_set(289)
-        assert lit("Plug_arc_L") and not lit("Plug_arc_R")
+        assert lit("Plug_arc_R") and not lit("Plug_arc_L")
         scene.frame_set(337)
         assert lit("Plug_arc_L") and lit("Plug_arc_R")
 print("Passed ignition checks for all assembly scenes and seven tour cuts.")

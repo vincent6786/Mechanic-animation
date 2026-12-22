@@ -43,9 +43,9 @@ for (let i = 0; i <= 672; i++) {
 assert.deepEqual(order, [1, 3, 2, 4]);
 for (const [t, r] of [
   [0, 2000],
-  [10.8, 1900],
+  [10.8, 1880],
   [14.8, 2000],
-  [17.8, 1880],
+  [17.8, 1900],
   [21.8, 2000],
 ]) {
   assert.equal(rpm(sample(program, t), t), r);

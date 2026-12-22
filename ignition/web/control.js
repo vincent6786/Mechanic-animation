@@ -26,7 +26,7 @@ export function phase(t) {
 export function sample(program, t, fault = 'normal') {
   const key = program.steps[Math.floor(clamp(t, 0, program.duration) * program.fps)];
   const when = t < 10 ? 0 : t < 14 ? 10 : t < 17 ? 14 : t < 21 ? 17 : 21;
-  const prev = when === 14 ? 'L' : when === 21 ? 'R' : 'BOTH';
+  const prev = when === 14 ? 'R' : when === 21 ? 'L' : 'BOTH';
   return { fault, key, prev, when };
 }
 export function live(state, side) {
