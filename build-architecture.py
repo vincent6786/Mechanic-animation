@@ -48,11 +48,15 @@ change("let s=horizon(v.f,cx)+tapes(v.f,cx)+compass(v.f,cx)", """let s=horizon(s
 change("routeCourse()-course","fail?0:routeCourse()-course")
 change("s+=overlays(v.f)","""s+=overlays(v.f)
  if(out('gtx')||!state.rad.length)s+=box(719,707,164,28,ink)+text(800,727,'XPDR',white,16)+X(722,710,155,21)""")
+# No GPS position: the HSI keeps the course pointer but drops the GPS deviation bar.
+change("+box(-3,-65,6,130,src)","+(source||state.nav.length?box(-3,-65,6,130,src):'')")
+# Without the ADC there is no pressure altitude to report, so ALT mode reads ON.
+change("+' '+xp.mode+(xp.ident","+' '+(out('adc')&&xp.mode==='ALT'?'ON':xp.mode)+(xp.ident")
 change("if(inset&&!combo)","if(inset&&!combo&&state.nav.length)")
 change("return s+box(216,0", """if(!state.nav.length)s+=box(218,0,552,26,ink)+text(494,21,state.position,yellow,19)
  return s+box(216,0""")
 change("if(routePanel&&routeSide", """if(!pfd&&page!=='ENGINE'&&!state.nav.length){
- if(!state.dr||!state.air||!state.hdg)face+=box(151,92,873,642,'#14191e')
+ if(!state.dr||out('ahrs')||out('mag'))face+=box(151,92,873,642,'#14191e')
  else face+=box(562,352,88,100,'#181d25')+text(606,410,'DR',yellow,34)
  face+=box(325,163,540,50,ink)+text(595,198,state.position,yellow,26)
  }
