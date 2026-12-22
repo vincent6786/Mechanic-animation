@@ -392,12 +392,15 @@ def tanks():
         p.bolt((52 * cos(i * TAU / 8), -767 + 52 * sin(i * TAU / 8), 1350), "z", 5, "Brass")
     finish(p)
     for num, s, y, _ in CYLINDERS:
-        dest = (319 * s, y - 744, 1228)
+        # Shared engine nozzle position: under the head at the intake port, aft of the cylinder
+        # centre on 1 and 3, forward on 2 and 4 (engine coordinates shifted by the mount).
+        q = -s
+        dest = (342 * s, y - 710 + 34 * q, 1021)
         dy = 21 if num <= 2 else -21
         p = part("Nozzle_" + str(num), LINES, "nozzle")
         ferrule(p, (53 * s, -767 + dy, 1329), "x", 8)
         ferrule(p, dest, "z", 11)
-        p.tube(Vector(dest) - Z * 22, "z", 10, 32, "Brass", 16)
+        p.tube(Vector(dest) + Z * 13, "z", 10, 26, "Brass", 16)
         finish(p)
         trace(
             "Line_" + str(num),
@@ -405,10 +408,13 @@ def tanks():
             "nozzle",
             [
                 (52 * s, -767 + dy, 1329),
-                (99 * s, -767 + dy * 1.6, 1335),
-                (183 * s, y - 748, 1326),
-                (282 * s, y - 744, 1302),
-                (319 * s, y - 744, 1280),
+                (99 * s, -767 + dy * 1.6, 1362 if num == 1 else 1336),  # 1 passes over the metered feed
+                (157 * s, y - 710 + 70 * q, 1362 if num == 1 else 1317),
+                (223 * s, y - 710 + 96 * q, 1298),
+                (279 * s, y - 710 + 102 * q, 1230),
+                (301 * s, y - 710 + 103 * q, 1120),
+                (327 * s, y - 710 + 98 * q, 1038),
+                (342 * s, y - 710 + 68 * q, 1008),
                 dest,
             ],
             6,
