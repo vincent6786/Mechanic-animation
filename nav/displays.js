@@ -142,8 +142,9 @@ function pfd(g,s,q){
    }
   })
   plane(0,0,0,24)
+  if(q.gps&&q.gpsStat.loi)label(-48,32,'LOI','#ffdd22',17)
   rect(-88,-52,57,22,'#152330e6');label(-59,-41,q.signal,col,17)
-  if(q.gps){label(54,-41,q.gpsStat.inactive?'':s.phase==='FINAL'?'APR':s.phase,ink,16);if(s.obs)label(55,-21,'OBS',pink,14)}
+  if(q.gps){label(54,-41,q.gpsStat.annunciation,ink,16);if(s.obs)label(55,-21,'OBS',pink,14)}
   if(!q.valid){rect(-59,29,118,25,dark);label(0,42,q.why,red,16)}
   else if(q.gps&&Math.abs(q.dev)>1)label(0,68,'XTK '+fix(Math.abs(q.right),2)+' NM',pink,15)
  })
@@ -169,8 +170,8 @@ function pfd(g,s,q){
  for(const [i,[key,v]] of [['TRK',hd(q.wind.track)],['GS',Math.round(q.wind.gs)+' KT'],['V/S',signed(Math.round(s.vs/10)*10)]].entries()){
   label(574,436+i*24,key,muted,15,'left');label(701,436+i*24,v,ink,17,'right')
  }
- if(q.gps&&q.gpsStat.inactive){rect(205,226,310,62,dark);label(360,242,'RAIM UNAVAIL · APR NOT ACTIVE',gold,17);label(360,270,'FLY MISSED APPROACH',gold,19)}
- else if(q.gps&&q.gpsStat.message){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
+ // GPS NAV LOST is already written across the HSI in place of the deviation bar.
+ if(q.gps&&(q.gpsStat.abort||q.gpsStat.downgrade)){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
  rect(0,0,720,49,'#0a101a')
  for(let j of [1,2]){
   const y=j===1?13:36
@@ -255,11 +256,11 @@ function dial(g,s,q,w,h){
   for(let j=0;j<s.sats;j++){
    const a=s.geometry==='poor'?10+10*j:j*137
    const [dx,dy]=vecScreen(a,18+(j*17)%35)
-   circle(x+dx,y+dy,6,q.gpsStat.raim?mint:gold)
+   circle(x+dx,y+dy,6,q.gpsStat.ok?mint:gold)
   }
   l(160,58,s.sats+' in view  ·  '+(s.baro?'baro aided':'no aiding'),ink,14)
-  l(160,89,q.gpsStat.raim?'Detection available':'Integrity unavailable',q.gpsStat.raim?mint:gold,14)
-  l(160,118,q.gpsStat.fde?'FDE count met':'FDE unavailable')
+  l(160,89,q.gpsStat.ok?'Integrity available':'Integrity unavailable',q.gpsStat.ok?mint:gold,14)
+  l(160,118,q.gpsStat.fde?'Fault exclusion available':'No fault exclusion')
  }else if(m==='hold'){
   const e=q.depth
   l(16,22,'ENTRY   /   HEADING AT FIX',cyan,12);l(w-16,22,s.turn===1?'RIGHT TURNS':'LEFT TURNS',muted,12,'right')

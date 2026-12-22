@@ -56,16 +56,19 @@ function windSolution(s,desired){
  const wca=Math.asin(clamp(cross/s.tas,-1,1))/rad
  return {air:vec(s.hdg,s.tas),wind:vec(s.from+180,s.wind),w,track:atan(...w),gs:len(w),cross,head,wca,corrected:wrap(desired+wca),onGS:s.tas*cos(wca)-head}
 }
+// WAAS GPS (GIA 63W), simplified. The satellite thresholds belong to this lab's model, not to any published table.
+// Phase LPV is the final approach, past the final approach fix. Annunciation and message text follow the G1000.
 function integrity(s){
  const req=s.baro?4:5,fixOK=s.sats>=4&&s.fault!=='pos'
- const raim=fixOK&&s.sats>=req&&s.geometry==='good'&&s.fault==='ok'
- // GIA 63 (non-WAAS): RAIM UNAVAIL on an approach segment makes the approach inactive. Missed approach
- // guidance may still be available at 1 NM CDI sensitivity (AFMS 190-00492-11 Rev 8, section 3).
- const inactive=fixOK&&s.fault!=='warn'&&!raim&&s.phase==='FINAL'
- const flagged=!fixOK||s.fault==='warn'
- return {req,raim,fixOK,inactive,flagged,fde:raim&&s.sats>=req+1,
-  message:!fixOK?'POSN ERROR':s.fault==='warn'?'WARN':!raim?'RAIM UNAVAIL':'',
-  scale:inactive?1:({DPRT:.3,TERM:1,ENR:2,FAF:1,FINAL:.3})[s.phase]}
+ const ok=fixOK&&s.sats>=req&&s.geometry==='good'&&s.fault!=='integrity'
+ const approach=s.phase==='LPV',loi=fixOK&&!ok,abort=loi&&approach
+ // Without WAAS but with integrity, the approach is flown as LNAV. The message appears from the terminal area.
+ const downgrade=ok&&s.fault==='waas'&&(approach||s.phase==='TERM')
+ return {req,ok,fixOK,approach,loi,abort,downgrade,flagged:!fixOK,fde:ok&&s.sats>=req+1,
+  annunciation:approach?(!fixOK||abort?'':downgrade?'LNAV':'LPV'):s.phase,
+  message:!fixOK?'GPS NAV LOST':abort?'ABORT APR':downgrade?'APR DWNGRADE':'',
+  // LPV and LNAV hold their final 0.3 NM value. After an abort the lab shows 1 NM.
+  scale:abort?1:({DPRT:.3,TERM:1,ENR:2,LPV:.3,MAPR:.3})[s.phase]}
 }
 function course(s){return s.source===0?(s.obs?s.obsCourse:s.leg):s.source===1?s.crs:s.crs2}
 function radio(s,j){return navaids[s['nav'+j]]}

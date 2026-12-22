@@ -37,6 +37,26 @@ function checks(){
   assert(!nav(initial('vor',{brg2:'gps',fault:'pos'})).brg[1].data)
   assert.equal(nav(initial('vor',{brg1:'off'})).brg[0],null)
  }
+ function waas(){
+ // Text drawn on the PFD for a GPS setup.
+  const drawn=setup=>{
+   const text=[],a=initial('gps',{...gps,...setup}),g=new Proxy({fillText:t=>text.push(t),createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})})
+   pfd(g,a,nav(a));return {a,text,q:nav(a),g:integrity(a)}
+  }
+  for(const [phase,scale] of [['DPRT',.3],['TERM',1],['ENR',2],['LPV',.3],['MAPR',.3]]){
+   const d=drawn({phase});near(d.q.fs,scale);assert.equal(d.g.annunciation,phase);assert(d.text.includes(phase));assert.equal(d.g.message,'')
+  }
+  // Downgrade: message before the final approach, LNAV on it.
+  let d=drawn({phase:'TERM',fault:'waas'});assert(d.text.includes('APR DWNGRADE')&&d.text.includes('TERM'))
+  d=drawn({phase:'LPV',fault:'waas'});assert(d.text.includes('LNAV')&&d.text.includes('APR DWNGRADE')&&!d.text.includes('LPV'));near(d.q.fs,.3);assert(d.q.valid)
+  // Integrity lost after the final approach fix.
+  for(const setup of [{fault:'integrity'},{sats:4},{geometry:'poor'}]){
+   d=drawn({phase:'LPV',...setup});assert(d.text.includes('LOI')&&d.text.includes('ABORT APR')&&!d.text.includes('LPV'));assert(d.q.valid&&!d.g.flagged);near(d.q.fs,1)
+  }
+  d=drawn({phase:'ENR',fault:'integrity'});assert(d.text.includes('LOI')&&!d.text.includes('ABORT APR'))
+  d=drawn({phase:'LPV',fault:'pos'});assert(d.text.includes('GPS NAV LOST')&&!d.q.valid&&d.q.why==='GPS NAV LOST'&&!d.text.includes('LOI'))
+  assert(!drawn({phase:'LPV'}).text.includes('LOI'))
+ }
  function controlsAndKeys(){
   const labels=()=>softIds.map(id=>$(id).textContent)
   let now=1000;clockNow=()=>now
@@ -107,10 +127,9 @@ function checks(){
  a.fail='gs';assert(!nav(a).gsValid&&nav(a).valid);a.fail='nav';assert(!nav(a).valid&&!nav(a).gsValid)
  assert(nav(initial('ils',{...ils,x:-.1,alt:1990})).gsError<0)
  a=initial('gps',gps);const term=nav(a).dev;a.phase='ENR';near(nav(a).dev,term/2)
- a.sats=4;assert(integrity(a).fixOK&&!integrity(a).raim);a.baro=true;assert(integrity(a).raim&&!integrity(a).fde)
- a.sats=5;assert(integrity(a).fde);a.geometry='poor';assert(!integrity(a).raim)
- a.phase='FINAL';assert(integrity(a).inactive&&!integrity(a).flagged&&integrity(a).scale===1&&nav(a).valid)
- a.fault='pos';assert(!integrity(a).fixOK)
+ a.sats=4;assert(integrity(a).fixOK&&!integrity(a).ok);a.baro=true;assert(integrity(a).ok&&!integrity(a).fde)
+ a.sats=5;assert(integrity(a).fde);a.geometry='poor';assert(!integrity(a).ok&&integrity(a).loi)
+ waas()
  for(const side of [1,-1])for(const inbound of [0,47,90,193,315])for(let [d,t] of [[0,'Direct'],[109,'Direct'],[111,'Teardrop'],[179,'Teardrop'],[-179,'Parallel'],[-71,'Parallel'],[-69,'Direct']])assert.equal(entry(inbound,wrap(inbound+d*side),side).type,t)
  a=initial('arc',arc);near(nav(a).brg[0].dist,20);near(nav(a).arcError,0);near(a.hdg,270);near(a.crs,350)
  for(let d=0;d<360;d+=10)for(let from=0;from<360;from+=45){
@@ -146,5 +165,8 @@ function checks(){
  }
  console.log('Passed '+n+' scenario snapshots and debriefs, 9 lessons, instrument signs, scale, faults, holds, wind triangle, AFCS transitions and rendering.')
 }
+// Retired annunciations and wording must not return. Embedded fonts are skipped.
+const page=file.replace(/base64,[A-Za-z0-9+\/=]+/g,'')
+for(const gone of [/RAIM UNAVAIL/,/POSN ERROR/,/\bWARN\b/,/APR NOT ACTIVE/,/FLY MISSED APPROACH/,/non-WAAS/])assert.doesNotMatch(page,gone)
 const js=file.split('<script>')[1].split('</script>')[0]
 new Function(...Object.keys(env),js+'\n;('+checks.toString()+')()')(...Object.values(env))

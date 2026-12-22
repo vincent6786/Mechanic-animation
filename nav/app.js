@@ -63,11 +63,11 @@ function controls(){
    pair(pick('fail','Failure',[['none','Normal'],['nav','LOC lost'],['gs','GS lost'],['adf','ADF lost']]),knob('sel','ALT bug ft',0,16000,100)))
    break
   case 'gps':
-   extra=section('Conventional GPS · synthetic',pair(pick('phase','Phase',[['ENR','Enroute'],['TERM','Terminal'],['DPRT','Departure'],['FAF','Before FAF'],['FINAL','After FAWP']]),pick('fault','Receiver',[['ok','Normal'],['raim','RAIM lost'],['warn','WARN'],['pos','Position lost']]))+
+   extra=section('WAAS GPS · synthetic',pair(pick('phase','Phase',[['ENR','Enroute'],['TERM','Terminal'],['DPRT','Departure'],['LPV','Final approach'],['MAPR','Missed approach']]),pick('fault','Receiver',[['ok','Normal'],['waas','WAAS unavailable'],['integrity','Integrity lost'],['pos','Position lost']]))+
     pair(knob('sats','Satellites',0,12),pick('geometry','Geometry',[['good','Good'],['poor','Poor']]))+
     pair(pick('baro','Baro aiding',[[false,'Off'],[true,'Available']]),knob('leg','GPS leg °'))+
-    '<p class="small" id="raimText"></p><details open><summary>AUX · RAIM prediction</summary><p>FIX A · fictional arrival. Select a forecast independently of the live receiver state.</p>'+
-    pair(pick('forecast','Test forecast',[['good','Favorable'],['poor','Unavailable']]),'<button data-action="predict">Compute RAIM?</button>')+
+    '<p class="small" id="integrityText"></p><details open><summary>AUX · Integrity forecast (simplified)</summary><p>FIX A · fictional arrival. Select a forecast independently of the live receiver state.</p>'+
+    pair(pick('forecast','Test forecast',[['good','Favorable'],['poor','Unavailable']]),'<button data-action="predict">Compute integrity?</button>')+
     '<p id="forecastText"></p></details>')
    break
   case 'hold':
@@ -249,8 +249,13 @@ function assess(s,q){
  if(s.topic==='compass')return [s.lat===0?'Equatorial dip model':s.lat>0?'Northern hemisphere':'Southern hemisphere',
   'Compare the amber compass pointer with the cyan AHRS heading. '+(s.accel?'Acceleration changes the compass indication most near east or west.':s.bank?'Compare lag and lead around north and south.':'Use a turn or acceleration to introduce dip error.'),
   ['AHRS',hd(s.hdg),cyan],['Wet compass',hd(q.magnetic),gold],['Model dip error',signed(q.compassErr,1)+'°'],['True heading',hd(s.hdg+s.variation)]]
- if(s.topic==='gps')return [g.inactive?'Approach not active · RAIM UNAVAIL':g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. '+(s.phase==='FINAL'?'Fly the missed approach. ':'')+'Use suitable alternate navigation.':!g.raim?g.inactive?'The approach is no longer active. The CDI reverts to 1 NM and may still guide the missed approach. Fly the missed approach.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
-  ['Position',g.fixOK?'Available':'Lost',g.fixOK?mint:red],['RAIM',g.raim?'Available':'Lost',g.raim?mint:gold],['Full scale',g.flagged?'—':'±'+g.scale+' NM'],['Cross-track',q.valid?fix(Math.abs(q.right),2)+' NM':'—']]
+ if(s.topic==='gps')return [g.message||(g.loi?'LOI':'Integrity available · simulated'),
+  !g.fixOK?'GPS position lost, so the deviation bar is removed. '+(g.approach?'Initiate the missed approach. ':'')+'Use other navigation.'
+  :g.abort?'Integrity was lost after the final approach fix. The approach mode is aborted. Fly the missed approach.'
+  :g.loi?'Integrity is insufficient in this simplified model. A position is still shown. Cross-check it with other navigation.'
+  :g.downgrade?'WAAS is not available but integrity is. Use LNAV minima.'
+  :'A usable fix and integrity monitoring are separate. Try fewer satellites, change the geometry or remove WAAS.',
+  ['Position',g.fixOK?'Available':'Lost',g.fixOK?mint:red],['Integrity',g.ok?'Available':g.fixOK?'LOI':'—',g.ok?mint:gold],['Full scale',g.flagged?'—':'±'+g.scale+' NM'],['Cross-track',q.valid?fix(Math.abs(q.right),2)+' NM':'—']]
  if(s.topic==='afcs')return [s.ap?'AP engaged':s.fd?'FD only · hand fly':'Manual flight',s.arm?'Watch '+s.arm+' in white. '+s.latMode+' is still active in green.':s.gsArm?'GS is armed. Check the localizer and watch the vertical deviation.':s.fd?'Active commands are green. '+(s.ap?'The model follows the FD when time runs.':'The bars show the command. The pilot must move the controls.'):'Choose FD for command bars or AP for coupled guidance.',
   ['Lateral',s.fd?s.latMode:'—',green],['Armed',s.arm||'—'],['Vertical',s.fd?s.vert:'—',green],['Armed',[s.alts?'ALTS':'',s.gsArm?'GS':''].join(' ').trim()||'—']]
  if(q.loc)return [!q.valid?'Localizer unavailable':!q.gsValid?'Lateral guidance only':Math.abs(s.alt-q.gp)<8?'On the 3° slope':s.alt>q.gp?'Above the slope':'Below the slope',
@@ -267,7 +272,7 @@ function assess(s,q){
 function refresh(){
  const q=nav(s),[title,note,...stats]=assess(s,q)
  $('status').textContent=title;$('note').textContent=note
- $('status').style.color=!q.valid||q.gps&&!q.gpsStat.raim||q.loc&&!q.gsValid?gold:mint
+ $('status').style.color=!q.valid||q.gps&&(!q.gpsStat.ok||q.gpsStat.downgrade)||q.loc&&!q.gsValid?gold:mint
  const notice=s.stop||(s.alertLife>0?s.alert:'')
  $('notice').hidden=!notice;$('notice').textContent=notice
  const statHTML=stats.map(([label,v,col])=>'<div><span>'+label+'</span><b style="color:'+(col||ink)+'">'+v+'</b></div>').join('')
@@ -289,8 +294,8 @@ function refresh(){
  }
  if(s.topic==='gps'){
   const a=q.gpsStat
-  $('raimText').textContent=a.inactive?'Approach not active. CDI at 1 NM for the missed approach only. Fly the missed approach.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
-  $('forecastText').textContent=s.prediction?(s.forecast==='good'?'RAIM AVAILABLE':'RAIM NOT AVAILABLE')+' · simulated forecast':'No prediction computed.'
+  $('integrityText').textContent=a.flagged?'Deviation bar removed.':'Lab model: integrity needs '+a.req+' satellites here and good geometry.'
+  $('forecastText').textContent=s.prediction?'Integrity '+(s.forecast==='good'?'available':'not available')+' · simulated forecast':'No prediction computed.'
  }
  if(showFD){
   for(let k of keys){
