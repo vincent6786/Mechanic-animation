@@ -4,21 +4,21 @@ const gps={source:0,x:.45,y:-8,brg:3,dme:0}
 const arc={turn:-1,startArc:true,radius:20,alt:3000}
 const autopilot={ap:true,fd:true,latMode:'HDG',vert:'ALT',alt:2000,sel:3500}
 const lessons=[
- ['VOR','VOR & CDI','Compare the fixed-card CDI with the rotating G1000 HSI. Drag the airplane around DIA or change the selected course.',
+ ['VOR','VOR & CDI','Compare the fixed-card CDI with the rotating G1000 HSI. Drag the airplane around SAC or change the selected course.',
  'G1000 Pilot’s Guide pp. 58–60, 105–107 · FAA IFH Ch. 9 · AIM 1-1-3',
  'Radials are bearings from the station. The course arrow selects an oriented line through it. A TO or FROM flag describes that course at your position, regardless of where the nose points. The course is to your left when the needle moves left with the selected course pointing ahead. Flying its reciprocal with an unchanged OBS can give reverse sensing on a conventional CDI. This example uses ±10° full scale, five dots on the round CDI and two on the HSI. The cone, OFF sector and radio failures are teaching approximations.',
  [
  ['Which side?',{},'You are east of the 180 radial with 360° selected. Where is the desired course?',['Left, with TO','Right, with FROM','Centered, with TO'],0,'The station is northwest of you. Looking north, the course line is on your left. Turn the heading knob without moving. The fixed CDI and flag stay put.'],
  ['Reverse sensing',{hdg:180},'The nose now points south with 360° still selected. What changes on the conventional indicator?',['TO becomes FROM','The needle reverses','Neither changes'],2,'Position and OBS are unchanged. Select the reciprocal course to picture outbound travel. Watch both the deflection and flag change.'],
- ['Station passage',{x:0,y:-.55,alt:4500},'Fly straight over DIA. What should you expect as you pass the station?',['A constant TO flag','A brief ambiguity, then FROM','A glideslope indication'],1,'Bearing is unreliable near the station. Run at 8× and watch the CDI disappear briefly in the simulated cone. Establish passage using the flag change and supporting cues.']
+ ['Station passage',{x:0,y:-.55,alt:4500},'Fly straight over SAC. What should you expect as you pass the station?',['A constant TO flag','A brief ambiguity, then FROM','A glideslope indication'],1,'Bearing is unreliable near the station. Run at 8× and watch the CDI disappear briefly in the simulated cone. Establish passage using the flag change and supporting cues.']
  ]],
  ['HSI','HSI interpretation','Separate aircraft heading, selected course, bearing pointer and ground track. Try rotating only the heading.',
  'G1000 Pilot’s Guide pp. 53–62 · FAA IFH Ch. 9',
  'The top index reads magnetic heading. The cyan bug shows selected heading, the hollow magenta diamond is ground track, and BRG1 points at the selected station or fix. The green single-line arrow is NAV1, double line NAV2. GPS uses magenta. Cross-check the source before interpreting a deflection. BRG and DME may be selected independently of the CDI. This trainer uses the 360° rose.',
  [
  ['Four different directions',{x:-4,y:-5,crs:45,hdg:70,bug:40,wind:24,from:160},'What does the magenta diamond on the rose represent?',['Selected course','Ground track','Bearing to the VOR'],1,'Wind changes ground track while the heading index stays on the nose. Set wind speed to zero and compare the diamond with the index.'],
- ['Independent receivers',{source:2,x:-3,y:0,hdg:325,crs2:320,brg:1,dme:2},'The HSI shows VOR2. Does BRG1 have to point to RIV?',['Yes, always','Only if the CDI is centered','No, BRG1 is independently selected'],2,'The pointer starts on DIA and the course uses RIV. Select NAV2 for BRG1 and compare both distances with the chart.'],
- ['GPS versus VOR',{...gps,hdg:35,bug:70,wind:18,from:270},'Press CDI once from GPS with DIA tuned on NAV1. What appears?',['Green VOR1','Magenta LOC1','GPS OBS'],0,'CDI cycles GPS, NAV1, NAV2. The active frequency determines VOR or LOC. Watch the arrow color and source label before using deviation.']
+ ['Independent receivers',{source:2,x:-3,y:0,hdg:117,crs2:112,brg:1,dme:2},'The HSI shows VOR2. Does BRG1 have to point to LIN?',['Yes, always','Only if the CDI is centered','No, BRG1 is independently selected'],2,'The pointer starts on SAC and the course uses LIN. Select NAV2 for BRG1 and compare both distances with the chart.'],
+ ['GPS versus VOR',{...gps,hdg:35,bug:70,wind:18,from:270},'Press CDI once from GPS with SAC tuned on NAV1. What appears?',['Green VOR1','Magenta LOC1','GPS OBS'],0,'CDI cycles GPS, NAV1, NAV2. The active frequency determines VOR or LOC. Watch the arrow color and source label before using deviation.']
  ]],
  ['ILS','ILS · localizer & glide slope','Fly the synthetic runway 36 front course. Compare the HSI needle and green G diamond with the approach profile.',
  'G1000 Pilot’s Guide pp. 51–52, 58–60, 415, 422–423 · AFMS pp. 10–11 · FCTM §6.2.6 · FOM §7.12 · AIM 1-1-9',
@@ -51,7 +51,7 @@ const lessons=[
  'FCTM §6.2.7, pp. 154–155 · FAA AIM 1-1-7 · Pilot’s Guide pp. 56–58',
  'DME measures slant range. The plan-view radius is smaller at altitude. A changing station bearing with nearly constant DME is expected on an arc. The FCTM example uses a 0.5 NM entry lead. Lead for the exit radial depends on arc radius and groundspeed. The two leads measure different things. Turn and twist are instantaneous teaching steps. Use bank and the clock for continuous turns.',
  [
- ['Turn ten, twist ten',arc,'North of DIA, arcing west on 20 DME. After heading 270°, which radial comes next?',['010°','350°','090°'],1,'Start with 350° set. At CDI center, turn 10° left and twist to 340°. Repeat in still air and watch range. The method approximates a circle with short legs.'],
+ ['Turn ten, twist ten',arc,'North of SAC, arcing west on 20 DME. After heading 270°, which radial comes next?',['010°','350°','090°'],1,'Start with 350° set. At CDI center, turn 10° left and twist to 340°. Repeat in still air and watch range. The method approximates a circle with short legs.'],
  ['Entry lead',{radius:10,x:0,y:11.2,hdg:180,crs:180,turn:1},'Inbound to a 10 DME arc, when does the FCTM example start the turn?',['10.5 DME','10.0 DME','9.5 DME'],0,'The school example leads by 0.5 NM. Monitor DME rather than the horizontal grid. Compare with another groundspeed.'],
  ['Station overhead',{radius:5,x:0,y:0,alt:6076,hdg:90},'Directly over a sea-level DME at 6,076 ft. What distance is indicated?',['0 NM','6 NM','About 1 NM'],2,'DME includes vertical separation. Overhead the VOR bearing is unreliable while the range is approximately one nautical mile.']
  ]],
@@ -59,7 +59,7 @@ const lessons=[
  'FAA IFH Ch. 9 · FCTM §6.1.4 · G1000 Pilot’s Guide pp. 58–60',
  'An inbound course is the reciprocal of the radial. An outbound course matches it. The intercept assistant computes a ground track toward the selected line and adds a wind correction. Compare your station side with the requested radial. A centered needle on the reciprocal side of the station can still be the wrong radial. Lead the rollout for your turn rate. The simulator makes no obstacle or clearance assessment.',
  [
- ['Inbound to DIA',{x:2,y:-10,hdg:330},'Which course tracks inbound on the 180 radial?',['180°','360°','090°'],1,'Set 360° TO. With the aircraft east of course, a 330° track closes from the right. Try Intercept, run time and watch the needle move before selecting Track.'],
+ ['Inbound to SAC',{x:2,y:-10,hdg:330},'Which course tracks inbound on the 180 radial?',['180°','360°','090°'],1,'Set 360° TO. With the aircraft east of course, a 330° track closes from the right. Try Intercept, run time and watch the needle move before selecting Track.'],
  ['Outbound in wind',{x:-1.8,y:5,crs:0,hdg:30,wind:18,from:270,outbound:true},'Tracking northbound with wind from the west. Which way must the nose point to hold the radial?',['West of north','East of north','Exactly north'],0,'The wind pushes east, so the correction is west. Tracking cancels continuing drift. Pointing at a station alone does not hold a course.']
  ]],
  ['Wind','Wind correction','The triangle joins the air vector and the wind vector tip to tail. Set a desired track and compare your actual path with the required crab.',

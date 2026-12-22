@@ -16,7 +16,8 @@ const pair=(...children)=>'<div class="pair">'+children.join('')+'</div>'
 const action=(...els)=>'<div class="action">'+els.map(([id,t])=>'<button id="a_'+id+'" data-action="'+id+'">'+t+'</button>').join('')+'</div>'
 const section=(title,children)=>'<div class="block"><h2>'+title+'</h2>'+children+'</div>'
 const sidePick=()=>pick('turn','Turn direction',[[1,'Right'],[-1,'Left']])
-const catalogs=navaids.map((n,j)=>[j,n.freq+' · '+(n.silent?'No signal':n.code)])
+const radioOrder=n=>n.silent?2:n.type==='LOC'?1:0
+const catalogs=navaids.map((n,j)=>[j,n.freq+' · '+(n.silent?'No signal':n.code)]).sort(([a],[b])=>radioOrder(navaids[a])-radioOrder(navaids[b]))
 function controls(){
  fields=[]
  $('primary').innerHTML=[knob('hdg','Heading °'),knob('course','Course °'),knob('bank','Bank °',-30,30),knob('tas','TAS kt',65,170),knob('alt','Altitude ft',0,18000,10),knob('vs','V/S fpm',-3000,1500,50)].join('')
@@ -47,12 +48,12 @@ function controls(){
     '<p id="holdInfo" class="small"></p>'+action(['timer','Start timer'],['zero','Zero'],['inWCA','Inbound WCA'],['outWCA','Outbound 3×']))
    break
   case 'arc':
-   extra=section('DIA · slant distance',pair(knob('radius','Arc DME',3,25,.5),sidePick())+
+   extra=section('SAC · slant distance',pair(knob('radius','Arc DME',3,25,.5),sidePick())+
     action(['place','Set up arc'],['ten','Turn 10°'],['twist','Twist 10°'],['stepArc','Turn + twist'],['std','Standard rate'],['wings','Wings level'])+
     '<p class="small" id="rmi"></p>')
    break
   case 'track':
-   extra=section('DIA · radial and intercept',pair(knob('radial','Target radial °'),pick('outbound','Direction',[[false,'Inbound'],[true,'Outbound']]))+
+   extra=section('SAC · radial and intercept',pair(knob('radial','Target radial °'),pick('outbound','Direction',[[false,'Inbound'],[true,'Outbound']]))+
     pair(knob('intercept','Intercept angle °',5,90,5),knob('bug','HDG bug °'))+
     action(['join','Intercept'],['correct','Track'],['std','Bank right'],['left','Bank left'],['wings','Wings level']))
    break
@@ -77,7 +78,7 @@ function controls(){
  action(['zeroWind','Clear wind'],['clear','Clear trail'])+'<p>Drag on the plan to reposition. The simulator pauses while you move the aircraft. Heading and bank are independent when paused.</p></details>'+
  '<details><summary>Receivers &amp; failures</summary>'+pair(pick('nav1','NAV1 active',catalogs),pick('nav2','NAV2 active',catalogs))+
  pair(pick('dme','Optional DME',[[0,'Off'],[1,'NAV1'],[2,'NAV2']]),...(!['vor','hsi','ils','afcs'].includes(s.topic)?[pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['dme','DME'],['gs','GS']])]:[]))+
- action(['tune','Standby & identify'])+'<p>All identifiers and frequencies are illustrative. Select a receiver with CDI. BRG1 and DME are independent.</p></details>'+
+ action(['tune','Standby & identify'])+'<p>The six VORs are the real stations around Mather; I-LAB and FIX A are training aids. Select a receiver with CDI. BRG1 and DME are independent.</p></details>'+
  '<details><summary>Technique &amp; source notes</summary><p>'+lessons[idx][4]+'</p></details>'
  updateFD()
 }
@@ -197,7 +198,7 @@ function assess(s,q){
  if(s.topic==='arc'){
   const diff=q.arcError
   return [Math.abs(diff)<.05?'On the arc':diff>0?'Outside the arc':'Inside the arc',
-   s.dme!==1||q.dme===null?'DIA distance requires valid NAV1 DME. The chart still shows simulated position.':'Compare the bearing with the wingtip. '+(diff>.05?'Bring the station ahead of the wingtip to close the distance.':diff<-.05?'Let the station move behind the wingtip to increase distance.':'Watch the range trend while moving to the next radial.'),
+   s.dme!==1||q.dme===null?'SAC distance requires valid NAV1 DME. The chart still shows simulated position.':'Compare the bearing with the wingtip. '+(diff>.05?'Bring the station ahead of the wingtip to close the distance.':diff<-.05?'Let the station move behind the wingtip to increase distance.':'Watch the range trend while moving to the next radial.'),
    ['DME 1',s.dme===1&&q.dme!==null?fix(q.dme,2):'—'],['Arc error',s.dme===1&&q.dme!==null?signed(diff,2)+' NM':'—',gold],['Radial',q.valid?hd(q.radial):'—'],['Tangent',hd(q.desired),mint]]
  }
  if(s.topic==='wind'){
@@ -330,17 +331,17 @@ function guide(){
 }
 function tune(){
  const list=j=>catalogs.map(([n,v])=>'<option value="'+n+'" '+(n===s['stby'+j]?'selected':'')+'>'+v+'</option>').join('')
- let html='<p>Choose a fictional standby channel and transfer it to active. Use CDI to select the receiver. The NAV frequency box shows standby on the left and active on the right.</p>'
+ let html='<p>Choose a standby channel and transfer it to active. Use CDI to select the receiver. The NAV frequency box shows standby on the left and active on the right.</p>'
  for(let j of [1,2]){
   let r=radio(s,j)
   html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3><div class="radio"><select aria-label="NAV'+j+' standby" id="radio'+j+'">'+list(j)+'</select><button data-swap="'+j+'">⇄ Transfer</button><button data-ident="'+j+'">Identify</button></div>'
  }
- dialog('NAV radios',html+'<p id="morse" role="status"></p><p>DIA 113.60 and RIV 116.20 are sample VOR/DME stations. I-LAB 110.30 is a front-course ILS without DME. The blank channel demonstrates loss of signal. Ident audio is synthesized. COM fields are visual references.</p>')
+ dialog('NAV radios',html+'<p id="morse" role="status"></p><p>SAC 115.20, LIN 114.80, HNW 115.50, MOD 114.60, MYV 110.80 and ILA 114.40 are the VORs around Mather, placed from FAA data (cycle 2026-11-26), all with DME. Mather is on SAC R-044 at 13.7 NM. Radials use 17° E, the declination of SAC, LIN, HNW and MOD; MYV (16° E) and ILA (18° E) read about 1° off their charted radials. Check NOTAMs and the Chart Supplement before flying with them. I-LAB 108.10 is a training ILS to a simulated runway 36 at SAC, without DME. The blank channel (113.00) demonstrates loss of signal. Ident audio is synthesized. COM fields are visual references.</p>')
  for(let j of [1,2])$('radio'+j).onchange=e=>{s['stby'+j]=+e.target.value;refresh()}
 }
 let audio
 function identify(j){
- const st=radio(s,j),dict={D:'-..',I:'..',A:'.-',R:'.-.',V:'...-',L:'.-..',B:'-...'}
+ const st=radio(s,j),dict={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'}
  if(st.silent||s.fail==='nav'){$('morse').textContent='No identification signal';return}
  const code=st.code.replace('-','').split('').map(l=>dict[l]).join(' ')
  $('morse').textContent=st.code+'   '+code.replaceAll(' ','   /   ')

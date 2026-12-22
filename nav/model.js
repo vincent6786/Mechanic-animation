@@ -1,5 +1,7 @@
 // Magnetic degrees, horizontal nautical miles east and north, feet above a zero-elevation field.
-// Synthetic geometry. The flight director is an explanatory control law, not flight software.
+// VORs: FAA NASR cycle 2026-11-26 positions in NM from SAC VORTAC on a 17° E grid, the declination of SAC, LIN, HNW
+// and MOD (MYV 16° E and ILA 18° E read about 1° off their charted radials). I-LAB is a training localizer, not a real one.
+// The flight director is an explanatory control law, not flight software.
 const rad=Math.PI/180,ft=6076.1155,clamp=(n,l,h)=>Math.max(l,Math.min(h,n))
 const wrap=a=>((a%360)+360)%360,delta=a=>wrap(a+180)-180
 const sin=a=>Math.sin(a*rad),cos=a=>Math.cos(a*rad),atan=(e,n)=>wrap(Math.atan2(e,n)/rad)
@@ -8,10 +10,14 @@ const fix=(n,d=1)=>Number(n).toFixed(d),signed=(v,d=0)=>(v>0?'+':'')+fix(v,d)
 const vec=(b,r=1)=>[r*sin(b),r*cos(b)],sum=([x,y],[e,n])=>[x+e,y+n],len=p=>Math.hypot(...p)
 const clock=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
 const navaids=[
- {code:'DIA',freq:'113.60',p:[0,0],type:'VOR'},
- {code:'RIV',freq:'116.20',p:[-8,6],type:'VOR'},
- {code:'I-LAB',freq:'110.30',p:[0,1.5],type:'LOC'},
- {code:'—',freq:'114.10',p:[0,0],type:'VOR',silent:true}]
+ {code:'SAC',freq:'115.20',p:[0,0],type:'VOR'},
+ {code:'LIN',freq:'114.80',p:[31.27,-13.5],type:'VOR'},
+ {code:'I-LAB',freq:'108.10',p:[0,1.5],type:'LOC'},
+ {code:'—',freq:'113.00',p:[0,0],type:'VOR',silent:true},
+ {code:'HNW',freq:'115.50',p:[31.06,27.28],type:'VOR'},
+ {code:'MOD',freq:'114.60',p:[41.35,-38.43],type:'VOR'},
+ {code:'MYV',freq:'110.80',p:[-12.43,37.25],type:'VOR'},
+ {code:'ILA',freq:'114.40',p:[-32.27,29.52],type:'VOR'}]
 const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass']
 const base=()=>({
  x:1.1,y:-9,hdg:0,bug:0,crs:0,crs2:135,leg:0,alt:3000,sel:4000,vs:0,tas:100,wind:0,from:270,bank:0,
