@@ -19,7 +19,7 @@ Each engine-driven magneto supplies one plug in each cylinder. Opening the point
 
 ## Compare the readings
 
-The DA40-180 AFM, document 6.01.01-E, Rev. 10, page 4A-22, gives a 2,000 RPM check and the sequence L → BOTH → R → BOTH. Compare each single-magneto RPM with the stabilized BOTH reading. The maximum individual drop is 175 RPM and the maximum difference between drops is 50 RPM. Also consider smoothness and the absence of a drop.
+The page follows the school version (FCTM Rev 10, pp. 45 and 162): a 2,000 RPM check in the sequence R → BOTH → L → BOTH. The limits shown are study values; the DA40-180 AFM, document 6.01.01-E, Rev. 10, page 4A-22, prints the sequence L → BOTH → R → BOTH, so verify against the applicable AFM and school checklist. Compare each single-magneto RPM with the stabilized BOTH reading. The maximum individual drop is 175 RPM and the maximum difference between drops is 50 RPM. Also consider smoothness and the absence of a drop.
 
 | Simulated example | RPM on L | RPM on R | L drop | R drop | Absolute difference | Interpretation |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |

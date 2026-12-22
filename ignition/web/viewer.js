@@ -244,7 +244,7 @@ function lesson() {
     if (demo && t >= 24.75 && fault === 'normal')
       return [
         '100 and 120 RPM · 20 RPM apart',
-        'At 2,000 RPM the limits are 175 RPM per side and 50 RPM difference. See DA40-180 AFM, p. 4A-22.',
+        'Study values at 2,000 RPM are 175 RPM per side and 50 RPM difference. See the guide for the annotation on p. 167.',
       ];
     if (key === 'BOTH')
       return [

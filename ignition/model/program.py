@@ -8,7 +8,7 @@ ORDER = [1, 3, 2, 4]
 
 
 def setting(t):
-    return "L" if 10 <= t < 14 else "R" if 17 <= t < 21 else "BOTH"
+    return "R" if 10 <= t < 14 else "L" if 17 <= t < 21 else "BOTH"
 
 
 def pose(kind, side, index, t):

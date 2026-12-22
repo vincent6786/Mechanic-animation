@@ -82,9 +82,9 @@ for sec, title in [
     (0, "Both magnetos"),
     (3, "Inside the magneto"),
     (9, "P-leads"),
-    (10, "Left only"),
+    (10, "Right only"),
     (14, "Recover"),
-    (17, "Right only"),
+    (17, "Left only"),
     (21, "Recover"),
     (23, "Two flame fronts"),
 ]:

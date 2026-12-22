@@ -192,7 +192,7 @@ def engine():
 
 def starter():
     # Pinion pitch circle tangent to the ring. Move along the engine axis.
-    beta = radians(165)
+    beta = radians(225)  # bottom front left of the crankcase (DA40 AMM 80-00-00 p.3)
     x, z = [a * 151 * 13 / 12 for a in [sin(beta), cos(beta)]]
     p = Part("Motor_housing", MOTOR, "motor")
     for y, r, l, m in [
@@ -276,10 +276,10 @@ def starter():
     for i, path in enumerate(
         [
             [(-313, 160, 125), (-289, 173, 142), (-248, 173, 109), (-249, 197, 16)],
-            [(-201, 197, 16), (-178, 178, -12), (-186, 155, -213), (-83, 121, z - 56), (x, 119, z - 56)],
+            [(-201, 197, 16), (-178, 178, -12), (-186, 155, -213), (-160, 125, z - 56), (x, 119, z - 56)],
             [(-313, 160, 125), (-284, 151, 127), (-283, 143, -80), (-344, 165, -96)],
             [(-304, 165, -119), (-221, 166, -110), (-224, 166, -22)],
-            [(x, 126, z - 56), (x + 33, 111, z - 46), (x + 29, 68, z - 16), (x, 68, z)],
+            [(x, 126, z - 56), (x - 33, 111, z - 46), (x - 29, 68, z - 16), (x, 68, z)],
         ]
     ):
         p = Part("Cable_" + str(i), POWER, "wire")

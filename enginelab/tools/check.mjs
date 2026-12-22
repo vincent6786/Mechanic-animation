@@ -34,9 +34,6 @@ for (let i = 0; i <= 768; i++) {
   apply(st, t);
   for (const { obj, property, interp } of tracks) {
     if (['wave', 'early', 'shock', 'spot'].includes(obj.userData.drive)) continue;
-    // The GLB still bakes the withdrawal from 9 s; motion.json now waits for the key. Re-export to drop this.
-    if (t > 9 && t < 9.98 && ['key', 'pinion', 'fork', 'contact', 'flow'].includes(obj.userData.drive))
-      continue;
     const a = interp.evaluate(Math.fround(t));
     const b = obj[property].toArray();
     const gap = (sign) => Math.hypot(...b.map((v, k) => v - sign * a[k]));
