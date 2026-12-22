@@ -3,21 +3,37 @@ const keys=['FD','AP','HDG','NAV','APR','ALT','VS','FLC','UP','DN','GA','DISC']
 const total=lessons.reduce((a,b)=>a+b[5].length,0),reviewed=new Set()
 let idx=0,which=0,s,run=false,answered=false,mode='set',showFD=false,view,mapInfo,drag=null,draw=true,fields=[],area={},lastUI=0
 const isNav=()=>s.source===1&&s.nav1===0
-// The two PFD softkey levels, 12 positions each (G1000 Pilot's Guide pp. 21, 24). [label, action]; no action: not simulated.
+// PFD softkey levels, 12 positions each (G1000 Pilot's Guide pp. 24-25). [label, action, title when subdued]; no action: subdued.
+const alertsKey=['ALERTS','ALERTS'],blank=n=>Array.from({length:n},()=>[''])
 const softLevels={
- top:[[''],['INSET'],[''],['PFD','PFD'],['OBS','OBS'],['CDI','CDI'],['ADF','ADF'],['XPDR'],['IDENT'],['TMR/REF'],['NRST'],['ALERTS']],
- pfd:[['SYN VIS'],['DFLTS'],['WIND'],[''],['BRG1','BRG1'],['HSI FMT'],['BRG2','BRG2'],[''],['ALT UNIT'],['STD BARO'],['BACK','BACK'],['ALERTS']]
+ top:[[''],['INSET'],[''],['PFD','PFD'],['OBS','OBS'],['CDI','CDI'],['ADF','ADF'],['XPDR','XPDR'],['IDENT','IDENT'],['TMR/REF','TMR'],['NRST','NRST'],alertsKey],
+ pfd:[['SYN VIS','','Optional synthetic vision (SVS), not fitted to this aircraft'],['DFLTS','DFLTS'],['WIND','WIND'],[''],['BRG1','BRG1'],['HSI FMT'],['BRG2','BRG2'],[''],['ALT UNIT','ALTUNIT'],['STD BARO','STDBARO'],['BACK','BACK'],alertsKey],
+ wind:[...blank(2),['OPTN1','OPTN1'],['OPTN2','OPTN2'],['OPTN3','OPTN3'],['OFF','WOFF'],...blank(4),['BACK','PBACK'],alertsKey],
+ alt:[...blank(5),['METERS','METERS'],[''],['IN','UIN'],['HPA','UHPA'],[''],['BACK','PBACK'],alertsKey],
+ xpdr:[...blank(2),['STBY','STBY'],['ON','XON'],['ALT','XALT'],['GND','XGND'],['VFR','VFR'],['CODE','CODE'],['IDENT','IDENT'],[''],['BACK','BACK'],alertsKey],
+ code:[...Array.from({length:8},(_,d)=>[String(d),'D'+d]),['IDENT','IDENT'],['BKSP','BKSP'],['BACK','CBACK'],alertsKey]
 }
+// After 45 s without a softkey: the previous level (p. 20). Transponder levels return to the top (p. 118).
+const softParent={pfd:'top',wind:'pfd',alt:'pfd',xpdr:'top',code:'top'}
+const xpdrModes={STBY:'STBY',XON:'ON',XALT:'ALT',XGND:'GND'}
 const softIds=Array.from({length:12},(_,i)=>'sk'+i),softRevert=45000
 let softLevel='top',softTime=0,clockNow=()=>Date.now()
 const cycle={brg1:['nav1','gps','adf','off'],brg2:['nav2','gps','adf','off']}
 const brgOptions=n=>[['off','Off'],['nav'+n,'NAV'+n],['gps','GPS'],['adf','ADF']]
+function setLevel(level){
+ if(softLevel==='code'&&level!=='code')xpdrLeave(s.xpdr)
+ softLevel=level;softTime=clockNow()
+}
 function softkeys(q){
- softLevels[softLevel].forEach(([name,key],i)=>{
-  const el=$(softIds[i]),shown=key==='OBS'&&!q.gps?'':name
-  el.textContent=shown;el.disabled=!shown||!key
-  el.title=!shown?'':!key?'Not simulated in this lab':({PFD:'Open the PFD softkeys',BACK:'Back to the top-level softkeys',OBS:'Toggle GPS OBS',CDI:'Source '+q.signal+' · cycle CDI',ADF:'ADF tuning',BRG1:'Cycle bearing pointer 1',BRG2:'Cycle bearing pointer 2'})[key]
-  const on=!shown?undefined:({OBS:s.obs,BRG1:s.brg1!=='off',BRG2:s.brg2!=='off'})[key]
+ const unseen=s.alerts.some(a=>!a.seen)
+ softLevels[softLevel].forEach(([name,key,off],i)=>{
+  const el=$(softIds[i]),standby=key==='IDENT'&&s.xpdr.mode==='STBY'
+  const shown=key==='OBS'&&!q.gps?'':key==='ALERTS'&&unseen?'ADVISORY':name
+  el.textContent=shown;el.disabled=!shown||!key||standby
+  el.title=!shown?'':!key?off||'Not simulated in this lab':standby?'Inoperative in standby':({PFD:'Open the PFD softkeys',BACK:'Back to the top-level softkeys',CBACK:'Back to the transponder mode softkeys',PBACK:'Back to the PFD softkeys',OBS:'Toggle GPS OBS',CDI:'Source '+q.signal+' · cycle CDI',ADF:'ADF tuning',BRG1:'Cycle bearing pointer 1',BRG2:'Cycle bearing pointer 2',XPDR:'Transponder softkeys',IDENT:'Transponder ident',TMR:'Timer/References Window',NRST:'Nearest Airports Window',ALERTS:'Alerts Window'})[key]||''
+  // A new message flashes ADVISORY; acknowledged messages leave ALERTS in inverse video.
+  el.dataset.state=key!=='ALERTS'?'':unseen?'advisory':s.alerts.length?'inverse':''
+  const on=!shown?undefined:key in xpdrModes?s.xpdr.mode===xpdrModes[key]:({OBS:s.obs,BRG1:s.brg1!=='off',BRG2:s.brg2!=='off',OPTN1:s.windOpt===1,OPTN2:s.windOpt===2,OPTN3:s.windOpt===3,METERS:s.metric,UIN:s.baroUnit==='IN',UHPA:s.baroUnit==='HPA'})[key]
   if(on===undefined)el.removeAttribute?.('aria-pressed')
   else el.setAttribute('aria-pressed',String(on))
  })
@@ -28,7 +44,93 @@ function softPress(i){
  if(key)actionClick(key)
 }
 function softTimeout(){
- if(softLevel!=='top'&&clockNow()-softTime>=softRevert){softLevel='top';softkeys(nav(s))}
+ if(softLevel!=='top'&&clockNow()-softTime>=softRevert){setLevel(softParent[softLevel]);softkeys(nav(s))}
+}
+// Wall-clock items: transponder timeouts, the reply flash and System Time.
+function tick(){
+ const now=clockNow();xpdrTick(s.xpdr,now)
+ const x=s.xpdr,sig=[Math.floor(now/1000),now%4000<350,now<s.integUntil,x.code,x.entry,x.identUntil>0].join()
+ if(sig!==area.tick){area.tick=sig;draw=true}
+}
+function openWindow(win){
+ s.win=win
+ s.cur='act';s.crsr=true;s.menu=null;s.alertTop=0;s.nrst={on:false,id:null,part:'id',top:0,info:false}
+}
+const tmrFields=()=>['hh','mm','ss','dir','act','vx','vxOn','vy','vyOn','glide','glideOn','vr','vrOn','min',...(s.minimums===null?[]:['minAlt'])]
+// The small FMS knob on the Timer/References field under the cursor.
+function tmrTurn(d){
+ const k=s.cur,unit={hh:3600,mm:60,ss:1}[k]
+ if(unit){
+  if(s.timing)return
+  const t=Math.floor(s.timer),size=k==='hh'?100:60,old=Math.floor(t/unit)%size
+  s.timer=s.timerSet=t+(((old+d)%size+size)%size-old)*unit;s.timerUsed=s.timerRolled=false
+ }else if(k==='dir'){if(!s.timing){s.timerDir*=-1;s.timerSet=Math.floor(s.timer);s.timerUsed=s.timerRolled=false}}
+ else if(k in s.refs)s.refs[k].v=clamp(s.refs[k].v+d,20,250)
+ else if(k.endsWith('On'))s.refs[k.slice(0,-2)].on=d>0
+ else if(k==='min')setMinimums(s,d>0?s.minAlt:null)
+ else if(k==='minAlt')setMinimums(s,clamp(s.minimums+10*d,0,16000))
+}
+function tmrMenu(i){
+ for(const [k,r] of Object.entries(s.refs)){if(i===2)r.v=vDefaults[k];else r.on=i===0}
+}
+// FMS knobs and the ENT, CLR and MENU keys, for whichever window is open. n multiplies a held small knob.
+function fmsKey(key,n=1){
+ s.alertLife=0
+ const step=key==='left'||key==='dec'?-1:1,outer=key==='left'||key==='right',turn=outer||key==='dec'||key==='inc'
+ if(!s.win)inform(s,'Open TMR/REF, NRST or ALERTS to use the FMS keys')
+ else if(s.win==='alerts'){
+  if(turn)s.alertTop=clamp(s.alertTop+step,0,Math.max(0,alertLines(s).length-9))
+  else if(key==='clr')s.win=null
+ }else if(s.win==='tmr'){
+  if(key==='menu')s.menu=s.menu===null?0:null
+  else if(key==='clr'){if(s.menu!==null)s.menu=null;else s.win=null}
+  else if(s.menu!==null){
+   if(turn)s.menu=clamp(s.menu+step,0,2)
+   else if(key==='ent'){tmrMenu(s.menu);s.menu=null}
+  }else if(key==='crsr')s.crsr=!s.crsr
+  else if(s.crsr){
+   const list=tmrFields(),i=list.indexOf(s.cur)
+   if(outer)s.cur=list[clamp(i+step,0,list.length-1)]
+   else if(turn)tmrTurn(step*n)
+   else if(s.cur==='act')timerEnter(s)
+   else s.cur=list[Math.min(i+1,list.length-1)]
+  }
+ }else{
+  const list=nearest(s),v=nrstView(s,list),c=s.nrst,go=i=>{c.id=list[clamp(i,0,list.length-1)].id}
+  // ENT or CLR leaves Airport Information with the cursor on the next airport (p. 167).
+  if(c.info){if(key==='ent'||key==='clr'){c.info=false;c.part='id';go(v.index+1)}}
+  else if(key==='clr')s.win=null
+  else if(!list.length)return refresh()
+  else if(key==='crsr'){c.on=!c.on;c.id=list[0].id;c.part='id';c.top=0}
+  else if(key!=='menu'){
+   if(!c.on)inform(s,'Press PUSH CRSR to place the cursor')
+   else if(outer){
+    const at=clamp(v.index*2+(c.part==='com'?1:0)+step,0,list.length*2-1)
+    go(Math.floor(at/2));c.part=at%2?'com':'id'
+   }else if(turn)go(v.index+step)
+   else if(c.part==='id')c.info=true
+   else s.com1Stby=list[v.index].com[1].toFixed(3)
+  }
+  c.top=nrstView(s,list).top
+ }
+ refresh()
+}
+// Clicking a field in a window places the cursor there (a lab convenience).
+function pfdClick(x,y){
+ const hit=pfdHits.find(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h)
+ if(!hit)return
+ const key=hit[4]
+ if(s.win==='tmr'){if(key.startsWith('menu'))s.menu=+key.slice(4);else{s.cur=key;s.crsr=true}}
+ else if(s.win==='nrst'&&key!=='back'){const [part,id]=key.split(':');Object.assign(s.nrst,{on:true,part,id});s.nrst.top=nrstView(s).top}
+ refresh()
+}
+function directTarget(){
+ if(s.win!=='nrst'||!s.nrst.on)return {code:'FIX A',p:[0,0]}
+ const list=nearest(s),a=list[nrstView(s,list).index]
+ return {code:a.id,p:a.p}
+}
+function speakMinimums(){
+ try{if(typeof speechSynthesis!=='undefined')speechSynthesis.speak(new SpeechSynthesisUtterance('Minimums, minimums'))}catch{}
 }
 const read=k=>k==='course'?course(s):k==='radial'?wrap(course(s)+(s.outbound?0:180)):s[k]
 function knob(k,title,min=0,max=359,step=1,angle=max===359,push=''){
@@ -177,16 +279,46 @@ function actionClick(key){
  switch(key){
  case 'CDI':changeSource(s,(s.source+1)%3);break
  case 'BRG1':case 'BRG2':{const k=key.toLowerCase();s[k]=cycle[k][(cycle[k].indexOf(s[k])+1)%cycle[k].length];break}
- case 'PFD':softLevel='pfd';softTime=clockNow();break
- case 'BACK':softLevel='top';break
+ case 'PFD':setLevel('pfd');break
+ case 'BACK':setLevel('top');break
+ case 'PBACK':setLevel('pfd');break
+ case 'CBACK':setLevel('xpdr');break
+ case 'XPDR':setLevel('xpdr');break
+ case 'CODE':setLevel('code');break
+ case 'STBY':case 'XON':case 'XALT':case 'XGND':xpdrMode(s.xpdr,xpdrModes[key]);break
+ case 'VFR':xpdrVFR(s.xpdr);break
+ case 'IDENT':if(s.xpdr.mode!=='STBY'){xpdrIdent(s.xpdr,clockNow());setLevel('top')}break
+ case 'D0':case 'D1':case 'D2':case 'D3':case 'D4':case 'D5':case 'D6':case 'D7':xpdrDigit(s.xpdr,key[1],clockNow());break
+ case 'BKSP':xpdrBksp(s.xpdr,clockNow());break
+ case 'TMR':openWindow(s.win==='tmr'?null:'tmr');break
+ case 'NRST':openWindow(s.win==='nrst'?null:'nrst');break
+ case 'ALERTS':{
+  // Acknowledging a new message keeps the window open; otherwise the key toggles it.
+  const fresh=s.alerts.some(a=>!a.seen)
+  for(const a of s.alerts)a.seen=true
+  if(fresh){if(s.win!=='alerts')openWindow('alerts')}
+  else openWindow(s.win==='alerts'?null:'alerts')
+  break
+ }
+ case 'WIND':setLevel('wind');s.windOpt||=s.windLast;break
+ case 'OPTN1':case 'OPTN2':case 'OPTN3':s.windOpt=s.windLast=+key[4];break
+ case 'WOFF':s.windOpt=0;break
+ case 'DFLTS':s.metric=false;s.windOpt=0;s.baroUnit='IN';break
+ case 'ALTUNIT':setLevel('alt');break
+ case 'METERS':s.metric=!s.metric;break
+ case 'UIN':s.baroUnit='IN';break
+ case 'UHPA':s.baroUnit='HPA';break
+ case 'STDBARO':s.qnh=29.92;setLevel('top');break
  case 'ADF':tune('adf');break
  case 'OBS':if(!q.gps)break;if(!s.obs)s.obsCourse=s.leg;s.obs=!s.obs;break
  case 'pushHDG':s.bug=Math.round(s.hdg)%360;break
- case 'directTo':
+ case 'directTo':{
+  const t=directTarget(),[wx,wy]=t.p
   if(!q.gpsStat.fixOK||q.gpsStat.flagged)inform(s,'Bearing unavailable')
-  else if(Math.hypot(s.x,s.y)<.05)inform(s,'No bearing at the fix')
-  else {s.leg=atan(-s.x,-s.y);s.obs=false;s.direct=true;inform(s,'Practice leg set direct to FIX A')}
+  else if(Math.hypot(s.x-wx,s.y-wy)<.05)inform(s,'No bearing at the fix')
+  else {s.wpt=t;s.leg=atan(wx-s.x,wy-s.y);s.obs=false;s.direct=true;inform(s,'Practice leg set direct to '+t.code)}
   break
+ }
  case 'to':case 'from':case 'pushCRS':
   // On GPS the course follows the active leg by itself unless OBS is selected.
   if(key==='pushCRS'&&q.gps&&!s.obs)break
@@ -202,12 +334,12 @@ function actionClick(key){
  case 'sink':s.vs=-q.wind.w[1]*ft/60*Math.tan(3*rad);break
  case 'gps':changeSource(s,0);break
  case 'predict':s.prediction=true;break
- case 'rejoin':stopMove();placeHold(s);s.timer=0;s.timing=false;break
+ case 'rejoin':stopMove();placeHold(s);s.timer=0;s.timing=s.timerUsed=s.timerRolled=false;break
  case 'trace':view.trace=!view.trace;view.traceTime=0;break
  case 'std':case 'left':s.bank=(key==='left'?-1:s.topic==='track'?1:s.turn)*Math.atan(3*rad*s.tas*.514444/9.80665)/rad;break
  case 'wings':s.bank=0;break
- case 'timer':s.timing=!s.timing;break
- case 'zero':s.timer=0;break
+ case 'timer':if(s.timing)s.timing=false;else timerStart(s);break
+ case 'zero':s.timer=0;s.timerRolled=false;s.timerUsed=s.timing;break
  case 'inWCA':setHeading(s.inbound+q.wind.wca);break
  case 'outWCA':setHeading(s.inbound+180-3*q.wind.wca);break
  case 'place':stopMove();s.nav1=0;s.source=1;s.brg1='nav1';s.bank=0;placeArc(s);break
@@ -264,13 +396,17 @@ function assess(s,q){
  if(s.topic==='track')return [q.flag&&q.flag!==(s.outbound?'FROM':'TO')?'Check station side':Math.abs(q.right)<.04?'On course':'Intercept then track',
   !q.valid?'Guidance unavailable. Check receiver and position.':'Close the course line, then lead the turn toward '+hd(w.corrected)+'. The buttons set headings instantly for comparison.',
   ['Radial',q.valid?hd(q.radial):'—'],['Line offset',fix(Math.abs(q.right),2)+' NM'],['Join HDG',hd(q.intWind.corrected),cyan],['Track HDG',hd(w.corrected),mint]]
- if(q.gps)return ['GPS · '+(s.obs?'OBS':'active leg'),'GPS uses distance-based sensitivity here. Use OBS to select a course through FIX A.', ['DTK',hd(q.c)],['Track',hd(w.track)],['CDI',words(q),pink],['Scale','±'+g.scale+' NM']]
+ if(q.gps)return ['GPS · '+(s.obs?'OBS':'active leg'),'GPS uses distance-based sensitivity here. Use OBS to select a course through '+s.wpt.code+'.', ['DTK',hd(q.c)],['Track',hd(w.track)],['CDI',words(q),pink],['Scale','±'+g.scale+' NM']]
  return [!q.valid?q.why==='CONE'?'Station passage · unreliable bearing':'No course guidance':q.signal+' · '+q.flag+' · '+words(q),
   !q.valid?'The course needle is removed. Check identification, position and signal status.':s.topic==='hsi'?'Cyan is the heading bug and the bearing pointers. The magenta diamond reads '+hd(w.track)+' ground track. Compare receivers independently.':'You are on the '+hd(q.radial)+' radial. Bearing to '+q.st.code+' is '+hd(q.bearing)+'. '+(Math.abs(delta(q.c-s.hdg))>90?'The selected course points behind you. Check for reverse sensing.':'Turn only the heading and watch the fixed-card CDI.'),
   ...navStats]
 }
 function refresh(){
+ // Message advisories and minimums follow every change.
+ syncAlerts(s,clockNow());minimumsUpdate(s)
+ if(s.minCue){s.minCue=false;inform(s,'MINIMUMS · “Minimums, minimums”');speakMinimums()}
  const q=nav(s),[title,note,...stats]=assess(s,q)
+ stats.push(['Ground speed (lab readout)',Math.round(q.wind.gs)+' KT'])
  $('status').textContent=title;$('note').textContent=note
  $('status').style.color=!q.valid||q.gps&&(!q.gpsStat.ok||q.gpsStat.downgrade)||q.loc&&!q.gsValid?gold:mint
  const notice=s.stop||(s.alertLife>0?s.alert:'')
@@ -281,6 +417,8 @@ function refresh(){
  $('step').disabled=run||!!s.stop;$('run').disabled=!!s.stop;$('goLevel').disabled=s.ap
  $('goLevel').title='Set wings level and vertical speed to zero'
  softkeys(q)
+ const target='Direct-To '+directTarget().code
+ $('directTo').title=target;$('directTo').setAttribute('aria-label',target)
  pressed('lock',view.lock);$('monitor').setAttribute('aria-label','PFD. Heading '+hd(s.hdg)+'. '+q.signal+' course '+hd(q.c)+'. '+title+'. '+note)
  $('instrument').setAttribute('aria-label',stats.map(t=>t[0]+' '+t[1]).join(', '))
  if(s.topic==='hold'){
@@ -385,7 +523,7 @@ function tune(section){
  const a=ndbs[s.adf]
  html+='<h3 id="adfSection">ADF · '+a.freq+' kHz '+(a.silent?'No signal':a.code)+'</h3>'+row('adf','radioADF','ADF',adfCatalog,s.adfStby)+
  '<p>TRN 365 is a training NDB, not a real station (there is no NDB within 90 NM of Mather).</p><p>G1000 flight manual supplement: “The ADF aural identifier must be monitored any time the ADF is used as the primary source of navigation.”</p>'
- dialog('NAV radios',html+'<p id="morse" role="status"></p><p>SAC 115.20, LIN 114.80, HNW 115.50, MOD 114.60, MYV 110.80 and ILA 114.40 are the VORs around Mather, placed from FAA data (cycle 2026-11-26). Mather is on SAC R-044 at 13.7 NM. Radials use 17° E, the declination of SAC, LIN, HNW and MOD; MYV (16° E) and ILA (18° E) read about 1° off their charted radials. Check NOTAMs and the Chart Supplement before flying with them. I-LAB 108.10 is a training ILS to a simulated runway 36 at SAC. The blank channel (113.00) demonstrates loss of signal. '+noDME+' Ident audio is synthesized. COM fields are visual references.</p>')
+ dialog('NAV radios',html+'<p id="morse" role="status"></p><p>SAC 115.20, LIN 114.80, HNW 115.50, MOD 114.60, MYV 110.80 and ILA 114.40 are the VORs around Mather, placed from FAA data (cycle 2026-11-26). Mather is on SAC R-044 at 13.7 NM. Radials use 17° E, the declination of SAC, LIN, HNW and MOD; MYV (16° E) and ILA (18° E) read about 1° off their charted radials. Check NOTAMs and the Chart Supplement before flying with them. I-LAB 108.10 is a training ILS to a simulated runway 36 at SAC. The blank channel (113.00) demonstrates loss of signal. '+noDME+' Ident audio is synthesized. The NRST window can load a frequency into COM1 standby; the COM fields are otherwise visual references.</p>')
  for(let j of [1,2])$('radio'+j).onchange=e=>{s['stby'+j]=+e.target.value;refresh()}
  $('radioADF').onchange=e=>{s.adfStby=+e.target.value;refresh()}
  if(section==='adf')$('adfSection').scrollIntoView({block:'start'})
@@ -463,7 +601,7 @@ function advance(seconds){
 let last=0
 function frame(now){
  requestAnimationFrame(frame)
- softTimeout()
+ softTimeout();tick()
  let dt=Math.min(.16,(now-last)/1000);last=now
  if(document.hidden||$('modal').open)return
  if(run){advance(dt*Number($('speed').value));if(!run||now-lastUI>95){refresh();lastUI=now}}
@@ -513,6 +651,26 @@ function init(){
  map.onlostpointercapture=()=>{drag=null;view.freeze=view.freezeScale=null;draw=true}
  for(let k of ['tune','directTo'])$(k).onclick=()=>actionClick(k)
  softIds.forEach((id,i)=>$(id).onclick=()=>softPress(i))
+ // FMS knobs and keys. Holding − or + repeats, then steps ten times faster.
+ let held=0,repeats=0
+ const release=()=>{clearTimeout(held);held=0}
+ $('fms').onpointerdown=e=>{
+  const k=e.target.closest('[data-fms]')?.dataset.fms
+  release();repeats=0
+  if(k!=='dec'&&k!=='inc')return
+  const again=()=>{fmsKey(k,++repeats>12?10:1);held=setTimeout(again,90)}
+  held=setTimeout(again,450)
+ }
+ $('fms').onpointerup=$('fms').onpointercancel=$('fms').onpointerleave=release
+ $('fms').onclick=e=>{
+  const k=e.target.closest('[data-fms]')?.dataset.fms
+  if(k&&!(repeats&&e.detail))fmsKey(k)
+  repeats=0
+ }
+ $('monitor').onclick=e=>{
+  const box=$('monitor').getBoundingClientRect()
+  pfdClick((e.clientX-box.left)*720/box.width,(e.clientY-box.top)*660/box.height)
+ }
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return
   const d=b.dataset

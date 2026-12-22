@@ -28,9 +28,12 @@ function paint(g){
  return {line,poly,rect,label,circle,local,arrow,plane}
 }
 const tickName=n=>n%90===0?['N','E','S','W'][wrap(n)/90]:String(wrap(n)/10)
-function pfd(g,s,q){
+// Clickable fields of the open window, rebuilt on every paint: [x,y,width,height,field].
+let pfdHits=[]
+function pfd(g,s,q,now=clockNow()){
  const {line,poly,rect,label,circle,local,plane}=paint(g)
  const col=sourceColor(q),dark='#09131ff7'
+ pfdHits=[]
  g.save();g.beginPath();g.rect(0,0,720,660);g.clip()
  const pitch=Math.atan2(s.vs,ft*s.tas/60)/rad
  local(360,185,-s.bank,()=>{
@@ -83,16 +86,34 @@ function pfd(g,s,q){
   if(alt){
    const y=185+(s.alt-s.sel)*step
    poly([[x,y-9],[x+14,y-9],[x+9,y],[x+14,y+9],[x,y+9]],cyan)
+   const c=minColor(s),m=185+(s.alt-s.minimums)*step
+   // Barometric minimum bug, on the tape once in range.
+   if(c&&m>=87&&m<=291)line([[x+13,m-13],[x+5,m-9],[x+5,m-4],[x,m],[x+5,m+4],[x+5,m+9],[x+13,m+13]],c,2.6)
   }
   g.restore()
   const edge=alt?x:x+w,k=alt?1:-1
   poly([[edge,185],[edge+k*10,175],[edge+k*10,161],[edge+k*(w+8),161],[edge+k*(w+8),209],[edge+k*10,209],[edge+k*10,195]],'#030711',ink,2)
   label(x+w/2,186,alt?Math.round(v/10)*10:Math.round(v),ink,alt?25:29)
   rect(x,292,w,25,dark)
-  label(x+w/2,305,alt?'29.92 IN':'TAS '+Math.round(s.tas),alt?cyan:ink,16)
-  if(alt||s.fd&&s.vert==='FLC'){rect(x,60,w,26,dark);label(x+w/2,73,alt?s.sel:s.speedRef+' KT',cyan,20)}
+  label(x+w/2,305,alt?(s.baroUnit==='HPA'?Math.round(s.qnh*33.8639)+' HPA':fix(s.qnh,2)+' IN'):'TAS '+Math.round(s.tas),alt?cyan:ink,16)
+  if(alt&&s.metric){
+   const meters=v=>Math.round(v*.3048)+' MT'
+   rect(x,49,w,18,dark);label(x+w/2,58,meters(s.sel),cyan,15)
+   rect(x,68,w,18,dark);label(x+w/2,77,s.sel,cyan,17)
+   rect(x+22,141,w-22,19,'#030711','#8fa9bf');label(x+w-5,151,meters(s.alt),ink,15,'right')
+  }else if(alt||s.fd&&s.vert==='FLC'){rect(x,60,w,26,dark);label(x+w/2,73,alt?s.sel:s.speedRef+' KT',cyan,20)}
  }
  tape(0);tape(1)
+ // Reference speed flags, right of the airspeed tape.
+ for(const [key,letter] of [['glide','G'],['vr','R'],['vx','X'],['vy','Y']]){
+  const r=s.refs[key],y=185+(s.tas-r.v)*5.2
+  if(!r.on||y<94||y>284)continue
+  poly([[146,y],[152,y-7],[165,y-7],[165,y+7],[152,y+7]],'#030711',muted,1)
+  label(158,y+.5,letter,cyan,12)
+ }
+ if(minColor(s)){
+  rect(478,283,70,36,'#030812',muted);label(513,293,'BARO MIN',ink,12);label(513,309,s.minimums+' FT',minColor(s),15)
+ }
  rect(654,87,38,204,'#192939aa')
  for(let n=-2;n<=2;n++){
   let y=185-45*n;line([[655,y],[665,y]],ink,1.6);if(n)label(679,y,Math.abs(n),ink,15)
@@ -100,14 +121,16 @@ function pfd(g,s,q){
  let vy=185-clamp(s.vs*.045,-90,90)
  poly([[650,vy],[662,vy-8],[662,vy+8]],ink)
  if(Math.abs(s.vs)>40){rect(661,vy-11,58,22,dark);label(689,vy,Math.round(s.vs/10)*10,ink,16)}
- if(q.loc){
-  rect(506,88,34,191,'#0d1c2aab');label(523,102,'G',q.gsValid?green:red,18)
-  if(q.gsValid){
-   for(let i of [-2,-1,1,2])circle(523,185+i*33,4,null,ink,1.6)
-   line([[506,185],[540,185]],ink,2)
-   let y=185-clamp(q.gsError,-1,1)*66
-   poly([[523,y-12],[532,y],[523,y+12],[514,y]],green,'#065637',1.5)
-  }else{line([[512,140],[534,215]],red,4);line([[534,140],[512,215]],red,4)}
+ // Vertical deviation: glideslope (green) or GPS glidepath (magenta), two dots each side.
+ if(q.vdi){
+  const c=q.vdi.kind==='gp'?pink:green
+  rect(524,88,25,191,'#0d1c2acc','#8fa9bf88');label(536.5,100,'G',c,17)
+  for(let i of [-2,-1,1,2])circle(536.5,185+i*33,3.6,null,ink,1.5)
+  line([[524,185],[549,185]],ink,1.6)
+  if(q.vdi.valid){
+   const y=185-clamp(q.vdi.error,-1,1)*66
+   poly([[536.5,y-11],[545,y],[536.5,y+11],[528,y]],c,'#10202c',1.5)
+  }
  }
  // HSI rose and magnetic bearings
  local(360,475,0,()=>{
@@ -143,6 +166,7 @@ function pfd(g,s,q){
   })
   plane(0,0,0,24)
   if(q.gps&&q.gpsStat.loi)label(-48,32,'LOI','#ffdd22',17)
+  else if(q.gps&&now<s.integUntil)label(-52,32,'INTEG OK',green,15)
   rect(-88,-52,57,22,'#152330e6');label(-59,-41,q.signal,col,17)
   if(q.gps){label(54,-41,q.gpsStat.annunciation,ink,16);if(s.obs)label(55,-21,'OBS',pink,14)}
   if(!q.valid){rect(-59,29,118,25,dark);label(0,42,q.why,red,16)}
@@ -166,12 +190,23 @@ function pfd(g,s,q){
   for(const dx of b.n===1?[0]:[-2.5,2.5])line([[x+92+dx,590],[x+92+dx,576]],cyan,1.6)
   line([[x+86,580],[x+92,573],[x+98,580]],cyan,1.6)
  }
- rect(565,420,145,80,dark)
- for(const [i,[key,v]] of [['TRK',hd(q.wind.track)],['GS',Math.round(q.wind.gs)+' KT'],['V/S',signed(Math.round(s.vs/10)*10)]].entries()){
-  label(574,436+i*24,key,muted,15,'left');label(701,436+i*24,v,ink,17,'right')
+ if(s.windOpt){
+  // Wind data below the selected heading box, relative to the aircraft heading (Pilot's Guide p. 67).
+  const w=windData(s),n=v=>Math.round(Math.abs(v))
+  rect(128,351,98,54,'#05090ff2',muted)
+  const to=(x,y,a,r=15)=>{const [dx,dy]=vecScreen(a,r);paint(g).arrow(x-dx,y-dy,x+dx,y+dy,ink,2.4,8)}
+  if(!q.gpsStat.fixOK){label(177,369,'NO WIND',ink,16);label(177,389,'DATA',ink,16)}
+  else if(s.windOpt===1){
+   // Each number sits in line with its arrow: crosswind beside, headwind or tailwind below.
+   if(n(w.head))to(153,370,w.head>0?180:0,14)
+   if(n(w.cross))to(153,366,w.cross>0?270:90,14)
+   label(176,366,n(w.cross),ink,18,'left');label(153,394,n(w.head),ink,18)
+  }else{
+   if(n(w.speed))to(152,378,wrap(w.from+180-s.hdg))
+   if(s.windOpt===2)label(180,378,n(w.speed),ink,19,'left')
+   else{label(176,367,(w.head<0&&n(w.head)?'T':'H')+n(w.head),ink,17,'left');label(176,389,'X'+n(w.cross),ink,17,'left')}
+  }
  }
- // GPS NAV LOST is already written across the HSI in place of the deviation bar.
- if(q.gps&&(q.gpsStat.abort||q.gpsStat.downgrade)){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
  rect(0,0,720,49,'#0a101a')
  for(let j of [1,2]){
   const y=j===1?13:36
@@ -180,7 +215,7 @@ function pfd(g,s,q){
   label(55,y,navaids[s['stby'+j]].freq,cyan,16,'left')
   label(128,y,radio(s,j).freq,s.source===j?green:ink,16,'left')
   // COM: active on the left, standby on the right. Only the transmitting COM1 active is green.
-  const [active,standby]=j===1?['123.450','121.500']:['122.800','124.000']
+  const [active,standby]=j===1?['123.450',s.com1Stby]:['122.800','124.000']
   label(595,y,active,j===1?green:ink,15,'right');label(662,y,standby,j===1?ink:'#8b98a5',15,'right')
   label(714,y,'COM'+j,ink,15,'right')
  }
@@ -197,14 +232,125 @@ function pfd(g,s,q){
   else label(220,36,s.fd?(s.ap?'SERVOS ON':'HAND FLY'):'',cyan,13,'left')
  }else{
   // Navigation status box: active leg, then distance and bearing to the active waypoint (Pilot's Guide p. 132).
-  const fixOK=q.gpsStat.fixOK,dis=Math.hypot(s.x,s.y)
-  label(360,13,(s.direct?'D→':'→')+'  FIX A',pink,16)
+  const fixOK=q.gpsStat.fixOK,[wx,wy]=s.wpt.p,dis=Math.hypot(s.x-wx,s.y-wy)
+  label(360,13,(s.direct?'D→ ':'→ ')+s.wpt.code,pink,16)
   label(221,36,'DIS  '+(fixOK?fix(dis):'– – . –')+' NM',ink,16,'left')
-  label(498,36,'BRG  '+(fixOK&&dis>.03?hd(atan(-s.x,-s.y)):'– – –°'),ink,16,'right')
+  label(498,36,'BRG  '+(fixOK&&dis>.03?hd(atan(wx-s.x,wy-s.y)):'– – –°'),ink,16,'right')
  }
  rect(0,638,720,22,'#080f19')
- label(10,650,'SIM   •   MAG',cyan,14,'left');label(360,650,'XPDR   1200   ALT',green,14);label(710,650,'TMR   '+clock(s.timer),ink,15,'right')
+ // Outside air temperature: the lab assumes a standard (ISA) day.
+ rect(0,638,108,22,'#02060c','#59718a');label(8,650,'OAT',ink,13,'left');label(100,650,Math.round(15-2*s.alt/1000)+'°C',ink,15,'right')
+ // Transponder Data Box, then System Time.
+ const x=s.xpdr,ident=now<x.identUntil,modeColor=x.mode==='STBY'&&!ident?ink:green
+ rect(404,638,196,22,'#02060c','#59718a');label(410,650,'XPDR',ink,13,'left')
+ if(x.entry!==null){rect(454,641,46,17,'#12452a',green);label(477,650,(x.entry+'____').slice(0,4),green,15)}
+ else label(477,650,x.code,modeColor,16)
+ label(536,650,ident?'IDNT':x.mode,modeColor,16)
+ // The reply indication flashes briefly while Mode A replies are being sent.
+ if((x.mode==='ON'||x.mode==='ALT')&&now%4000<350)label(588,650,'R',ink,14)
+ const t=new Date(now)
+ rect(600,638,120,22,'#02060c','#59718a');label(607,650,'LCL',ink,13,'left')
+ label(713,650,[t.getHours(),t.getMinutes(),t.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':'),ink,15,'right')
+ if(s.win)pfdWindow(g,s)
  g.restore()
+}
+// Map legend airport symbol (p. 587): magenta non-towered, blue towered, longest runway in white, ticks when fuel is sold.
+function airportSymbol(g,x,y,a){
+ const {line,circle,local}=paint(g),c=a.towered?'#4b9dff':'#e04be0'
+ if(a.serviced)for(const d of [0,90,180,270])local(x,y,d,()=>line([[0,-7],[0,-11]],c,3.6))
+ circle(x,y,7.5,c)
+ local(x,y,a.rwyHdg,()=>line([[0,-6],[0,6]],ink,2))
+}
+// The window at the lower right: TMR/REF, Nearest Airports or Airport Information, or Alerts.
+function pfdWindow(g,s){
+ const {line,rect,label}=paint(g)
+ const title=t=>{label(587,429,t,ink,13);line([[458,439],[716,439]],muted,1)}
+ // A field with the cursor on it is drawn in inverse video. align is the text anchor at x.
+ const field=(x,y,w,text,key,on,color=cyan,align='center',size=14)=>{
+  const left=align==='left'?x-2:align==='right'?x-w+2:x-w/2
+  if(on)rect(left,y-10,w,20,cyan)
+  label(x,y,text,on?'#04101a':color,size,align)
+  if(key!==null)pfdHits.push([left,y-10,w,20,key])
+ }
+ const bar=(top,shown,total)=>{if(total>shown){rect(711,445,5,188,'#263746');rect(711,445+188*top/total,5,188*shown/total,muted)}}
+ rect(456,418,262,219,'#070d14fa',ink)
+ if(s.win==='tmr'){
+  title('REFERENCES')
+  const at=k=>s.crsr&&s.menu===null&&s.cur===k
+  label(464,455,'TIMER',ink,13,'left')
+  const t=timerText(s).split(':')
+  for(const [i,k] of ['hh','mm','ss'].entries())field(532+i*25,455,21,t[i],k,at(k))
+  for(const x of [544.5,569.5])label(x,454,':',cyan,14)
+  field(622,455,30,s.timerDir>0?'UP':'DN','dir',at('dir'))
+  field(678,455,64,timerPrompt(s),'act',at('act'))
+  for(const [i,[k,name]] of [['vx','Vx'],['vy','Vy'],['glide','GLIDE'],['vr','Vr']].entries()){
+   const y=487+i*24,r=s.refs[k]
+   label(464,y,name,ink,13,'left')
+   field(592,y,60,r.v+'KT',k,at(k),cyan,'right')
+   if(r.v!==vDefaults[k])label(600,y,'*',cyan,16)
+   label(636,y,'◀',r.on?green:'#4a5c6b',11);field(668,y,38,r.on?'ON':'OFF',k+'On',at(k+'On'));label(700,y,'▶',r.on?'#4a5c6b':green,11)
+  }
+  line([[458,583],[716,583]],muted,1)
+  const on=s.minimums!==null
+  label(464,605,'MINIMUMS',ink,13,'left')
+  field(590,605,48,on?'BARO':'OFF','min',at('min'))
+  if(on)field(708,605,74,s.minimums+'FT','minAlt',at('minAlt'),cyan,'right')
+  if(s.menu!==null){
+   pfdHits=[]
+   rect(486,470,204,112,'#111c27',ink);label(588,485,'PAGE MENU',ink,13)
+   for(const [i,text] of ['All References On','All References Off','Restore Defaults'].entries())field(498,511+i*24,186,text,'menu'+i,s.menu===i,cyan,'left')
+  }
+ }else if(s.win==='nrst'){
+  const list=nearest(s),n=s.nrst,v=nrstView(s,list),a=list[v.index]
+  if(n.info&&a){
+   title('AIRPORT INFORMATION')
+   label(464,457,a.id,cyan,17,'left');airportSymbol(g,540,457,a);label(560,457,a.city,ink,a.city.length>18?12:14,'left')
+   label(464,481,a.name,ink,a.name.length>30?11:14,'left')
+   line([[458,496],[716,496]],muted,1)
+   label(464,514,'PUBLIC',cyan,14,'left');label(708,514,a.elev+'FT',cyan,15,'right')
+   line([[458,529],[716,529]],muted,1)
+   const deg=(v,pos,neg,d)=>{const x=Math.abs(v),w=Math.floor(x);return (v<0?neg:pos)+' '+String(w).padStart(d,'0')+'°'+((x-w)*60).toFixed(2).padStart(5,'0')+'’'}
+   label(464,547,deg(a.lat,'N','S',2),cyan,15,'left');label(464,569,deg(a.lon,'E','W',3),cyan,15,'left')
+   field(708,610,44,'BACK','back',true,ink,'right')
+  }else{
+   title('NEAREST AIRPORTS')
+   if(!list.length)label(587,520,'NONE WITHIN 200NM',ink,15)
+   for(let row=0;row<3&&v.top+row<list.length;row++){
+    const i=v.top+row,a=list[i],y=455+row*64,here=n.on&&i===v.index
+    field(464,y,58,a.id,'id:'+a.id,here&&n.part==='id',cyan,'left',15)
+    airportSymbol(g,536,y,a)
+    label(590,y,hd(a.brg),cyan,15,'right');label(662,y,fix(a.dist)+'NM',cyan,15,'right');label(706,y,a.apr,cyan,14,'right')
+    label(464,y+24,a.com[0],ink,12,'left')
+    field(588,y+24,62,a.com[1].toFixed(3),'com:'+a.id,here&&n.part==='com',cyan,'right')
+    label(596,y+24,'RNWY',ink,11,'left');label(706,y+24,a.rwyLen+'FT',cyan,14,'right')
+    if(row<2)line([[458,y+42],[708,y+42]],'#49637a',1)
+   }
+   bar(v.top,3,list.length)
+  }
+ }else{
+  title('ALERTS')
+  const lines=alertLines(s),top=clamp(s.alertTop,0,Math.max(0,lines.length-9))
+  lines.slice(top,top+9).forEach((t,i)=>label(464,455+i*21,t,ink,14,'left'))
+  bar(top,9,lines.length)
+ }
+}
+// Newest first, wrapped to the window width.
+function alertLines(s){
+ return s.alerts.flatMap(({text})=>{
+  const out=['']
+  for(const word of text.split(' ')){
+   const last=out[out.length-1]
+   if(last&&last.length+word.length>30)out.push('  '+word)
+   else out[out.length-1]=last?last+' '+word:word
+  }
+  return out
+ })
+}
+// The airport under the cursor and the first of the three rows shown. The cursor follows its airport as the list reorders.
+function nrstView(s,list=nearest(s)){
+ const n=s.nrst,index=n.on?Math.max(0,list.findIndex(a=>a.id===n.id)):0
+ const top=n.on?clamp(n.top,Math.max(0,index-2),index):0
+ return {index,top}
 }
 function vecScreen(a,r){return [r*sin(a),-r*cos(a)]}
 function dial(g,s,q,w,h){
@@ -419,7 +565,7 @@ function chart(g,s,q,w,h,view){
   const shown=new Set()
   const station=(p,t,color,kind)=>{if(!shown.has(t)){shown.add(t);symbol(p,t,color,kind)}}
   if(!q.gps&&!q.loc&&!q.st.silent)station(q.st.p,q.st.code,green,'vor')
-  if(q.gps)station([0,0],'FIX A',pink,'fix')
+  if(q.gps)station(s.wpt.p,s.wpt.code,pink,'fix')
   for(const b of pointed)station(b.p,b.code,cyan,b.src==='gps'?'fix':b.src==='adf'?'ndb':'vor')
  }
  if(s.path.length>1)line(s.path.map(P),'#e7f4ffb3',2,[2,3])
