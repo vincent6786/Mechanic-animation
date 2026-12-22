@@ -5,7 +5,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { rig, SECONDS, FPS, atFrame } from '../web/motion.js';
 const [UP, DOWN] = process.env.DA40_PROFILE === 'classroom' ? [18, 17] : [23, 16];
-const [RIGHT, LEFT] = process.env.DA40_PROFILE === 'classroom' ? [31, 29] : [26, 24];
 const input = await readFile('aircraft/assets/DA40-180.glb');
 const gltf = await new GLTFLoader()
   .setMeshoptDecoder(MeshoptDecoder)
@@ -87,7 +86,7 @@ for (let i = 0; i <= SECONDS * FPS; i++) {
   const rud = node('Rudder').quaternion;
   near(
     (Math.sign(rud.y) * 2 * Math.acos(Math.min(1, rud.w)) * 180) / Math.PI,
-    v.yaw * (v.yaw >= 0 ? RIGHT : LEFT),
+    v.yaw * (v.yaw >= 0 ? 26 : 24),
     0.01,
     'rudder',
   );
