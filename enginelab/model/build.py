@@ -123,8 +123,8 @@ views = [
         Vector((0.55, 1, 0.68)),
         1.48,
     ),
-    ("Starter", [DRIVE, MOTOR, POWER], Vector((-0.147, 0.22, -0.036)), Vector((0.44, 1, 0.17)), 0.81),
-    ("Pinion", [DRIVE, MOTOR], Vector((0.046, 0.242, -0.158)), Vector((1, 0.45, -0.29)), 0.23),
+    ("Starter", [DRIVE, MOTOR, POWER], Vector((-0.18, 0.22, -0.02)), Vector((-0.44, 1, 0.17)), 0.81),
+    ("Pinion", [DRIVE, MOTOR], Vector((-0.116, 0.242, -0.13)), Vector((-1, 0.45, -0.29)), 0.23),
     (
         "Section",
         [MOVING, DRIVE, FIXED, CUT, MOTOR],

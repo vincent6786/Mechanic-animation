@@ -214,14 +214,17 @@ def head(num, s, y):
 
 
 def induction(num, s, y):
+    # Intake port: aft of the cylinder centre on 1 and 3, forward on 2 and 4. The pipe runs aft
+    # and down into the sump (Lycoming 60297-36 Fig 2-2; DA40 AMM engine installation figures).
     p = Part(f"Intake_runner_{num}", FIXED, "intake", num, s)
-    dy = -34
+    dy = -34 * s
+    sump = dy - (130 if num <= 2 else 80)
     p.hose(
         [
-            (92, dy, -172),
-            (160, dy, -174),
-            (220, dy, -182),
-            (273, dy, -167),
+            (92, sump, -172),
+            (144, sump, -173),
+            (192, sump, -176),
+            (266, dy - 8, -170),
             (298, dy, -132),
             (298, dy, -79),
         ],
@@ -230,15 +233,15 @@ def induction(num, s, y):
         22,
     )
     for x in (144, 184):
-        p.tube((x, dy, -175), "x", 26.5, 11, "Chromium", 28, inner=22, bevel=1)
-        p.bolt((x, dy + 25, -175), "y", 4.8, "Bronze")
-    p.tube((164, dy, -175), "x", 25, 54, "Hose", 26, inner=22)
+        p.tube((x, sump, -174 if x == 144 else -175.5), "x", 26.5, 11, "Chromium", 28, inner=22, bevel=1)
+        p.bolt((x, sump + 25, -175), "y", 4.8, "Bronze")
+    p.tube((164, sump, -175), "x", 25, 40, "Hose", 26, inner=22)
     p.block((298, dy, -88), (73, 62, 15), "Cast alloy", 19, 2)
     for d in (-1, 1):
         p.bolt((298 + 27 * d, dy, -96), "z", 5, "Bronze", -1)
     p.finish((0, y, 0))
     p = Part(f"Exhaust_stub_{num}", FIXED, "exhaust", num, s)
-    dy = 34
+    dy = 34 * s
     p.tube((293, dy, -122), "z", 22, 99, "Exhaust", 32, inner=19.5, bevel=0.9)
     p.tube((293, dy, -167), "z", 24, 7, "Steel", 28, inner=20, bevel=1)
     p.block((293, dy, -90), (81, 61, 12), "Steel", 23, 1)
@@ -301,13 +304,14 @@ def accessories():
         p.tube((-62, -343, z), "z", r, t, m, 36, bevel=2)
     p.bar((-98, -349, -58), (-138, -349, -58), 13, "Bronze", 6)
     p.finish()
+    # Bottom of the crankcase at the front, on the left (DA40 AMM 80-00-00 p.3).
     p = Part("Starter_motor", FIXED, "starter")
-    p.block((47, 199, -151), (123, 58, 73), "Steel", 22, 3, "y")
-    p.tube((47, 145, -169), "y", 41, 148, "Graphite", 36, bevel=4)
+    p.block((-104, 199, -104), (80, 58, 62), "Steel", 22, 3, "y")
+    p.tube((-116, 145, -116), "y", 41, 148, "Graphite", 36, bevel=4)
     for j in [82, 193]:
-        p.tube((47, j, -169), "y", 43, 11, "Aluminum", 36, bevel=1.5)
-    p.tube((47, 237, -169), "y", 24, 46, "Cast alloy", 28, bevel=2)
-    p.tube((47, 259, -169), "y", 13, 16, "Steel", 24, bevel=1)
+        p.tube((-116, j, -116), "y", 43, 11, "Aluminum", 36, bevel=1.5)
+    p.tube((-116, 237, -116), "y", 24, 46, "Cast alloy", 28, bevel=2)
+    p.tube((-116, 259, -116), "y", 13, 16, "Steel", 24, bevel=1)
     p.finish()
     p = Part("Fuel_servo", FIXED, "servo")
     p.block((-25, 211, -197), (112, 97, 100), "Steel", 27, 3, "y")
@@ -351,21 +355,26 @@ def plumbing():
         p = Part(f"Injector_line_{num}", SHELL, "fuel", num, s)
         dy = 16 if num <= 2 else -16
         p.tube((40, -57 + dy, 195), "x", 8, 24, "Bronze", 6, bevel=1)
+        # The nozzle screws in under the head at the intake port; the line passes down that side.
+        q = -s
         p.hose(
             [
                 (49, -57 + dy, 195),
                 (86, -57 + dy * 1.5, 199),
-                (157, y - 49, 183),
-                (223, y - 54, 162),
-                (277, y - 54, 133),
-                (281, y - 54, 91),
+                (157, y + 70 * q, 183),
+                (223, y + 96 * q, 164),
+                (279, y + 102 * q, 110),
+                (301, y + 103 * q, 0),
+                (327, y + 98 * q, -82),
+                (342, y + 68 * q, -112),
+                (342, y + 34 * q, -99),
             ],
             2.7,
             "Bronze",
             10,
             6,
         )
-        p.tube((281, y - 54, 91), "z", 8, 23, "Brass", 6, bevel=1)
+        p.tube((342, y + 34 * q, -86), "z", 8, 26, "Brass", 6, bevel=1)
         p.finish()
         # Upper and lower plugs, with simplified lead routing
         for d in (1, -1):
@@ -382,6 +391,9 @@ def plumbing():
             for z in (108, 113, 118):
                 p.tube((282, y, z * d), "z", 10, 2, "Ceramic", 16)
             # Trim removed along with the top of the front cylinders
+            # Each magneto fires one plug in every cylinder: right magneto = top plugs of 1 and 3
+            # and bottom plugs of 2 and 4; left magneto = the rest (as in the Ignition lab).
+            # j picks the terminal pair. Negative local x is the opposite side of the engine.
             j = 1 if num <= 2 else -1
             if d > 0:
                 path = [
@@ -396,6 +408,7 @@ def plumbing():
                     (72 + 17 * j, -421, 81),
                 ]
             else:
+                zc = 22 - 11 * num  # keep the four crossing leads apart behind the magnetos
                 path = [
                     (282, y, -143),
                     (259, y - 6, -166),
@@ -403,9 +416,11 @@ def plumbing():
                     (182 + 14 * j, y - 80, -103),
                     (159 + 14 * j, -206 if j > 0 else -258, -76),
                     (178 + 15 * j, -331, -18),
-                    (100 + 17 * j, -434, 15),
-                    (72 + 17 * j, -438, 44),
-                    (72 + 17 * j, -422, 47),
+                    (100 + 17 * j, -436, zc),
+                    (0, -452 - 6 * num, zc),
+                    (-(72 + 17 * j), -440, 32),
+                    (-(72 + 17 * j), -438, 44),
+                    (-(72 + 17 * j), -422, 47),
                 ]
             p.hose(path, 5.2, "Vermilion" if d > 0 else "Hose", 10)
             p.finish()

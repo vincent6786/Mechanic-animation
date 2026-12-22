@@ -13,6 +13,8 @@ LIFT = 11
 PERIOD = 240  # 8 seconds at 30 fps
 # number, side from pilot, axial offset, power stroke starts at
 CYLINDERS = ((1, 1, 151, 0), (2, -1, 61, 360), (3, 1, -61, 180), (4, -1, -151, 540))
+# Axial offsets are for the right-hand cylinders (+y is forward). The left-hand heads are the same
+# casting turned round, so multiply by the side: intake aft on 1 and 3, forward on 2 and 4.
 VALVES = (("Intake", -34, 360), ("Exhaust", 34, 180))
 
 

@@ -99,7 +99,7 @@ def camshaft():
                 delta = (a - (peak + pi / 2) + pi) % TAU - pi
                 r = 15 + (LIFT * cos(2 * delta) ** 2 if abs(delta) < pi / 4 else 0)
                 pts.append((r * cos(a), r * sin(a)))
-            p.solid((0, y + offset, 0), "y", pts, 14, "Steel", 0.7, True)
+            p.solid((0, y + offset * s, 0), "y", pts, 14, "Steel", 0.7, True)
     for y in (0, -200, 200):
         p.tube((0, y, 0), "y", 16, 17, "Bronze", 32, inner=10, bevel=1)
     p.gear((0, -225, 0), "y", CAM * 2 / 3, 48, 14, "Steel", 67, pi / 48)
@@ -162,7 +162,7 @@ def piston(num, s):
 
 def valve_gear(num, s, y, name, off):
     intake = name == "Intake"
-    dy = y + off
+    dy = y + off * s
     lab = f"{name}_{num}"
     base = Part("Pivot_" + lab, MOVING, "pivot", num, s)
     base.tube((403, 0, CAM / 2), "y", 7.5, 48, "Chromium", 24, bevel=1)

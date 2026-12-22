@@ -354,12 +354,14 @@ def engine():
             else:
                 bpy.data.objects.remove(o, do_unlink=True)
 
-        yy = y - 34
+        # Port aft on 1 and 3, forward on 2 and 4; each pipe runs aft into the sump.
+        yy = y - 34 * s
+        ye = yy - (130 if n <= 2 else 80)
         pts = [
-            (s * 69, yy, -164),
-            (s * 128, yy, -182),
-            (s * 214, yy, -194),
-            (s * 273, yy, -171),
+            (s * 69, ye, -164),
+            (s * 128, ye, -182),
+            (s * 190, ye, -192),
+            (s * 262, yy - 10, -180),
             (s * 298, yy, -124),
             (s * 298, yy, -79),
             (s * 298, yy, -34),
@@ -367,7 +369,7 @@ def engine():
         trace("Runner_" + str(n), ENG, "runner" + str(n), pts, 21, "runner" + str(n), 5, 33, True, 1)
         p = Part("Intake_port_" + str(n), ENG, "runner" + str(n))
         for x, r, mat, w in [(118, 30, "Nickel", 12), (147, 23, "Hose", 51), (169, 28, "Nickel", 11)]:
-            p.tube((s * x, yy, -184), "x", r, w, mat, 24, inner=19, bevel=2)
+            p.tube((s * x, ye, -184), "x", r, w, mat, 24, inner=19, bevel=2)
         p.block((s * 298, yy, -95), (71, 63, 16), "Rim", 13, 2)
         for d in [-1, 1]:
             p.bolt((s * 298 + d * 27, yy, -101), "z", 6, "Brass", -1)
@@ -406,7 +408,11 @@ def engine():
             "Branch_" + str(n),
             ENG,
             "runner" + str(n),
-            [(0, y - 34, -239), (s * 52, y - 34, -231), (s * 103, y - 34, -195)],
+            [
+                (0, y - 34 * s - (130 if n <= 2 else 80), -239),
+                (s * 52, y - 34 * s - (130 if n <= 2 else 80), -231),
+                (s * 103, y - 34 * s - (130 if n <= 2 else 80), -195),
+            ],
             6,
             "runner" + str(n),
             3,
