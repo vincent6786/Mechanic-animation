@@ -1,6 +1,6 @@
 // Each case specifies an initial snapshot, a prediction, its explanation and a hands-on experiment.
-const ils={nav1:2,stby1:0,brg:0,dme:0,x:.13,y:-5,alt:1480,tas:80,sel:2000}
-const gps={source:0,x:.45,y:-8,brg:3,dme:0}
+const ils={nav1:2,stby1:0,brg1:'off',x:.13,y:-5,alt:1480,tas:80,sel:2000}
+const gps={source:0,x:.45,y:-8,brg1:'gps'}
 const arc={turn:-1,startArc:true,radius:20,alt:3000}
 const autopilot={ap:true,fd:true,latMode:'HDG',vert:'ALT',alt:2000,sel:3500}
 const lessons=[
@@ -14,10 +14,10 @@ const lessons=[
  ]],
  ['HSI','HSI interpretation','Separate aircraft heading, selected course, bearing pointer and ground track. Try rotating only the heading.',
  'G1000 Pilot’s Guide pp. 53–62 · FAA IFH Ch. 9',
- 'The top index reads magnetic heading. The cyan bug shows selected heading, the hollow magenta diamond is ground track, and BRG1 points at the selected station or fix. The green single-line arrow is NAV1, double line NAV2. GPS uses magenta. Cross-check the source before interpreting a deflection. BRG and DME may be selected independently of the CDI. This trainer uses the 360° rose.',
+ 'The top index reads magnetic heading. The cyan bug shows selected heading, the hollow magenta diamond is ground track, and the light blue bearing pointers point at their sources: BRG1 (single line) NAV1, GPS or ADF, and BRG2 (double line) NAV2, GPS or ADF. The window beside each pointer shows GPS distance, identifier and source. The green single-line course arrow is NAV1, double line NAV2. GPS uses magenta. Cross-check the source before interpreting a deflection. BRG1 and BRG2 may be selected independently of the CDI. This trainer uses the 360° rose.',
  [
  ['Four different directions',{x:-4,y:-5,crs:45,hdg:70,bug:40,wind:24,from:160},'What does the magenta diamond on the rose represent?',['Selected course','Ground track','Bearing to the VOR'],1,'Wind changes ground track while the heading index stays on the nose. Set wind speed to zero and compare the diamond with the index.'],
- ['Independent receivers',{source:2,x:-3,y:0,hdg:117,crs2:112,brg:1,dme:2},'The HSI shows VOR2. Does BRG1 have to point to LIN?',['Yes, always','Only if the CDI is centered','No, BRG1 is independently selected'],2,'The pointer starts on SAC and the course uses LIN. Select NAV2 for BRG1 and compare both distances with the chart.'],
+ ['Independent receivers',{source:2,x:-3,y:0,hdg:117,crs2:112,brg1:'nav1',brg2:'gps'},'The HSI shows VOR2. Does BRG1 have to point to LIN?',['Yes, always','Only if the CDI is centered','No, BRG1 is independently selected'],2,'BRG1 points to SAC on NAV1 while the course uses LIN on NAV2. Compare the BRG1 window (NAV1, SAC) with the BRG2 window (GPS, FIX A): FIX A is at SAC, so direction and distance agree although the sources differ. Then cycle BRG2 to NAV2 for the distance to LIN.'],
  ['GPS versus VOR',{...gps,hdg:35,bug:70,wind:18,from:270},'Press CDI once from GPS with SAC tuned on NAV1. What appears?',['Green VOR1','Magenta LOC1','GPS OBS'],0,'CDI cycles GPS, NAV1, NAV2. The active frequency determines VOR or LOC. Watch the arrow color and source label before using deviation.']
  ]],
  ['ILS','ILS · localizer & glide slope','Fly the synthetic runway 36 front course. Compare the HSI needle and green G diamond with the approach profile.',
@@ -47,13 +47,13 @@ const lessons=[
  ['Parallel entry',{...gps,arrival:235},'What is the initial parallel heading for a standard 360° inbound hold?',['180°','150°','360°'],0,'Parallel the holding course outbound on the nonholding side for one minute, then return to the fix or intercept inbound. Compare the dashed ray with the racetrack.'],
  ['Left turns',{...gps,arrival:215,turn:-1,wind:12,from:90},'Mirror a right-turn teardrop across a north inbound course. Which side is the hold on now?',['East','West','North'],1,'Facing inbound, the holding side is left or west. The no-wind teardrop is 210°. Watch how wind affects actual track and time.']
  ]],
- ['DME arc','DME arcs','Compare station bearing, slant range and radial. Turn and twist in ten-degree steps or explore a lead-in from outside the arc.',
- 'FCTM §6.2.7, pp. 154–155 · FAA AIM 1-1-7 · Pilot’s Guide pp. 56–58',
- 'DME measures slant range. The plan-view radius is smaller at altitude. A changing station bearing with nearly constant DME is expected on an arc. The FCTM example uses a 0.5 NM entry lead. Lead for the exit radial depends on arc radius and groundspeed. The two leads measure different things. Turn and twist are instantaneous teaching steps. Use bank and the clock for continuous turns.',
+ ['Arc','Arcs on GPS distance','Compare station bearing, GPS distance and radial. Turn and twist in ten-degree steps or explore a lead-in from outside the arc.',
+ 'FCTM §6.2.7, pp. 154–155 · G1000 Pilot’s Guide pp. 56–58',
+ 'This DA40 has no DME; the bearing window shows GPS distance to the station. Tune SAC on NAV1 and set BRG1 to NAV1: the distance to SAC is in the BRG1 window. It is horizontal great-circle distance, so altitude does not add to it. A changing station bearing with nearly constant distance is expected on an arc. The FCTM example uses a 0.5 NM entry lead. Lead for the exit radial depends on arc radius and groundspeed. The two leads measure different things. Turn and twist are instantaneous teaching steps. Use bank and the clock for continuous turns.',
  [
- ['Turn ten, twist ten',arc,'North of SAC, arcing west on 20 DME. After heading 270°, which radial comes next?',['010°','350°','090°'],1,'Start with 350° set. At CDI center, turn 10° left and twist to 340°. Repeat in still air and watch range. The method approximates a circle with short legs.'],
- ['Entry lead',{radius:10,x:0,y:11.2,hdg:180,crs:180,turn:1},'Inbound to a 10 DME arc, when does the FCTM example start the turn?',['10.5 DME','10.0 DME','9.5 DME'],0,'The school example leads by 0.5 NM. Monitor DME rather than the horizontal grid. Compare with another groundspeed.'],
- ['Station overhead',{radius:5,x:0,y:0,alt:6076,hdg:90},'Directly over a sea-level DME at 6,076 ft. What distance is indicated?',['0 NM','6 NM','About 1 NM'],2,'DME includes vertical separation. Overhead the VOR bearing is unreliable while the range is approximately one nautical mile.']
+ ['Turn ten, twist ten',arc,'North of SAC, arcing west at 20 NM. After heading 270°, which radial comes next?',['010°','350°','090°'],1,'Start with 350° set. At CDI center, turn 10° left and twist to 340°. Repeat in still air and watch the BRG1 distance. The method approximates a circle with short legs.'],
+ ['Entry lead',{radius:10,x:0,y:11.2,hdg:180,crs:180,turn:1},'Inbound to a 10 NM arc, when does the FCTM example start the turn?',['10.5 NM','10.0 NM','9.5 NM'],0,'The school example leads by 0.5 NM. Monitor the BRG1 distance. Compare with another groundspeed.'],
+ ['Station overhead',{radius:5,x:0,y:0,alt:6076,hdg:90},'Directly over SAC at 6,076 ft. What distance does the BRG1 window show?',['0.0 NM','6 NM','About 1 NM'],0,'The window shows GPS horizontal distance, so height above the station does not add to it. Overhead the VOR bearing is unreliable.']
  ]],
  ['Intercept','Radial intercepts','Choose a radial and direction. Set the intercept heading, run time, then turn onto a wind-corrected heading as the CDI closes.',
  'FAA IFH Ch. 9 · FCTM §6.1.4 · G1000 Pilot’s Guide pp. 58–60',
@@ -73,8 +73,8 @@ const lessons=[
  'FAA Instrument Flying Handbook Ch. 5 · FAA Pilot’s Handbook Chs. 8, 16',
  'Variation relates true and magnetic north. Deviation is installation error. Here positive deviation adds to magnetic heading to get the displayed compass value. In the northern hemisphere a compass lags a turn through north and leads through south. Acceleration appears as a turn north on east or west headings and deceleration as south. Dip effects reverse in the southern hemisphere. The model excludes damping and local field anomalies. It cannot supply rollout lead angles.',
  [
- ['Accelerate east',{hdg:90,accel:1,brg:0},'In the northern hemisphere, accelerate on 090° with wings level. What does the magnetic compass suggest?',['Turn north','Turn south','No dip error'],0,'ANDS means accelerate north, decelerate south. The apparent turn does not require a heading change. Select steady speed to isolate deviation.'],
- ['Turning through north',{hdg:350,bank:15,brg:0},'In a right turn approaching north in the northern hemisphere, what happens?',['Compass leads','Compass lags','AHRS must fail'],1,'UNOS is a northern-hemisphere memory aid for undershooting north and overshooting south when using the magnetic compass. Compare turns near south and reverse hemisphere.']
+ ['Accelerate east',{hdg:90,accel:1,brg1:'off'},'In the northern hemisphere, accelerate on 090° with wings level. What does the magnetic compass suggest?',['Turn north','Turn south','No dip error'],0,'ANDS means accelerate north, decelerate south. The apparent turn does not require a heading change. Select steady speed to isolate deviation.'],
+ ['Turning through north',{hdg:350,bank:15,brg1:'off'},'In a right turn approaching north in the northern hemisphere, what happens?',['Compass leads','Compass lags','AHRS must fail'],1,'UNOS is a northern-hemisphere memory aid for undershooting north and overshooting south when using the magnetic compass. Compare turns near south and reverse hemisphere.']
  ]],
  ['AFCS','GFC 700 · optional','Operate the flight director and autopilot. Read the mode strip after every change. White means armed, green means active. Run time to fly a capture.',
  'G1000 Pilot’s Guide §§7.1–7.5, pp. 395–425 · AFMS Rev. 9 pp. 10–11',

@@ -119,9 +119,14 @@ function pfd(g,s,q){
   local(0,0,s.bug-s.hdg,()=>poly([[-18,-157],[-18,-143],[-7,-143],[0,-151],[7,-143],[18,-143],[18,-157]],cyan,'#065770',1))
   local(0,0,q.wind.track-s.hdg,()=>poly([[0,-143],[5,-135],[0,-127],[-5,-135]],'#0e254b',pink,2.8))
   circle(0,0,95,null,'#b5c7df99',1.2)
-  if(q.pointer!==null)local(0,0,q.pointer-s.hdg,()=>{
-   line([[0,-135],[0,-95]],cyan,3);line([[-10,-112],[0,-124],[10,-112]],cyan,3)
-   line([[0,95],[0,135]],cyan,3)
+  // Bearing pointers lie beneath the CDI: BRG1 single line, BRG2 double line.
+  for(const b of q.brg)if(b&&b.angle!==null)local(0,0,b.angle-s.hdg,()=>{
+   for(const x of b.n===1?[0]:[-4.5,4.5]){
+    line([[x,b.n===1?-135:-122],[x,-95]],cyan,b.n===1?3:2.4)
+    line([[x,95],[x,135]],cyan,b.n===1?3:2.4)
+   }
+   line([[-11,-112],[0,-126],[11,-112]],cyan,3)
+   if(b.n===2)line([[0,-126],[0,-136]],cyan,2.4)
   })
   local(0,0,q.c-s.hdg,()=>{
    for(let n of [-2,-1,1,2])circle(32*n,0,4.6,null,ink,1.8)
@@ -147,20 +152,22 @@ function pfd(g,s,q){
   let x=j?475:128;rect(x,321,117,27,dark)
   label(x+6,335,j?'CRS':'HDG',ink,15,'left');label(x+112,335,hd(j?q.c:s.bug),j?col:cyan,21,'right')
  }
- if(s.dme){
-  rect(11,426,140,80,dark);label(22,442,'DME  NAV'+s.dme,cyan,16,'left')
-  label(22,469,q.dme===null?'– – . –':fix(q.dme)+' NM',ink,22,'left')
-  label(22,493,radio(s,s.dme).freq,ink,15,'left')
+ // Bearing information windows: BRG1 lower left of the HSI, BRG2 lower right (Pilot's Guide p. 57).
+ for(const b of q.brg){
+  if(!b)continue
+  const x=b.n===1?58:522
+  rect(x,516,140,84,dark)
+  if(b.data){
+   label(x+70,531,(b.dist===null?'– – . –':fix(b.dist))+' NM',ink,18)
+   label(x+70,556,b.ident,ink,19)
+  }else label(x+70,543,'NO DATA',ink,18)
+  label(x+56,582,b.label,cyan,16)
+  for(const dx of b.n===1?[0]:[-2.5,2.5])line([[x+92+dx,590],[x+92+dx,576]],cyan,1.6)
+  line([[x+86,580],[x+92,573],[x+98,580]],cyan,1.6)
  }
- if(s.brg){
-  rect(11,513,140,83,dark)
-  label(22,530,'BRG1  '+(s.brg===3?'GPS':'NAV'+s.brg),cyan,16,'left')
-  label(22,556,q.pointer===null?'– – –':q.brgSt.code,ink,20,'left')
-  label(22,581,q.pointer===null?'– – –':hd(q.pointer),cyan,18,'left')
- }
- rect(565,516,145,80,dark)
+ rect(565,420,145,80,dark)
  for(const [i,[key,v]] of [['TRK',hd(q.wind.track)],['GS',Math.round(q.wind.gs)+' KT'],['V/S',signed(Math.round(s.vs/10)*10)]].entries()){
-  label(574,532+i*24,key,muted,15,'left');label(701,532+i*24,v,ink,17,'right')
+  label(574,436+i*24,key,muted,15,'left');label(701,436+i*24,v,ink,17,'right')
  }
  if(q.gps&&q.gpsStat.inactive){rect(205,226,310,62,dark);label(360,242,'RAIM UNAVAIL · APR NOT ACTIVE',gold,17);label(360,270,'FLY MISSED APPROACH',gold,19)}
  else if(q.gps&&q.gpsStat.message){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
@@ -171,8 +178,12 @@ function pfd(g,s,q){
   // NAV tunes standby on the left, active on the right. COM is the reverse.
   label(55,y,navaids[s['stby'+j]].freq,cyan,16,'left')
   label(128,y,radio(s,j).freq,s.source===j?green:ink,16,'left')
-  label(714,y,j===1?'123.450   121.500   COM1':'122.800   124.000   COM2',j===1?green:ink,15,'right')
+  // COM: active on the left, standby on the right. Only the transmitting COM1 active is green.
+  const [active,standby]=j===1?['123.450','121.500']:['122.800','124.000']
+  label(595,y,active,j===1?green:ink,15,'right');label(662,y,standby,j===1?ink:'#8b98a5',15,'right')
+  label(714,y,'COM'+j,ink,15,'right')
  }
+ line([[603,3],[668,3],[668,23],[603,23],[603,3]],cyan,1.2)
  rect(208,0,304,48,'#060e1a','#7691ae')
  if(s.fd||s.apFlash>0){
   const flash=s.armedFlash>0&&Math.floor(s.armedFlash*2)%2===1
@@ -184,8 +195,11 @@ function pfd(g,s,q){
   if(s.failureTime>0)label(220,36,s.failedMode+' LOST',Math.floor(s.failureTime*2)%2?gold:'#ad792a',14,'left')
   else label(220,36,s.fd?(s.ap?'SERVOS ON':'HAND FLY'):'',cyan,13,'left')
  }else{
-  label(221,13,'→  FIX A',pink,16,'left');label(498,13,'DIS  '+fix(Math.hypot(s.x,s.y))+' NM',ink,16,'right')
-  label(221,36,'DTK  '+hd(s.leg),pink,16,'left');label(498,36,'TRK  '+hd(q.wind.track),ink,16,'right')
+  // Navigation status box: active leg, then distance and bearing to the active waypoint (Pilot's Guide p. 132).
+  const fixOK=q.gpsStat.fixOK,dis=Math.hypot(s.x,s.y)
+  label(360,13,(s.direct?'D→':'→')+'  FIX A',pink,16)
+  label(221,36,'DIS  '+(fixOK?fix(dis):'– – . –')+' NM',ink,16,'left')
+  label(498,36,'BRG  '+(fixOK&&dis>.03?hd(atan(-s.x,-s.y)):'– – –°'),ink,16,'right')
  }
  rect(0,638,720,22,'#080f19')
  label(10,650,'SIM   •   MAG',cyan,14,'left');label(360,650,'XPDR   1200   ALT',green,14);label(710,650,'TMR   '+clock(s.timer),ink,15,'right')
@@ -281,7 +295,7 @@ function dial(g,s,q,w,h){
   const x=189
   l(x,30,m==='arc'?'ARC   /   RANGE':q.gps?'GPS   /   DEVIATION':'CDI   /   FIXED CARD',cyan,12)
   l(x,62,m==='arc'?signed(q.arcError,2)+' NM':q.valid?(Math.abs(q.dev)<.01?'Centered':(q.dev>0?'Right ':'Left ')+fix(Math.abs(q.dev*q.fs),q.gps?2:1)+q.unit):q.why,ink,20)
-  l(x,98,m==='arc'?'Target '+s.radius+' DME':q.gps?'Full scale ±'+q.fs+' NM':'Course '+hd(q.c)+'  '+q.flag)
+  l(x,98,m==='arc'?'Target '+s.radius+' NM':q.gps?'Full scale ±'+q.fs+' NM':'Course '+hd(q.c)+'  '+q.flag)
   l(x,126,m==='arc'?'Tangent '+hd(q.desired):q.gps?'GPS active leg':q.loc?'Front course 360°':q.valid?'Radial '+hd(q.radial):'No course guidance')
  }
 }
@@ -370,27 +384,42 @@ function chart(g,s,q,w,h,view){
   arrow(...ray(q.st.p,q.c,off-12/sc),...ray(q.st.p,q.c,off+12/sc),c,2,11)
  }
  if(arc){
-  const r=Math.sqrt(Math.max(0,s.radius*s.radius-(s.alt/ft)**2))
+  const r=s.radius
   circle(ox,oy,r*sc,null,mint,2.5)
   for(let j=0;j<360;j+=10)line([ray(ref,j,r-4/sc),ray(ref,j,r+4/sc)],mint,1.4)
   const a=atan(ax,ay)
   line([P(ref),P([ax,ay])],cyan,1.6,[5,4])
   arrow(...ray(ref,a,r),...ray(sum(ref,vec(a,r)),a+90*s.turn,45/sc),mint)
  }
- if(!compass&&q.pointer!==null)line([[px,py],P(q.brgSt.p)],cyan,1.25,[3,6])
- function symbol(p,t,color,v){
+ const pointed=compass?[]:q.brg.filter(b=>b&&b.data)
+ for(const b of pointed){
+  // Dotted line to each bearing station: single for BRG1, double for BRG2.
+  const [tx,ty]=P(b.p),d=Math.hypot(tx-px,ty-py)||1
+  for(const k of b.n===1?[0]:[-2.5,2.5]){
+   const ox2=-(ty-py)/d*k,oy2=(tx-px)/d*k
+   line([[px+ox2,py+oy2],[tx+ox2,ty+oy2]],cyan,1.25,[3,6])
+  }
+ }
+ const placed=[]
+ function symbol(p,t,color,kind){
   const [x,y]=P(p)
   if(x< -16||y< -16||x>w+16||y>h+16)return
-  if(v){
+  if(kind==='vor'){
    poly(Array.from({length:6},(_,i)=>sum([x,y],vecScreen(30+60*i,11))),navy,color,1.8)
    circle(x,y,3,color)
-  }else poly([[x,y-9],[x+9,y+6],[x-9,y+6]],navy,color,2)
-  plaque(x+(x>w*.67?-38:38),y,t,color)
+  }else if(kind==='ndb'){circle(x,y,9,navy,color,1.5);circle(x,y,3,color)}
+  else poly([[x,y-9],[x+9,y+6],[x-9,y+6]],navy,color,2)
+  // Stack the names of co-located facilities.
+  const stacked=placed.filter(([u,v])=>Math.hypot(u-x,v-y)<8).length
+  placed.push([x,y])
+  plaque(x+(x>w*.67?-38:38),y+stacked*21,t,color)
  }
  if(!compass){
-  if(!compass&&!q.gps&&!q.loc&&!q.st.silent)symbol(q.st.p,q.st.code,green,true)
-  if(q.gps)symbol([0,0],'FIX A',pink,false)
-  if(q.pointer!==null&&q.brgSt.code!==q.st.code)symbol(q.brgSt.p,q.brgSt.code,cyan,s.brg!==3)
+  const shown=new Set()
+  const station=(p,t,color,kind)=>{if(!shown.has(t)){shown.add(t);symbol(p,t,color,kind)}}
+  if(!q.gps&&!q.loc&&!q.st.silent)station(q.st.p,q.st.code,green,'vor')
+  if(q.gps)station([0,0],'FIX A',pink,'fix')
+  for(const b of pointed)station(b.p,b.code,cyan,b.src==='gps'?'fix':b.src==='adf'?'ndb':'vor')
  }
  if(s.path.length>1)line(s.path.map(P),'#e7f4ffb3',2,[2,3])
  if(view.ghost&&!compass)line([[px,py],ray([ax,ay],q.wind.track,Math.max(50/sc,q.wind.gs/60))],mint,2.4,[5,4])

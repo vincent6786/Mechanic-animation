@@ -3,10 +3,37 @@ const keys=['FD','AP','HDG','NAV','APR','ALT','VS','FLC','UP','DN','GA','DISC']
 const total=lessons.reduce((a,b)=>a+b[5].length,0),reviewed=new Set()
 let idx=0,which=0,s,run=false,answered=false,mode='set',showFD=false,view,mapInfo,drag=null,draw=true,fields=[],area={},lastUI=0
 const isNav=()=>s.source===1&&s.nav1===0
+// The two PFD softkey levels, 12 positions each (G1000 Pilot's Guide pp. 21, 24). [label, action]; no action: not simulated.
+const softLevels={
+ top:[[''],['INSET'],[''],['PFD','PFD'],['OBS','OBS'],['CDI','CDI'],['ADF','ADF'],['XPDR'],['IDENT'],['TMR/REF'],['NRST'],['ALERTS']],
+ pfd:[['SYN VIS'],['DFLTS'],['WIND'],[''],['BRG1','BRG1'],['HSI FMT'],['BRG2','BRG2'],[''],['ALT UNIT'],['STD BARO'],['BACK','BACK'],['ALERTS']]
+}
+const softIds=Array.from({length:12},(_,i)=>'sk'+i),softRevert=45000
+let softLevel='top',softTime=0,clockNow=()=>Date.now()
+const cycle={brg1:['nav1','gps','adf','off'],brg2:['nav2','gps','adf','off']}
+const brgOptions=n=>[['off','Off'],['nav'+n,'NAV'+n],['gps','GPS'],['adf','ADF']]
+function softkeys(q){
+ softLevels[softLevel].forEach(([name,key],i)=>{
+  const el=$(softIds[i]),shown=key==='OBS'&&!q.gps?'':name
+  el.textContent=shown;el.disabled=!shown||!key
+  el.title=!shown?'':!key?'Not simulated in this lab':({PFD:'Open the PFD softkeys',BACK:'Back to the top-level softkeys',OBS:'Toggle GPS OBS',CDI:'Source '+q.signal+' · cycle CDI',ADF:'ADF tuning',BRG1:'Cycle bearing pointer 1',BRG2:'Cycle bearing pointer 2'})[key]
+  const on=!shown?undefined:({OBS:s.obs,BRG1:s.brg1!=='off',BRG2:s.brg2!=='off'})[key]
+  if(on===undefined)el.removeAttribute?.('aria-pressed')
+  else el.setAttribute('aria-pressed',String(on))
+ })
+}
+function softPress(i){
+ const key=softLevels[softLevel][i][1]
+ softTime=clockNow()
+ if(key)actionClick(key)
+}
+function softTimeout(){
+ if(softLevel!=='top'&&clockNow()-softTime>=softRevert){softLevel='top';softkeys(nav(s))}
+}
 const read=k=>k==='course'?course(s):k==='radial'?wrap(course(s)+(s.outbound?0:180)):s[k]
-function knob(k,title,min=0,max=359,step=1,angle=max===359){
+function knob(k,title,min=0,max=359,step=1,angle=max===359,push=''){
  fields.push({k,min,max,step,angle})
- return '<div class="knob"><label for="n_'+k+'" class="label">'+title+'</label><div class="adjust"><button aria-label="Decrease '+title+'" data-step="-1" data-name="'+k+'">−</button><input type="number" inputmode="decimal" id="n_'+k+'" data-name="'+k+'" aria-label="'+title+'" min="'+min+'" max="'+(angle?360:max)+'" step="'+step+'"><button data-step="1" data-name="'+k+'" aria-label="Increase '+title+'">+</button></div><input type="range" aria-label="Slide '+title+'" id="r_'+k+'" data-name="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>'
+ return '<div class="knob"><label for="n_'+k+'" class="label">'+title+'</label><div class="adjust"><button aria-label="Decrease '+title+'" data-step="-1" data-name="'+k+'">−</button><input type="number" inputmode="decimal" id="n_'+k+'" data-name="'+k+'" aria-label="'+title+'" min="'+min+'" max="'+(angle?360:max)+'" step="'+step+'"><button data-step="1" data-name="'+k+'" aria-label="Increase '+title+'">+</button></div><input type="range" aria-label="Slide '+title+'" id="r_'+k+'" data-name="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'">'+push+'</div>'
 }
 function pick(k,title,opts){
  fields.push({k,list:true})
@@ -17,21 +44,23 @@ const action=(...els)=>'<div class="action">'+els.map(([id,t])=>'<button id="a_'
 const section=(title,children)=>'<div class="block"><h2>'+title+'</h2>'+children+'</div>'
 const sidePick=()=>pick('turn','Turn direction',[[1,'Right'],[-1,'Left']])
 const radioOrder=n=>n.silent?2:n.type==='LOC'?1:0
+const adfCatalog=ndbs.map((n,j)=>[j,n.freq+' kHz · '+(n.silent?'No signal':n.code)])
 const catalogs=navaids.map((n,j)=>[j,n.freq+' · '+(n.silent?'No signal':n.code)]).sort(([a],[b])=>radioOrder(navaids[a])-radioOrder(navaids[b]))
 function controls(){
  fields=[]
- $('primary').innerHTML=[knob('hdg','Heading °'),knob('course','Course °'),knob('bank','Bank °',-30,30),knob('tas','TAS kt',65,170),knob('alt','Altitude ft',0,18000,10),knob('vs','V/S fpm',-3000,1500,50)].join('')
+ const push=(key,text,title)=>'<button class="push" id="'+key+'" data-action="'+key+'" title="'+title+'">'+text+'</button>'
+ $('primary').innerHTML=[knob('hdg','Heading °',0,359,1,true,push('pushHDG','PUSH HDG','Set the heading bug to the current heading')),knob('course','Course °',0,359,1,true,push('pushCRS','PUSH CRS','Center the CDI (VOR, or GPS in OBS)')),knob('bank','Bank °',-30,30),knob('tas','TAS kt',65,170),knob('alt','Altitude ft',0,18000,10),knob('vs','V/S fpm',-3000,1500,50)].join('')
  let extra=''
  switch(s.topic){
   case 'vor':case 'hsi':
-   extra=section('Navigation source',pair(pick('source','CDI',[[0,'GPS'],[1,'NAV1'],[2,'NAV2']]),pick('brg','BRG1',[[0,'Off'],[1,'NAV1'],[2,'NAV2'],[3,'GPS']]))+
+   extra=section('Navigation source',pair(pick('source','CDI',[[0,'GPS'],[1,'NAV1'],[2,'NAV2']]),pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['adf','ADF']]))+pair(pick('brg1','BRG1',brgOptions(1)),pick('brg2','BRG2',brgOptions(2)))+
     action(['to','Center TO'],['from','Center FROM'],['reverse','Reciprocal'])+
-    pair(knob('bug','HDG bug °'),pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['dme','DME only']])))
+    pair(knob('bug','HDG bug °')))
    break
   case 'ils':
    extra=section('Front course · 360°',action(['selectILS','Tune LOC1'],['center','Center LOC'],['slope','On slope'],['sink','Set 3° rate'])+
    pair(knob('distance','To threshold NM',.2,16,.1),knob('offset','Right of LOC NM',-2,2,.01))+
-   pair(pick('fail','Failure',[['none','Normal'],['nav','LOC lost'],['gs','GS lost']]),knob('sel','ALT bug ft',0,16000,100)))
+   pair(pick('fail','Failure',[['none','Normal'],['nav','LOC lost'],['gs','GS lost'],['adf','ADF lost']]),knob('sel','ALT bug ft',0,16000,100)))
    break
   case 'gps':
    extra=section('Conventional GPS · synthetic',pair(pick('phase','Phase',[['ENR','Enroute'],['TERM','Terminal'],['DPRT','Departure'],['FAF','Before FAF'],['FINAL','After FAWP']]),pick('fault','Receiver',[['ok','Normal'],['raim','RAIM lost'],['warn','WARN'],['pos','Position lost']]))+
@@ -48,9 +77,9 @@ function controls(){
     '<p id="holdInfo" class="small"></p>'+action(['timer','Start timer'],['zero','Zero'],['inWCA','Inbound WCA'],['outWCA','Outbound 3×']))
    break
   case 'arc':
-   extra=section('SAC · slant distance',pair(knob('radius','Arc DME',3,25,.5),sidePick())+
+   extra=section('SAC · GPS distance',pair(knob('radius','Arc radius (NM)',3,25,.5),sidePick())+
     action(['place','Set up arc'],['ten','Turn 10°'],['twist','Twist 10°'],['stepArc','Turn + twist'],['std','Standard rate'],['wings','Wings level'])+
-    '<p class="small" id="rmi"></p>')
+    '<p class="small" id="rmi"></p><p class="small">'+noDME+'</p>')
    break
   case 'track':
    extra=section('SAC · radial and intercept',pair(knob('radial','Target radial °'),pick('outbound','Direction',[[false,'Inbound'],[true,'Outbound']]))+
@@ -67,7 +96,7 @@ function controls(){
    break
   case 'afcs':
    extra=section('Mode references',pair(knob('bug','HDG bug °'),knob('sel','Selected ALT ft',0,18000,100))+
-    pair(knob('power','FLC power margin¹',-1000,1000,50),pick('fail','Signal',[['none','Normal'],['gs','GS lost'],['nav','NAV lost']]))+
+    pair(knob('power','FLC power margin¹',-1000,1000,50),pick('fail','Signal',[['none','Normal'],['gs','GS lost'],['nav','NAV lost'],['adf','ADF lost']]))+
     '<p class="small">¹ Equivalent ft/min available for FLC in the energy model. It is a power input, not a commanded climb rate.</p>'+action(['selectILS','Tune LOC1'],['gps','Select GPS']))
    break
  }
@@ -77,8 +106,8 @@ function controls(){
  (!['hsi','vor','afcs','track','wind'].includes(s.topic)?pair(knob('bug','HDG bug °'),...(!['ils'].includes(s.topic)?[knob('sel','Selected ALT ft',0,18000,100)]:[])):'')+
  action(['zeroWind','Clear wind'],['clear','Clear trail'])+'<p>Drag on the plan to reposition. The simulator pauses while you move the aircraft. Heading and bank are independent when paused.</p></details>'+
  '<details><summary>Receivers &amp; failures</summary>'+pair(pick('nav1','NAV1 active',catalogs),pick('nav2','NAV2 active',catalogs))+
- pair(pick('dme','Optional DME',[[0,'Off'],[1,'NAV1'],[2,'NAV2']]),...(!['vor','hsi','ils','afcs'].includes(s.topic)?[pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['dme','DME'],['gs','GS']])]:[]))+
- action(['tune','Standby & identify'])+'<p>The six VORs are the real stations around Mather; I-LAB and FIX A are training aids. Select a receiver with CDI. BRG1 and DME are independent.</p></details>'+
+ pair(pick('adf','ADF active',adfCatalog),...(!['vor','hsi','ils','afcs'].includes(s.topic)?[pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['adf','ADF'],['gs','GS']])]:[]))+
+ action(['tune','Standby & identify'])+'<p>The six VORs are the real stations around Mather; I-LAB, TRN and FIX A are training aids. Select a receiver with CDI. BRG1 and BRG2 are independent of the CDI.</p></details>'+
  '<details><summary>Technique &amp; source notes</summary><p>'+lessons[idx][4]+'</p></details>'
  updateFD()
 }
@@ -86,19 +115,22 @@ function setCourse(x){
  const c=wrap(x)
  if(s.source)s['crs'+(s.source===1?'':'2')]=c
  else if(s.obs)s.obsCourse=c
- else s.leg=c
+ else{s.leg=c;s.direct=false}
 }
+function swapADF(){[s.adf,s.adfStby]=[s.adfStby,s.adf]}
 function stopMove(){run=false;s.path=[];s.stop=''}
 function write(k,v){
  s.alertLife=0
  if(k==='course')setCourse(v)
  else if(k==='source')changeSource(s,v)
  else if(k==='nav1'||k==='nav2'){let j=+k.slice(-1);s['stby'+j]=v;changeRadio(s,j)}
+ else if(k==='adf'){s.adfStby=v;swapADF()}
  else if(k==='radial'){s.crs=wrap(v+(s.outbound?0:180))}
  else if(k==='distance'||k==='offset'){stopMove();if(k==='distance')s.y=-v;else s.x=v}
  else{
   if(k==='outbound'&&s.outbound!==v)s.crs=wrap(s.crs+180)
   s[k]=v
+  if(k==='leg')s.direct=false
   if(['x','y'].includes(k))stopMove()
   if(k==='forecast')s.prediction=false
   if(k==='arrival'||k==='inbound'){stopMove();placeHold(s)}
@@ -144,15 +176,23 @@ function actionClick(key){
  const setHeading=v=>{s.hdg=s.bug=wrap(v);s.bank=0}
  switch(key){
  case 'CDI':changeSource(s,(s.source+1)%3);break
- case 'BRG':s.brg=(s.brg+1)%4;break
- case 'DME':s.dme=(s.dme+1)%3;break
- case 'OBS':if(!s.obs)s.obsCourse=s.leg;s.obs=!s.obs;break
- case 'sync':s.bug=Math.round(s.hdg)%360;break
- case 'to':case 'from':case 'direct':
+ case 'BRG1':case 'BRG2':{const k=key.toLowerCase();s[k]=cycle[k][(cycle[k].indexOf(s[k])+1)%cycle[k].length];break}
+ case 'PFD':softLevel='pfd';softTime=clockNow();break
+ case 'BACK':softLevel='top';break
+ case 'ADF':tune('adf');break
+ case 'OBS':if(!q.gps)break;if(!s.obs)s.obsCourse=s.leg;s.obs=!s.obs;break
+ case 'pushHDG':s.bug=Math.round(s.hdg)%360;break
+ case 'directTo':
+  if(!q.gpsStat.fixOK||q.gpsStat.flagged)inform(s,'Bearing unavailable')
+  else if(Math.hypot(s.x,s.y)<.05)inform(s,'No bearing at the fix')
+  else {s.leg=atan(-s.x,-s.y);s.obs=false;s.direct=true;inform(s,'Practice leg set direct to FIX A')}
+  break
+ case 'to':case 'from':case 'pushCRS':
+  // On GPS the course follows the active leg by itself unless OBS is selected.
+  if(key==='pushCRS'&&q.gps&&!s.obs)break
   if(q.loc)setCourse(0)
   else if(q.range<.05)inform(s,'No bearing at the fix')
   else if(q.st.silent||s.fail==='nav'&&!q.gps||q.gps&&q.gpsStat.flagged)inform(s,'Bearing unavailable')
-  else if(q.gps&&!s.obs&&key==='direct'){s.leg=q.bearing;inform(s,'Practice leg set direct to FIX A')}
   else {if(q.gps)s.obs=true;setCourse(Math.round(key==='from'?q.radial:q.bearing))}
   break
  case 'reverse':if(q.gps&&!s.obs)s.obs=true;setCourse(q.c+180);break
@@ -170,7 +210,7 @@ function actionClick(key){
  case 'zero':s.timer=0;break
  case 'inWCA':setHeading(s.inbound+q.wind.wca);break
  case 'outWCA':setHeading(s.inbound+180-3*q.wind.wca);break
- case 'place':stopMove();s.nav1=0;s.source=1;s.dme=s.brg=1;s.bank=0;placeArc(s);break
+ case 'place':stopMove();s.nav1=0;s.source=1;s.brg1='nav1';s.bank=0;placeArc(s);break
  case 'ten':case 'stepArc':setHeading(s.hdg+10*s.turn);if(key==='stepArc')s.crs=wrap(s.crs+10*s.turn);break
  case 'twist':s.crs=wrap(s.crs+10*s.turn);break
  case 'join':setHeading(q.intWind.corrected);break
@@ -196,10 +236,10 @@ function assess(s,q){
   ['Entry',e.type,mint],['Outbound',hd(e.first)],['Inbound goal',clock(target)],['Leg timer',clock(s.timer),gold]]
  }
  if(s.topic==='arc'){
-  const diff=q.arcError
+  const diff=q.arcError,dist=s.nav1===0&&s.brg1==='nav1'?q.brg[0]?.dist??null:null
   return [Math.abs(diff)<.05?'On the arc':diff>0?'Outside the arc':'Inside the arc',
-   s.dme!==1||q.dme===null?'SAC distance requires valid NAV1 DME. The chart still shows simulated position.':'Compare the bearing with the wingtip. '+(diff>.05?'Bring the station ahead of the wingtip to close the distance.':diff<-.05?'Let the station move behind the wingtip to increase distance.':'Watch the range trend while moving to the next radial.'),
-   ['DME 1',s.dme===1&&q.dme!==null?fix(q.dme,2):'—'],['Arc error',s.dme===1&&q.dme!==null?signed(diff,2)+' NM':'—',gold],['Radial',q.valid?hd(q.radial):'—'],['Tangent',hd(q.desired),mint]]
+   dist===null?'SAC distance requires SAC on NAV1 and BRG1 on NAV1. The chart still shows simulated position.':'Compare the bearing with the wingtip. '+(diff>.05?'Bring the station ahead of the wingtip to close the distance.':diff<-.05?'Let the station move behind the wingtip to increase distance.':'Watch the range trend while moving to the next radial.'),
+   ['BRG1 NM',dist===null?'—':fix(dist,2)],['Arc error',dist===null?'—':signed(diff,2)+' NM',gold],['Radial',q.valid?hd(q.radial):'—'],['Tangent',hd(q.desired),mint]]
  }
  if(s.topic==='wind'){
   return ['Crab '+(Math.abs(w.wca)<.05?'not needed':fix(Math.abs(w.wca))+'° '+(w.wca>0?'right':'left')),
@@ -221,7 +261,7 @@ function assess(s,q){
   ['Radial',q.valid?hd(q.radial):'—'],['Line offset',fix(Math.abs(q.right),2)+' NM'],['Join HDG',hd(q.intWind.corrected),cyan],['Track HDG',hd(w.corrected),mint]]
  if(q.gps)return ['GPS · '+(s.obs?'OBS':'active leg'),'GPS uses distance-based sensitivity here. Use OBS to select a course through FIX A.', ['DTK',hd(q.c)],['Track',hd(w.track)],['CDI',words(q),pink],['Scale','±'+g.scale+' NM']]
  return [!q.valid?q.why==='CONE'?'Station passage · unreliable bearing':'No course guidance':q.signal+' · '+q.flag+' · '+words(q),
-  !q.valid?'The course needle is removed. Check identification, position and signal status.':s.topic==='hsi'?'Cyan is the heading bug and bearing pointer. The magenta diamond reads '+hd(w.track)+' ground track. Compare receivers independently.':'You are on the '+hd(q.radial)+' radial. Bearing to '+q.st.code+' is '+hd(q.bearing)+'. '+(Math.abs(delta(q.c-s.hdg))>90?'The selected course points behind you. Check for reverse sensing.':'Turn only the heading and watch the fixed-card CDI.'),
+  !q.valid?'The course needle is removed. Check identification, position and signal status.':s.topic==='hsi'?'Cyan is the heading bug and the bearing pointers. The magenta diamond reads '+hd(w.track)+' ground track. Compare receivers independently.':'You are on the '+hd(q.radial)+' radial. Bearing to '+q.st.code+' is '+hd(q.bearing)+'. '+(Math.abs(delta(q.c-s.hdg))>90?'The selected course points behind you. Check for reverse sensing.':'Turn only the heading and watch the fixed-card CDI.'),
   ...navStats]
 }
 function refresh(){
@@ -235,8 +275,7 @@ function refresh(){
  $('run').textContent=run?'Ⅱ Pause':'▶ Run';$('elapsed').textContent=clock(s.elapsed)
  $('step').disabled=run||!!s.stop;$('run').disabled=!!s.stop;$('goLevel').disabled=s.ap
  $('goLevel').title='Set wings level and vertical speed to zero'
- $('OBS').disabled=!q.gps;pressed('OBS',q.gps&&s.obs);pressed('DME',s.dme);pressed('BRG',s.brg)
- $('CDI').title='Source '+q.signal+' · cycle CDI'
+ softkeys(q)
  pressed('lock',view.lock);$('monitor').setAttribute('aria-label','PFD. Heading '+hd(s.hdg)+'. '+q.signal+' course '+hd(q.c)+'. '+title+'. '+note)
  $('instrument').setAttribute('aria-label',stats.map(t=>t[0]+' '+t[1]).join(', '))
  if(s.topic==='hold'){
@@ -293,7 +332,7 @@ function start(k,n=0,nextMode='set',notify=true){
  const l=lessons[idx]
  which=l[5][n]?n:0;s=initial(topics[idx],l[5][which][1]);run=false;showFD=s.topic==='afcs'
  view={lock:false,zoom:1,ghost:true,trace:false,traceTime:0}
- drag=null
+ drag=null;softLevel='top'
  $('title').textContent=l[1];document.title=l[1]+' · DA40 Navigation'
  $('count').textContent='Navigation  /  '+String(idx+1).padStart(2,'0')+' of '+String(lessons.length).padStart(2,'0')
  $('index').textContent='All '+total+' cases ↗'
@@ -329,20 +368,28 @@ function guide(){
  const l=lessons[idx]
  dialog('How to use the lab','<h3>'+l[1]+'</h3><p>'+l[4]+'</p><p class="small">'+l[3]+'</p>'+guideText)
 }
-function tune(){
- const list=j=>catalogs.map(([n,v])=>'<option value="'+n+'" '+(n===s['stby'+j]?'selected':'')+'>'+v+'</option>').join('')
+const noDME='This DA40 has no DME; the bearing window shows GPS distance to the station.'
+function tune(section){
+ const list=(items,selected)=>items.map(([n,v])=>'<option value="'+n+'" '+(n===selected?'selected':'')+'>'+v+'</option>').join('')
+ const row=(key,id,name,items,selected)=>'<div class="radio"><select aria-label="'+name+' standby" id="'+id+'">'+list(items,selected)+'</select><button data-swap="'+key+'">⇄ Transfer</button><button data-ident="'+key+'">Identify</button></div>'
  let html='<p>Choose a standby channel and transfer it to active. Use CDI to select the receiver. The NAV frequency box shows standby on the left and active on the right.</p>'
  for(let j of [1,2]){
   let r=radio(s,j)
-  html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3><div class="radio"><select aria-label="NAV'+j+' standby" id="radio'+j+'">'+list(j)+'</select><button data-swap="'+j+'">⇄ Transfer</button><button data-ident="'+j+'">Identify</button></div>'
+  html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3>'+row(j,'radio'+j,'NAV'+j,catalogs,s['stby'+j])
  }
- dialog('NAV radios',html+'<p id="morse" role="status"></p><p>SAC 115.20, LIN 114.80, HNW 115.50, MOD 114.60, MYV 110.80 and ILA 114.40 are the VORs around Mather, placed from FAA data (cycle 2026-11-26), all with DME. Mather is on SAC R-044 at 13.7 NM. Radials use 17° E, the declination of SAC, LIN, HNW and MOD; MYV (16° E) and ILA (18° E) read about 1° off their charted radials. Check NOTAMs and the Chart Supplement before flying with them. I-LAB 108.10 is a training ILS to a simulated runway 36 at SAC, without DME. The blank channel (113.00) demonstrates loss of signal. Ident audio is synthesized. COM fields are visual references.</p>')
+ const a=ndbs[s.adf]
+ html+='<h3 id="adfSection">ADF · '+a.freq+' kHz '+(a.silent?'No signal':a.code)+'</h3>'+row('adf','radioADF','ADF',adfCatalog,s.adfStby)+
+ '<p>TRN 365 is a training NDB, not a real station (there is no NDB within 90 NM of Mather).</p><p>G1000 flight manual supplement: “The ADF aural identifier must be monitored any time the ADF is used as the primary source of navigation.”</p>'
+ dialog('NAV radios',html+'<p id="morse" role="status"></p><p>SAC 115.20, LIN 114.80, HNW 115.50, MOD 114.60, MYV 110.80 and ILA 114.40 are the VORs around Mather, placed from FAA data (cycle 2026-11-26). Mather is on SAC R-044 at 13.7 NM. Radials use 17° E, the declination of SAC, LIN, HNW and MOD; MYV (16° E) and ILA (18° E) read about 1° off their charted radials. Check NOTAMs and the Chart Supplement before flying with them. I-LAB 108.10 is a training ILS to a simulated runway 36 at SAC. The blank channel (113.00) demonstrates loss of signal. '+noDME+' Ident audio is synthesized. COM fields are visual references.</p>')
  for(let j of [1,2])$('radio'+j).onchange=e=>{s['stby'+j]=+e.target.value;refresh()}
+ $('radioADF').onchange=e=>{s.adfStby=+e.target.value;refresh()}
+ if(section==='adf')$('adfSection').scrollIntoView({block:'start'})
 }
 let audio
 function identify(j){
- const st=radio(s,j),dict={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'}
- if(st.silent||s.fail==='nav'){$('morse').textContent='No identification signal';return}
+ const adf=j==='adf',st=adf?ndbs[s.adf]:radio(s,j),dict={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'}
+ const lost=adf?s.fail==='adf'||Math.hypot(s.x-st.p[0],s.y-st.p[1])>adfRange:s.fail==='nav'
+ if(st.silent||lost){$('morse').textContent='No identification signal';return}
  const code=st.code.replace('-','').split('').map(l=>dict[l]).join(' ')
  $('morse').textContent=st.code+'   '+code.replaceAll(' ','   /   ')
  try{
@@ -411,6 +458,7 @@ function advance(seconds){
 let last=0
 function frame(now){
  requestAnimationFrame(frame)
+ softTimeout()
  let dt=Math.min(.16,(now-last)/1000);last=now
  if(document.hidden||$('modal').open)return
  if(run){advance(dt*Number($('speed').value));if(!run||now-lastUI>95){refresh();lastUI=now}}
@@ -435,8 +483,8 @@ function init(){
  $('content').onclick=e=>{
   let d=e.target.closest('button')?.dataset;if(!d)return
   if(d.go){let [i,j]=d.go.split('/').map(Number);$('modal').close();start(i,j,'quiz')}
-  if(d.swap){changeRadio(s,+d.swap);monitor(s,nav(s));refresh();tune()}
-  if(d.ident)identify(+d.ident)
+  if(d.swap){d.swap==='adf'?swapADF():changeRadio(s,+d.swap);monitor(s,nav(s));refresh();tune(d.swap)}
+  if(d.ident)identify(d.ident==='adf'?'adf':+d.ident)
  }
  $('run').onclick=()=>{run=!run;refresh()}
  $('goLevel').onclick=()=>{s.vs=s.bank=0;refresh()}
@@ -458,7 +506,8 @@ function init(){
  }
  map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))move(e)}
  map.onlostpointercapture=()=>{drag=null;view.freeze=view.freezeScale=null;draw=true}
- for(let k of ['tune','CDI','BRG','DME','OBS','direct','sync'])$(k).onclick=()=>actionClick(k)
+ for(let k of ['tune','directTo'])$(k).onclick=()=>actionClick(k)
+ softIds.forEach((id,i)=>$(id).onclick=()=>softPress(i))
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return
   const d=b.dataset

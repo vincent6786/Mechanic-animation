@@ -17,6 +17,52 @@ const env={window:{matchMedia:()=>({matches:false}),addEventListener:noop},locat
 function checks(){
  let n=0
  const near=(x,y,t=.001)=>assert(Math.abs(x-y)<t,x+' vs '+y)
+ function pointers(){
+  // Cycle order of the BRG1 and BRG2 softkeys.
+  location.hash='#vor/1';route();s.brg1=s.brg2='off'
+  for(const [key,k,order] of [['BRG1','brg1',['nav1','gps','adf','off']],['BRG2','brg2',['nav2','gps','adf','off']]])
+   for(const src of order.concat(order[0])){actionClick(key);assert.equal(s[k],src)}
+  let b=nav(initial('vor',{x:0,y:0})).brg[0]
+  assert.equal(fix(b.dist),'0.0');assert.equal(b.ident,'SAC');assert.equal(b.label,'NAV1');assert.equal(b.angle,null)
+  b=nav(initial('vor',{x:9.49,y:9.91})).brg[0];near(b.dist,13.7,.1);assert.equal(b.ident,'SAC')
+  b=nav(initial('vor',{nav1:3})).brg[0];assert(!b.data&&b.angle===null&&b.dist===null)
+  b=nav(initial('vor',{fail:'nav'})).brg[0];assert(!b.data)
+  // A localizer frequency removes the pointer and its window.
+  assert.equal(nav(initial('vor',{nav1:2})).brg[0],null)
+  assert.equal(nav(initial('vor',{nav2:2,brg2:'nav2'})).brg[1],null)
+  b=nav(initial('vor',{x:0,y:-10,brg2:'adf'})).brg[1];near(delta(b.angle),0,.5);assert.equal(b.ident,'365');assert.equal(b.label,'ADF');near(b.dist,5.5)
+  assert(nav(initial('vor',{x:0,y:-64,brg2:'adf'})).brg[1].data)
+  for(const setup of [{x:0,y:-65},{fail:'adf'},{adf:1}]){b=nav(initial('vor',{brg2:'adf',...setup})).brg[1];assert(!b.data&&b.angle===null)}
+  b=nav(initial('vor',{brg2:'gps',x:3,y:4})).brg[1];assert.equal(b.ident,'FIX A');near(b.dist,5)
+  assert(!nav(initial('vor',{brg2:'gps',fault:'pos'})).brg[1].data)
+  assert.equal(nav(initial('vor',{brg1:'off'})).brg[0],null)
+ }
+ function controlsAndKeys(){
+  const labels=()=>softIds.map(id=>$(id).textContent)
+  let now=1000;clockNow=()=>now
+  location.hash='#vor/1';route()
+  const top=['','INSET','','PFD','','CDI','ADF','XPDR','IDENT','TMR/REF','NRST','ALERTS']
+  assert.deepEqual(labels(),top);assert($('sk4').disabled)
+  assert($('sk1').disabled&&$('sk1').title==='Not simulated in this lab'&&!$('sk3').disabled)
+  softPress(3)
+  assert.deepEqual(labels(),['SYN VIS','DFLTS','WIND','','BRG1','HSI FMT','BRG2','','ALT UNIT','STD BARO','BACK','ALERTS'])
+  assert(!$('sk4').disabled&&!$('sk6').disabled&&!$('sk10').disabled&&$('sk0').disabled)
+  softPress(10);assert.deepEqual(labels(),top)
+  softPress(3);now+=44000;softTimeout();assert.equal(softLevel,'pfd')
+  softPress(4);now+=44000;softTimeout();assert.equal(softLevel,'pfd')
+  now+=1000;softTimeout();assert.equal(softLevel,'top');assert.deepEqual(labels(),top)
+  softPress(5);softPress(5);assert.equal(s.source,0)
+  assert.equal($('sk4').textContent,'OBS');assert(!$('sk4').disabled)
+  softPress(4);assert(s.obs);softPress(4);assert(!s.obs)
+  softPress(6);assert($('modal').open);$('modal').close()
+  // PUSH HDG, PUSH CRS and Direct-To.
+  s.hdg=123;actionClick('pushHDG');assert.equal(s.bug,123)
+  s.x=3;s.y=-4;s.leg=10;actionClick('pushCRS');assert.equal(s.leg,10);assert(!s.obs)
+  actionClick('OBS');actionClick('pushCRS');near(s.obsCourse,wrap(atan(-3,4)),.6);assert(s.obs)
+  actionClick('directTo');assert(!s.obs&&s.direct);near(s.leg,atan(-3,4))
+  actionClick('CDI');assert.equal(s.source,1);s.crs=200;actionClick('pushCRS');assert.equal(nav(s).flag,'TO');near(nav(s).dev,0,.06)
+  location.hash='#ils/1';route();s.crs=40;actionClick('pushCRS');assert.equal(s.crs,0)
+ }
  function sim(a,sec){for(let j=0;j<Math.ceil(sec*10)&&!a.stop;j++)step(a,.1);return nav(a)}
  assert.equal(topics.length,9);assert.equal(lessons.length,9)
  for(let [i,l] of lessons.entries()){
@@ -42,7 +88,7 @@ function checks(){
    for(let act of [...($('inputs').innerHTML+' '+$('common').innerHTML).matchAll(/data-action="(\w+)"/g)].map(m=>m[1])){
     actionClick(act);check();$('modal').close()
    }
-   for(let key of ['CDI','BRG','DME','OBS','sync','direct']){actionClick(key);check()}
+   for(let key of ['CDI','PFD','BRG1','BRG2','BACK','ADF','OBS','pushHDG','pushCRS','directTo']){actionClick(key);check();$('modal').close()}
   }
  }
  assert.equal(n,27);assert.equal(reviewed.size,n)
@@ -53,7 +99,9 @@ function checks(){
  }
  assert.equal(nav(initial('vor',{x:0,y:0})).why,'CONE')
  assert.equal(nav(initial('vor',{nav1:3})).valid,false)
- assert.equal(nav(initial('vor',{x:0,y:0,alt:ft})).dme,1)
+ // Window distance is horizontal GPS distance: no slant range overhead.
+ near(nav(initial('vor',{x:0,y:0,alt:ft})).brg[0].dist,0)
+ pointers()
  let a=initial('ils',ils);assert(nav(a).gsError>0&&nav(a).dev<0)
  a.x=0;a.alt=nav(a).gp;near(nav(a).gsError,0);near(nav(a).dev,0)
  a.fail='gs';assert(!nav(a).gsValid&&nav(a).valid);a.fail='nav';assert(!nav(a).valid&&!nav(a).gsValid)
@@ -64,7 +112,7 @@ function checks(){
  a.phase='FINAL';assert(integrity(a).inactive&&!integrity(a).flagged&&integrity(a).scale===1&&nav(a).valid)
  a.fault='pos';assert(!integrity(a).fixOK)
  for(const side of [1,-1])for(const inbound of [0,47,90,193,315])for(let [d,t] of [[0,'Direct'],[109,'Direct'],[111,'Teardrop'],[179,'Teardrop'],[-179,'Parallel'],[-71,'Parallel'],[-69,'Direct']])assert.equal(entry(inbound,wrap(inbound+d*side),side).type,t)
- a=initial('arc',arc);near(nav(a).dme,20);near(a.hdg,270);near(a.crs,350)
+ a=initial('arc',arc);near(nav(a).brg[0].dist,20);near(nav(a).arcError,0);near(a.hdg,270);near(a.crs,350)
  for(let d=0;d<360;d+=10)for(let from=0;from<360;from+=45){
   a=initial('wind',{...gps,leg:d,from,wind:37});a.hdg=nav(a).wind.corrected
   near(delta(nav(a).wind.track-d),0);near(nav(a).wind.gs,nav(a).wind.onGS)
@@ -74,6 +122,7 @@ function checks(){
   assert((cos(nav(a).magnetic)-cos(h))*sign>0)
   a.lat=-30;assert((cos(nav(a).magnetic)-cos(h))*sign<0)
  }
+ controlsAndKeys()
  const get=j=>initial('afcs',afcsLesson[5][j][1])
  a=get(0);sim(a,10);near(a.hdg,0);afcs(a,'AP');sim(a,30);near(a.hdg,35,.5)
  afcs(a,'DISC');assert(!a.ap&&a.fd)

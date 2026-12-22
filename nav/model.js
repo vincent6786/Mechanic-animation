@@ -18,10 +18,12 @@ const navaids=[
  {code:'MOD',freq:'114.60',p:[41.35,-38.43],type:'VOR'},
  {code:'MYV',freq:'110.80',p:[-12.43,37.25],type:'VOR'},
  {code:'ILA',freq:'114.40',p:[-32.27,29.52],type:'VOR'}]
+// Training NDB on the I-LAB final approach course. Not a real station.
+const ndbs=[{code:'TRN',freq:'365',p:[0,-4.5]},{code:'—',freq:'400',p:[0,0],silent:true}],adfRange=60
 const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass']
 const base=()=>({
  x:1.1,y:-9,hdg:0,bug:0,crs:0,crs2:135,leg:0,alt:3000,sel:4000,vs:0,tas:100,wind:0,from:270,bank:0,
- source:1,nav1:0,nav2:1,stby1:2,stby2:0,brg:1,dme:1,obs:false,obsCourse:0,fail:'none',
+ source:1,nav1:0,nav2:1,stby1:2,stby2:0,brg1:'nav1',brg2:'off',adf:0,adfStby:1,direct:false,obs:false,obsCourse:0,fail:'none',
  phase:'TERM',sats:7,baro:false,geometry:'good',fault:'ok',forecast:'good',prediction:false,
  inbound:0,arrival:25,turn:1,legSec:60,timer:0,timing:false,radius:10,intercept:30,outbound:false,
  lat:39,accel:0,variation:13,deviation:0,
@@ -40,7 +42,7 @@ function initial(topic,setup={}){
  return s
 }
 function placeHold(s){[s.x,s.y]=vec(s.arrival+180,3);s.leg=s.inbound;s.bug=s.hdg=s.arrival}
-function placeArc(s){s.x=0;s.y=Math.sqrt(Math.max(0,s.radius**2-(s.alt/ft)**2));s.bug=s.hdg=wrap(90*s.turn);s.crs=wrap(10*s.turn)}
+function placeArc(s){s.x=0;s.y=s.radius;s.bug=s.hdg=wrap(90*s.turn);s.crs=wrap(10*s.turn)}
 function entry(inbound,arrival,side){
  // AIM 5-3-8 figure. Reflect across inbound axis for left turns.
  const d=delta((arrival-inbound)*side)
@@ -67,6 +69,23 @@ function integrity(s){
 }
 function course(s){return s.source===0?(s.obs?s.obsCourse:s.leg):s.source===1?s.crs:s.crs2}
 function radio(s,j){return navaids[s['nav'+j]]}
+// G1000 bearing pointer n (1 or 2). null: pointer and information window are both absent.
+// Distance is the GPS great-circle distance (horizontal), so it needs a GPS position but no station ranging.
+function bearingSource(s,n,gpsStat){
+ const src=s['brg'+n]
+ if(src==='off')return null
+ let st,data
+ if(src==='gps'){st={code:'FIX A',p:[0,0]};data=!gpsStat.flagged}
+ else if(src==='adf'){st=ndbs[s.adf];data=!st.silent&&s.fail!=='adf'&&Math.hypot(s.x-st.p[0],s.y-st.p[1])<=adfRange}
+ else{
+  st=radio(s,n)
+  if(st.type==='LOC')return null
+  data=!st.silent&&s.fail!=='nav'
+ }
+ const range=Math.hypot(s.x-st.p[0],s.y-st.p[1])
+ return {n,src,label:src==='gps'?'GPS':src==='adf'?'ADF':'NAV'+n,data,code:st.code,ident:src==='adf'?st.freq:st.code,p:st.p,
+  dist:data&&gpsStat.fixOK?range:null,angle:data&&range>.03?atan(st.p[0]-s.x,st.p[1]-s.y):null}
+}
 function nav(s){
  const gps=s.source===0,st=gps?{type:'GPS',code:'FIX A',p:[0,0]}:radio(s,s.source)
  const loc=st.type==='LOC',c=course(s),x=s.x-st.p[0],y=s.y-st.p[1],range=Math.hypot(x,y)
@@ -96,17 +115,14 @@ function nav(s){
  const valid=!why,signal=gps?'GPS':st.type+s.source
  const desired=s.topic==='hold'?s.inbound:s.topic==='arc'?wrap(radial+90*s.turn):loc?0:c
  const wind=windSolution(s,desired)
- const dmeSt=s.dme?radio(s,s.dme):null
- const dme=dmeSt&&!dmeSt.silent&&dmeSt.type==='VOR'&&s.fail!=='dme'?Math.hypot(s.x-dmeSt.p[0],s.y-dmeSt.p[1],s.alt/ft):null
- const brgSt=s.brg===3?{code:'FIX A',p:[0,0]}:s.brg?radio(s,s.brg):null
- const pointer=brgSt&&!brgSt.silent&&brgSt.type!=='LOC'&&(s.brg===3?!gpsStat.flagged:s.fail!=='nav')&&Math.hypot(s.x-brgSt.p[0],s.y-brgSt.p[1])>.03?atan(brgSt.p[0]-s.x,brgSt.p[1]-s.y):null
- const arcError=Math.hypot(s.x,s.y,s.alt/ft)-s.radius
+ const brg=[1,2].map(n=>bearingSource(s,n,gpsStat))
+ const arcError=Math.hypot(s.x,s.y)-s.radius
  const intercept=wrap(c-Math.sign(right)*s.intercept)
  const intWind=windSolution(s,intercept)
  const compassErr=sin(s.lat)*(-1.15*s.bank*cos(s.hdg)-16*s.accel*sin(s.hdg))
  const magnetic=wrap(s.hdg+s.deviation+compassErr)
  return {st,signal,gps,loc,valid,why,c,x,y,range,radial,bearing,right,along,flag:valid?flag:'',fs,unit,dev,dots:dev*2,
-  gsValid,gp,gsError,gpsStat,wind,desired,dme,brgSt,pointer,arcError,intercept,intWind,compassErr,magnetic,
+  gsValid,gp,gsError,gpsStat,wind,desired,brg,arcError,intercept,intWind,compassErr,magnetic,
   depth:entry(s.inbound,s.arrival,s.turn),rate:Math.tan(s.bank*rad)*9.80665/(s.tas*.514444)/rad}
 }
 function inform(s,msg,dur=8){s.alert=msg;s.alertLife=dur}

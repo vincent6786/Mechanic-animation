@@ -13,7 +13,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,25vw,393px);he
 #flight{border-right:1px solid #354959}
 #glass{min-height:0;flex:1;display:grid;place-items:center;position:relative;background:linear-gradient(112deg,#24303c,#141e2a 35%,#26303c 87%,#121b25)}
 #monitor{position:absolute;background:black;box-shadow:0 0 0 3px #090e14,0 0 0 4px #3a495a,0 4px 10px #050a11;display:block;border-radius:3px}
-.soft{gap:5px;padding:7px 10px 10px;background:linear-gradient(#212d39,#17222e);justify-content:space-evenly}.soft button,.keys button{font:bold 12px var(--mono);letter-spacing:.02em;min-height:32px;flex:1;white-space:nowrap;padding:4px 3px;color:white;background:linear-gradient(#344454,#1a2531);border:1px solid #526271;border-bottom:2px solid #0c141e;box-shadow:0 2px 2px #060e1999;border-radius:5px}.keys button[aria-pressed=true],.soft button[aria-pressed=true]{border-color:#589b8e;color:var(--mint);background:#203c43}.keys button:hover,.soft button:hover{box-shadow:0 0 0 1px var(--cyan)}
+.soft{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding:7px 8px 10px;background:linear-gradient(#212d39,#17222e)}.soft button,.keys button{font:bold 12px var(--mono);letter-spacing:.02em;min-height:32px;flex:1;white-space:nowrap;padding:4px 3px;color:white;background:linear-gradient(#344454,#1a2531);border:1px solid #526271;border-bottom:2px solid #0c141e;box-shadow:0 2px 2px #060e1999;border-radius:5px}.soft button{font-size:10px;line-height:1.15;white-space:normal;padding:3px 1px}.soft button:disabled:empty{opacity:.3}.push{width:100%;min-height:24px;padding:2px;margin-top:2px;font:10px var(--mono)}.keys button[aria-pressed=true],.soft button[aria-pressed=true]{border-color:#589b8e;color:var(--mint);background:#203c43}.keys button:hover,.soft button:hover{box-shadow:0 0 0 1px var(--cyan)}
 canvas{display:block}#mapArea{flex:1;min-height:0;position:relative}#map,#instrument{position:absolute;width:100%;height:100%}#map{touch-action:none;cursor:crosshair}#map:active{cursor:grabbing}#aux{position:relative;height:clamp(130px,18vh,183px)}#legend{display:flex;justify-content:space-around;gap:4px;padding:5px 8px;font:10px var(--mono);color:#aec6d9;background:#0e2031}#legend b{font-size:12px}#legend b:first-child{color:var(--cyan)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 5px;background:#0f1b29}.stats>div{padding:0 13px;border-left:1px solid var(--line);min-width:0}.stats>div:first-child{border:0}.stats span{color:var(--muted);font-size:11.5px;display:block;margin-bottom:4px}.stats b{display:block;font-size:clamp(15px,1.4vw,23px);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #desk{padding:11px 15px 12px;background:#122130}#primary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:15px}.knob .label{font-size:11px;letter-spacing:.04em;text-align:center;display:block}.adjust{justify-content:space-between;gap:1px;margin:4px 0;background:#0b1926;border-radius:6px;border:1px solid #344a5e}
@@ -31,16 +31,16 @@ dialog{background:#102032;color:#f2f8ff;max-height:87dvh;width:min(620px,94vw);p
 @media(min-width:1450px){#panes{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 @media(max-width:1190px){nav span{display:none}nav button{font-size:12px;padding:6px 8px}.clock .tiny{display:none}#primary{gap:8px}aside{padding:13px 14px}.bar{padding:6px 9px}.adjust input{font-size:13px}#desk{padding:10px}.stats>div{padding:0 8px}}
 @media(max-width:1040px){#backPanel{display:inline-block}#side{scroll-margin-top:53px}main{display:flex;flex-direction:column;height:auto;min-height:0}#panes{flex:auto;height:clamp(465px,57vw,590px)}header{position:sticky;top:0;z-index:5}aside{overflow:visible;border:0;border-top:1px solid var(--line);padding:17px 20px 36px}#sideGrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}#intro{min-height:0}.kicker{font-size:11px}h1{font-size:22px}.pair .adjust input{font-size:15px}}
-@media(max-width:720px){header{padding:0 6px;gap:2px;height:47px}nav span{display:inline}#mobile{display:flex;margin:6px 9px}#panes{height:clamp(414px,113vw,585px);grid-template-columns:1fr}#panes:not(.showMap) #plotPanel,#panes.showMap #flight{display:none}#flight{border:none}#primary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}.bar{height:38px}.stats{grid-template-columns:1fr 1fr;gap:9px;padding:9px 7px}.stats b{font-size:15px}.stats span{font-size:11px;margin-bottom:2px}.stats>div{border:0}.clock{gap:5px}.clock button{padding:6px}.counter{margin:0 3px}.clock #run{min-width:68px}#sideGrid{display:block}aside{padding:14px 15px 32px}#aux{height:clamp(125px,34vw,160px)}.soft{gap:3px;padding:6px 5px}.soft button{font-size:11px;min-height:35px}.adjust input{font-size:15px}.adjust button{min-width:24px;min-height:30px}#mobile button{min-height:32px}.keys button{min-height:38px}.clock .tiny{display:none}#refs{font-size:11px;padding:5px 7px}.clock select{width:56px}.label{font-size:10px}}
+@media(max-width:720px){header{padding:0 6px;gap:2px;height:47px}nav span{display:inline}#mobile{display:flex;margin:6px 9px}#panes{height:clamp(414px,113vw,585px);grid-template-columns:1fr}#panes:not(.showMap) #plotPanel,#panes.showMap #flight{display:none}#flight{border:none}#primary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}.bar{height:38px}.stats{grid-template-columns:1fr 1fr;gap:9px;padding:9px 7px}.stats b{font-size:15px}.stats span{font-size:11px;margin-bottom:2px}.stats>div{border:0}.clock{gap:5px}.clock button{padding:6px}.counter{margin:0 3px}.clock #run{min-width:68px}#sideGrid{display:block}aside{padding:14px 15px 32px}#aux{height:clamp(125px,34vw,160px)}.soft{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px 5px}.soft button{font-size:11px;min-height:35px}.adjust input{font-size:15px}.adjust button{min-width:24px;min-height:30px}#mobile button{min-height:32px}.keys button{min-height:38px}.clock .tiny{display:none}#refs{font-size:11px;padding:5px 7px}.clock select{width:56px}.label{font-size:10px}}
 </style></head>
 <body>
 <header><button id="prev" aria-label="Previous lesson">‹</button><nav id="tabs" aria-label="Navigation lessons"></nav><button id="next" aria-label="Next lesson">›</button><button id="refs">Guide ↗</button></header>
 <main><section id="bench" aria-label="Instrument simulator">
 <div class="modes" id="mobile"><button id="showPfd">PFD</button><button id="showMap">Plan &amp; diagram</button><button id="toInputs">Controls ↓</button></div>
 <div id="panes">
-<section class="panel" id="flight"><div class="bar"><span class="tag">G1000 · PFD</span><div class="tools"><button id="tune">NAV radios</button><button id="afcs" hidden>AFCS</button></div></div>
+<section class="panel" id="flight"><div class="bar"><span class="tag">G1000 · PFD</span><div class="tools"><button id="tune">NAV radios</button><button id="directTo" title="Direct-To FIX A" aria-label="Direct-To FIX A">D→</button><button id="afcs" hidden>AFCS</button></div></div>
 <div id="glass"><canvas id="monitor" role="img" aria-label="Primary flight display"></canvas></div>
-<div class="soft"><button id="CDI" title="Cycle navigation source">CDI</button><button id="OBS" title="Toggle GPS OBS">OBS</button><button id="BRG" title="Cycle bearing pointer 1">BRG1</button><button id="DME" title="Cycle DME receiver">DME</button><button id="sync" title="Set heading bug to heading">HDG SYNC</button><button id="direct" title="Center on station or GPS fix">CRS SYNC</button></div>
+<div class="soft" role="group" aria-label="PFD softkeys"><button id="sk0"></button><button id="sk1"></button><button id="sk2"></button><button id="sk3"></button><button id="sk4"></button><button id="sk5"></button><button id="sk6"></button><button id="sk7"></button><button id="sk8"></button><button id="sk9"></button><button id="sk10"></button><button id="sk11"></button></div>
 </section>
 <section class="panel" id="plotPanel"><div class="bar"><span class="tag">Plan · N up</span><div class="tools"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="lock">Follow</button><button id="trail">Clear trail</button></div></div>
 <div id="mapArea"><canvas role="img" id="map" aria-label="North-up plot. Drag to reposition the aircraft."></canvas></div>
@@ -88,10 +88,12 @@ const navaids=[
  {code:'MOD',freq:'114.60',p:[41.35,-38.43],type:'VOR'},
  {code:'MYV',freq:'110.80',p:[-12.43,37.25],type:'VOR'},
  {code:'ILA',freq:'114.40',p:[-32.27,29.52],type:'VOR'}]
+// Training NDB on the I-LAB final approach course. Not a real station.
+const ndbs=[{code:'TRN',freq:'365',p:[0,-4.5]},{code:'—',freq:'400',p:[0,0],silent:true}],adfRange=60
 const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass']
 const base=()=>({
  x:1.1,y:-9,hdg:0,bug:0,crs:0,crs2:135,leg:0,alt:3000,sel:4000,vs:0,tas:100,wind:0,from:270,bank:0,
- source:1,nav1:0,nav2:1,stby1:2,stby2:0,brg:1,dme:1,obs:false,obsCourse:0,fail:'none',
+ source:1,nav1:0,nav2:1,stby1:2,stby2:0,brg1:'nav1',brg2:'off',adf:0,adfStby:1,direct:false,obs:false,obsCourse:0,fail:'none',
  phase:'TERM',sats:7,baro:false,geometry:'good',fault:'ok',forecast:'good',prediction:false,
  inbound:0,arrival:25,turn:1,legSec:60,timer:0,timing:false,radius:10,intercept:30,outbound:false,
  lat:39,accel:0,variation:13,deviation:0,
@@ -110,7 +112,7 @@ function initial(topic,setup={}){
  return s
 }
 function placeHold(s){[s.x,s.y]=vec(s.arrival+180,3);s.leg=s.inbound;s.bug=s.hdg=s.arrival}
-function placeArc(s){s.x=0;s.y=Math.sqrt(Math.max(0,s.radius**2-(s.alt/ft)**2));s.bug=s.hdg=wrap(90*s.turn);s.crs=wrap(10*s.turn)}
+function placeArc(s){s.x=0;s.y=s.radius;s.bug=s.hdg=wrap(90*s.turn);s.crs=wrap(10*s.turn)}
 function entry(inbound,arrival,side){
  // AIM 5-3-8 figure. Reflect across inbound axis for left turns.
  const d=delta((arrival-inbound)*side)
@@ -137,6 +139,23 @@ function integrity(s){
 }
 function course(s){return s.source===0?(s.obs?s.obsCourse:s.leg):s.source===1?s.crs:s.crs2}
 function radio(s,j){return navaids[s['nav'+j]]}
+// G1000 bearing pointer n (1 or 2). null: pointer and information window are both absent.
+// Distance is the GPS great-circle distance (horizontal), so it needs a GPS position but no station ranging.
+function bearingSource(s,n,gpsStat){
+ const src=s['brg'+n]
+ if(src==='off')return null
+ let st,data
+ if(src==='gps'){st={code:'FIX A',p:[0,0]};data=!gpsStat.flagged}
+ else if(src==='adf'){st=ndbs[s.adf];data=!st.silent&&s.fail!=='adf'&&Math.hypot(s.x-st.p[0],s.y-st.p[1])<=adfRange}
+ else{
+  st=radio(s,n)
+  if(st.type==='LOC')return null
+  data=!st.silent&&s.fail!=='nav'
+ }
+ const range=Math.hypot(s.x-st.p[0],s.y-st.p[1])
+ return {n,src,label:src==='gps'?'GPS':src==='adf'?'ADF':'NAV'+n,data,code:st.code,ident:src==='adf'?st.freq:st.code,p:st.p,
+  dist:data&&gpsStat.fixOK?range:null,angle:data&&range>.03?atan(st.p[0]-s.x,st.p[1]-s.y):null}
+}
 function nav(s){
  const gps=s.source===0,st=gps?{type:'GPS',code:'FIX A',p:[0,0]}:radio(s,s.source)
  const loc=st.type==='LOC',c=course(s),x=s.x-st.p[0],y=s.y-st.p[1],range=Math.hypot(x,y)
@@ -166,17 +185,14 @@ function nav(s){
  const valid=!why,signal=gps?'GPS':st.type+s.source
  const desired=s.topic==='hold'?s.inbound:s.topic==='arc'?wrap(radial+90*s.turn):loc?0:c
  const wind=windSolution(s,desired)
- const dmeSt=s.dme?radio(s,s.dme):null
- const dme=dmeSt&&!dmeSt.silent&&dmeSt.type==='VOR'&&s.fail!=='dme'?Math.hypot(s.x-dmeSt.p[0],s.y-dmeSt.p[1],s.alt/ft):null
- const brgSt=s.brg===3?{code:'FIX A',p:[0,0]}:s.brg?radio(s,s.brg):null
- const pointer=brgSt&&!brgSt.silent&&brgSt.type!=='LOC'&&(s.brg===3?!gpsStat.flagged:s.fail!=='nav')&&Math.hypot(s.x-brgSt.p[0],s.y-brgSt.p[1])>.03?atan(brgSt.p[0]-s.x,brgSt.p[1]-s.y):null
- const arcError=Math.hypot(s.x,s.y,s.alt/ft)-s.radius
+ const brg=[1,2].map(n=>bearingSource(s,n,gpsStat))
+ const arcError=Math.hypot(s.x,s.y)-s.radius
  const intercept=wrap(c-Math.sign(right)*s.intercept)
  const intWind=windSolution(s,intercept)
  const compassErr=sin(s.lat)*(-1.15*s.bank*cos(s.hdg)-16*s.accel*sin(s.hdg))
  const magnetic=wrap(s.hdg+s.deviation+compassErr)
  return {st,signal,gps,loc,valid,why,c,x,y,range,radial,bearing,right,along,flag:valid?flag:'',fs,unit,dev,dots:dev*2,
-  gsValid,gp,gsError,gpsStat,wind,desired,dme,brgSt,pointer,arcError,intercept,intWind,compassErr,magnetic,
+  gsValid,gp,gsError,gpsStat,wind,desired,brg,arcError,intercept,intWind,compassErr,magnetic,
   depth:entry(s.inbound,s.arrival,s.turn),rate:Math.tan(s.bank*rad)*9.80665/(s.tas*.514444)/rad}
 }
 function inform(s,msg,dur=8){s.alert=msg;s.alertLife=dur}
@@ -327,8 +343,8 @@ function step(s,dt){
 }
 
 // Each case specifies an initial snapshot, a prediction, its explanation and a hands-on experiment.
-const ils={nav1:2,stby1:0,brg:0,dme:0,x:.13,y:-5,alt:1480,tas:80,sel:2000}
-const gps={source:0,x:.45,y:-8,brg:3,dme:0}
+const ils={nav1:2,stby1:0,brg1:'off',x:.13,y:-5,alt:1480,tas:80,sel:2000}
+const gps={source:0,x:.45,y:-8,brg1:'gps'}
 const arc={turn:-1,startArc:true,radius:20,alt:3000}
 const autopilot={ap:true,fd:true,latMode:'HDG',vert:'ALT',alt:2000,sel:3500}
 const lessons=[
@@ -342,10 +358,10 @@ const lessons=[
  ]],
  ['HSI','HSI interpretation','Separate aircraft heading, selected course, bearing pointer and ground track. Try rotating only the heading.',
  'G1000 Pilot’s Guide pp. 53–62 · FAA IFH Ch. 9',
- 'The top index reads magnetic heading. The cyan bug shows selected heading, the hollow magenta diamond is ground track, and BRG1 points at the selected station or fix. The green single-line arrow is NAV1, double line NAV2. GPS uses magenta. Cross-check the source before interpreting a deflection. BRG and DME may be selected independently of the CDI. This trainer uses the 360° rose.',
+ 'The top index reads magnetic heading. The cyan bug shows selected heading, the hollow magenta diamond is ground track, and the light blue bearing pointers point at their sources: BRG1 (single line) NAV1, GPS or ADF, and BRG2 (double line) NAV2, GPS or ADF. The window beside each pointer shows GPS distance, identifier and source. The green single-line course arrow is NAV1, double line NAV2. GPS uses magenta. Cross-check the source before interpreting a deflection. BRG1 and BRG2 may be selected independently of the CDI. This trainer uses the 360° rose.',
  [
  ['Four different directions',{x:-4,y:-5,crs:45,hdg:70,bug:40,wind:24,from:160},'What does the magenta diamond on the rose represent?',['Selected course','Ground track','Bearing to the VOR'],1,'Wind changes ground track while the heading index stays on the nose. Set wind speed to zero and compare the diamond with the index.'],
- ['Independent receivers',{source:2,x:-3,y:0,hdg:117,crs2:112,brg:1,dme:2},'The HSI shows VOR2. Does BRG1 have to point to LIN?',['Yes, always','Only if the CDI is centered','No, BRG1 is independently selected'],2,'The pointer starts on SAC and the course uses LIN. Select NAV2 for BRG1 and compare both distances with the chart.'],
+ ['Independent receivers',{source:2,x:-3,y:0,hdg:117,crs2:112,brg1:'nav1',brg2:'gps'},'The HSI shows VOR2. Does BRG1 have to point to LIN?',['Yes, always','Only if the CDI is centered','No, BRG1 is independently selected'],2,'BRG1 points to SAC on NAV1 while the course uses LIN on NAV2. Compare the BRG1 window (NAV1, SAC) with the BRG2 window (GPS, FIX A): FIX A is at SAC, so direction and distance agree although the sources differ. Then cycle BRG2 to NAV2 for the distance to LIN.'],
  ['GPS versus VOR',{...gps,hdg:35,bug:70,wind:18,from:270},'Press CDI once from GPS with SAC tuned on NAV1. What appears?',['Green VOR1','Magenta LOC1','GPS OBS'],0,'CDI cycles GPS, NAV1, NAV2. The active frequency determines VOR or LOC. Watch the arrow color and source label before using deviation.']
  ]],
  ['ILS','ILS · localizer & glide slope','Fly the synthetic runway 36 front course. Compare the HSI needle and green G diamond with the approach profile.',
@@ -375,13 +391,13 @@ const lessons=[
  ['Parallel entry',{...gps,arrival:235},'What is the initial parallel heading for a standard 360° inbound hold?',['180°','150°','360°'],0,'Parallel the holding course outbound on the nonholding side for one minute, then return to the fix or intercept inbound. Compare the dashed ray with the racetrack.'],
  ['Left turns',{...gps,arrival:215,turn:-1,wind:12,from:90},'Mirror a right-turn teardrop across a north inbound course. Which side is the hold on now?',['East','West','North'],1,'Facing inbound, the holding side is left or west. The no-wind teardrop is 210°. Watch how wind affects actual track and time.']
  ]],
- ['DME arc','DME arcs','Compare station bearing, slant range and radial. Turn and twist in ten-degree steps or explore a lead-in from outside the arc.',
- 'FCTM §6.2.7, pp. 154–155 · FAA AIM 1-1-7 · Pilot’s Guide pp. 56–58',
- 'DME measures slant range. The plan-view radius is smaller at altitude. A changing station bearing with nearly constant DME is expected on an arc. The FCTM example uses a 0.5 NM entry lead. Lead for the exit radial depends on arc radius and groundspeed. The two leads measure different things. Turn and twist are instantaneous teaching steps. Use bank and the clock for continuous turns.',
+ ['Arc','Arcs on GPS distance','Compare station bearing, GPS distance and radial. Turn and twist in ten-degree steps or explore a lead-in from outside the arc.',
+ 'FCTM §6.2.7, pp. 154–155 · G1000 Pilot’s Guide pp. 56–58',
+ 'This DA40 has no DME; the bearing window shows GPS distance to the station. Tune SAC on NAV1 and set BRG1 to NAV1: the distance to SAC is in the BRG1 window. It is horizontal great-circle distance, so altitude does not add to it. A changing station bearing with nearly constant distance is expected on an arc. The FCTM example uses a 0.5 NM entry lead. Lead for the exit radial depends on arc radius and groundspeed. The two leads measure different things. Turn and twist are instantaneous teaching steps. Use bank and the clock for continuous turns.',
  [
- ['Turn ten, twist ten',arc,'North of SAC, arcing west on 20 DME. After heading 270°, which radial comes next?',['010°','350°','090°'],1,'Start with 350° set. At CDI center, turn 10° left and twist to 340°. Repeat in still air and watch range. The method approximates a circle with short legs.'],
- ['Entry lead',{radius:10,x:0,y:11.2,hdg:180,crs:180,turn:1},'Inbound to a 10 DME arc, when does the FCTM example start the turn?',['10.5 DME','10.0 DME','9.5 DME'],0,'The school example leads by 0.5 NM. Monitor DME rather than the horizontal grid. Compare with another groundspeed.'],
- ['Station overhead',{radius:5,x:0,y:0,alt:6076,hdg:90},'Directly over a sea-level DME at 6,076 ft. What distance is indicated?',['0 NM','6 NM','About 1 NM'],2,'DME includes vertical separation. Overhead the VOR bearing is unreliable while the range is approximately one nautical mile.']
+ ['Turn ten, twist ten',arc,'North of SAC, arcing west at 20 NM. After heading 270°, which radial comes next?',['010°','350°','090°'],1,'Start with 350° set. At CDI center, turn 10° left and twist to 340°. Repeat in still air and watch the BRG1 distance. The method approximates a circle with short legs.'],
+ ['Entry lead',{radius:10,x:0,y:11.2,hdg:180,crs:180,turn:1},'Inbound to a 10 NM arc, when does the FCTM example start the turn?',['10.5 NM','10.0 NM','9.5 NM'],0,'The school example leads by 0.5 NM. Monitor the BRG1 distance. Compare with another groundspeed.'],
+ ['Station overhead',{radius:5,x:0,y:0,alt:6076,hdg:90},'Directly over SAC at 6,076 ft. What distance does the BRG1 window show?',['0.0 NM','6 NM','About 1 NM'],0,'The window shows GPS horizontal distance, so height above the station does not add to it. Overhead the VOR bearing is unreliable.']
  ]],
  ['Intercept','Radial intercepts','Choose a radial and direction. Set the intercept heading, run time, then turn onto a wind-corrected heading as the CDI closes.',
  'FAA IFH Ch. 9 · FCTM §6.1.4 · G1000 Pilot’s Guide pp. 58–60',
@@ -401,8 +417,8 @@ const lessons=[
  'FAA Instrument Flying Handbook Ch. 5 · FAA Pilot’s Handbook Chs. 8, 16',
  'Variation relates true and magnetic north. Deviation is installation error. Here positive deviation adds to magnetic heading to get the displayed compass value. In the northern hemisphere a compass lags a turn through north and leads through south. Acceleration appears as a turn north on east or west headings and deceleration as south. Dip effects reverse in the southern hemisphere. The model excludes damping and local field anomalies. It cannot supply rollout lead angles.',
  [
- ['Accelerate east',{hdg:90,accel:1,brg:0},'In the northern hemisphere, accelerate on 090° with wings level. What does the magnetic compass suggest?',['Turn north','Turn south','No dip error'],0,'ANDS means accelerate north, decelerate south. The apparent turn does not require a heading change. Select steady speed to isolate deviation.'],
- ['Turning through north',{hdg:350,bank:15,brg:0},'In a right turn approaching north in the northern hemisphere, what happens?',['Compass leads','Compass lags','AHRS must fail'],1,'UNOS is a northern-hemisphere memory aid for undershooting north and overshooting south when using the magnetic compass. Compare turns near south and reverse hemisphere.']
+ ['Accelerate east',{hdg:90,accel:1,brg1:'off'},'In the northern hemisphere, accelerate on 090° with wings level. What does the magnetic compass suggest?',['Turn north','Turn south','No dip error'],0,'ANDS means accelerate north, decelerate south. The apparent turn does not require a heading change. Select steady speed to isolate deviation.'],
+ ['Turning through north',{hdg:350,bank:15,brg1:'off'},'In a right turn approaching north in the northern hemisphere, what happens?',['Compass leads','Compass lags','AHRS must fail'],1,'UNOS is a northern-hemisphere memory aid for undershooting north and overshooting south when using the magnetic compass. Compare turns near south and reverse hemisphere.']
  ]],
  ['AFCS','GFC 700 · optional','Operate the flight director and autopilot. Read the mode strip after every change. White means armed, green means active. Run time to fly a capture.',
  'G1000 Pilot’s Guide §§7.1–7.5, pp. 395–425 · AFMS Rev. 9 pp. 10–11',
@@ -538,9 +554,14 @@ function pfd(g,s,q){
   local(0,0,s.bug-s.hdg,()=>poly([[-18,-157],[-18,-143],[-7,-143],[0,-151],[7,-143],[18,-143],[18,-157]],cyan,'#065770',1))
   local(0,0,q.wind.track-s.hdg,()=>poly([[0,-143],[5,-135],[0,-127],[-5,-135]],'#0e254b',pink,2.8))
   circle(0,0,95,null,'#b5c7df99',1.2)
-  if(q.pointer!==null)local(0,0,q.pointer-s.hdg,()=>{
-   line([[0,-135],[0,-95]],cyan,3);line([[-10,-112],[0,-124],[10,-112]],cyan,3)
-   line([[0,95],[0,135]],cyan,3)
+  // Bearing pointers lie beneath the CDI: BRG1 single line, BRG2 double line.
+  for(const b of q.brg)if(b&&b.angle!==null)local(0,0,b.angle-s.hdg,()=>{
+   for(const x of b.n===1?[0]:[-4.5,4.5]){
+    line([[x,b.n===1?-135:-122],[x,-95]],cyan,b.n===1?3:2.4)
+    line([[x,95],[x,135]],cyan,b.n===1?3:2.4)
+   }
+   line([[-11,-112],[0,-126],[11,-112]],cyan,3)
+   if(b.n===2)line([[0,-126],[0,-136]],cyan,2.4)
   })
   local(0,0,q.c-s.hdg,()=>{
    for(let n of [-2,-1,1,2])circle(32*n,0,4.6,null,ink,1.8)
@@ -566,20 +587,22 @@ function pfd(g,s,q){
   let x=j?475:128;rect(x,321,117,27,dark)
   label(x+6,335,j?'CRS':'HDG',ink,15,'left');label(x+112,335,hd(j?q.c:s.bug),j?col:cyan,21,'right')
  }
- if(s.dme){
-  rect(11,426,140,80,dark);label(22,442,'DME  NAV'+s.dme,cyan,16,'left')
-  label(22,469,q.dme===null?'– – . –':fix(q.dme)+' NM',ink,22,'left')
-  label(22,493,radio(s,s.dme).freq,ink,15,'left')
+ // Bearing information windows: BRG1 lower left of the HSI, BRG2 lower right (Pilot's Guide p. 57).
+ for(const b of q.brg){
+  if(!b)continue
+  const x=b.n===1?58:522
+  rect(x,516,140,84,dark)
+  if(b.data){
+   label(x+70,531,(b.dist===null?'– – . –':fix(b.dist))+' NM',ink,18)
+   label(x+70,556,b.ident,ink,19)
+  }else label(x+70,543,'NO DATA',ink,18)
+  label(x+56,582,b.label,cyan,16)
+  for(const dx of b.n===1?[0]:[-2.5,2.5])line([[x+92+dx,590],[x+92+dx,576]],cyan,1.6)
+  line([[x+86,580],[x+92,573],[x+98,580]],cyan,1.6)
  }
- if(s.brg){
-  rect(11,513,140,83,dark)
-  label(22,530,'BRG1  '+(s.brg===3?'GPS':'NAV'+s.brg),cyan,16,'left')
-  label(22,556,q.pointer===null?'– – –':q.brgSt.code,ink,20,'left')
-  label(22,581,q.pointer===null?'– – –':hd(q.pointer),cyan,18,'left')
- }
- rect(565,516,145,80,dark)
+ rect(565,420,145,80,dark)
  for(const [i,[key,v]] of [['TRK',hd(q.wind.track)],['GS',Math.round(q.wind.gs)+' KT'],['V/S',signed(Math.round(s.vs/10)*10)]].entries()){
-  label(574,532+i*24,key,muted,15,'left');label(701,532+i*24,v,ink,17,'right')
+  label(574,436+i*24,key,muted,15,'left');label(701,436+i*24,v,ink,17,'right')
  }
  if(q.gps&&q.gpsStat.inactive){rect(205,226,310,62,dark);label(360,242,'RAIM UNAVAIL · APR NOT ACTIVE',gold,17);label(360,270,'FLY MISSED APPROACH',gold,19)}
  else if(q.gps&&q.gpsStat.message){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
@@ -590,8 +613,12 @@ function pfd(g,s,q){
   // NAV tunes standby on the left, active on the right. COM is the reverse.
   label(55,y,navaids[s['stby'+j]].freq,cyan,16,'left')
   label(128,y,radio(s,j).freq,s.source===j?green:ink,16,'left')
-  label(714,y,j===1?'123.450   121.500   COM1':'122.800   124.000   COM2',j===1?green:ink,15,'right')
+  // COM: active on the left, standby on the right. Only the transmitting COM1 active is green.
+  const [active,standby]=j===1?['123.450','121.500']:['122.800','124.000']
+  label(595,y,active,j===1?green:ink,15,'right');label(662,y,standby,j===1?ink:'#8b98a5',15,'right')
+  label(714,y,'COM'+j,ink,15,'right')
  }
+ line([[603,3],[668,3],[668,23],[603,23],[603,3]],cyan,1.2)
  rect(208,0,304,48,'#060e1a','#7691ae')
  if(s.fd||s.apFlash>0){
   const flash=s.armedFlash>0&&Math.floor(s.armedFlash*2)%2===1
@@ -603,8 +630,11 @@ function pfd(g,s,q){
   if(s.failureTime>0)label(220,36,s.failedMode+' LOST',Math.floor(s.failureTime*2)%2?gold:'#ad792a',14,'left')
   else label(220,36,s.fd?(s.ap?'SERVOS ON':'HAND FLY'):'',cyan,13,'left')
  }else{
-  label(221,13,'→  FIX A',pink,16,'left');label(498,13,'DIS  '+fix(Math.hypot(s.x,s.y))+' NM',ink,16,'right')
-  label(221,36,'DTK  '+hd(s.leg),pink,16,'left');label(498,36,'TRK  '+hd(q.wind.track),ink,16,'right')
+  // Navigation status box: active leg, then distance and bearing to the active waypoint (Pilot's Guide p. 132).
+  const fixOK=q.gpsStat.fixOK,dis=Math.hypot(s.x,s.y)
+  label(360,13,(s.direct?'D→':'→')+'  FIX A',pink,16)
+  label(221,36,'DIS  '+(fixOK?fix(dis):'– – . –')+' NM',ink,16,'left')
+  label(498,36,'BRG  '+(fixOK&&dis>.03?hd(atan(-s.x,-s.y)):'– – –°'),ink,16,'right')
  }
  rect(0,638,720,22,'#080f19')
  label(10,650,'SIM   •   MAG',cyan,14,'left');label(360,650,'XPDR   1200   ALT',green,14);label(710,650,'TMR   '+clock(s.timer),ink,15,'right')
@@ -700,7 +730,7 @@ function dial(g,s,q,w,h){
   const x=189
   l(x,30,m==='arc'?'ARC   /   RANGE':q.gps?'GPS   /   DEVIATION':'CDI   /   FIXED CARD',cyan,12)
   l(x,62,m==='arc'?signed(q.arcError,2)+' NM':q.valid?(Math.abs(q.dev)<.01?'Centered':(q.dev>0?'Right ':'Left ')+fix(Math.abs(q.dev*q.fs),q.gps?2:1)+q.unit):q.why,ink,20)
-  l(x,98,m==='arc'?'Target '+s.radius+' DME':q.gps?'Full scale ±'+q.fs+' NM':'Course '+hd(q.c)+'  '+q.flag)
+  l(x,98,m==='arc'?'Target '+s.radius+' NM':q.gps?'Full scale ±'+q.fs+' NM':'Course '+hd(q.c)+'  '+q.flag)
   l(x,126,m==='arc'?'Tangent '+hd(q.desired):q.gps?'GPS active leg':q.loc?'Front course 360°':q.valid?'Radial '+hd(q.radial):'No course guidance')
  }
 }
@@ -789,27 +819,42 @@ function chart(g,s,q,w,h,view){
   arrow(...ray(q.st.p,q.c,off-12/sc),...ray(q.st.p,q.c,off+12/sc),c,2,11)
  }
  if(arc){
-  const r=Math.sqrt(Math.max(0,s.radius*s.radius-(s.alt/ft)**2))
+  const r=s.radius
   circle(ox,oy,r*sc,null,mint,2.5)
   for(let j=0;j<360;j+=10)line([ray(ref,j,r-4/sc),ray(ref,j,r+4/sc)],mint,1.4)
   const a=atan(ax,ay)
   line([P(ref),P([ax,ay])],cyan,1.6,[5,4])
   arrow(...ray(ref,a,r),...ray(sum(ref,vec(a,r)),a+90*s.turn,45/sc),mint)
  }
- if(!compass&&q.pointer!==null)line([[px,py],P(q.brgSt.p)],cyan,1.25,[3,6])
- function symbol(p,t,color,v){
+ const pointed=compass?[]:q.brg.filter(b=>b&&b.data)
+ for(const b of pointed){
+  // Dotted line to each bearing station: single for BRG1, double for BRG2.
+  const [tx,ty]=P(b.p),d=Math.hypot(tx-px,ty-py)||1
+  for(const k of b.n===1?[0]:[-2.5,2.5]){
+   const ox2=-(ty-py)/d*k,oy2=(tx-px)/d*k
+   line([[px+ox2,py+oy2],[tx+ox2,ty+oy2]],cyan,1.25,[3,6])
+  }
+ }
+ const placed=[]
+ function symbol(p,t,color,kind){
   const [x,y]=P(p)
   if(x< -16||y< -16||x>w+16||y>h+16)return
-  if(v){
+  if(kind==='vor'){
    poly(Array.from({length:6},(_,i)=>sum([x,y],vecScreen(30+60*i,11))),navy,color,1.8)
    circle(x,y,3,color)
-  }else poly([[x,y-9],[x+9,y+6],[x-9,y+6]],navy,color,2)
-  plaque(x+(x>w*.67?-38:38),y,t,color)
+  }else if(kind==='ndb'){circle(x,y,9,navy,color,1.5);circle(x,y,3,color)}
+  else poly([[x,y-9],[x+9,y+6],[x-9,y+6]],navy,color,2)
+  // Stack the names of co-located facilities.
+  const stacked=placed.filter(([u,v])=>Math.hypot(u-x,v-y)<8).length
+  placed.push([x,y])
+  plaque(x+(x>w*.67?-38:38),y+stacked*21,t,color)
  }
  if(!compass){
-  if(!compass&&!q.gps&&!q.loc&&!q.st.silent)symbol(q.st.p,q.st.code,green,true)
-  if(q.gps)symbol([0,0],'FIX A',pink,false)
-  if(q.pointer!==null&&q.brgSt.code!==q.st.code)symbol(q.brgSt.p,q.brgSt.code,cyan,s.brg!==3)
+  const shown=new Set()
+  const station=(p,t,color,kind)=>{if(!shown.has(t)){shown.add(t);symbol(p,t,color,kind)}}
+  if(!q.gps&&!q.loc&&!q.st.silent)station(q.st.p,q.st.code,green,'vor')
+  if(q.gps)station([0,0],'FIX A',pink,'fix')
+  for(const b of pointed)station(b.p,b.code,cyan,b.src==='gps'?'fix':b.src==='adf'?'ndb':'vor')
  }
  if(s.path.length>1)line(s.path.map(P),'#e7f4ffb3',2,[2,3])
  if(view.ghost&&!compass)line([[px,py],ray([ax,ay],q.wind.track,Math.max(50/sc,q.wind.gs/60))],mint,2.4,[5,4])
@@ -837,16 +882,43 @@ function chart(g,s,q,w,h,view){
  return {world,px,py,center,sc}
 }
 
-const guideText="<h3>Learn one change at a time</h3>\n<p>Pick a scenario. Practice asks about the starting setup, even if you later change the controls. Select Controls to test the prediction and Debrief for the explanation. Reset restores the starting conditions. Use the chain in the classroom toolbar to share the initial scenario. Reviewed cases are remembered until this viewer closes.</p>\n<p>Click or drag on the north-up plan to move the airplane. Set heading, bank and vertical speed, then run time or advance ten seconds while paused. Level zeros bank and vertical speed in manual flight. On small screens switch between PFD and Plan. All numerical inputs can be typed directly. The heading and course scales wrap through north. Speeds assume no density correction so IAS and TAS coincide.</p>\n<h3>Reading the displays</h3>\n<p>The plan is an instructor view of the underlying geometry. It can show the true simulated position when a receiver has failed. Solid cyan points along the nose, dashed mint is projected travel, and a thin cyan line connects BRG1 to its station. Green is radio guidance and magenta is GPS. The conventional CDI has five dots per side, versus two for this G1000 HSI. A plus sign after two dots means off scale. The lateral diagram shows actual deviation even beyond the instrument stop.</p>\n<p>The panel is an original G1000-style teaching display. The softkey row combines functions normally on different menus. CDI cycles GPS → NAV1 → NAV2. OBS permits course selection through FIX A on GPS. The magenta leg is fixed until changed using the desired track control. HDG SYNC sets the bug. CRS SYNC is a lab shortcut to center a course to the station, select the localizer front course or point a new GPS leg at the fix. The wet compass error magnitude is illustrative.</p>\n<h3>School techniques</h3>\n<p><b>DA40 FCTM Rev. 10, 1 Dec 2025, §§6.1.4 and 6.2.5, pp. 147–150.</b> The school approximates standard-rate bank with 15% of TAS in knots. The standard-rate button uses turn kinematics. For the hold, reduce to 100 kt within the final three minutes before reaching the fix, not earlier. The five Ts are time, turn, throttle, twist and talk as applicable. Review EFC, fuel and diversion needs.</p>\n<p>Start outbound timing at the later of abeam or rollout. Adjust outbound time for the target inbound time. The trainer starts at one minute below 14,000 ft. The FAA convention is one minute at or below 14,000 ft MSL and 90 seconds above. For a timed hold the school uses three times the opposite inbound correction outbound as a starting technique. Reassess drift and timing. A published distance leg is a different clearance.</p>\n<p><b>FCTM §6.2.7, pp. 154–155.</b> The arc example uses 100 kt, flaps up and a 0.5 NM entry lead. To practice the westbound example, begin on the 360 radial with 270° heading and 350° selected. At centering use Turn + twist. The station bearing near a wingtip helps detect drift. Exit lead varies with groundspeed and radius.</p>\n<p><b>FCTM §6.2.6, pp. 150–151 and FOM Rev. 09 §7.12, pp. 101–102.</b> Brief a current plate with your instructor, including restrictions, frequencies, final course, minimums, missed procedure, aircraft configuration, wind, runway, threats and alternatives. In the supplied school example, the IAF is flown at 100 KIAS. At two NM before the FAF or GS intercept, select T/O flaps and slow to 80 KIAS. Just before it, select landing flaps and finish the landing checklist, no later than 1,000 ft AGL. Maintain 80 KIAS from the FAF or intercept until the landing decision. The model has no flap, minimums or clearance logic.</p>\n<h3>Equipment and document applicability</h3>\n<p><b>G1000 Diamond AFMS 190-00303-02 Rev. 9, pp. 9–11 and 17–18.</b> This older supplement describes specific system software. Its GPS approach example requires an approved approach retrieved from a current database, approach mode and RAIM at the FAF. GPS cannot substitute for required ILS guidance.</p>\n<p><b>G1000 Pilot’s Guide 190-00592-07 Rev. D.</b> This broader guide also covers SBAS and other optional equipment. See pp. 53–64 for HSI and scaling, 105–107 for NAV and 244–245 for RAIM prediction. Confirm the installed equipment, software and applicable AFM supplement for your aircraft. This airplane has no autopilot, so no flight director, autopilot or mode annunciations are shown.</p>\n<p><b>GPS assumptions.</b> Enroute, terminal and departure use the Pilot’s Guide table for Auto scaling. Before FAF holds an illustrative 1 NM scale without a transition ramp. After FAWP uses the separate legacy AFMS 0.3 NM final example. There is no automatic sequencing, WAAS approach or actual RAIM prediction. Four satellites are required by this demonstration for a 3D fix. The forecast is a manually selected result. On a real receiver, prediction uses AUX – GPS Status, waypoint, arrival date/time and COMPUTE RAIM. Loss of integrity before final precludes starting descent. Loss of integrity after the FAWP makes the approach inactive: the CDI is flagged and you fly the missed approach. See AFMS 190-00492-11 §3.</p>\n<h3>FAA cross-checks · 21 December 2026</h3>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap1_section_1.html\" target=\"_blank\" rel=\"noopener\">AIM 1-1 · VOR, DME, ILS, GPS and WAAS</a></p>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_3.html\" target=\"_blank\" rel=\"noopener\">AIM 5-3-8 · Holding and entry diagrams</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/pilots/FAA-H-8083-15B.pdf\" target=\"_blank\" rel=\"noopener\">FAA Instrument Flying Handbook · Chs. 5 and 9</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/18_phak_ch16.pdf\" target=\"_blank\" rel=\"noopener\">FAA Pilot’s Handbook · Ch. 16, Navigation</a></p>\n<p>Independent ground study only. No actual signal coverage, aircraft performance, real procedures, approach approval or flight credit. Use current approved sources and instructor guidance.</p>\n"
+const guideText="<h3>Learn one change at a time</h3>\n<p>Pick a scenario. Practice asks about the starting setup, even if you later change the controls. Select Controls to test the prediction and Debrief for the explanation. Reset restores the starting conditions. Use the chain in the classroom toolbar to share the initial scenario. Reviewed cases are remembered until this viewer closes.</p>\n<p>Click or drag on the north-up plan to move the airplane. Set heading, bank and vertical speed, then run time or advance ten seconds while paused. Level zeros bank and vertical speed in manual flight. On small screens switch between PFD and Plan. All numerical inputs can be typed directly. The heading and course scales wrap through north. Speeds assume no density correction so IAS and TAS coincide.</p>\n<h3>Reading the displays</h3>\n<p>The plan is an instructor view of the underlying geometry. It can show the true simulated position when a receiver has failed. Solid cyan points along the nose, dashed mint is projected travel, and thin cyan dotted lines connect the bearing pointers to their stations (single for BRG1, double for BRG2). Green is radio guidance and magenta is GPS. The conventional CDI has five dots per side, versus two for this G1000 HSI. A plus sign after two dots means off scale. The lateral diagram shows actual deviation even beyond the instrument stop.</p>\n<p>The panel is an original G1000-style teaching display of this DA40: two NAV/COM radios, ADF fitted, no DME. The softkeys follow the two G1000 levels. At the top level PFD opens the PFD level, OBS appears only on GPS, CDI cycles GPS → NAV1 → NAV2 and ADF opens ADF tuning. At the PFD level BRG1 cycles NAV1 → GPS → ADF → Off, BRG2 cycles NAV2 → GPS → ADF → Off and BACK returns. The keys also return to the top level after 45 seconds without a softkey press. Dimmed keys are real keys that this lab does not simulate.</p>\n<p>PUSH HDG sets the heading bug to the heading. PUSH CRS centers a VOR course with a TO indication, selects the localizer front course, or in GPS OBS sets the course to the active waypoint. D→ is Direct-To FIX A. The magenta leg is fixed until changed using the desired track control.</p>\n<p><b>Bearing pointers.</b> Two light blue pointers, BRG1 single line and BRG2 double line, never change the CDI. Each window shows GPS distance to the source, its identifier (ADF: the frequency) and the source. It shows NO DATA without a signal or waypoint. A NAV source tuned to a localizer removes that pointer and window. This DA40 has no DME; the bearing window shows GPS distance to the station. TRN 365 is a training NDB, not a real station. The wet compass error magnitude is illustrative.</p>\n<h3>School techniques</h3>\n<p><b>DA40 FCTM Rev. 10, 1 Dec 2025, §§6.1.4 and 6.2.5, pp. 147–150.</b> The school approximates standard-rate bank with 15% of TAS in knots. The standard-rate button uses turn kinematics. For the hold, reduce to 100 kt within the final three minutes before reaching the fix, not earlier. The five Ts are time, turn, throttle, twist and talk as applicable. Review EFC, fuel and diversion needs.</p>\n<p>Start outbound timing at the later of abeam or rollout. Adjust outbound time for the target inbound time. The trainer starts at one minute below 14,000 ft. The FAA convention is one minute at or below 14,000 ft MSL and 90 seconds above. For a timed hold the school uses three times the opposite inbound correction outbound as a starting technique. Reassess drift and timing. A published distance leg is a different clearance.</p>\n<p><b>FCTM §6.2.7, pp. 154–155.</b> The arc example uses 100 kt, flaps up and a 0.5 NM entry lead. To practice the westbound example, begin on the 360 radial with 270° heading and 350° selected. At centering use Turn + twist. The station bearing near a wingtip helps detect drift. Exit lead varies with groundspeed and radius.</p>\n<p><b>FCTM §6.2.6, pp. 150–151 and FOM Rev. 09 §7.12, pp. 101–102.</b> Brief a current plate with your instructor, including restrictions, frequencies, final course, minimums, missed procedure, aircraft configuration, wind, runway, threats and alternatives. In the supplied school example, the IAF is flown at 100 KIAS. At two NM before the FAF or GS intercept, select T/O flaps and slow to 80 KIAS. Just before it, select landing flaps and finish the landing checklist, no later than 1,000 ft AGL. Maintain 80 KIAS from the FAF or intercept until the landing decision. The model has no flap, minimums or clearance logic.</p>\n<h3>Equipment and document applicability</h3>\n<p><b>G1000 Diamond AFMS 190-00303-02 Rev. 9, pp. 9–11 and 17–18.</b> This older supplement describes specific system software. Its GPS approach example requires an approved approach retrieved from a current database, approach mode and RAIM at the FAF. GPS cannot substitute for required ILS guidance.</p>\n<p><b>G1000 Pilot’s Guide 190-00592-07 Rev. D.</b> This broader guide also covers SBAS and other optional equipment. See pp. 53–64 for HSI and scaling, 105–107 for NAV and 244–245 for RAIM prediction. Confirm the installed equipment, software and applicable AFM supplement for your aircraft. This airplane has no autopilot, so no flight director, autopilot or mode annunciations are shown.</p>\n<p><b>GPS assumptions.</b> Enroute, terminal and departure use the Pilot’s Guide table for Auto scaling. Before FAF holds an illustrative 1 NM scale without a transition ramp. After FAWP uses the separate legacy AFMS 0.3 NM final example. There is no automatic sequencing, WAAS approach or actual RAIM prediction. Four satellites are required by this demonstration for a 3D fix. The forecast is a manually selected result. On a real receiver, prediction uses AUX – GPS Status, waypoint, arrival date/time and COMPUTE RAIM. Loss of integrity before final precludes starting descent. Loss of integrity after the FAWP makes the approach inactive: the CDI is flagged and you fly the missed approach. See AFMS 190-00492-11 §3.</p>\n<h3>FAA cross-checks · 21 December 2026</h3>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap1_section_1.html\" target=\"_blank\" rel=\"noopener\">AIM 1-1 · Radio navigation aids, ILS, GPS and WAAS</a></p>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_3.html\" target=\"_blank\" rel=\"noopener\">AIM 5-3-8 · Holding and entry diagrams</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/pilots/FAA-H-8083-15B.pdf\" target=\"_blank\" rel=\"noopener\">FAA Instrument Flying Handbook · Chs. 5 and 9</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/18_phak_ch16.pdf\" target=\"_blank\" rel=\"noopener\">FAA Pilot’s Handbook · Ch. 16, Navigation</a></p>\n<p>Independent ground study only. No actual signal coverage, aircraft performance, real procedures, approach approval or flight credit. Use current approved sources and instructor guidance.</p>\n"
 const $=id=>document.getElementById(id),pressed=(id,v)=>$(id).setAttribute('aria-pressed',String(!!v))
 const keys=['FD','AP','HDG','NAV','APR','ALT','VS','FLC','UP','DN','GA','DISC']
 const total=lessons.reduce((a,b)=>a+b[5].length,0),reviewed=new Set()
 let idx=0,which=0,s,run=false,answered=false,mode='set',showFD=false,view,mapInfo,drag=null,draw=true,fields=[],area={},lastUI=0
 const isNav=()=>s.source===1&&s.nav1===0
+// The two PFD softkey levels, 12 positions each (G1000 Pilot's Guide pp. 21, 24). [label, action]; no action: not simulated.
+const softLevels={
+ top:[[''],['INSET'],[''],['PFD','PFD'],['OBS','OBS'],['CDI','CDI'],['ADF','ADF'],['XPDR'],['IDENT'],['TMR/REF'],['NRST'],['ALERTS']],
+ pfd:[['SYN VIS'],['DFLTS'],['WIND'],[''],['BRG1','BRG1'],['HSI FMT'],['BRG2','BRG2'],[''],['ALT UNIT'],['STD BARO'],['BACK','BACK'],['ALERTS']]
+}
+const softIds=Array.from({length:12},(_,i)=>'sk'+i),softRevert=45000
+let softLevel='top',softTime=0,clockNow=()=>Date.now()
+const cycle={brg1:['nav1','gps','adf','off'],brg2:['nav2','gps','adf','off']}
+const brgOptions=n=>[['off','Off'],['nav'+n,'NAV'+n],['gps','GPS'],['adf','ADF']]
+function softkeys(q){
+ softLevels[softLevel].forEach(([name,key],i)=>{
+  const el=$(softIds[i]),shown=key==='OBS'&&!q.gps?'':name
+  el.textContent=shown;el.disabled=!shown||!key
+  el.title=!shown?'':!key?'Not simulated in this lab':({PFD:'Open the PFD softkeys',BACK:'Back to the top-level softkeys',OBS:'Toggle GPS OBS',CDI:'Source '+q.signal+' · cycle CDI',ADF:'ADF tuning',BRG1:'Cycle bearing pointer 1',BRG2:'Cycle bearing pointer 2'})[key]
+  const on=!shown?undefined:({OBS:s.obs,BRG1:s.brg1!=='off',BRG2:s.brg2!=='off'})[key]
+  if(on===undefined)el.removeAttribute?.('aria-pressed')
+  else el.setAttribute('aria-pressed',String(on))
+ })
+}
+function softPress(i){
+ const key=softLevels[softLevel][i][1]
+ softTime=clockNow()
+ if(key)actionClick(key)
+}
+function softTimeout(){
+ if(softLevel!=='top'&&clockNow()-softTime>=softRevert){softLevel='top';softkeys(nav(s))}
+}
 const read=k=>k==='course'?course(s):k==='radial'?wrap(course(s)+(s.outbound?0:180)):s[k]
-function knob(k,title,min=0,max=359,step=1,angle=max===359){
+function knob(k,title,min=0,max=359,step=1,angle=max===359,push=''){
  fields.push({k,min,max,step,angle})
- return '<div class="knob"><label for="n_'+k+'" class="label">'+title+'</label><div class="adjust"><button aria-label="Decrease '+title+'" data-step="-1" data-name="'+k+'">−</button><input type="number" inputmode="decimal" id="n_'+k+'" data-name="'+k+'" aria-label="'+title+'" min="'+min+'" max="'+(angle?360:max)+'" step="'+step+'"><button data-step="1" data-name="'+k+'" aria-label="Increase '+title+'">+</button></div><input type="range" aria-label="Slide '+title+'" id="r_'+k+'" data-name="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>'
+ return '<div class="knob"><label for="n_'+k+'" class="label">'+title+'</label><div class="adjust"><button aria-label="Decrease '+title+'" data-step="-1" data-name="'+k+'">−</button><input type="number" inputmode="decimal" id="n_'+k+'" data-name="'+k+'" aria-label="'+title+'" min="'+min+'" max="'+(angle?360:max)+'" step="'+step+'"><button data-step="1" data-name="'+k+'" aria-label="Increase '+title+'">+</button></div><input type="range" aria-label="Slide '+title+'" id="r_'+k+'" data-name="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'">'+push+'</div>'
 }
 function pick(k,title,opts){
  fields.push({k,list:true})
@@ -857,21 +929,23 @@ const action=(...els)=>'<div class="action">'+els.map(([id,t])=>'<button id="a_'
 const section=(title,children)=>'<div class="block"><h2>'+title+'</h2>'+children+'</div>'
 const sidePick=()=>pick('turn','Turn direction',[[1,'Right'],[-1,'Left']])
 const radioOrder=n=>n.silent?2:n.type==='LOC'?1:0
+const adfCatalog=ndbs.map((n,j)=>[j,n.freq+' kHz · '+(n.silent?'No signal':n.code)])
 const catalogs=navaids.map((n,j)=>[j,n.freq+' · '+(n.silent?'No signal':n.code)]).sort(([a],[b])=>radioOrder(navaids[a])-radioOrder(navaids[b]))
 function controls(){
  fields=[]
- $('primary').innerHTML=[knob('hdg','Heading °'),knob('course','Course °'),knob('bank','Bank °',-30,30),knob('tas','TAS kt',65,170),knob('alt','Altitude ft',0,18000,10),knob('vs','V/S fpm',-3000,1500,50)].join('')
+ const push=(key,text,title)=>'<button class="push" id="'+key+'" data-action="'+key+'" title="'+title+'">'+text+'</button>'
+ $('primary').innerHTML=[knob('hdg','Heading °',0,359,1,true,push('pushHDG','PUSH HDG','Set the heading bug to the current heading')),knob('course','Course °',0,359,1,true,push('pushCRS','PUSH CRS','Center the CDI (VOR, or GPS in OBS)')),knob('bank','Bank °',-30,30),knob('tas','TAS kt',65,170),knob('alt','Altitude ft',0,18000,10),knob('vs','V/S fpm',-3000,1500,50)].join('')
  let extra=''
  switch(s.topic){
   case 'vor':case 'hsi':
-   extra=section('Navigation source',pair(pick('source','CDI',[[0,'GPS'],[1,'NAV1'],[2,'NAV2']]),pick('brg','BRG1',[[0,'Off'],[1,'NAV1'],[2,'NAV2'],[3,'GPS']]))+
+   extra=section('Navigation source',pair(pick('source','CDI',[[0,'GPS'],[1,'NAV1'],[2,'NAV2']]),pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['adf','ADF']]))+pair(pick('brg1','BRG1',brgOptions(1)),pick('brg2','BRG2',brgOptions(2)))+
     action(['to','Center TO'],['from','Center FROM'],['reverse','Reciprocal'])+
-    pair(knob('bug','HDG bug °'),pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['dme','DME only']])))
+    pair(knob('bug','HDG bug °')))
    break
   case 'ils':
    extra=section('Front course · 360°',action(['selectILS','Tune LOC1'],['center','Center LOC'],['slope','On slope'],['sink','Set 3° rate'])+
    pair(knob('distance','To threshold NM',.2,16,.1),knob('offset','Right of LOC NM',-2,2,.01))+
-   pair(pick('fail','Failure',[['none','Normal'],['nav','LOC lost'],['gs','GS lost']]),knob('sel','ALT bug ft',0,16000,100)))
+   pair(pick('fail','Failure',[['none','Normal'],['nav','LOC lost'],['gs','GS lost'],['adf','ADF lost']]),knob('sel','ALT bug ft',0,16000,100)))
    break
   case 'gps':
    extra=section('Conventional GPS · synthetic',pair(pick('phase','Phase',[['ENR','Enroute'],['TERM','Terminal'],['DPRT','Departure'],['FAF','Before FAF'],['FINAL','After FAWP']]),pick('fault','Receiver',[['ok','Normal'],['raim','RAIM lost'],['warn','WARN'],['pos','Position lost']]))+
@@ -888,9 +962,9 @@ function controls(){
     '<p id="holdInfo" class="small"></p>'+action(['timer','Start timer'],['zero','Zero'],['inWCA','Inbound WCA'],['outWCA','Outbound 3×']))
    break
   case 'arc':
-   extra=section('SAC · slant distance',pair(knob('radius','Arc DME',3,25,.5),sidePick())+
+   extra=section('SAC · GPS distance',pair(knob('radius','Arc radius (NM)',3,25,.5),sidePick())+
     action(['place','Set up arc'],['ten','Turn 10°'],['twist','Twist 10°'],['stepArc','Turn + twist'],['std','Standard rate'],['wings','Wings level'])+
-    '<p class="small" id="rmi"></p>')
+    '<p class="small" id="rmi"></p><p class="small">'+noDME+'</p>')
    break
   case 'track':
    extra=section('SAC · radial and intercept',pair(knob('radial','Target radial °'),pick('outbound','Direction',[[false,'Inbound'],[true,'Outbound']]))+
@@ -907,7 +981,7 @@ function controls(){
    break
   case 'afcs':
    extra=section('Mode references',pair(knob('bug','HDG bug °'),knob('sel','Selected ALT ft',0,18000,100))+
-    pair(knob('power','FLC power margin¹',-1000,1000,50),pick('fail','Signal',[['none','Normal'],['gs','GS lost'],['nav','NAV lost']]))+
+    pair(knob('power','FLC power margin¹',-1000,1000,50),pick('fail','Signal',[['none','Normal'],['gs','GS lost'],['nav','NAV lost'],['adf','ADF lost']]))+
     '<p class="small">¹ Equivalent ft/min available for FLC in the energy model. It is a power input, not a commanded climb rate.</p>'+action(['selectILS','Tune LOC1'],['gps','Select GPS']))
    break
  }
@@ -917,8 +991,8 @@ function controls(){
  (!['hsi','vor','afcs','track','wind'].includes(s.topic)?pair(knob('bug','HDG bug °'),...(!['ils'].includes(s.topic)?[knob('sel','Selected ALT ft',0,18000,100)]:[])):'')+
  action(['zeroWind','Clear wind'],['clear','Clear trail'])+'<p>Drag on the plan to reposition. The simulator pauses while you move the aircraft. Heading and bank are independent when paused.</p></details>'+
  '<details><summary>Receivers &amp; failures</summary>'+pair(pick('nav1','NAV1 active',catalogs),pick('nav2','NAV2 active',catalogs))+
- pair(pick('dme','Optional DME',[[0,'Off'],[1,'NAV1'],[2,'NAV2']]),...(!['vor','hsi','ils','afcs'].includes(s.topic)?[pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['dme','DME'],['gs','GS']])]:[]))+
- action(['tune','Standby & identify'])+'<p>The six VORs are the real stations around Mather; I-LAB and FIX A are training aids. Select a receiver with CDI. BRG1 and DME are independent.</p></details>'+
+ pair(pick('adf','ADF active',adfCatalog),...(!['vor','hsi','ils','afcs'].includes(s.topic)?[pick('fail','Failure',[['none','Normal'],['nav','VOR / LOC'],['adf','ADF'],['gs','GS']])]:[]))+
+ action(['tune','Standby & identify'])+'<p>The six VORs are the real stations around Mather; I-LAB, TRN and FIX A are training aids. Select a receiver with CDI. BRG1 and BRG2 are independent of the CDI.</p></details>'+
  '<details><summary>Technique &amp; source notes</summary><p>'+lessons[idx][4]+'</p></details>'
  updateFD()
 }
@@ -926,19 +1000,22 @@ function setCourse(x){
  const c=wrap(x)
  if(s.source)s['crs'+(s.source===1?'':'2')]=c
  else if(s.obs)s.obsCourse=c
- else s.leg=c
+ else{s.leg=c;s.direct=false}
 }
+function swapADF(){[s.adf,s.adfStby]=[s.adfStby,s.adf]}
 function stopMove(){run=false;s.path=[];s.stop=''}
 function write(k,v){
  s.alertLife=0
  if(k==='course')setCourse(v)
  else if(k==='source')changeSource(s,v)
  else if(k==='nav1'||k==='nav2'){let j=+k.slice(-1);s['stby'+j]=v;changeRadio(s,j)}
+ else if(k==='adf'){s.adfStby=v;swapADF()}
  else if(k==='radial'){s.crs=wrap(v+(s.outbound?0:180))}
  else if(k==='distance'||k==='offset'){stopMove();if(k==='distance')s.y=-v;else s.x=v}
  else{
   if(k==='outbound'&&s.outbound!==v)s.crs=wrap(s.crs+180)
   s[k]=v
+  if(k==='leg')s.direct=false
   if(['x','y'].includes(k))stopMove()
   if(k==='forecast')s.prediction=false
   if(k==='arrival'||k==='inbound'){stopMove();placeHold(s)}
@@ -984,15 +1061,23 @@ function actionClick(key){
  const setHeading=v=>{s.hdg=s.bug=wrap(v);s.bank=0}
  switch(key){
  case 'CDI':changeSource(s,(s.source+1)%3);break
- case 'BRG':s.brg=(s.brg+1)%4;break
- case 'DME':s.dme=(s.dme+1)%3;break
- case 'OBS':if(!s.obs)s.obsCourse=s.leg;s.obs=!s.obs;break
- case 'sync':s.bug=Math.round(s.hdg)%360;break
- case 'to':case 'from':case 'direct':
+ case 'BRG1':case 'BRG2':{const k=key.toLowerCase();s[k]=cycle[k][(cycle[k].indexOf(s[k])+1)%cycle[k].length];break}
+ case 'PFD':softLevel='pfd';softTime=clockNow();break
+ case 'BACK':softLevel='top';break
+ case 'ADF':tune('adf');break
+ case 'OBS':if(!q.gps)break;if(!s.obs)s.obsCourse=s.leg;s.obs=!s.obs;break
+ case 'pushHDG':s.bug=Math.round(s.hdg)%360;break
+ case 'directTo':
+  if(!q.gpsStat.fixOK||q.gpsStat.flagged)inform(s,'Bearing unavailable')
+  else if(Math.hypot(s.x,s.y)<.05)inform(s,'No bearing at the fix')
+  else {s.leg=atan(-s.x,-s.y);s.obs=false;s.direct=true;inform(s,'Practice leg set direct to FIX A')}
+  break
+ case 'to':case 'from':case 'pushCRS':
+  // On GPS the course follows the active leg by itself unless OBS is selected.
+  if(key==='pushCRS'&&q.gps&&!s.obs)break
   if(q.loc)setCourse(0)
   else if(q.range<.05)inform(s,'No bearing at the fix')
   else if(q.st.silent||s.fail==='nav'&&!q.gps||q.gps&&q.gpsStat.flagged)inform(s,'Bearing unavailable')
-  else if(q.gps&&!s.obs&&key==='direct'){s.leg=q.bearing;inform(s,'Practice leg set direct to FIX A')}
   else {if(q.gps)s.obs=true;setCourse(Math.round(key==='from'?q.radial:q.bearing))}
   break
  case 'reverse':if(q.gps&&!s.obs)s.obs=true;setCourse(q.c+180);break
@@ -1010,7 +1095,7 @@ function actionClick(key){
  case 'zero':s.timer=0;break
  case 'inWCA':setHeading(s.inbound+q.wind.wca);break
  case 'outWCA':setHeading(s.inbound+180-3*q.wind.wca);break
- case 'place':stopMove();s.nav1=0;s.source=1;s.dme=s.brg=1;s.bank=0;placeArc(s);break
+ case 'place':stopMove();s.nav1=0;s.source=1;s.brg1='nav1';s.bank=0;placeArc(s);break
  case 'ten':case 'stepArc':setHeading(s.hdg+10*s.turn);if(key==='stepArc')s.crs=wrap(s.crs+10*s.turn);break
  case 'twist':s.crs=wrap(s.crs+10*s.turn);break
  case 'join':setHeading(q.intWind.corrected);break
@@ -1036,10 +1121,10 @@ function assess(s,q){
   ['Entry',e.type,mint],['Outbound',hd(e.first)],['Inbound goal',clock(target)],['Leg timer',clock(s.timer),gold]]
  }
  if(s.topic==='arc'){
-  const diff=q.arcError
+  const diff=q.arcError,dist=s.nav1===0&&s.brg1==='nav1'?q.brg[0]?.dist??null:null
   return [Math.abs(diff)<.05?'On the arc':diff>0?'Outside the arc':'Inside the arc',
-   s.dme!==1||q.dme===null?'SAC distance requires valid NAV1 DME. The chart still shows simulated position.':'Compare the bearing with the wingtip. '+(diff>.05?'Bring the station ahead of the wingtip to close the distance.':diff<-.05?'Let the station move behind the wingtip to increase distance.':'Watch the range trend while moving to the next radial.'),
-   ['DME 1',s.dme===1&&q.dme!==null?fix(q.dme,2):'—'],['Arc error',s.dme===1&&q.dme!==null?signed(diff,2)+' NM':'—',gold],['Radial',q.valid?hd(q.radial):'—'],['Tangent',hd(q.desired),mint]]
+   dist===null?'SAC distance requires SAC on NAV1 and BRG1 on NAV1. The chart still shows simulated position.':'Compare the bearing with the wingtip. '+(diff>.05?'Bring the station ahead of the wingtip to close the distance.':diff<-.05?'Let the station move behind the wingtip to increase distance.':'Watch the range trend while moving to the next radial.'),
+   ['BRG1 NM',dist===null?'—':fix(dist,2)],['Arc error',dist===null?'—':signed(diff,2)+' NM',gold],['Radial',q.valid?hd(q.radial):'—'],['Tangent',hd(q.desired),mint]]
  }
  if(s.topic==='wind'){
   return ['Crab '+(Math.abs(w.wca)<.05?'not needed':fix(Math.abs(w.wca))+'° '+(w.wca>0?'right':'left')),
@@ -1061,7 +1146,7 @@ function assess(s,q){
   ['Radial',q.valid?hd(q.radial):'—'],['Line offset',fix(Math.abs(q.right),2)+' NM'],['Join HDG',hd(q.intWind.corrected),cyan],['Track HDG',hd(w.corrected),mint]]
  if(q.gps)return ['GPS · '+(s.obs?'OBS':'active leg'),'GPS uses distance-based sensitivity here. Use OBS to select a course through FIX A.', ['DTK',hd(q.c)],['Track',hd(w.track)],['CDI',words(q),pink],['Scale','±'+g.scale+' NM']]
  return [!q.valid?q.why==='CONE'?'Station passage · unreliable bearing':'No course guidance':q.signal+' · '+q.flag+' · '+words(q),
-  !q.valid?'The course needle is removed. Check identification, position and signal status.':s.topic==='hsi'?'Cyan is the heading bug and bearing pointer. The magenta diamond reads '+hd(w.track)+' ground track. Compare receivers independently.':'You are on the '+hd(q.radial)+' radial. Bearing to '+q.st.code+' is '+hd(q.bearing)+'. '+(Math.abs(delta(q.c-s.hdg))>90?'The selected course points behind you. Check for reverse sensing.':'Turn only the heading and watch the fixed-card CDI.'),
+  !q.valid?'The course needle is removed. Check identification, position and signal status.':s.topic==='hsi'?'Cyan is the heading bug and the bearing pointers. The magenta diamond reads '+hd(w.track)+' ground track. Compare receivers independently.':'You are on the '+hd(q.radial)+' radial. Bearing to '+q.st.code+' is '+hd(q.bearing)+'. '+(Math.abs(delta(q.c-s.hdg))>90?'The selected course points behind you. Check for reverse sensing.':'Turn only the heading and watch the fixed-card CDI.'),
   ...navStats]
 }
 function refresh(){
@@ -1075,8 +1160,7 @@ function refresh(){
  $('run').textContent=run?'Ⅱ Pause':'▶ Run';$('elapsed').textContent=clock(s.elapsed)
  $('step').disabled=run||!!s.stop;$('run').disabled=!!s.stop;$('goLevel').disabled=s.ap
  $('goLevel').title='Set wings level and vertical speed to zero'
- $('OBS').disabled=!q.gps;pressed('OBS',q.gps&&s.obs);pressed('DME',s.dme);pressed('BRG',s.brg)
- $('CDI').title='Source '+q.signal+' · cycle CDI'
+ softkeys(q)
  pressed('lock',view.lock);$('monitor').setAttribute('aria-label','PFD. Heading '+hd(s.hdg)+'. '+q.signal+' course '+hd(q.c)+'. '+title+'. '+note)
  $('instrument').setAttribute('aria-label',stats.map(t=>t[0]+' '+t[1]).join(', '))
  if(s.topic==='hold'){
@@ -1133,7 +1217,7 @@ function start(k,n=0,nextMode='set',notify=true){
  const l=lessons[idx]
  which=l[5][n]?n:0;s=initial(topics[idx],l[5][which][1]);run=false;showFD=s.topic==='afcs'
  view={lock:false,zoom:1,ghost:true,trace:false,traceTime:0}
- drag=null
+ drag=null;softLevel='top'
  $('title').textContent=l[1];document.title=l[1]+' · DA40 Navigation'
  $('count').textContent='Navigation  /  '+String(idx+1).padStart(2,'0')+' of '+String(lessons.length).padStart(2,'0')
  $('index').textContent='All '+total+' cases ↗'
@@ -1169,20 +1253,28 @@ function guide(){
  const l=lessons[idx]
  dialog('How to use the lab','<h3>'+l[1]+'</h3><p>'+l[4]+'</p><p class="small">'+l[3]+'</p>'+guideText)
 }
-function tune(){
- const list=j=>catalogs.map(([n,v])=>'<option value="'+n+'" '+(n===s['stby'+j]?'selected':'')+'>'+v+'</option>').join('')
+const noDME='This DA40 has no DME; the bearing window shows GPS distance to the station.'
+function tune(section){
+ const list=(items,selected)=>items.map(([n,v])=>'<option value="'+n+'" '+(n===selected?'selected':'')+'>'+v+'</option>').join('')
+ const row=(key,id,name,items,selected)=>'<div class="radio"><select aria-label="'+name+' standby" id="'+id+'">'+list(items,selected)+'</select><button data-swap="'+key+'">⇄ Transfer</button><button data-ident="'+key+'">Identify</button></div>'
  let html='<p>Choose a standby channel and transfer it to active. Use CDI to select the receiver. The NAV frequency box shows standby on the left and active on the right.</p>'
  for(let j of [1,2]){
   let r=radio(s,j)
-  html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3><div class="radio"><select aria-label="NAV'+j+' standby" id="radio'+j+'">'+list(j)+'</select><button data-swap="'+j+'">⇄ Transfer</button><button data-ident="'+j+'">Identify</button></div>'
+  html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3>'+row(j,'radio'+j,'NAV'+j,catalogs,s['stby'+j])
  }
- dialog('NAV radios',html+'<p id="morse" role="status"></p><p>SAC 115.20, LIN 114.80, HNW 115.50, MOD 114.60, MYV 110.80 and ILA 114.40 are the VORs around Mather, placed from FAA data (cycle 2026-11-26), all with DME. Mather is on SAC R-044 at 13.7 NM. Radials use 17° E, the declination of SAC, LIN, HNW and MOD; MYV (16° E) and ILA (18° E) read about 1° off their charted radials. Check NOTAMs and the Chart Supplement before flying with them. I-LAB 108.10 is a training ILS to a simulated runway 36 at SAC, without DME. The blank channel (113.00) demonstrates loss of signal. Ident audio is synthesized. COM fields are visual references.</p>')
+ const a=ndbs[s.adf]
+ html+='<h3 id="adfSection">ADF · '+a.freq+' kHz '+(a.silent?'No signal':a.code)+'</h3>'+row('adf','radioADF','ADF',adfCatalog,s.adfStby)+
+ '<p>TRN 365 is a training NDB, not a real station (there is no NDB within 90 NM of Mather).</p><p>G1000 flight manual supplement: “The ADF aural identifier must be monitored any time the ADF is used as the primary source of navigation.”</p>'
+ dialog('NAV radios',html+'<p id="morse" role="status"></p><p>SAC 115.20, LIN 114.80, HNW 115.50, MOD 114.60, MYV 110.80 and ILA 114.40 are the VORs around Mather, placed from FAA data (cycle 2026-11-26). Mather is on SAC R-044 at 13.7 NM. Radials use 17° E, the declination of SAC, LIN, HNW and MOD; MYV (16° E) and ILA (18° E) read about 1° off their charted radials. Check NOTAMs and the Chart Supplement before flying with them. I-LAB 108.10 is a training ILS to a simulated runway 36 at SAC. The blank channel (113.00) demonstrates loss of signal. '+noDME+' Ident audio is synthesized. COM fields are visual references.</p>')
  for(let j of [1,2])$('radio'+j).onchange=e=>{s['stby'+j]=+e.target.value;refresh()}
+ $('radioADF').onchange=e=>{s.adfStby=+e.target.value;refresh()}
+ if(section==='adf')$('adfSection').scrollIntoView({block:'start'})
 }
 let audio
 function identify(j){
- const st=radio(s,j),dict={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'}
- if(st.silent||s.fail==='nav'){$('morse').textContent='No identification signal';return}
+ const adf=j==='adf',st=adf?ndbs[s.adf]:radio(s,j),dict={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'}
+ const lost=adf?s.fail==='adf'||Math.hypot(s.x-st.p[0],s.y-st.p[1])>adfRange:s.fail==='nav'
+ if(st.silent||lost){$('morse').textContent='No identification signal';return}
  const code=st.code.replace('-','').split('').map(l=>dict[l]).join(' ')
  $('morse').textContent=st.code+'   '+code.replaceAll(' ','   /   ')
  try{
@@ -1251,6 +1343,7 @@ function advance(seconds){
 let last=0
 function frame(now){
  requestAnimationFrame(frame)
+ softTimeout()
  let dt=Math.min(.16,(now-last)/1000);last=now
  if(document.hidden||$('modal').open)return
  if(run){advance(dt*Number($('speed').value));if(!run||now-lastUI>95){refresh();lastUI=now}}
@@ -1275,8 +1368,8 @@ function init(){
  $('content').onclick=e=>{
   let d=e.target.closest('button')?.dataset;if(!d)return
   if(d.go){let [i,j]=d.go.split('/').map(Number);$('modal').close();start(i,j,'quiz')}
-  if(d.swap){changeRadio(s,+d.swap);monitor(s,nav(s));refresh();tune()}
-  if(d.ident)identify(+d.ident)
+  if(d.swap){d.swap==='adf'?swapADF():changeRadio(s,+d.swap);monitor(s,nav(s));refresh();tune(d.swap)}
+  if(d.ident)identify(d.ident==='adf'?'adf':+d.ident)
  }
  $('run').onclick=()=>{run=!run;refresh()}
  $('goLevel').onclick=()=>{s.vs=s.bank=0;refresh()}
@@ -1298,7 +1391,8 @@ function init(){
  }
  map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))move(e)}
  map.onlostpointercapture=()=>{drag=null;view.freeze=view.freezeScale=null;draw=true}
- for(let k of ['tune','CDI','BRG','DME','OBS','direct','sync'])$(k).onclick=()=>actionClick(k)
+ for(let k of ['tune','directTo'])$(k).onclick=()=>actionClick(k)
+ softIds.forEach((id,i)=>$(id).onclick=()=>softPress(i))
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return
   const d=b.dataset
