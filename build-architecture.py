@@ -45,13 +45,15 @@ change("let s=horizon(v.f,cx)+tapes(v.f,cx)+compass(v.f,cx)", """let s=horizon(s
  if(!source&&!state.nav.length)s+=box(cx-94,522,77,35,ink)+text(cx-56,547,state.dr?'DR':'GPS ×',yellow,20)
  if(source&&!state.rad.includes(source))s+=X(cx-90,526,71,35)
  """)
-change("routeCourse()-course","fail?0:routeCourse()-course")
+# The simulator itself now points the course pointer straight up without heading; assert it stays that way.
+change("fail?0:routeCourse()-course","fail?0:routeCourse()-course")
 change("s+=overlays(v.f)","""s+=overlays(v.f)
  if(out('gtx')||!state.rad.length)s+=box(719,707,164,28,ink)+text(800,727,'XPDR',white,16)+X(722,710,155,21)""")
 # No GPS position: the HSI keeps the course pointer but drops the GPS deviation bar.
 change("+box(-3,-65,6,130,src)","+(source||state.nav.length?box(-3,-65,6,130,src):'')")
-# Without the ADC there is no pressure altitude to report, so ALT mode reads ON.
-change("+' '+xp.mode+(xp.ident","+' '+(out('adc')&&xp.mode==='ALT'?'ON':xp.mode)+(xp.ident")
+# Without the ADC there is no pressure altitude to report: ALT stays selected, marked × in yellow, as in the simulator.
+change("xp.mode==='ALT'&&values(t).f===7?' ×':''","xp.mode==='ALT'&&out('adc')?' ×':''")
+change("bad&&xp.mode==='ALT'?yellow:green","out('adc')&&xp.mode==='ALT'?yellow:green")
 change("if(inset&&!combo)","if(inset&&!combo&&state.nav.length)")
 change("return s+box(216,0", """if(!state.nav.length)s+=box(218,0,552,26,ink)+text(494,21,state.position,yellow,19)
  return s+box(216,0""")
