@@ -132,8 +132,9 @@ function pfd(g,s,q,now=clockNow()){
    poly([[536.5,y-11],[545,y],[536.5,y+11],[528,y]],c,'#10202c',1.5)
   }
  }
- // HSI rose and magnetic bearings
- local(360,475,0,()=>{
+ // HSI: the 360° rose, or the 140° arc (HSI FMT).
+ if(s.hsiArc)arcHSI(g,s,q,now)
+ else local(360,475,0,()=>{
   circle(0,0,158,'#10192288','#e3eeff55',1.5)
   for(let n=0;n<360;n+=5)local(0,0,n-s.hdg,()=>{
    line([[0,-156],[0,n%10?-147:-140]],ink,2)
@@ -173,26 +174,37 @@ function pfd(g,s,q,now=clockNow()){
   else if(q.gps&&Math.abs(q.dev)>1)label(0,68,'XTK '+fix(Math.abs(q.right),2)+' NM',pink,15)
  })
  rect(318,284,84,34,'#030812',ink);label(360,302,hd(s.hdg),ink,25)
+ // Arc: the selected heading and course show for 3 s after a change, and while the bug or pointer is off the arc (p. 54).
  for(let j of [0,1]){
+  if(s.hsiArc&&!(now<(j?s.crsAt:s.bugAt)+3000||Math.abs(delta((j?q.c:s.bug)-s.hdg))>70))continue
   let x=j?475:128;rect(x,321,117,27,dark)
   label(x+6,335,j?'CRS':'HDG',ink,15,'left');label(x+112,335,hd(j?q.c:s.bug),j?col:cyan,21,'right')
  }
  // Bearing information windows: BRG1 lower left of the HSI, BRG2 lower right (Pilot's Guide p. 57).
- for(const b of q.brg){
+ // They are unavailable with the arc (p. 22). With the inset map on, BRG1 narrows to sit between it and the HSI.
+ const inset=s.inset.on&&!unusual(s)
+ for(const b of s.hsiArc?[]:q.brg){
   if(!b)continue
-  const x=b.n===1?58:522
-  rect(x,516,140,84,dark)
+  const narrow=b.n===1&&inset,x=narrow?145:b.n===1?58:522,y=narrow?548:516,w=narrow?73:140,h=narrow?88:84
+  const mid=x+w/2,z=narrow?14:18
+  rect(x,y,w,h,dark)
   if(b.data){
-   label(x+70,531,(b.dist===null?'– – . –':fix(b.dist))+' NM',ink,18)
-   label(x+70,556,b.ident,ink,19)
-  }else label(x+70,543,'NO DATA',ink,18)
-  label(x+56,582,b.label,cyan,16)
-  for(const dx of b.n===1?[0]:[-2.5,2.5])line([[x+92+dx,590],[x+92+dx,576]],cyan,1.6)
-  line([[x+86,580],[x+92,573],[x+98,580]],cyan,1.6)
+   label(mid,y+15,(b.dist===null?'– – . –':fix(b.dist))+' NM',ink,z)
+   label(mid,y+(narrow?37:40),b.ident,ink,z+1)
+  }else label(mid,y+27,'NO DATA',ink,z)
+  const ax=narrow?mid:x+92,ay=narrow?y+72:y+57
+  label(narrow?mid:x+56,y+(narrow?59:66),b.label,cyan,narrow?13:16)
+  for(const dx of b.n===1?[0]:[-2.5,2.5])line([[ax+dx,ay+17],[ax+dx,ay+3]],cyan,1.6)
+  line([[ax-6,ay+7],[ax,ay],[ax+6,ay+7]],cyan,1.6)
  }
+ if(inset)insetMap(g,s,q)
+ // Black-on-yellow TRAFFIC, top left of the attitude indicator: flashes for 5 s, then steady while a TA remains (p. 70).
+ if(s.taCount&&!unusual(s)&&(now-s.taAt>=5000||Math.floor((now-s.taAt)/500)%2===0)){rect(156,56,86,21,'#ffdd22');label(199,67,'TRAFFIC','#000000',15,'center','Inter',800)}
  if(s.windOpt){
   // Wind data below the selected heading box, relative to the aircraft heading (Pilot's Guide p. 67).
   const w=windData(s),n=v=>Math.round(Math.abs(v))
+  // Left of the arc, so that it does not cover the rim.
+  if(s.hsiArc){g.save();g.translate(-66,0)}
   rect(128,351,98,54,'#05090ff2',muted)
   const to=(x,y,a,r=15)=>{const [dx,dy]=vecScreen(a,r);paint(g).arrow(x-dx,y-dy,x+dx,y+dy,ink,2.4,8)}
   if(!q.gpsStat.fixOK){label(177,369,'NO WIND',ink,16);label(177,389,'DATA',ink,16)}
@@ -206,6 +218,7 @@ function pfd(g,s,q,now=clockNow()){
    if(s.windOpt===2)label(180,378,n(w.speed),ink,19,'left')
    else{label(176,367,(w.head<0&&n(w.head)?'T':'H')+n(w.head),ink,17,'left');label(176,389,'X'+n(w.cross),ink,17,'left')}
   }
+  if(s.hsiArc)g.restore()
  }
  rect(0,0,720,49,'#0a101a')
  for(let j of [1,2]){
@@ -253,6 +266,140 @@ function pfd(g,s,q,now=clockNow()){
  label(713,650,[t.getHours(),t.getMinutes(),t.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':'),ink,15,'right')
  if(s.win)pfdWindow(g,s)
  g.restore()
+}
+// Arc HSI (pp. 54, 57-58). The guide's figures show nothing below the deviation box; the lab puts the aircraft symbol
+// at the arc's centre, where it fits. Bearing pointers are not described for the arc: drawing them on it is the lab's choice.
+function arcHSI(g,s,q,now){
+ const {line,poly,rect,label,circle,local,plane}=paint(g),col=sourceColor(q),cx=360,cy=555,R=235,top=412,half=101
+ const on=a=>Math.abs(delta(a))<=70,turned=(a,fn)=>local(cx,cy,a,fn)
+ // Where a ray at angle a leaves the deviation box, by its top or its side.
+ const inner=a=>Math.min((cy-top)/Math.max(.01,cos(a)),half/Math.max(.01,Math.abs(sin(a))))
+ g.beginPath();g.arc(cx,cy,R,-160*rad,-20*rad);g.closePath();g.fillStyle='#10192288';g.fill();g.lineWidth=1.5;g.strokeStyle='#e3eeff55';g.stroke()
+ for(let n=0;n<360;n+=5){
+  const a=delta(n-s.hdg)
+  if(on(a))turned(a,()=>{line([[0,2-R],[0,n%10?11-R:18-R]],ink,2);if(n%30===0)label(0,34-R,tickName(n),ink,n%90?20:24)})
+ }
+ if(on(s.bug-s.hdg))turned(s.bug-s.hdg,()=>poly([[-18,-R],[-18,14-R],[-7,14-R],[0,6-R],[7,14-R],[18,14-R],[18,-R]],cyan,'#065770',1))
+ if(on(q.wind.track-s.hdg))turned(q.wind.track-s.hdg,()=>poly([[0,1-R],[6,11-R],[0,21-R],[-6,11-R]],pink,'#3b0a38',1.5))
+ poly([[cx,cy-R+15],[cx-9,cy-R],[cx+9,cy-R]],ink,'#0b2959')
+ for(const b of q.brg){
+  if(!b||b.angle===null||!on(b.angle-s.hdg))continue
+  const a=delta(b.angle-s.hdg)
+  turned(a,()=>{
+   for(const x of b.n===1?[0]:[-4.5,4.5])line([[x,-inner(a)],[x,28-R]],cyan,b.n===1?3:2.4)
+   line([[-11,30-R],[0,16-R],[11,30-R]],cyan,3)
+  })
+ }
+ const rel=delta(q.c-s.hdg),double=s.source===2
+ if(on(rel))turned(rel,()=>{
+  line([[0,-inner(rel)],[0,38-R]],col,double?9:6)
+  if(double)line([[0,-inner(rel)],[0,38-R]],'#122439',4)
+  poly([[0,14-R],[14,40-R],[-14,40-R]],double?'#172230':col,col,2)
+ })
+ rect(266,374,55,21,'#152330e6');label(318,384,q.signal,col,17,'right')
+ if(q.gps){label(402,384,q.gpsStat.annunciation,col,16,'left');if(s.obs)label(402,402,'OBS',col,15,'left')}
+ if(q.gps&&q.gpsStat.loi)label(318,402,'LOI','#ffdd22',17,'right')
+ else if(q.gps&&now<s.integUntil)label(318,402,'INTEG OK',green,15,'right')
+ rect(cx-half,top,half*2,30,'#0d1c22',ink)
+ line([[cx,top],[cx,top+30]],ink,1.6)
+ for(const x of [-81,-40.5,40.5,81])circle(cx+x,top+15,3.8,null,ink,1.6)
+ if(q.valid){
+  // Heading more than 105° from the course: the CDI changes sides and senses in reverse (p. 58). The arrowhead points
+  // to the course pointer's head for TO and to its tail for FROM, so it turns over with the pointer too.
+  const reverse=Math.abs(delta(s.hdg-q.c))>105,x=cx+clamp(q.dev,-1,1)*81*(reverse?-1:1),up=(q.flag!=='FROM')!==reverse
+  if(q.loc)poly([[x,top+3],[x+9,top+15],[x,top+27],[x-9,top+15]],col,'#0b1c10')
+  else poly(up?[[x,top+4],[x+11,top+25],[x-11,top+25]]:[[x,top+26],[x+11,top+5],[x-11,top+5]],col,'#0b1c10')
+  if(q.gps&&Math.abs(q.dev)>1){rect(cx-34,top+5,68,20,'#0d1c22');label(cx,top+15,fix(Math.abs(q.right),2)+'NM',pink,16)}
+ }else{rect(cx-62,top+4,124,22,'#0d1c22');label(cx,top+15,q.why,red,15)}
+ plane(cx,cy,0,24)
+}
+function trafficSymbol(g,x,y,ta){
+ const {poly,circle}=paint(g),diamond=r=>[[x,y-r],[x+r,y],[x,y+r],[x-r,y]]
+ if(ta)circle(x,y,7.5,'#ffdd22','#22282c',1.6)
+ else{poly(diamond(9),'#ffffff','#22282c',1.6);poly(diamond(4.5),'#22282c')}
+}
+// PFD Inset Map (p. 131), lower left, range measured top to bottom. NORTH UP, or HDG UP with only traffic (TRFC-2).
+// The item ranges are the lab's simplification of Table 5-2, two range steps sooner than the MFD (p. 145): airports
+// 25 NM (towered 50), VORs 75, NDB and intersection 7.5. Declutter follows Table 5-3 (p. 152): the lab has no land or
+// airspace data, so level 1 changes nothing; level 2 removes NAVAIDs (the lab counts its intersection with them) and
+// level 3 airports. The active flight plan stays.
+function insetMap(g,s,q){
+ const {line,poly,rect,label,circle,local,arrow,plane}=paint(g)
+ const x0=2,y0=494,W=140,H=140,cx=x0+W/2,cy=y0+H/2
+ const [range,number,unit]=mapRanges[s.inset.range],sc=H/range,only=s.inset.traffic===2,up=only?s.hdg:0,level=s.inset.dcltr
+ const P=([x,y])=>{const dx=x-s.x,dy=y-s.y;return [cx+(dx*cos(up)-dy*sin(up))*sc,cy-(dx*sin(up)+dy*cos(up))*sc]}
+ const inside=([x,y],pad=0)=>x>=x0-pad&&x<=x0+W+pad&&y>=y0-pad&&y<=y0+H+pad
+ // A dark, bevelled annunciation box.
+ const box=(x,y,w,h)=>{rect(x,y,w,h,'#2b3033');line([[x,y+h],[x,y],[x+w,y]],'#9aa4aa',1);line([[x,y+h],[x+w,y+h],[x+w,y]],'#101416',1)}
+ g.save();g.beginPath();g.rect(x0,y0,W,H);g.clip()
+ rect(x0,y0,W,H,'#000000')
+ const fixOK=q.gpsStat.fixOK,t=trafficInfo(s)
+ let offScale=false
+ // p. 275 shows NO GPS POSITION on a map without a position; it does not describe the inset. (In ENR the real system
+ // would first dead-reckon, which the lab does not simulate.)
+ if(!fixOK)label(cx,cy,'NO GPS POSITION',ink,13)
+ else{
+  if(!only){
+   const wpt=s.wpt,target=P(wpt.p)
+   // The active leg is magenta; with OBS the course beyond the waypoint is white.
+   if(s.obs){line([P(sum(wpt.p,vec(s.obsCourse+180,200))),target],'#ff2df0',2.6);line([target,P(sum(wpt.p,vec(s.obsCourse,200)))],ink,2)}
+   else line([P(s.direct&&s.legStart?s.legStart:sum(wpt.p,vec(s.leg+180,200))),target],'#ff2df0',2.6)
+   const port=(a,at)=>{g.save();g.translate(...at);g.scale(.62,.62);airportSymbol(g,0,0,a);g.restore()}
+   const vor=([x,y])=>{poly(Array.from({length:6},(_,i)=>sum([x,y],vecScreen(30+60*i,6))),'#0d1418','#b9c7cf',1.4);circle(x,y,1.6,'#b9c7cf')}
+   const triangle=([x,y])=>poly([[x,y-5.5],[x+5.5,y+4],[x-5.5,y+4]],cyan,'#0b3540')
+   const name=(at,text,dy)=>label(at[0],at[1]+dy,text,ink,11)
+   if(level<3)for(const a of airports){
+    const at=P(a.p)
+    if(range<=(a.towered?50:25)&&a.id!==wpt.code&&inside(at,8)){port(a,at);name(at,a.id,-11)}
+   }
+   if(level<2){
+    if(range<=75)for(const n of navaids)if(n.type==='VOR'&&!n.silent){const at=P(n.p);if(inside(at,8)){vor(at);name(at,n.code,11)}}
+    if(range<=7.5){
+     const ndb=ndbs[0],at=P(ndb.p),[x,y]=at
+     for(let a=0;a<360;a+=30)circle(...sum([x,y],vecScreen(a,7)),1.2,'#8d4bb0')
+     circle(x,y,3.4,'#5d2a80','#8d4bb0');name(at,ndb.code,13)
+     if(wpt.code!=='FIX A'){const fixAt=P([0,0]);triangle(fixAt);name(fixAt,'FIX A',-11)}
+    }
+   }
+   const a=airports.find(a=>a.id===wpt.code)
+   if(a)port(a,target);else triangle(target)
+   const w=wpt.code.length*7+6
+   rect(target[0]-w/2,target[1]-19,w,12,'#b0209f');label(target[0],target[1]-12.5,wpt.code,ink,10)
+  }
+  plane(cx,cy,s.hdg-up,9)
+  if(s.inset.traffic&&t?.shown){
+   const [x,y]=P([s.traffic.x,s.traffic.y]),c=t.ta?'#ffdd22':'#ffffff'
+   if(x>=x0+9&&x<=x0+W-9&&y>=y0+24&&y<=y0+H-9){
+    line([[x,y],sum([x,y],vecScreen(t.course-up,19))],c,1.6)
+    trafficSymbol(g,x,y,t.ta)
+    const ty=t.tag[0]==='+'?y-16:y+16
+    rect(x-12,ty-6,24,12,'#000000');label(x,ty+.5,t.tag,c,10)
+    if(t.trend)arrow(x+14,y+6*t.trend,x+14,y-6*t.trend,c,1.6,6)
+   }else if(t.ta){
+    // Half symbol at the map edge on the advisory's relative bearing.
+    offScale=true
+    const a=t.brg-up,dx=sin(a),dy=-cos(a),reach=Math.min((W/2-8)/Math.max(.01,Math.abs(dx)),(dy<0?cy-y0-26:y0+H-cy-8)/Math.max(.01,Math.abs(dy)))
+    const ex=cx+dx*reach,ey=cy+dy*reach
+    for(const [from,c2] of [[45,'#ffdd22'],[225,'#5d6784']]){g.beginPath();g.arc(ex,ey,7,from*rad,(from+180)*rad);g.closePath();g.fillStyle=c2;g.fill()}
+    circle(ex,ey,7,null,'#22282c',1.4)
+   }
+  }
+ }
+ // Wind (where it blows to) and orientation.
+ if(fixOK&&s.wind>=1){
+  box(x0+2,y0+2,60,16)
+  const [dx,dy]=vecScreen(s.from+180-up,6)
+  arrow(x0+12-dx,y0+10-dy,x0+12+dx,y0+10+dy,ink,1.6,5)
+  label(x0+58,y0+10.5,Math.round(s.wind)+'KT',ink,10,'right')
+ }
+ box(x0+66,y0+2,72,16);label(x0+102,y0+10.5,only?'HDG UP':'NORTH UP',ink,10)
+ if(s.inset.traffic){
+  box(x0+W-24,y0+H-38,22,18);circle(x0+W-15,y0+H-29,5,'#ffdd22','#7a5a00');arrow(x0+W-7,y0+H-24,x0+W-7,y0+H-34,'#ffdd22',1.4,4)
+ }
+ box(x0+W-48,y0+H-19,46,17);label(x0+W-19,y0+H-10,number,cyan,13,'right');label(x0+W-5,y0+H-9,unit,cyan,9,'right')
+ if(offScale){rect(x0+3,y0+H-18,84,15,'#15191c');label(x0+45,y0+H-10,'TA OFF SCALE','#ffdd22',10)}
+ g.restore()
+ g.strokeStyle='#c9d6df';g.lineWidth=1.2;g.strokeRect(x0,y0,W,H)
 }
 // Map legend airport symbol (p. 587): magenta non-towered, blue towered, longest runway in white, ticks when fuel is sold.
 function airportSymbol(g,x,y,a){
@@ -569,6 +716,11 @@ function chart(g,s,q,w,h,view){
   for(const b of pointed)station(b.p,b.code,cyan,b.src==='gps'?'fix':b.src==='adf'?'ndb':'vor')
  }
  if(s.path.length>1)line(s.path.map(P),'#e7f4ffb3',2,[2,3])
+ if(s.traffic&&!compass){
+  const t=s.traffic,[tx,ty]=P([t.x,t.y])
+  line([[tx,ty],sum([tx,ty],vecScreen(atan(t.vx,t.vy),26))],ink,1.6,[3,3])
+  trafficSymbol(g,tx,ty,trafficInfo(s).ta);plaque(tx,ty-20,'Training traffic',ink,11)
+ }
  if(view.ghost&&!compass)line([[px,py],ray([ax,ay],q.wind.track,Math.max(50/sc,q.wind.gs/60))],mint,2.4,[5,4])
  arrow(px,py,...sum([px,py],vecScreen(s.hdg,48)),cyan,2.4,9)
  if(s.wind>0){

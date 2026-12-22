@@ -65,7 +65,7 @@ function checks(){
   location.hash='#vor/1';route()
   const top=['','INSET','','PFD','','CDI','ADF','XPDR','IDENT','TMR/REF','NRST','ALERTS']
   assert.deepEqual(labels(),top);assert($('sk4').disabled)
-  assert($('sk1').disabled&&$('sk1').title==='Not simulated in this lab'&&!$('sk3').disabled)
+  assert(!$('sk1').disabled&&$('sk1').title==='Inset map softkeys'&&!$('sk3').disabled)
   softPress(3)
   assert.deepEqual(labels(),['SYN VIS','DFLTS','WIND','','BRG1','HSI FMT','BRG2','','ALT UNIT','STD BARO','BACK','ALERTS'])
   assert(!$('sk4').disabled&&!$('sk6').disabled&&!$('sk10').disabled&&$('sk0').disabled)
@@ -141,8 +141,15 @@ function checks(){
    s.alt=1000+above;refresh();assert.equal(minColor(s),color,above+' ft above');assert.equal(painted().includes('BARO MIN'),color!==null)
   }
   const fly=a=>{s.alt=a;minimumsUpdate(s);const cue=s.minCue;s.minCue=false;return cue}
-  setMinimums(s,1000);assert(!fly(1140)&&!fly(990),'inhibited below 150 ft above');assert(!fly(1150)&&!fly(990))
-  assert(!fly(1151)&&fly(1000));assert(!fly(1050)&&!fly(990),'50 ft does not rearm');assert(!fly(1051)&&fly(1000))
+  // p. 73: nothing until the aircraft has been 150 ft above, one alert at the MDA, disabled again at 50 ft above.
+  setMinimums(s,1000);assert(!fly(1140)&&!fly(990),'inhibited until 150 ft above');assert(!fly(1149)&&!fly(990))
+  assert(!fly(1150)&&!fly(1001)&&fly(1000),'armed at 150 ft above');assert(!fly(990),'one alert')
+  assert(!fly(1049)&&!fly(990));assert(!fly(1050)&&!fly(990),'disabled 50 ft above');assert(!fly(1149)&&!fly(990))
+  assert(!fly(1150)&&fly(990),'armed again only from 150 ft above')
+  // A climb before reaching the MDA does not disable alerting.
+  assert(!fly(1200)&&!fly(1020)&&!fly(1090)&&fly(1000))
+  // On the ground there is no alert.
+  setMinimums(s,0);assert(!fly(200)&&!fly(0));setMinimums(s,1000)
   setMinimums(s,null);assert.equal(minColor(s),null)
   // Nearest airports.
   open('#vor/1',{x:0,y:0})
@@ -210,12 +217,141 @@ function checks(){
   assert(vdi('gps',{...onPath,alt:onPath.alt+200}).error<0)
   for(const off of [{phase:'TERM'},{fault:'integrity'},{fault:'waas'},{fault:'pos'},{y:1}])assert.equal(vdi('gps',{...onPath,...off}),null)
   open('#gps/1',onPath);assert.equal(nav(s).vdi.kind,'gp');s.fault='integrity';refresh();assert(s.alerts.some(a=>a.id==='abort'));assert.equal(nav(s).vdi,null)
-  // Glideslope: any ILS frequency in an active NAV field, whatever the CDI source.
-  for(const setup of [ils,{...ils,source:0},{...ils,nav1:0,nav2:2}])assert.equal(vdi('ils',setup).kind,'gs')
+  // Glideslope: only when the CDI source is the NAV radio with an ILS active.
+  for(const setup of [ils,{...ils,nav1:0,nav2:2,source:2}])assert.equal(vdi('ils',setup).kind,'gs')
   assert(vdi('ils',ils).valid&&!vdi('ils',{...ils,fail:'gs'}).valid)
-  assert.equal(vdi('ils',{...ils,nav1:0,nav2:1}),null)
+  // No glideslope with GPS selected and an ILS tuned, nor from the radio that is not selected.
+  for(const setup of [{...ils,source:0},{...ils,source:2},{...ils,nav1:0,nav2:2},{...ils,nav1:0,nav2:1}])assert.equal(vdi('ils',setup),null)
+  open('#ils/4');assert.equal(s.source,0);assert.equal(radio(s,1).type,'LOC');assert(!painted().includes('G'));actionClick('CDI');assert(painted().includes('G'))
  }
  function sim(a,sec){for(let j=0;j<Math.ceil(sec*10)&&!a.stop;j++)step(a,.1);return nav(a)}
+ // A canvas that records text, stroke colours and filled paths.
+ function record(){
+  const out={text:[],at:{},strokes:[],fills:[]},state={}
+  let path=[]
+  const calls={fillText:(t,x,y)=>{out.text.push(String(t));out.at[t]=[x,y]},beginPath:()=>{path=[]},moveTo:(x,y)=>path.push([x,y]),lineTo:(x,y)=>path.push([x,y]),
+   arc:(x,y,r)=>path.push(['arc',x,y,r]),stroke:()=>out.strokes.push(state.strokeStyle),fill:()=>out.fills.push({style:state.fillStyle,pts:path.slice()}),
+   createLinearGradient:()=>({addColorStop(){}})}
+  const g=new Proxy(state,{get:(o,k)=>calls[k]||(k in o?o[k]:()=>{}),set:(o,k,v)=>{o[k]=v;return true}})
+  pfd(g,s,nav(s));return out
+ }
+ function mapAndArc(){
+  let now=Date.UTC(2026,0,1,12,0,0);clockNow=()=>now
+  const spoken=[]
+  globalThis.speechSynthesis={speak:u=>spoken.push(u.text)};globalThis.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}
+  const labels=()=>softIds.map(id=>$(id).textContent)
+  const open=(hash,setup={})=>{location.hash=hash;route();Object.assign(s,{brg1:'off',brg2:'off'},setup);refresh()}
+  const text=()=>record().text,has=t=>text().includes(t),wait=ms=>{now+=ms;tick();softTimeout()}
+  const range=n=>{s.inset.range=mapRanges.findIndex(r=>r[1]===n);refresh()}
+  const magenta=()=>record().strokes.includes('#ff2df0')
+  // INSET on and off, its softkey level and DFLTS.
+  open('#vor/1');assert(!s.inset.on&&!has('NORTH UP'))
+  softPress(1);assert(s.inset.on&&has('NORTH UP'))
+  assert.deepEqual(labels(),['OFF','DCLTR','','TRAFFIC','TOPO','TERRAIN','STRMSCP','NEXRAD','XM LTNG','METAR','BACK','ALERTS'])
+  for(const i of [4,5])assert($('sk'+i).disabled&&$('sk'+i).title==='Needs terrain data; not simulated in this lab')
+  for(const i of [6,7,8,9])assert($('sk'+i).disabled&&$('sk'+i).title==='Optional weather equipment or datalink; not simulated in this lab')
+  softPress(10);assert.equal(softLevel,'top');assert(s.inset.on)
+  softPress(1);wait(45000);assert.equal(softLevel,'top');assert(s.inset.on)
+  softPress(1);softPress(0);assert(!s.inset.on&&softLevel==='top'&&!has('NORTH UP'))
+  softPress(1);softPress(10);softPress(3);softPress(1);assert(!s.inset.on&&!has('NORTH UP'))
+  s.inset.on=true;s.bank=65;assert(!has('NORTH UP'));s.bank=64;assert(has('NORTH UP'))
+  open('#vor/1');assert(!s.inset.on)
+  // BRG1 stays visible, narrowed, between the inset and the HSI.
+  open('#vor/1',{brg1:'nav1'});let r=record();const wideX=r.at.SAC[0]
+  s.inset.on=true;r=record();assert(r.at.SAC[0]>144&&r.at.SAC[0]<220&&wideX<144&&r.text.includes('NORTH UP'))
+  // Range steps and label: 28 ranges, 500 ft to 2000 NM, 15 NM by default.
+  open('#vor/1',{x:0,y:0});softPress(1)
+  assert.equal(mapRanges.length,28);let t=text();assert(t.includes('15')&&t.includes('NM'))
+  fmsKey('zoomIn');assert(has('10'));fmsKey('zoomOut');fmsKey('zoomOut');assert(has('20'));assert.equal(s.alert,'')
+  for(let i=0;i<40;i++)fmsKey('zoomIn');t=text();assert(t.includes('500')&&t.includes('FT'))
+  for(let i=0;i<40;i++)fmsKey('zoomOut');assert(has('2000'))
+  // Item ranges: towered airports to 50 NM, others to 25; VORs to 75; the NDB and FIX A to 7.5.
+  s.wpt={code:'WPT',p:[0,2]}
+  range(25);assert(has('KSAC')&&has('F72')&&has('SAC'));range(35);assert(has('KSAC')&&!has('F72'));range(75);assert(!has('KSAC')&&has('SAC'));range(100);assert(!has('SAC')&&has('WPT'))
+  range(7.5);assert(has('FIX A'));range(10);assert(!has('FIX A'));s.y=-3;range(7.5);assert(has('TRN'));range(10);assert(!has('TRN'))
+  // Declutter: level 2 removes NAVAIDs, level 3 also airports; the flight plan stays.
+  open('#vor/1',{x:0,y:3});softPress(1);s.wpt={code:'WPT',p:[0,2]};range(7.5)
+  const items=()=>{const t=text();return ['KSAC','SAC','FIX A','WPT'].filter(n=>t.includes(n)).join()}
+  for(const [label,shown] of [['DCLTR','KSAC,SAC,FIX A,WPT'],['DCLTR-1','KSAC,SAC,FIX A,WPT'],['DCLTR-2','KSAC,WPT'],['DCLTR-3','WPT'],['DCLTR','KSAC,SAC,FIX A,WPT']]){
+   assert.equal($('sk1').textContent,label);assert.equal(items(),shown,label);assert(magenta());softPress(1)
+  }
+  s.y=-2;range(7.5);assert(has('TRN')&&has('FIX A'));s.inset.dcltr=2;assert(!has('TRN')&&!has('FIX A')&&has('WPT'))
+  // No GPS position.
+  s.fault='pos';t=text();assert(t.includes('NO GPS POSITION')&&!t.includes('WPT'));s.fault='ok'
+  // TRAFFIC cycle; TRFC-2 leaves only traffic, heading up.
+  open('#vor/1',{x:0,y:3,hdg:90,wind:20,from:270});softPress(1);range(15)
+  t=text();assert(t.includes('NORTH UP')&&t.includes('20KT')&&t.includes('KSAC'))
+  softPress(3);assert.equal($('sk3').textContent,'TRFC-1');assert(has('NORTH UP')&&has('KSAC'))
+  softPress(3);assert.equal($('sk3').textContent,'TRFC-2');t=text();assert(t.includes('HDG UP')&&!t.includes('KSAC')&&!t.includes('SAC')&&!t.includes('NORTH UP'));assert(!magenta())
+  softPress(3);assert.equal($('sk3').textContent,'TRAFFIC');assert(has('NORTH UP')&&has('KSAC'))
+  // Practice target: 5 NM, 60° right of track, 700 ft above, descending, 120 kt. Simulation time only.
+  const fresh=()=>{open('#vor/1',{x:0,y:-9,hdg:0,wind:0,tas:100,alt:3000});write('trafficOn',true)}
+  fresh();let i=trafficInfo(s);near(i.range,5);near(i.brg,60);near(i.rel,700);near(Math.hypot(s.traffic.vx,s.traffic.vy),120);assert.equal(s.traffic.vs,-600);assert.equal(i.tag,'+07');assert(!i.ta&&i.shown)
+  sim(s,30);const first=JSON.stringify(s.traffic);now+=999999;fresh();sim(s,30);assert.equal(JSON.stringify(s.traffic),first)
+  fresh();let min=9,at=0,when=null
+  while(s.traffic){const i=trafficInfo(s);if(i.range<min){min=i.range;at=delta(i.brg-nav(s).wind.track)}if(i.ta&&!when)when={t:s.elapsed,...i};step(s,.1)}
+  near(min,.3,.01);assert(Math.abs(at)<45,'closest approach is ahead');assert(when.range<=2&&Math.abs(when.rel)<=800);near(when.t,87,3)
+  assert.equal(s.trafficOn,true)
+  // TA criteria.
+  fresh();for(const [dist,rel,ta] of [[2,800,true],[2.01,0,false],[1,801,false],[1,-800,true]]){Object.assign(s.traffic,{x:0,y:-9+dist,alt:3000+rel});assert.equal(trafficInfo(s).ta,ta,dist+' '+rel)}
+  // The tag is above a higher target and below a lower one.
+  fresh();softPress(1);softPress(3)
+  const diamondY=r=>r.fills.find(f=>f.style==='#ffffff'&&f.pts.length===4).pts[1][1]
+  r=record();assert(r.text.includes('+07')&&r.at['+07'][1]<diamondY(r));assert(!r.text.includes('TRAFFIC'))
+  s.traffic.alt=2700;r=record();assert(r.at['-03'][1]>diamondY(r))
+  // Outside the TIS volume: not shown.
+  s.traffic.alt=6600;assert(!trafficInfo(s).shown&&!has('+36'));s.traffic.alt=-100;assert(!trafficInfo(s).shown)
+  s.traffic.x=s.x+7.6;sim(s,.1);assert.equal(s.traffic,null)
+  // A TA turns the inset on with traffic, flashes TRAFFIC for 5 s and calls "Traffic" once.
+  fresh();assert(!s.inset.on);spoken.length=0;sim(s,100);refresh()
+  assert(trafficInfo(s).ta&&s.inset.on&&s.inset.traffic===1);assert.deepEqual(spoken,['Traffic'])
+  r=record();assert(r.fills.some(f=>f.style==='#ffdd22'&&f.pts[0][0]==='arc'))
+  for(const [ms,shown] of [[0,true],[500,false],[500,true],[500,false],[4000,true],[500,true],[500,true]]){now+=ms;assert.equal(has('TRAFFIC'),shown,'at '+ms)}
+  refresh();assert.equal(spoken.length,1);s.bank=65;assert(!has('TRAFFIC'));s.bank=0
+  // A TA beyond the map range: half symbol at the edge and the banner.
+  assert(!has('TA OFF SCALE'));range(1);assert(trafficInfo(s).range>.6);assert(has('TA OFF SCALE'));range(15)
+  softPress(1);softPress(0);refresh();assert(!s.inset.on,'no new TA, the inset stays off')
+  s.traffic.alt=9000;refresh();assert(!has('TRAFFIC'));s.traffic.alt=s.alt;refresh();assert(s.inset.on&&spoken.length===2&&has('TRAFFIC'))
+  globalThis.speechSynthesis={speak(){throw Error('no voice')}};s.traffic.alt=9000;refresh();s.traffic.alt=s.alt;refresh();assert(s.taCount===1)
+  write('trafficOn',false);assert(s.traffic===null&&s.taCount===0&&!has('TRAFFIC'))
+  actionClick('newTarget');assert(s.trafficOn&&s.traffic);near(trafficInfo(s).range,5)
+  open('#vor/1');assert(s.traffic===null&&!s.trafficOn)
+  delete globalThis.speechSynthesis;delete globalThis.SpeechSynthesisUtterance
+  // Arc HSI through PFD, HSI FMT.
+  open('#vor/1',{x:0,y:-10,hdg:0,bug:0,crs:0,brg1:'nav1'});refresh()
+  assert(has('10.0 NM')&&has('HDG')&&has('CRS'))
+  softPress(3);softPress(5);assert.deepEqual(labels(),['','','','','','360 HSI','ARC HSI','','','','BACK','ALERTS'])
+  softPress(6);assert(s.hsiArc&&$('sk6')['aria-pressed']==='true')
+  now+=3000;t=text();assert(!t.includes('10.0 NM')&&!t.includes('SAC')&&!t.includes('HDG')&&!t.includes('CRS'),'arc hides bearing windows and the boxes')
+  // The CDI in the deviation box: its shape, the way it points and its side.
+  const cdi=()=>{
+   const f=record().fills.filter(f=>f.pts.length>2&&f.pts.every(([x,y])=>y>=412&&y<=442&&x>250&&x<470))
+   if(!f.length)return null
+   assert.equal(f.length,1);const p=f[0].pts,xs=p.reduce((a,b)=>a+b[0],0)/p.length
+   return {shape:p.length===3?'arrow':'diamond',up:p.length===3&&p[0][1]<p[1][1],x:p.length===3?p[0][0]:xs,color:f[0].style}
+  }
+  let c=cdi();assert(c.shape==='arrow'&&c.up&&c.color===green);near(c.x,360)
+  s.y=10;refresh();assert.equal(nav(s).flag,'FROM');assert(!cdi().up,'FROM flips the arrowhead')
+  s.y=-10;s.x=-1;refresh();const right=cdi().x;assert(right>370)
+  s.hdg=104;near(cdi().x,right);s.hdg=106;near(cdi().x,720-right);s.hdg=254;near(cdi().x,720-right);s.hdg=256;near(cdi().x,right);s.hdg=0
+  s.fail='nav';assert.equal(cdi(),null);s.fail='none'
+  // Heading and course boxes: 3 s after a change, and while off the arc.
+  wait(3000);write('bug',30);assert(has('HDG')&&!has('CRS'));wait(2999);assert(has('HDG'));wait(1);assert(!has('HDG'))
+  write('bug',80);wait(9000);assert(has('HDG'));write('bug',0);wait(3000);assert(!has('HDG'))
+  write('course',20);assert(has('CRS')&&!has('HDG'));wait(3000);assert(!has('CRS'));write('course',180);wait(9000);assert(has('CRS'))
+  write('course',0);wait(3000);s.crs2=30;actionClick('CDI');assert(!has('CRS'),'a source change is not a course change')
+  // GPS: magenta arrowhead, OBS and cross-track in the box.
+  open('#gps/1',{x:3,y:-8});s.hsiArc=true;t=text();assert(!t.includes('OBS')&&t.includes(s.phase)&&t.includes('3.00NM'),t.join('|')+' '+s.phase)
+  c=cdi();assert(c.shape==='arrow'&&c.color===pink);actionClick('OBS');assert(has('OBS'));s.fault='pos';assert.equal(cdi(),null)
+  open('#ils/1');assert(!s.hsiArc,'lesson load restores 360');s.hsiArc=true;c=cdi();assert(c.shape==='diamond'&&c.color===green)
+  softPress(3);softPress(5);softPress(5);assert(!s.hsiArc)
+  // BARO knob: 0.01 inHg or 1 hPa a step, within 27.00 to 31.00 inHg.
+  open('#vor/1');assert($('primary').innerHTML.includes('data-action="baroUp"'))
+  actionClick('baroUp');assert(has('29.93 IN'));for(let i=0;i<200;i++)actionClick('baroUp');assert(has('31.00 IN'))
+  for(let i=0;i<500;i++)actionClick('baroDown');assert(has('27.00 IN'))
+  softPress(3);softPress(9);assert(has('29.92 IN'));s.baroUnit='HPA';actionClick('baroUp');assert(has('1014 HPA'))
+  for(let i=0;i<200;i++)actionClick('baroDown');assert(has('914 HPA'));for(let i=0;i<200;i++)actionClick('baroUp');assert(has('1050 HPA'))
+ }
  assert.equal(topics.length,9);assert.equal(lessons.length,9)
  for(let [i,l] of lessons.entries()){
   for(let [j,cs] of l[5].entries()){
@@ -275,6 +411,7 @@ function checks(){
  }
  controlsAndKeys()
  g1000()
+ mapAndArc()
  const get=j=>initial('afcs',afcsLesson[5][j][1])
  a=get(0);sim(a,10);near(a.hdg,0);afcs(a,'AP');sim(a,30);near(a.hdg,35,.5)
  afcs(a,'DISC');assert(!a.ap&&a.fd)

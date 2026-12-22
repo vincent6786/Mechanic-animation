@@ -95,9 +95,12 @@ const base=()=>({
  wpt:{code:'FIX A',p:[0,0]},com1Stby:'121.500',
  // G1000 PFD settings and windows. Only one of TMR/REF, NRST and Alerts is open at a time.
  xpdr:{code:'1200',mode:'ALT',vfrPrev:null,entry:null,entryAt:0,activateAt:0,identUntil:0},
+ // Inset map, traffic (TIS) and HSI format. inset.range indexes mapRanges (default 15 NM). bugAt and crsAt time the arc's 3 s boxes.
+ inset:{on:false,dcltr:0,traffic:0,range:13},hsiArc:false,bugAt:-1e9,crsAt:-1e9,seenBug:null,seenCrs:null,legStart:null,
+ trafficOn:false,traffic:null,taCount:0,taAt:0,
  timerSet:0,timerDir:1,timerUsed:false,timerRolled:false,
  refs:Object.fromEntries(Object.entries(vDefaults).map(([k,v])=>[k,{v,on:false}])),
- minimums:null,minAlt:0,minArmed:false,minAlerted:false,minCue:false,
+ minimums:null,minAlt:0,minArmed:false,minCue:false,
  alerts:[],hadLOI:false,integUntil:0,
  win:null,cur:'act',crsr:true,menu:null,nrst:{on:false,id:null,part:'id',top:0,info:false},alertTop:0,
  windOpt:0,windLast:1,metric:false,baroUnit:'IN',qnh:29.92
@@ -173,14 +176,14 @@ function ilsBeam(s,st){
 // Vertical Deviation Indicator (Pilot's Guide pp. 52, 271). null: no indicator.
 // Glidepath: GPS is the CDI source in the LPV phase, with position and integrity. The lab's LNAV has no vertical guidance.
 // Glideslope: p. 52 says it "appears to the left of the Altimeter whenever an ILS frequency is tuned in the active NAV
-// field". Read literally: either receiver's active frequency, whatever the CDI source. The selected receiver wins.
+// field". The active NAV field is read as the NAV radio selected for navigation (its active frequency is shown green).
 function vertical(s,g,along){
  if(s.source===0&&g.approach&&g.ok&&!g.downgrade){
   const dist=1000/ft-along
   if(dist>0)return {kind:'gp',valid:true,error:slopeError(s.alt,dist),path:dist*ft*Math.tan(3*rad)}
  }
- const j=[s.source,1,2].find(j=>j&&radio(s,j).type==='LOC')
- if(!j)return null
+ const j=s.source
+ if(!j||radio(s,j).type!=='LOC')return null
  const b=ilsBeam(s,radio(s,j))
  return {kind:'gs',valid:b.gsValid,error:b.gsError,path:b.gp}
 }
@@ -260,14 +263,60 @@ function timerText(s){
 }
 // Barometric minimums (p. 73). Colour by height above the setting; null: box and bug not shown.
 const minColor=s=>s.minimums===null||s.alt-s.minimums>2500?null:s.alt-s.minimums>100?'#66dfff':s.alt-s.minimums>0?'#ffffff':'#ffdd22'
-function setMinimums(s,v){s.minimums=v;if(v!==null)s.minAlt=v;s.minArmed=s.minAlerted=s.minCue=false}
+function setMinimums(s,v){s.minimums=v;if(v!==null)s.minAlt=v;s.minArmed=s.minCue=false}
 function minimumsUpdate(s){
  if(s.minimums===null)return
  const d=s.alt-s.minimums
- // Inhibited until more than 150 ft above. After an alert, rearms only after climbing more than 50 ft above.
- if(s.minAlerted){if(d>50){s.minAlerted=false;s.minArmed=true}}
- else if(!s.minArmed){if(d>150)s.minArmed=true}
- else if(d<=0&&s.alt>0){s.minArmed=false;s.minAlerted=true;s.minCue=true}
+ // p. 73: inhibited on the ground and until 150 ft above the MDA. Climbing to 50 ft above after reaching it disables
+ // alerting. The lab's reading: one alert on reaching the MDA, and only reaching 150 ft above arms it again.
+ if(d>=150)s.minArmed=true
+ else if(s.minArmed&&d<=0&&s.alt>0){s.minArmed=false;s.minCue=true}
+}
+// Altimeter barometric setting, held in inHg. One step is 0.01 inHg or 1 hPa; the limits are the lab's.
+const hPa=33.8639
+function baroStep(s,d){
+ if(s.baroUnit==='HPA')s.qnh=clamp(Math.round(s.qnh*hPa)+d,914,1050)/hPa
+ else s.qnh=clamp(Math.round(s.qnh*100)+d,2700,3100)/100
+}
+// Map ranges, top to bottom. The Pilot's Guide (p. 131) says there are 28, from 500 ft to 2000 NM, but does not list
+// them: this is the lab's list. Each entry is [NM, number, unit].
+const mapRanges=[...[500,800,1200,2000,3000,5000].map(n=>[n/ft,n,'FT']),...[1,1.5,2.5,4,5,7.5,10,15,20,25,35,50,75,100,150,200,350,500,750,1000,1500,2000].map(n=>[n,n,'NM'])]
+// The inset map and traffic annunciation are removed in unusual attitudes (p. 75).
+const unusual=s=>{const pitch=Math.atan2(s.vs,ft*s.tas/60)/rad;return Math.abs(s.bank)>=65||pitch>30||pitch<-20}
+// The training traffic target: 5 NM away, 60° right of track, 700 ft above, descending 600 fpm, 120 kt on a straight
+// course whose closest approach is 0.3 NM ahead of an aircraft that holds its ground velocity. At these distances and
+// speeds that takes about two and a half minutes. Above about 120 kt ground speed the target may need to be faster.
+function newTraffic(s){
+ const {w:own,track}=windSolution(s,0)
+ const p=vec(track+60,5),closest=vec(track+60-Math.acos(.3/5)/rad,.3)
+ const d=[closest[0]-p[0],closest[1]-p[1]],u=d.map(v=>v/len(d)),along=own[0]*u[0]+own[1]*u[1]
+ const k=-along+Math.sqrt(Math.max(0,along*along-len(own)**2+120**2))
+ return {x:s.x+p[0],y:s.y+p[1],alt:s.alt+700,vx:own[0]+k*u[0],vy:own[1]+k*u[1],vs:-600}
+}
+function moveTraffic(s,dt){
+ const t=s.traffic
+ if(!t)return
+ t.x+=t.vx*dt/3600;t.y+=t.vy*dt/3600;t.alt=Math.max(0,t.alt+t.vs*dt/60)
+ if(Math.hypot(t.x-s.x,t.y-s.y)>7.5)s.traffic=null
+}
+// TIS (pp. 380, 585): shown within 7.5 NM, from 3000 ft below to 3500 ft above. Trend arrow beyond 500 fpm and the
+// direction of motion to the nearest 45°. The guide gives no advisory criteria: TA here is the lab's rule, within
+// 2.0 NM horizontally and 800 ft vertically.
+function trafficInfo(s){
+ const t=s.traffic
+ if(!t)return null
+ const range=Math.hypot(t.x-s.x,t.y-s.y),rel=t.alt-s.alt,shown=range<=7.5&&rel>=-3000&&rel<=3500
+ return {range,rel,shown,brg:atan(t.x-s.x,t.y-s.y),ta:shown&&range<=2&&Math.abs(rel)<=800,
+  trend:t.alt>0&&Math.abs(t.vs)>500?Math.sign(t.vs):0,course:wrap(Math.round(atan(t.vx,t.vy)/45)*45),
+  tag:(rel>-50?'+':'-')+String(Math.round(Math.abs(rel)/100)).padStart(2,'0')}
+}
+// When the number of TAs increases (pp. 70, 384): the inset map comes on with traffic and the annunciation flashes.
+// Returns true when the aural alert is due.
+function trafficAlerts(s,now){
+ const n=trafficInfo(s)?.ta?1:0,more=n>s.taCount
+ s.taCount=n
+ if(more){s.taAt=now;s.inset.on=true;s.inset.traffic||=1}
+ return more
 }
 // GIA 63W message advisories (pp. 545, 553-555) and the HSI INTEG OK annunciation (p. 74).
 function gpsMessages(s,g=integrity(s)){
@@ -427,7 +476,7 @@ function step(s,dt){
  s.hdg=wrap(s.hdg+Math.tan(s.bank*rad)*9.80665/(s.tas*.514444)/rad*dt)
  const motion=windSolution(s,0)
  s.x+=motion.w[0]*dt/3600;s.y+=motion.w[1]*dt/3600;s.alt+=s.vs*dt/60
- minimumsUpdate(s)
+ minimumsUpdate(s);moveTraffic(s,dt)
  if(!s.path.length||len([s.path.at(-1)[0]-s.x,s.path.at(-1)[1]-s.y])>.035){
   s.path.push([s.x,s.y]);if(s.path.length>800)s.path.shift()
  }
