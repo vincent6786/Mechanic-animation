@@ -42,13 +42,13 @@ Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use t
 
 ## Instrument & Navigation Lab
 
-Open `#lab/nav` from the classroom site. Topics are `vor`, `hsi`, `ils`, `gps`, `hold`, `arc`, `track`, `wind`, `compass` and `afcs`. The optional final number chooses a 1-based case. For example, `#lab/nav/afcs/3` demonstrates LOC and GS acquisition. The offline HTML takes the fragment `#afcs/3`. A shared URL opens the starting conditions without sending answers, progress or modified flight state.
+Open `#lab/nav` from the classroom site. Topics are `vor`, `hsi`, `ils`, `gps`, `hold`, `arc`, `track`, `wind` and `compass`. The optional final number chooses a 1-based case. For example, `#lab/nav/ils/3` shows a lost glide slope. The offline HTML takes the fragment `#ils/3`. A shared URL opens the starting conditions without sending answers, progress or modified flight state.
 
-1. Open **All 31 cases** to start a prediction, or choose a preset in any lesson.
+1. Open **All 27 cases** to start a prediction, or choose a preset in any lesson.
 2. Use **Controls** to set heading, course, bank, airspeed, altitude and vertical speed. Use **NAV radios** for standby selection, transfer and synthetic Morse identification. Drag the plan to reposition the airplane. Arrow buttons, direct entry and range inputs are available.
-3. Run at 1× through 16× or advance 10 seconds while paused. Pause before examining the FD, active and armed modes, pointer, ground track and sensing.
-4. Use **Debrief** to explain the indications. **Guide** contains assumptions, school techniques and a source map. The first GFC 700 case starts in director-only operation. The coupled ILS case starts in HDG and ALT with LOC and GS armed.
+3. Run at 1× through 16× or advance 10 seconds while paused. Pause before examining the pointer, ground track and sensing.
+4. Use **Debrief** to explain the indications. **Guide** contains assumptions, school techniques and a source map.
 
-The viewer is an independent ground aid using synthetic facilities, level terrain, a simplified point-mass model, and selected optional equipment. It cannot predict actual RAIM, provide chart data, certify an installation or supply flight guidance. The supplied AFMS Rev. 9 and the broader Pilot’s Guide Rev. D cover different configurations. The KAP 140 is not simulated. Reference notes distinguish the legacy loss-on-final example from SBAS operation.
+The viewer is an independent ground aid using synthetic facilities, level terrain, a simplified point-mass model, and selected optional equipment. The airplane has no autopilot, so the GFC 700 lesson is not shown. It cannot predict actual RAIM, provide chart data, certify an installation or supply flight guidance. The supplied AFMS Rev. 9 and the broader Pilot’s Guide Rev. D cover different configurations. Reference notes distinguish the non-WAAS loss-on-final example from SBAS operation.
 
-Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. Run `node test-navigation.cjs` for cases, boundary conditions and mode transitions, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.
+Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. Run `node test-navigation.cjs` for cases, boundary conditions and the hidden AFCS model, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.

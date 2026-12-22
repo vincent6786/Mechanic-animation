@@ -138,7 +138,7 @@ function pfd(g,s,q){
   })
   plane(0,0,0,24)
   rect(-88,-52,57,22,'#152330e6');label(-59,-41,q.signal,col,17)
-  if(q.gps){label(54,-41,s.phase==='FINAL'?'APR':s.phase,ink,16);if(s.obs)label(55,-21,'OBS',pink,14)}
+  if(q.gps){label(54,-41,q.gpsStat.inactive?'':s.phase==='FINAL'?'APR':s.phase,ink,16);if(s.obs)label(55,-21,'OBS',pink,14)}
   if(!q.valid){rect(-59,29,118,25,dark);label(0,42,q.why,red,16)}
   else if(q.gps&&Math.abs(q.dev)>1)label(0,68,'XTK '+fix(Math.abs(q.right),2)+' NM',pink,15)
  })
@@ -162,13 +162,15 @@ function pfd(g,s,q){
  for(const [i,[key,v]] of [['TRK',hd(q.wind.track)],['GS',Math.round(q.wind.gs)+' KT'],['V/S',signed(Math.round(s.vs/10)*10)]].entries()){
   label(574,532+i*24,key,muted,15,'left');label(701,532+i*24,v,ink,17,'right')
  }
- if(q.gps&&q.gpsStat.message){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
+ if(q.gps&&q.gpsStat.inactive){rect(205,226,310,62,dark);label(360,242,'RAIM UNAVAIL · APR NOT ACTIVE',gold,17);label(360,270,'FLY MISSED APPROACH',gold,19)}
+ else if(q.gps&&q.gpsStat.message){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
  rect(0,0,720,49,'#0a101a')
  for(let j of [1,2]){
   const y=j===1?13:36
   label(6,y,'NAV'+j,s.source===j?green:ink,14,'left')
-  label(55,y,radio(s,j).freq,s.source===j?green:ink,16,'left')
-  label(128,y,navaids[s['stby'+j]].freq,cyan,16,'left')
+  // NAV tunes standby on the left, active on the right. COM is the reverse.
+  label(55,y,navaids[s['stby'+j]].freq,cyan,16,'left')
+  label(128,y,radio(s,j).freq,s.source===j?green:ink,16,'left')
   label(714,y,j===1?'123.450   121.500   COM1':'122.800   124.000   COM2',j===1?green:ink,15,'right')
  }
  rect(208,0,304,48,'#060e1a','#7691ae')

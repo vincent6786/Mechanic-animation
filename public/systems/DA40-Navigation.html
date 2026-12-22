@@ -38,7 +38,7 @@ dialog{background:#102032;color:#f2f8ff;max-height:87dvh;width:min(620px,94vw);p
 <main><section id="bench" aria-label="Instrument simulator">
 <div class="modes" id="mobile"><button id="showPfd">PFD</button><button id="showMap">Plan &amp; diagram</button><button id="toInputs">Controls ↓</button></div>
 <div id="panes">
-<section class="panel" id="flight"><div class="bar"><span class="tag">G1000 · PFD</span><div class="tools"><button id="tune">NAV radios</button><button id="afcs">AFCS</button></div></div>
+<section class="panel" id="flight"><div class="bar"><span class="tag">G1000 · PFD</span><div class="tools"><button id="tune">NAV radios</button><button id="afcs" hidden>AFCS</button></div></div>
 <div id="glass"><canvas id="monitor" role="img" aria-label="Primary flight display"></canvas></div>
 <div class="soft"><button id="CDI" title="Cycle navigation source">CDI</button><button id="OBS" title="Toggle GPS OBS">OBS</button><button id="BRG" title="Cycle bearing pointer 1">BRG1</button><button id="DME" title="Cycle DME receiver">DME</button><button id="sync" title="Set heading bug to heading">HDG SYNC</button><button id="direct" title="Center on station or GPS fix">CRS SYNC</button></div>
 </section>
@@ -82,11 +82,11 @@ const navaids=[
  {code:'RIV',freq:'116.20',p:[-8,6],type:'VOR'},
  {code:'I-LAB',freq:'110.30',p:[0,1.5],type:'LOC'},
  {code:'—',freq:'114.10',p:[0,0],type:'VOR',silent:true}]
-const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass','afcs']
+const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass']
 const base=()=>({
  x:1.1,y:-9,hdg:0,bug:0,crs:0,crs2:135,leg:0,alt:3000,sel:4000,vs:0,tas:100,wind:0,from:270,bank:0,
  source:1,nav1:0,nav2:1,stby1:2,stby2:0,brg:1,dme:1,obs:false,obsCourse:0,fail:'none',
- phase:'TERM',sats:7,baro:false,geometry:'good',fault:'ok',loss:0,forecast:'good',prediction:false,
+ phase:'TERM',sats:7,baro:false,geometry:'good',fault:'ok',forecast:'good',prediction:false,
  inbound:0,arrival:25,turn:1,legSec:60,timer:0,timing:false,radius:10,intercept:30,outbound:false,
  lat:39,accel:0,variation:13,deviation:0,
  fd:false,ap:false,latMode:'ROL',vert:'PIT',arm:'',gsArm:false,alts:false,pitchRef:0,speedRef:100,
@@ -121,9 +121,10 @@ function windSolution(s,desired){
 function integrity(s){
  const req=s.baro?4:5,fixOK=s.sats>=4&&s.fault!=='pos'
  const raim=fixOK&&s.sats>=req&&s.geometry==='good'&&s.fault==='ok'
- const final=s.phase==='FINAL',advisory=fixOK&&s.fault!=='warn'&&!raim&&final&&s.loss<300
- const flagged=!fixOK||s.fault==='warn'||(!raim&&final&&!advisory)
- return {req,raim,fixOK,advisory,flagged,fde:raim&&s.sats>=req+1,
+ // Without integrity after the FAWP the non-WAAS approach is no longer active and the CDI is flagged.
+ const inactive=fixOK&&s.fault!=='warn'&&!raim&&s.phase==='FINAL'
+ const flagged=!fixOK||s.fault==='warn'||inactive
+ return {req,raim,fixOK,inactive,flagged,fde:raim&&s.sats>=req+1,
   message:!fixOK?'POSN ERROR':s.fault==='warn'?'WARN':!raim?'RAIM UNAVAIL':'',
   scale:({DPRT:.3,TERM:1,ENR:2,FAF:1,FINAL:.3})[s.phase]}
 }
@@ -296,7 +297,6 @@ function step(s,dt){
  if(s.alertLife>0)s.alertLife-=dt
  s.failureTime=Math.max(0,s.failureTime-dt);s.apFlash=Math.max(0,s.apFlash-dt);s.armedFlash=Math.max(0,s.armedFlash-dt)
  const q=nav(s)
- if(q.gpsStat.advisory)s.loss=s.loss+dt>=299.999999?300:s.loss+dt
  monitor(s,q)
  if(s.ap){
   const cmd=command(s,q)
@@ -351,13 +351,13 @@ const lessons=[
  ['Wrong source',{...ils,source:0,leg:0},'NAV1 is tuned to I-LAB. Is the magenta bar showing localizer guidance?',['Yes, the frequency is tuned','No, GPS is selected','Yes, when centered'],1,'Tuning alone does not select the source. Use CDI to display LOC1. Check the identification, course, scale and vertical indication.']
  ]],
  ['GPS','GPS & RAIM','Separate position, integrity monitoring and prediction. Use synthetic satellite conditions and compare flight phases.',
- 'AFMS Rev. 9 pp. 10, 17–18 · Pilot’s Guide pp. 61–64, 244–245 · AIM 1-1-17, 1-1-18',
+ 'AFMS 190-00492-11 §3 · AFMS Rev. 9 pp. 10, 17–18 · Pilot’s Guide pp. 61–64, 244–245 · AIM 1-1-17, 1-1-18',
  'RAIM tests consistency. Conventional detection needs at least five satellites, or four with barometric aiding. Fault detection and exclusion needs at least six, or five with aiding. A count alone does not establish geometry, integrity or approval. Prediction is a separate planning function on AUX – GPS Status. Real predictions use waypoint, date, time and satellite data. Here the outcome is injected for training. There is no live almanac, WAAS computation or integrity assurance.',
  [
  ['Changing sensitivity',{...gps,phase:'ENR'},'Keep cross-track distance constant and change ENR to TERM. What happens?',['Deflection doubles','Deflection halves','No change'],0,'Auto enroute full scale is 2 NM and terminal is 1 NM in the supplied Pilot’s Guide. Final here is a separate legacy AFMS exercise. Modern approach scaling varies by procedure and phase.'],
  ['Position without integrity',{...gps,sats:4,phase:'ENR'},'Four satellites, good geometry and no baro aiding. Can you have a position without conventional RAIM?',['No position possible','Yes, without redundant measurements','Four always provide FDE'],1,'A position can exist without a redundant measurement. Enable baro aiding, then degrade geometry. The AFMS calls for an independent position check every 15 minutes if continuing GPS enroute under RAIM UNAVAIL.'],
  ['Before the FAF',{...gps,x:.1,phase:'FAF',geometry:'poor'},'The approach did not acquire the required integrity by the FAF. Can you descend on the GPS approach?',['Yes if the track is stable','Yes for five minutes','No, do not initiate descent'],2,'For this AFMS example RAIM is required at the FAF. Follow the applicable missed approach and ATC guidance. A visible CDI is insufficient. See AIM 1-1-17 for pre-FAWP routing.'],
- ['Loss on final',{...gps,x:.09,phase:'FINAL',fault:'raim',loss:0},'RAIM is lost after the final approach waypoint. What does the remaining CDI mean?',['Advisory only, execute the missed approach','Five minutes of descent authorization','A valid WAAS approach'],0,'The legacy AFMS describes up to five minutes of retained approach sensitivity. The AIM treats the guidance as advisory. Initiate climb and execute the missed approach. Advance the alert clock to see the bar flag.']
+ ['Loss on final',{...gps,x:.09,phase:'FINAL',fault:'raim'},'RAIM is lost after the final approach waypoint. What do you do?',['Execute the missed approach','Follow the CDI for five more minutes','Continue as a WAAS approach'],0,'The GPS approach is no longer active and the CDI is flagged. Fly the missed approach and use other approved navigation and ATC guidance. AFMS 190-00492-11 §3.']
  ]],
  ['Hold','Holding entries','Set inbound course, arrival heading and turn direction. The sector picture uses the arrival position. For parallel and teardrop entries the dashed ray shows the initial outbound direction.',
  'FCTM §§6.1.4, 6.2.5, pp. 147–150 · FAA AIM 5-3, Holding, Fig. 5-3-8',
@@ -407,6 +407,8 @@ const lessons=[
  ['Climb and capture',{...autopilot,vert:'VS',vsRef:600,vs:600,alts:true,sel:3000},'What does a white ALTS mean next to VS?',['Already holding altitude','Selected altitude capture armed','Glide slope armed'],1,'Watch VS transition through ALTS into ALT. Compare FLC, which controls airspeed with pitch. Change the power margin in FLC to change climb capability.']
  ]]
 ]
+// The GFC 700 lesson stays in the source for the model tests. This airplane has no autopilot, so it is not shown.
+const afcsLesson=lessons.pop()
 
 const ink='#f5faff',muted='#9fb8cd',cyan='#66dfff',mint='#65ecd2',gold='#ffc371',pink='#ff62f6',green='#51fc6c',red='#ff727a',navy='#091724'
 const sourceColor=q=>q.gps?pink:green
@@ -548,7 +550,7 @@ function pfd(g,s,q){
   })
   plane(0,0,0,24)
   rect(-88,-52,57,22,'#152330e6');label(-59,-41,q.signal,col,17)
-  if(q.gps){label(54,-41,s.phase==='FINAL'?'APR':s.phase,ink,16);if(s.obs)label(55,-21,'OBS',pink,14)}
+  if(q.gps){label(54,-41,q.gpsStat.inactive?'':s.phase==='FINAL'?'APR':s.phase,ink,16);if(s.obs)label(55,-21,'OBS',pink,14)}
   if(!q.valid){rect(-59,29,118,25,dark);label(0,42,q.why,red,16)}
   else if(q.gps&&Math.abs(q.dev)>1)label(0,68,'XTK '+fix(Math.abs(q.right),2)+' NM',pink,15)
  })
@@ -572,13 +574,15 @@ function pfd(g,s,q){
  for(const [i,[key,v]] of [['TRK',hd(q.wind.track)],['GS',Math.round(q.wind.gs)+' KT'],['V/S',signed(Math.round(s.vs/10)*10)]].entries()){
   label(574,532+i*24,key,muted,15,'left');label(701,532+i*24,v,ink,17,'right')
  }
- if(q.gps&&q.gpsStat.message){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
+ if(q.gps&&q.gpsStat.inactive){rect(205,226,310,62,dark);label(360,242,'RAIM UNAVAIL · APR NOT ACTIVE',gold,17);label(360,270,'FLY MISSED APPROACH',gold,19)}
+ else if(q.gps&&q.gpsStat.message){rect(250,241,220,32,dark);label(360,257,q.gpsStat.message,gold,19)}
  rect(0,0,720,49,'#0a101a')
  for(let j of [1,2]){
   const y=j===1?13:36
   label(6,y,'NAV'+j,s.source===j?green:ink,14,'left')
-  label(55,y,radio(s,j).freq,s.source===j?green:ink,16,'left')
-  label(128,y,navaids[s['stby'+j]].freq,cyan,16,'left')
+  // NAV tunes standby on the left, active on the right. COM is the reverse.
+  label(55,y,navaids[s['stby'+j]].freq,cyan,16,'left')
+  label(128,y,radio(s,j).freq,s.source===j?green:ink,16,'left')
   label(714,y,j===1?'123.450   121.500   COM1':'122.800   124.000   COM2',j===1?green:ink,15,'right')
  }
  rect(208,0,304,48,'#060e1a','#7691ae')
@@ -826,7 +830,7 @@ function chart(g,s,q,w,h,view){
  return {world,px,py,center,sc}
 }
 
-const guideText="<h3>Learn one change at a time</h3>\n<p>Pick a scenario. Practice asks about the starting setup, even if you later change the controls. Select Controls to test the prediction and Debrief for the explanation. Reset restores the starting conditions. Use the chain in the classroom toolbar to share the initial scenario. Reviewed cases are remembered until this viewer closes.</p>\n<p>Click or drag on the north-up plan to move the airplane. Set heading, bank and vertical speed, then run time or advance ten seconds while paused. Level zeros bank and vertical speed in manual flight. On small screens switch between PFD and Plan. All numerical inputs can be typed directly. The heading and course scales wrap through north. Speeds assume no density correction so IAS and TAS coincide.</p>\n<h3>Reading the displays</h3>\n<p>The plan is an instructor view of the underlying geometry. It can show the true simulated position when a receiver has failed. Solid cyan points along the nose, dashed mint is projected travel, and a thin cyan line connects BRG1 to its station. Green is radio guidance and magenta is GPS. The conventional CDI has five dots per side, versus two for this G1000 HSI. A plus sign after two dots means off scale. The lateral diagram shows actual deviation even beyond the instrument stop.</p>\n<p>The panel is an original G1000-style teaching display. The softkey row combines functions normally on different menus. CDI cycles GPS → NAV1 → NAV2. OBS permits course selection through FIX A on GPS. The magenta leg is fixed until changed using the desired track control. HDG SYNC sets the bug. CRS SYNC is a lab shortcut to center a course to the station, select the localizer front course or point a new GPS leg at the fix. The wet compass error magnitude is illustrative.</p>\n<h3>School techniques</h3>\n<p><b>DA40 FCTM Rev. 10, 1 Dec 2025, §§6.1.4 and 6.2.5, pp. 147–150.</b> The school approximates standard-rate bank with 15% of TAS in knots. The standard-rate button uses turn kinematics. For the hold, reduce to 100 kt within the final three minutes before reaching the fix, not earlier. The five Ts are time, turn, throttle, twist and talk as applicable. Review EFC, fuel and diversion needs.</p>\n<p>Start outbound timing at the later of abeam or rollout. Adjust outbound time for the target inbound time. The trainer starts at one minute below 14,000 ft. The FAA convention is one minute at or below 14,000 ft MSL and 90 seconds above. For a timed hold the school uses three times the opposite inbound correction outbound as a starting technique. Reassess drift and timing. A published distance leg is a different clearance.</p>\n<p><b>FCTM §6.2.7, pp. 154–155.</b> The arc example uses 100 kt, flaps up and a 0.5 NM entry lead. To practice the westbound example, begin on the 360 radial with 270° heading and 350° selected. At centering use Turn + twist. The station bearing near a wingtip helps detect drift. Exit lead varies with groundspeed and radius.</p>\n<p><b>FCTM §6.2.6, pp. 150–151 and FOM Rev. 09 §7.12, pp. 101–102.</b> Brief a current plate with your instructor, including restrictions, frequencies, final course, minimums, missed procedure, aircraft configuration, wind, runway, threats and alternatives. In the supplied school example, the IAF is flown at 100 KIAS. At two NM before the FAF or GS intercept, select T/O flaps and slow to 80 KIAS. Just before it, select landing flaps and finish the landing checklist, no later than 1,000 ft AGL. Maintain 80 KIAS from the FAF or intercept until the landing decision. The model has no flap, minimums or clearance logic.</p>\n<h3>Equipment and document applicability</h3>\n<p><b>G1000 Diamond AFMS 190-00303-02 Rev. 9, pp. 9–11 and 17–18.</b> This older supplement describes specific system software and optional KAP 140 equipment. Its GPS approach example requires an approved approach retrieved from a current database, approach mode and RAIM at the FAF. GPS cannot substitute for required ILS guidance. It specifies manual ILS CDI sequencing with coupled approaches and restricts coupled missed approach operation until a climb meeting all altitude requirements is established. Review the KAP 140 limitations on p. 11 for that installation.</p>\n<p><b>G1000 Pilot’s Guide 190-00592-07 Rev. D.</b> This broader guide covers optional GFC 700 and SBAS configurations. See pp. 53–64 for HSI and scaling, 105–107 for NAV, 244–245 for RAIM prediction and 395–425 for AFCS. Confirm the installed equipment, software and applicable AFM supplement for your aircraft. The GFC 700 lesson does not simulate a KAP 140. No assumption is made about which autopilot is fitted to your airplane.</p>\n<p><b>GPS assumptions.</b> Enroute, terminal and departure use the Pilot’s Guide table for Auto scaling. Before FAF holds an illustrative 1 NM scale without a transition ramp. After FAWP uses the separate legacy AFMS 0.3 NM final example. There is no automatic sequencing, WAAS approach or actual RAIM prediction. Four satellites are required by this demonstration for a 3D fix. The forecast is a manually selected result. On a real receiver, prediction uses AUX – GPS Status, waypoint, arrival date/time and COMPUTE RAIM. Loss of integrity before final precludes starting descent. After the FAWP, execute the missed approach and treat any remaining guidance as advisory.</p>\n<p><b>AFCS assumptions.</b> The FD is a teaching model of selected modes, independent of any real airplane. Capture thresholds, bank response, pitch, speed and FLC power margin are simplified. FD commands are magenta. AP DISC leaves flight director guidance available. GA is a switch shortcut. Mode transitions and alerts are visual, without the installed system’s aural alerts or exact timing. Use the AFCS lesson for all references. The GPS leg ends at a single fix and has no procedure database. The simulator does not evaluate permitted coupling heights or missed approach compliance.</p>\n<h3>FAA cross-checks · 21 December 2026</h3>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap1_section_1.html\" target=\"_blank\" rel=\"noopener\">AIM 1-1 · VOR, DME, ILS, GPS and WAAS</a></p>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_3.html\" target=\"_blank\" rel=\"noopener\">AIM 5-3-8 · Holding and entry diagrams</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/pilots/FAA-H-8083-15B.pdf\" target=\"_blank\" rel=\"noopener\">FAA Instrument Flying Handbook · Chs. 5 and 9</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/18_phak_ch16.pdf\" target=\"_blank\" rel=\"noopener\">FAA Pilot’s Handbook · Ch. 16, Navigation</a></p>\n<p>Independent ground study only. No actual signal coverage, aircraft performance, real procedures, approach approval or flight credit. Use current approved sources and instructor guidance.</p>\n"
+const guideText="<h3>Learn one change at a time</h3>\n<p>Pick a scenario. Practice asks about the starting setup, even if you later change the controls. Select Controls to test the prediction and Debrief for the explanation. Reset restores the starting conditions. Use the chain in the classroom toolbar to share the initial scenario. Reviewed cases are remembered until this viewer closes.</p>\n<p>Click or drag on the north-up plan to move the airplane. Set heading, bank and vertical speed, then run time or advance ten seconds while paused. Level zeros bank and vertical speed in manual flight. On small screens switch between PFD and Plan. All numerical inputs can be typed directly. The heading and course scales wrap through north. Speeds assume no density correction so IAS and TAS coincide.</p>\n<h3>Reading the displays</h3>\n<p>The plan is an instructor view of the underlying geometry. It can show the true simulated position when a receiver has failed. Solid cyan points along the nose, dashed mint is projected travel, and a thin cyan line connects BRG1 to its station. Green is radio guidance and magenta is GPS. The conventional CDI has five dots per side, versus two for this G1000 HSI. A plus sign after two dots means off scale. The lateral diagram shows actual deviation even beyond the instrument stop.</p>\n<p>The panel is an original G1000-style teaching display. The softkey row combines functions normally on different menus. CDI cycles GPS → NAV1 → NAV2. OBS permits course selection through FIX A on GPS. The magenta leg is fixed until changed using the desired track control. HDG SYNC sets the bug. CRS SYNC is a lab shortcut to center a course to the station, select the localizer front course or point a new GPS leg at the fix. The wet compass error magnitude is illustrative.</p>\n<h3>School techniques</h3>\n<p><b>DA40 FCTM Rev. 10, 1 Dec 2025, §§6.1.4 and 6.2.5, pp. 147–150.</b> The school approximates standard-rate bank with 15% of TAS in knots. The standard-rate button uses turn kinematics. For the hold, reduce to 100 kt within the final three minutes before reaching the fix, not earlier. The five Ts are time, turn, throttle, twist and talk as applicable. Review EFC, fuel and diversion needs.</p>\n<p>Start outbound timing at the later of abeam or rollout. Adjust outbound time for the target inbound time. The trainer starts at one minute below 14,000 ft. The FAA convention is one minute at or below 14,000 ft MSL and 90 seconds above. For a timed hold the school uses three times the opposite inbound correction outbound as a starting technique. Reassess drift and timing. A published distance leg is a different clearance.</p>\n<p><b>FCTM §6.2.7, pp. 154–155.</b> The arc example uses 100 kt, flaps up and a 0.5 NM entry lead. To practice the westbound example, begin on the 360 radial with 270° heading and 350° selected. At centering use Turn + twist. The station bearing near a wingtip helps detect drift. Exit lead varies with groundspeed and radius.</p>\n<p><b>FCTM §6.2.6, pp. 150–151 and FOM Rev. 09 §7.12, pp. 101–102.</b> Brief a current plate with your instructor, including restrictions, frequencies, final course, minimums, missed procedure, aircraft configuration, wind, runway, threats and alternatives. In the supplied school example, the IAF is flown at 100 KIAS. At two NM before the FAF or GS intercept, select T/O flaps and slow to 80 KIAS. Just before it, select landing flaps and finish the landing checklist, no later than 1,000 ft AGL. Maintain 80 KIAS from the FAF or intercept until the landing decision. The model has no flap, minimums or clearance logic.</p>\n<h3>Equipment and document applicability</h3>\n<p><b>G1000 Diamond AFMS 190-00303-02 Rev. 9, pp. 9–11 and 17–18.</b> This older supplement describes specific system software. Its GPS approach example requires an approved approach retrieved from a current database, approach mode and RAIM at the FAF. GPS cannot substitute for required ILS guidance.</p>\n<p><b>G1000 Pilot’s Guide 190-00592-07 Rev. D.</b> This broader guide also covers SBAS and other optional equipment. See pp. 53–64 for HSI and scaling, 105–107 for NAV and 244–245 for RAIM prediction. Confirm the installed equipment, software and applicable AFM supplement for your aircraft. This airplane has no autopilot, so no flight director, autopilot or mode annunciations are shown.</p>\n<p><b>GPS assumptions.</b> Enroute, terminal and departure use the Pilot’s Guide table for Auto scaling. Before FAF holds an illustrative 1 NM scale without a transition ramp. After FAWP uses the separate legacy AFMS 0.3 NM final example. There is no automatic sequencing, WAAS approach or actual RAIM prediction. Four satellites are required by this demonstration for a 3D fix. The forecast is a manually selected result. On a real receiver, prediction uses AUX – GPS Status, waypoint, arrival date/time and COMPUTE RAIM. Loss of integrity before final precludes starting descent. Loss of integrity after the FAWP makes the approach inactive: the CDI is flagged and you fly the missed approach. See AFMS 190-00492-11 §3.</p>\n<h3>FAA cross-checks · 21 December 2026</h3>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap1_section_1.html\" target=\"_blank\" rel=\"noopener\">AIM 1-1 · VOR, DME, ILS, GPS and WAAS</a></p>\n<p><a href=\"https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap5_section_3.html\" target=\"_blank\" rel=\"noopener\">AIM 5-3-8 · Holding and entry diagrams</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/pilots/FAA-H-8083-15B.pdf\" target=\"_blank\" rel=\"noopener\">FAA Instrument Flying Handbook · Chs. 5 and 9</a></p>\n<p><a href=\"https://www.faa.gov/sites/faa.gov/files/18_phak_ch16.pdf\" target=\"_blank\" rel=\"noopener\">FAA Pilot’s Handbook · Ch. 16, Navigation</a></p>\n<p>Independent ground study only. No actual signal coverage, aircraft performance, real procedures, approach approval or flight credit. Use current approved sources and instructor guidance.</p>\n"
 const $=id=>document.getElementById(id),pressed=(id,v)=>$(id).setAttribute('aria-pressed',String(!!v))
 const keys=['FD','AP','HDG','NAV','APR','ALT','VS','FLC','UP','DN','GA','DISC']
 const total=lessons.reduce((a,b)=>a+b[5].length,0),reviewed=new Set()
@@ -865,7 +869,6 @@ function controls(){
    extra=section('Conventional GPS · synthetic',pair(pick('phase','Phase',[['ENR','Enroute'],['TERM','Terminal'],['DPRT','Departure'],['FAF','Before FAF'],['FINAL','After FAWP']]),pick('fault','Receiver',[['ok','Normal'],['raim','RAIM lost'],['warn','WARN'],['pos','Position lost']]))+
     pair(knob('sats','Satellites',0,12),pick('geometry','Geometry',[['good','Good'],['poor','Poor']]))+
     pair(pick('baro','Baro aiding',[[false,'Off'],[true,'Available']]),knob('leg','GPS leg °'))+
-    action(['endLoss','Advance loss to 5 min'],['resetLoss','Restart loss'])+
     '<p class="small" id="raimText"></p><details open><summary>AUX · RAIM prediction</summary><p>FIX A · fictional arrival. Select a forecast independently of the live receiver state.</p>'+
     pair(pick('forecast','Test forecast',[['good','Favorable'],['poor','Unavailable']]),'<button data-action="predict">Compute RAIM?</button>')+
     '<p id="forecastText"></p></details>')
@@ -929,9 +932,6 @@ function write(k,v){
   if(k==='outbound'&&s.outbound!==v)s.crs=wrap(s.crs+180)
   s[k]=v
   if(['x','y'].includes(k))stopMove()
-  if(['phase','fault','baro','geometry','sats'].includes(k)){
-   if(k==='phase'||integrity(s).raim)s.loss=0
-  }
   if(k==='forecast')s.prediction=false
   if(k==='arrival'||k==='inbound'){stopMove();placeHold(s)}
   if(k==='turn'&&s.topic==='arc')inform(s,'Use Set up arc to start in the selected direction')
@@ -993,8 +993,6 @@ function actionClick(key){
  case 'slope':s.alt=Math.max(0,(1000-s.y*ft)*Math.tan(3*rad));break
  case 'sink':s.vs=-q.wind.w[1]*ft/60*Math.tan(3*rad);break
  case 'gps':changeSource(s,0);break
- case 'endLoss':s.loss=300;break
- case 'resetLoss':s.loss=0;break
  case 'predict':s.prediction=true;break
  case 'rejoin':stopMove();placeHold(s);s.timer=0;s.timing=false;break
  case 'trace':view.trace=!view.trace;view.traceTime=0;break
@@ -1043,7 +1041,7 @@ function assess(s,q){
  if(s.topic==='compass')return [s.lat===0?'Equatorial dip model':s.lat>0?'Northern hemisphere':'Southern hemisphere',
   'Compare the amber compass pointer with the cyan AHRS heading. '+(s.accel?'Acceleration changes the compass indication most near east or west.':s.bank?'Compare lag and lead around north and south.':'Use a turn or acceleration to introduce dip error.'),
   ['AHRS',hd(s.hdg),cyan],['Wet compass',hd(q.magnetic),gold],['Model dip error',signed(q.compassErr,1)+'°'],['True heading',hd(s.hdg+s.variation)]]
- if(s.topic==='gps')return [g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. Use suitable alternate navigation.':!g.raim?s.phase==='FINAL'?'After the FAWP, climb and execute the missed approach. Any retained indication is advisory only.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
+ if(s.topic==='gps')return [g.inactive?'Approach not active · RAIM UNAVAIL':g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. '+(s.phase==='FINAL'?'Fly the missed approach. ':'')+'Use suitable alternate navigation.':!g.raim?g.inactive?'Loss of integrity. The CDI is flagged. Fly the missed approach.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
   ['Position',g.fixOK?'Available':'Lost',g.fixOK?mint:red],['RAIM',g.raim?'Available':'Lost',g.raim?mint:gold],['Full scale',g.flagged?'—':'±'+g.scale+' NM'],['Cross-track',q.valid?fix(Math.abs(q.right),2)+' NM':'—']]
  if(s.topic==='afcs')return [s.ap?'AP engaged':s.fd?'FD only · hand fly':'Manual flight',s.arm?'Watch '+s.arm+' in white. '+s.latMode+' is still active in green.':s.gsArm?'GS is armed. Check the localizer and watch the vertical deviation.':s.fd?'Active commands are green. '+(s.ap?'The model follows the FD when time runs.':'The bars show the command. The pilot must move the controls.'):'Choose FD for command bars or AP for coupled guidance.',
   ['Lateral',s.fd?s.latMode:'—',green],['Armed',s.arm||'—'],['Vertical',s.fd?s.vert:'—',green],['Armed',[s.alts?'ALTS':'',s.gsArm?'GS':''].join(' ').trim()||'—']]
@@ -1084,9 +1082,8 @@ function refresh(){
  }
  if(s.topic==='gps'){
   const a=q.gpsStat
-  $('raimText').textContent=a.advisory?'Advisory. Up to '+clock(300-s.loss)+' remaining in this legacy display example.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
+  $('raimText').textContent=a.inactive?'Approach not active. CDI flagged. Fly the missed approach.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
   $('forecastText').textContent=s.prediction?(s.forecast==='good'?'RAIM AVAILABLE':'RAIM NOT AVAILABLE')+' · simulated forecast':'No prediction computed.'
-  $('a_endLoss').disabled=$('a_resetLoss').disabled=s.phase!=='FINAL'||a.raim||!a.fixOK||s.fault==='warn'
  }
  if(showFD){
   for(let k of keys){
@@ -1130,7 +1127,7 @@ function start(k,n=0,nextMode='set',notify=true){
  view={lock:false,zoom:1,ghost:true,trace:false,traceTime:0}
  drag=null
  $('title').textContent=l[1];document.title=l[1]+' · DA40 Navigation'
- $('count').textContent='Navigation  /  '+String(idx+1).padStart(2,'0')+' of 10'
+ $('count').textContent='Navigation  /  '+String(idx+1).padStart(2,'0')+' of '+String(lessons.length).padStart(2,'0')
  $('index').textContent='All '+total+' cases ↗'
  $('intro').textContent=l[2];$('chapter').textContent=l[3]
  $('cases').innerHTML=l[5].map(([name],j)=>'<option value="'+j+'">'+(j+1)+' / '+l[5].length+'   ·   '+name+'</option>').join('')
@@ -1166,7 +1163,7 @@ function guide(){
 }
 function tune(){
  const list=j=>catalogs.map(([n,v])=>'<option value="'+n+'" '+(n===s['stby'+j]?'selected':'')+'>'+v+'</option>').join('')
- let html='<p>Choose a fictional standby channel and transfer it to active. Use CDI to select the receiver. The instrument frequency box shows active on the left and standby on the right.</p>'
+ let html='<p>Choose a fictional standby channel and transfer it to active. Use CDI to select the receiver. The NAV frequency box shows standby on the left and active on the right.</p>'
  for(let j of [1,2]){
   let r=radio(s,j)
   html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3><div class="radio"><select aria-label="NAV'+j+' standby" id="radio'+j+'">'+list(j)+'</select><button data-swap="'+j+'">⇄ Transfer</button><button data-ident="'+j+'">Identify</button></div>'

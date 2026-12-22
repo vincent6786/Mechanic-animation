@@ -36,7 +36,6 @@ function controls(){
    extra=section('Conventional GPS · synthetic',pair(pick('phase','Phase',[['ENR','Enroute'],['TERM','Terminal'],['DPRT','Departure'],['FAF','Before FAF'],['FINAL','After FAWP']]),pick('fault','Receiver',[['ok','Normal'],['raim','RAIM lost'],['warn','WARN'],['pos','Position lost']]))+
     pair(knob('sats','Satellites',0,12),pick('geometry','Geometry',[['good','Good'],['poor','Poor']]))+
     pair(pick('baro','Baro aiding',[[false,'Off'],[true,'Available']]),knob('leg','GPS leg °'))+
-    action(['endLoss','Advance loss to 5 min'],['resetLoss','Restart loss'])+
     '<p class="small" id="raimText"></p><details open><summary>AUX · RAIM prediction</summary><p>FIX A · fictional arrival. Select a forecast independently of the live receiver state.</p>'+
     pair(pick('forecast','Test forecast',[['good','Favorable'],['poor','Unavailable']]),'<button data-action="predict">Compute RAIM?</button>')+
     '<p id="forecastText"></p></details>')
@@ -100,9 +99,6 @@ function write(k,v){
   if(k==='outbound'&&s.outbound!==v)s.crs=wrap(s.crs+180)
   s[k]=v
   if(['x','y'].includes(k))stopMove()
-  if(['phase','fault','baro','geometry','sats'].includes(k)){
-   if(k==='phase'||integrity(s).raim)s.loss=0
-  }
   if(k==='forecast')s.prediction=false
   if(k==='arrival'||k==='inbound'){stopMove();placeHold(s)}
   if(k==='turn'&&s.topic==='arc')inform(s,'Use Set up arc to start in the selected direction')
@@ -164,8 +160,6 @@ function actionClick(key){
  case 'slope':s.alt=Math.max(0,(1000-s.y*ft)*Math.tan(3*rad));break
  case 'sink':s.vs=-q.wind.w[1]*ft/60*Math.tan(3*rad);break
  case 'gps':changeSource(s,0);break
- case 'endLoss':s.loss=300;break
- case 'resetLoss':s.loss=0;break
  case 'predict':s.prediction=true;break
  case 'rejoin':stopMove();placeHold(s);s.timer=0;s.timing=false;break
  case 'trace':view.trace=!view.trace;view.traceTime=0;break
@@ -214,7 +208,7 @@ function assess(s,q){
  if(s.topic==='compass')return [s.lat===0?'Equatorial dip model':s.lat>0?'Northern hemisphere':'Southern hemisphere',
   'Compare the amber compass pointer with the cyan AHRS heading. '+(s.accel?'Acceleration changes the compass indication most near east or west.':s.bank?'Compare lag and lead around north and south.':'Use a turn or acceleration to introduce dip error.'),
   ['AHRS',hd(s.hdg),cyan],['Wet compass',hd(q.magnetic),gold],['Model dip error',signed(q.compassErr,1)+'°'],['True heading',hd(s.hdg+s.variation)]]
- if(s.topic==='gps')return [g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. Use suitable alternate navigation.':!g.raim?s.phase==='FINAL'?'After the FAWP, climb and execute the missed approach. Any retained indication is advisory only.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
+ if(s.topic==='gps')return [g.inactive?'Approach not active · RAIM UNAVAIL':g.message||'RAIM available · simulated',!g.fixOK||s.fault==='warn'?'GPS guidance removed. '+(s.phase==='FINAL'?'Fly the missed approach. ':'')+'Use suitable alternate navigation.':!g.raim?g.inactive?'Loss of integrity. The CDI is flagged. Fly the missed approach.':s.phase==='FAF'?'Do not begin descent. Follow the missed approach and applicable ATC instructions.':'For this AFMS, verify position independently every 15 minutes if continuing enroute or terminal.':'A usable fix and integrity monitoring are separate. Try fewer satellites or change geometry.',
   ['Position',g.fixOK?'Available':'Lost',g.fixOK?mint:red],['RAIM',g.raim?'Available':'Lost',g.raim?mint:gold],['Full scale',g.flagged?'—':'±'+g.scale+' NM'],['Cross-track',q.valid?fix(Math.abs(q.right),2)+' NM':'—']]
  if(s.topic==='afcs')return [s.ap?'AP engaged':s.fd?'FD only · hand fly':'Manual flight',s.arm?'Watch '+s.arm+' in white. '+s.latMode+' is still active in green.':s.gsArm?'GS is armed. Check the localizer and watch the vertical deviation.':s.fd?'Active commands are green. '+(s.ap?'The model follows the FD when time runs.':'The bars show the command. The pilot must move the controls.'):'Choose FD for command bars or AP for coupled guidance.',
   ['Lateral',s.fd?s.latMode:'—',green],['Armed',s.arm||'—'],['Vertical',s.fd?s.vert:'—',green],['Armed',[s.alts?'ALTS':'',s.gsArm?'GS':''].join(' ').trim()||'—']]
@@ -255,9 +249,8 @@ function refresh(){
  }
  if(s.topic==='gps'){
   const a=q.gpsStat
-  $('raimText').textContent=a.advisory?'Advisory. Up to '+clock(300-s.loss)+' remaining in this legacy display example.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
+  $('raimText').textContent=a.inactive?'Approach not active. CDI flagged. Fly the missed approach.':a.flagged?'Deviation bar removed.':a.req+' satellites minimum for detection here. Geometry still matters.'
   $('forecastText').textContent=s.prediction?(s.forecast==='good'?'RAIM AVAILABLE':'RAIM NOT AVAILABLE')+' · simulated forecast':'No prediction computed.'
-  $('a_endLoss').disabled=$('a_resetLoss').disabled=s.phase!=='FINAL'||a.raim||!a.fixOK||s.fault==='warn'
  }
  if(showFD){
   for(let k of keys){
@@ -301,7 +294,7 @@ function start(k,n=0,nextMode='set',notify=true){
  view={lock:false,zoom:1,ghost:true,trace:false,traceTime:0}
  drag=null
  $('title').textContent=l[1];document.title=l[1]+' · DA40 Navigation'
- $('count').textContent='Navigation  /  '+String(idx+1).padStart(2,'0')+' of 10'
+ $('count').textContent='Navigation  /  '+String(idx+1).padStart(2,'0')+' of '+String(lessons.length).padStart(2,'0')
  $('index').textContent='All '+total+' cases ↗'
  $('intro').textContent=l[2];$('chapter').textContent=l[3]
  $('cases').innerHTML=l[5].map(([name],j)=>'<option value="'+j+'">'+(j+1)+' / '+l[5].length+'   ·   '+name+'</option>').join('')
@@ -337,7 +330,7 @@ function guide(){
 }
 function tune(){
  const list=j=>catalogs.map(([n,v])=>'<option value="'+n+'" '+(n===s['stby'+j]?'selected':'')+'>'+v+'</option>').join('')
- let html='<p>Choose a fictional standby channel and transfer it to active. Use CDI to select the receiver. The instrument frequency box shows active on the left and standby on the right.</p>'
+ let html='<p>Choose a fictional standby channel and transfer it to active. Use CDI to select the receiver. The NAV frequency box shows standby on the left and active on the right.</p>'
  for(let j of [1,2]){
   let r=radio(s,j)
   html+='<h3>NAV'+j+' · '+r.freq+' '+(r.silent?'No signal':r.code)+'</h3><div class="radio"><select aria-label="NAV'+j+' standby" id="radio'+j+'">'+list(j)+'</select><button data-swap="'+j+'">⇄ Transfer</button><button data-ident="'+j+'">Identify</button></div>'

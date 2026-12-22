@@ -30,13 +30,13 @@ const lessons=[
  ['Wrong source',{...ils,source:0,leg:0},'NAV1 is tuned to I-LAB. Is the magenta bar showing localizer guidance?',['Yes, the frequency is tuned','No, GPS is selected','Yes, when centered'],1,'Tuning alone does not select the source. Use CDI to display LOC1. Check the identification, course, scale and vertical indication.']
  ]],
  ['GPS','GPS & RAIM','Separate position, integrity monitoring and prediction. Use synthetic satellite conditions and compare flight phases.',
- 'AFMS Rev. 9 pp. 10, 17–18 · Pilot’s Guide pp. 61–64, 244–245 · AIM 1-1-17, 1-1-18',
+ 'AFMS 190-00492-11 §3 · AFMS Rev. 9 pp. 10, 17–18 · Pilot’s Guide pp. 61–64, 244–245 · AIM 1-1-17, 1-1-18',
  'RAIM tests consistency. Conventional detection needs at least five satellites, or four with barometric aiding. Fault detection and exclusion needs at least six, or five with aiding. A count alone does not establish geometry, integrity or approval. Prediction is a separate planning function on AUX – GPS Status. Real predictions use waypoint, date, time and satellite data. Here the outcome is injected for training. There is no live almanac, WAAS computation or integrity assurance.',
  [
  ['Changing sensitivity',{...gps,phase:'ENR'},'Keep cross-track distance constant and change ENR to TERM. What happens?',['Deflection doubles','Deflection halves','No change'],0,'Auto enroute full scale is 2 NM and terminal is 1 NM in the supplied Pilot’s Guide. Final here is a separate legacy AFMS exercise. Modern approach scaling varies by procedure and phase.'],
  ['Position without integrity',{...gps,sats:4,phase:'ENR'},'Four satellites, good geometry and no baro aiding. Can you have a position without conventional RAIM?',['No position possible','Yes, without redundant measurements','Four always provide FDE'],1,'A position can exist without a redundant measurement. Enable baro aiding, then degrade geometry. The AFMS calls for an independent position check every 15 minutes if continuing GPS enroute under RAIM UNAVAIL.'],
  ['Before the FAF',{...gps,x:.1,phase:'FAF',geometry:'poor'},'The approach did not acquire the required integrity by the FAF. Can you descend on the GPS approach?',['Yes if the track is stable','Yes for five minutes','No, do not initiate descent'],2,'For this AFMS example RAIM is required at the FAF. Follow the applicable missed approach and ATC guidance. A visible CDI is insufficient. See AIM 1-1-17 for pre-FAWP routing.'],
- ['Loss on final',{...gps,x:.09,phase:'FINAL',fault:'raim',loss:0},'RAIM is lost after the final approach waypoint. What does the remaining CDI mean?',['Advisory only, execute the missed approach','Five minutes of descent authorization','A valid WAAS approach'],0,'The legacy AFMS describes up to five minutes of retained approach sensitivity. The AIM treats the guidance as advisory. Initiate climb and execute the missed approach. Advance the alert clock to see the bar flag.']
+ ['Loss on final',{...gps,x:.09,phase:'FINAL',fault:'raim'},'RAIM is lost after the final approach waypoint. What do you do?',['Execute the missed approach','Follow the CDI for five more minutes','Continue as a WAAS approach'],0,'The GPS approach is no longer active and the CDI is flagged. Fly the missed approach and use other approved navigation and ATC guidance. AFMS 190-00492-11 §3.']
  ]],
  ['Hold','Holding entries','Set inbound course, arrival heading and turn direction. The sector picture uses the arrival position. For parallel and teardrop entries the dashed ray shows the initial outbound direction.',
  'FCTM §§6.1.4, 6.2.5, pp. 147–150 · FAA AIM 5-3, Holding, Fig. 5-3-8',
@@ -86,3 +86,5 @@ const lessons=[
  ['Climb and capture',{...autopilot,vert:'VS',vsRef:600,vs:600,alts:true,sel:3000},'What does a white ALTS mean next to VS?',['Already holding altitude','Selected altitude capture armed','Glide slope armed'],1,'Watch VS transition through ALTS into ALT. Compare FLC, which controls airspeed with pitch. Change the power margin in FLC to change climb capability.']
  ]]
 ]
+// The GFC 700 lesson stays in the source for the model tests. This airplane has no autopilot, so it is not shown.
+const afcsLesson=lessons.pop()

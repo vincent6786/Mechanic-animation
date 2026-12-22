@@ -18,7 +18,7 @@ function checks(){
  let n=0
  const near=(x,y,t=.001)=>assert(Math.abs(x-y)<t,x+' vs '+y)
  function sim(a,sec){for(let j=0;j<Math.ceil(sec*10)&&!a.stop;j++)step(a,.1);return nav(a)}
- assert.equal(topics.length,10)
+ assert.equal(topics.length,9);assert.equal(lessons.length,9)
  for(let [i,l] of lessons.entries()){
   for(let [j,cs] of l[5].entries()){
    location.hash='#'+topics[i]+'/'+(j+1);route();n++
@@ -45,7 +45,7 @@ function checks(){
    for(let key of ['CDI','BRG','DME','OBS','sync','direct']){actionClick(key);check()}
   }
  }
- assert.equal(n,31);assert.equal(reviewed.size,n)
+ assert.equal(n,27);assert.equal(reviewed.size,n)
  for(const [x,y,course,flag,sign] of [[1,-10,0,'TO',-1],[1,-10,180,'FROM',1],[-1,-10,0,'TO',1],[0,10,0,'FROM',0],[0,10,180,'TO',0],[-5,1,90,'TO',1]]){
   let a=initial('vor',{x,y,crs:course})
   let q=nav(a);assert.equal(q.flag,flag);near(Math.sign(q.dev),sign)
@@ -61,7 +61,7 @@ function checks(){
  a=initial('gps',gps);const term=nav(a).dev;a.phase='ENR';near(nav(a).dev,term/2)
  a.sats=4;assert(integrity(a).fixOK&&!integrity(a).raim);a.baro=true;assert(integrity(a).raim&&!integrity(a).fde)
  a.sats=5;assert(integrity(a).fde);a.geometry='poor';assert(!integrity(a).raim)
- a.phase='FINAL';assert(integrity(a).advisory);sim(a,301);assert(!nav(a).valid)
+ a.phase='FINAL';assert(integrity(a).inactive&&!nav(a).valid)
  a.fault='pos';assert(!integrity(a).fixOK)
  for(const side of [1,-1])for(const inbound of [0,47,90,193,315])for(let [d,t] of [[0,'Direct'],[109,'Direct'],[111,'Teardrop'],[179,'Teardrop'],[-179,'Parallel'],[-71,'Parallel'],[-69,'Direct']])assert.equal(entry(inbound,wrap(inbound+d*side),side).type,t)
  a=initial('arc',arc);near(nav(a).dme,20);near(a.hdg,270);near(a.crs,350)
@@ -74,7 +74,7 @@ function checks(){
   assert((cos(nav(a).magnetic)-cos(h))*sign>0)
   a.lat=-30;assert((cos(nav(a).magnetic)-cos(h))*sign<0)
  }
- const get=j=>initial('afcs',lessons[9][5][j][1])
+ const get=j=>initial('afcs',afcsLesson[5][j][1])
  a=get(0);sim(a,10);near(a.hdg,0);afcs(a,'AP');sim(a,30);near(a.hdg,35,.5)
  afcs(a,'DISC');assert(!a.ap&&a.fd)
  a=get(1);sim(a,55);assert.equal(a.latMode,'GPS');changeSource(a,1);assert.equal(a.latMode,'ROL')
@@ -88,14 +88,14 @@ function checks(){
   const c=canvas.createCanvas(1080,568),g=c.getContext('2d')
   const {rect,label}=paint(g)
   rect(0,0,1080,568,'#101b28')
-  const demo=get(2)
+  const demo=initial('ils',{...ils,x:.48,y:-8,hdg:340,alt:2000})
   sim(demo,47)
   const q=nav(demo)
   g.save();g.translate(12,10);g.scale(.824,.824);pfd(g,demo,q);g.restore()
   g.save();g.translate(616,10);chart(g,demo,q,450,378,{zoom:1,ghost:true});g.translate(0,378);dial(g,demo,q,450,166);g.restore()
   fs.writeFileSync('public/images/navigation.webp',c.toBuffer('image/webp',91))
  }
- console.log('Passed '+n+' scenario snapshots and debriefs, 10 lessons, instrument signs, scale, faults, holds, wind triangle, AFCS transitions and rendering.')
+ console.log('Passed '+n+' scenario snapshots and debriefs, 9 lessons, instrument signs, scale, faults, holds, wind triangle, AFCS transitions and rendering.')
 }
 const js=file.split('<script>')[1].split('</script>')[0]
 new Function(...Object.keys(env),js+'\n;('+checks.toString()+')()')(...Object.values(env))

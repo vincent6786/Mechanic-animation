@@ -19,10 +19,10 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const aeroLessons=['flow','prop','spin','ground','yaw','slip','cg','load','power']
 const validTopic=t=>typeof t==='string'&&/^[a-z]+(?:\/[1-9])?$/.test(t)&&aeroLessons.includes(t.split('/')[0])
-const navLessons=['vor','hsi','ils','gps','hold','arc','track','wind','compass','afcs']
+const navLessons=['vor','hsi','ils','gps','hold','arc','track','wind','compass']
 const validNav=t=>typeof t==='string'&&/^[a-z]+(?:\/[1-9])?$/.test(t)&&navLessons.includes(t.split('/')[0])
 const systems=[
- ['nav','Instrument & Navigation Lab','Avionics','10 lessons and 31 instrument flight cases','Navigation','navigation.webp','IFR instrument navigation training CDI VOR HSI GPS RAIM ILS glide slope glideslope localizer hold holding patterns direct parallel teardrop DME arc wind crosswind compass magnetic OBS heading radial intercept tracking autopilot GFC 700 flight director G1000 AFCS'],
+ ['nav','Instrument & Navigation Lab','Avionics','9 lessons and 27 instrument flight cases','Navigation','navigation.webp','IFR instrument navigation training CDI VOR HSI GPS RAIM ILS glide slope glideslope localizer hold holding patterns direct parallel teardrop DME arc wind crosswind compass magnetic OBS heading radial intercept tracking G1000'],
  ['aero','Aerodynamics Lab','Aerodynamics','9 experiments and 24 student flight cases','Aerodynamics','aerodynamics.webp','student flight cases loading arm flare baggage CG balance pitch stability boundary layer laminar turbulent flow separation angle of attack AOA left turning tendencies torque gyroscopic precession spiraling slipstream P-factor adverse yaw aileron rudder coordination stall spin autorotation load factor steep turns forward slip sideslip crosswind CG center of gravity stability ground effect wingtip vortices induced drag float power curves reversed command best glide endurance'],
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.png','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],

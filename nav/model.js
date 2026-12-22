@@ -12,11 +12,11 @@ const navaids=[
  {code:'RIV',freq:'116.20',p:[-8,6],type:'VOR'},
  {code:'I-LAB',freq:'110.30',p:[0,1.5],type:'LOC'},
  {code:'—',freq:'114.10',p:[0,0],type:'VOR',silent:true}]
-const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass','afcs']
+const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass']
 const base=()=>({
  x:1.1,y:-9,hdg:0,bug:0,crs:0,crs2:135,leg:0,alt:3000,sel:4000,vs:0,tas:100,wind:0,from:270,bank:0,
  source:1,nav1:0,nav2:1,stby1:2,stby2:0,brg:1,dme:1,obs:false,obsCourse:0,fail:'none',
- phase:'TERM',sats:7,baro:false,geometry:'good',fault:'ok',loss:0,forecast:'good',prediction:false,
+ phase:'TERM',sats:7,baro:false,geometry:'good',fault:'ok',forecast:'good',prediction:false,
  inbound:0,arrival:25,turn:1,legSec:60,timer:0,timing:false,radius:10,intercept:30,outbound:false,
  lat:39,accel:0,variation:13,deviation:0,
  fd:false,ap:false,latMode:'ROL',vert:'PIT',arm:'',gsArm:false,alts:false,pitchRef:0,speedRef:100,
@@ -51,9 +51,10 @@ function windSolution(s,desired){
 function integrity(s){
  const req=s.baro?4:5,fixOK=s.sats>=4&&s.fault!=='pos'
  const raim=fixOK&&s.sats>=req&&s.geometry==='good'&&s.fault==='ok'
- const final=s.phase==='FINAL',advisory=fixOK&&s.fault!=='warn'&&!raim&&final&&s.loss<300
- const flagged=!fixOK||s.fault==='warn'||(!raim&&final&&!advisory)
- return {req,raim,fixOK,advisory,flagged,fde:raim&&s.sats>=req+1,
+ // Without integrity after the FAWP the non-WAAS approach is no longer active and the CDI is flagged.
+ const inactive=fixOK&&s.fault!=='warn'&&!raim&&s.phase==='FINAL'
+ const flagged=!fixOK||s.fault==='warn'||inactive
+ return {req,raim,fixOK,inactive,flagged,fde:raim&&s.sats>=req+1,
   message:!fixOK?'POSN ERROR':s.fault==='warn'?'WARN':!raim?'RAIM UNAVAIL':'',
   scale:({DPRT:.3,TERM:1,ENR:2,FAF:1,FINAL:.3})[s.phase]}
 }
@@ -226,7 +227,6 @@ function step(s,dt){
  if(s.alertLife>0)s.alertLife-=dt
  s.failureTime=Math.max(0,s.failureTime-dt);s.apFlash=Math.max(0,s.apFlash-dt);s.armedFlash=Math.max(0,s.armedFlash-dt)
  const q=nav(s)
- if(q.gpsStat.advisory)s.loss=s.loss+dt>=299.999999?300:s.loss+dt
  monitor(s,q)
  if(s.ap){
   const cmd=command(s,q)
