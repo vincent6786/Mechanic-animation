@@ -124,7 +124,8 @@ function xpAction(n){
 }
 function xpDisplay(){
  const draft=menu==='digits'
- return 'XPDR '+(draft?xp.draft.padEnd(4,'_'):xp.code)+' '+xp.mode+(xp.ident>now()?' IDNT':'')
+ // no air data means no pressure altitude to report
+ return 'XPDR '+(draft?xp.draft.padEnd(4,'_'):xp.code)+' '+xp.mode+(xp.mode==='ALT'&&values(t).f===7?' ×':'')+(xp.ident>now()?' IDNT':'')
 }
 function overlays(f){
  let s=''

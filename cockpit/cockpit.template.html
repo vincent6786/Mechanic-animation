@@ -70,7 +70,7 @@ __panel.html__
 <h3>Engine and failure practice</h3><p>Open Engine, then Run sweep. Each synthetic EGT curve peaks at a different mixture position. Cyan markers show modeled peaks with first, last and Δ peak indications. The display reconstructs peaks from slider position. Mixture and time are illustrative. This is not a leaning procedure.</p>
 <p>Select a scenario to start a 20-second sequence. Events begin at 4 seconds. Scrub or pause to inspect the indications. Case review shows signal paths, a trend plot and a quiz. Reset all restores the default cruise setup. The 3D systems run independently.</p>
 <h3>Radio practice</h3><p>Select Radios &amp; XPDR to tune either standby frequency, swap it or practice entering a code. On the bezel, click the center of a COM or NAV knob to switch radios, and the sides of its rings to tune. The audio panel models MIC selection and listening lights only. The simulator uses 25 kHz COM channels, a US VFR preset and illustrative frequencies. No audio or transmission is generated. Timer and transponder delays use real time.</p>
-<h3>Shortcuts and scope</h3><p>1 / 2 / 3 select cockpit, PFD and MFD. E opens the engine view, B toggles backup and Space plays or pauses. The map, wind and route are synthetic. Use the FPL and Direct-to keys to explore the sample fixes. Autopilot, approach procedures, volume controls and full FMS programming are outside the model. The display is for study only.</p>
+<h3>Shortcuts and scope</h3><p>1 / 2 / 3 select cockpit, PFD and MFD. E opens the engine view, B toggles backup and Space plays or pauses. The map, wind and route are synthetic. Use the FPL and Direct-to keys to explore the sample fixes. Approach procedures, volume controls and full FMS programming are outside the model. The display is for study only.</p>
 <p>Garmin Pilot’s Guide §§3.3–3.4 and chapter 4, printed pp. 93–98, 106–107 and 118–123 cover lean indications, tuning and transponder controls. FCTM §1.5 supplies the example annunciations. Presets, failure progression and sampled quantities are illustrative.</p>
 <h2>Reference editions</h2>
 <p>Garmin Diamond DA40/40F Pilot’s Guide 190-00592-07 Rev D, figures 1-6, 2-1 and 3-1 through 3-11. The normal full ENGINE page follows the DA40 figure on printed page 81. The backup layout follows §3.4. The simplified PFD omits the backup inset map in line with the supplied supplement.</p>
@@ -200,7 +200,6 @@ function bezel(side){
  s+=knob(x-22,95,24,'VOL')+key(x+32,94,'↔',38,30,label+':swap')+text(x,141,label==='NAV'?'PUSH ID':'PUSH SQ',white,13)+knob(x,219,42,label)+text(x,287,'PUSH 1–2',white,14)
  }
  s+=knob(76,370,39,'HDG')+text(76,431,'PUSH SYNC',white,14)
- ;[['AP','FD'],['HDG','ALT'],['NAV','VNV'],['APR','BC'],['VS','NOSE UP'],['FLC','NOSE DN']].forEach((pair,j)=>pair.forEach((n,i)=>s+=key(42+67*i,479+j*45,n,60,32,'')))
  s+=knob(76,806,41,'ALT')+knob(1284,371,41,'CRS / BARO')+text(1284,432,'PUSH CRS',white,14)+knob(1284,506,39,'RANGE',true)+text(1284,565,'PUSH PAN',white,13)
  ;[['D→','MENU'],['FPL','PROC'],['CLR','ENT']].forEach((pair,j)=>pair.forEach((n,i)=>s+=key(1250+i*67,601+j*46,n,58,34,n)))
  s+=knob(1284,805,43,'FMS')+text(1284,867,'PUSH CRSR',white,13)
@@ -406,7 +405,7 @@ function tapes(f,cx){
  let left=cx-292,right=cx+246,bad=f===7,altitude=aircraft().alt
  let s=box(left,116,82,336,'#0e203caa')+box(right,116,108,336,'#0e203caa')+box(right+110,136,45,296,'#0e203c88')
  s+=box(right,80,108,34,'#111820')+text(right+54,105,setAlt,cyan,23)
- if(bad)return s+X(left,116,82,336)+X(right,116,108,336)+X(right+110,136,45,296)
+ if(bad)return s+X(left,116,82,336)+X(right,116,108,336)+X(right+110,136,45,296)+box(left,453,90,25,ink)+X(left,453,90,25)+box(left+24,456,42,19,ink)+text(left+45,472,'TAS',white,16)
  for(let n=Math.floor((sim.ias-30)/5)*5;n<=sim.ias+30;n+=5){
  let y=284+5.4*(sim.ias-n);if(y<117||y>449)continue
  s+=box(left+50+(n%10?9:0),y,22-(n%10?9:0),2,white)
@@ -443,7 +442,7 @@ function compass(f,cx){
  }}
  if(!fail)s+='<g transform="rotate('+(hdg-course)+')">'+path('M-18 -150H18V-136H8L0 -143 -8 -136H-18Z',cyan,1,'#37c5ff')+'</g>'
  s+=path('M0 -153l-8 -14h16Z',white,1,white)
- s+='<g transform="rotate('+(routeCourse()-course)+')">'+path('M0 -135l-11 26h8v35h6v-35h8Z M-3 75v58h6v-58Z',src,1,src)+box(-3,-65,6,130,src)+'</g>'
+ s+='<g transform="rotate('+(fail?0:routeCourse()-course)+')">'+path('M0 -135l-11 26h8v35h6v-35h8Z M-3 75v58h6v-58Z',src,1,src)+box(-3,-65,6,130,src)+'</g>'
  for(let a of [-66,-33,33,66])s+=circle(a,0,5,'none',white,1.3)
  s+=path('M0 -25l4 23 24 6v4l-24 -1v11l8 5v3h-24v-3l8 -5v-11l-24 1v-4l24 -6Z','#272320',1,white)
  s+=text(-48,-41,['GPS','VOR1','VOR2'][source],src,17)+text(47,42,source?'':'ENR',src,16)
@@ -465,7 +464,7 @@ function primary(v,combo,side){
  if(combo)s+=compact(v,rev[side],side)
  if(inset&&!combo)s+='<svg x="6" y="480" width="267" height="226" viewBox="190 92 834 642" preserveAspectRatio="none">'+chart+'</svg>'
  let left=combo?151:0
- s+=box(left,708,105,26,ink)+text(left+52,727,bad?'OAT ×':'OAT  12°C',bad?red:white,17)+box(719,707,305,28,ink)+text(726,727,xpDisplay(),menu==='digits'?cyan:xp.mode==='STBY'?white:green,15,'start')+text(1011,727,'UTC 18:24:'+String(Math.floor(t)).padStart(2,'0'),white,16,'end')
+ s+=box(left,708,105,26,ink)+text(left+52,727,bad?'OAT ×':'OAT  12°C',bad?red:white,17)+box(719,707,305,28,ink)+text(726,727,xpDisplay(),menu==='digits'?cyan:xp.mode==='STBY'?white:bad&&xp.mode==='ALT'?yellow:green,15,'start')+text(1011,727,'UTC 18:24:'+String(Math.floor(t)).padStart(2,'0'),white,16,'end')
  let list=alerts(v)
  list.forEach(([n,c],i)=>{let y=661-i*33;s+=box(846,y,178,32,ink)+text(935,y+23,n,c,21)})
  s+=overlays(v.f)
