@@ -22,6 +22,9 @@ def arm(name, ctrl, mat, at, axis, angle, *ends):
     return [socket(e) for e in ends]
 
 
+FLAP_OUTPUT = {"L": Vector((122.26, -11.5, 14.01)), "R": Vector((131.56, 12.44, 13.95))}
+
+
 def wings():
     roll = lambda v: radians(17 * v)
     fl = lambda v: radians(43 * v)
@@ -67,11 +70,46 @@ def wings():
             horn = arm(name + "_horn_" + tag, ctrl, mat, at, axis, angle, at + Y * 36 - Z * 64)[0]
             pivot0 = foil(x * s, 0.623, 0)
             inpin = pivot0 - Y * 92
-            outpin = pivot0 + X * 91 * s
+            # One idler drives both flap rods the same way and both flaps move alike,
+            # so the two flap cranks turn together and their output arms are not
+            # mirrored. Their proportions are solved to keep each short rod's length
+            # within 1 mm. Ailerons move oppositely and keep mirrored arms.
+            outpin = pivot0 + (FLAP_OUTPUT[tag] if flap else X * 91 * s)
             ang = (lambda v: radians(31 * v)) if flap else (lambda v: radians(-19 * v))
             inp, out = arm(name + "_crank_" + tag, ctrl, mat, pivot0, Z, ang, inpin, outpin)
             link(name + "_span_" + tag, SYSTEM, name + " pushrod", ctrl, pin, inp, 13, mat)
             link(name + "_short_" + tag, SYSTEM, name + " pushrod", ctrl, out, horn, 11, mat)
+
+
+# Elevator linkage proportions for each travel pair (up, down): idler lower pin
+# (radius mm, angle), idler long-rod pin, fin bellcrank input and output pins.
+# Angles run in degrees from forward toward up. Solved so that the long rod keeps
+# its length within 1 mm; the other rods are exact.
+PITCH_LINKS = {
+    (23, 16): (299.21, -95.9, 108.33, -93.99, 60, -42.95, 195, 182.62),
+    (18, 17): (288.74, -82.59, 148.97, -90.44, 60, -86.99, 195, 184.62),
+}
+
+
+def at_angle(at, radius, degrees):
+    return at + Y * (radius * cos(radians(degrees))) + Z * (radius * sin(radians(degrees)))
+
+
+def follower(at, pin, target, start):
+    """Bellcrank angle that holds the rod from `pin` to `target(v)` at its neutral length."""
+    length = (start - pin).length
+
+    def angle(v):
+        end, a = target(v), 0.0
+        for _ in range(30):
+            f = (rotated(pin, at, X, a) - end).length - length
+            g = ((rotated(pin, at, X, a + 1e-4) - end).length - length - f) / 1e-4
+            if abs(g) < 1e-6:
+                break
+            a -= clamp(f / g, -0.3, 0.3)
+        return a
+
+    return angle
 
 
 def tail_controls():
@@ -80,13 +118,20 @@ def tail_controls():
     p.bar(S(-272, 2110, 741), S(272, 2110, 741), 16, "Pitch", 16)
     hinge(pivot(p, S(0, 2110, 741)), "pitch", X, pitch)
     front = arm("Pitch_lever", "pitch", "Pitch", S(57, 2110, 741), X, pitch, S(57, 2110, 607))[0]
-    m = S(48, 3900, 866)
-    before, after = arm("Pitch_relay", "pitch", "Pitch", m, X, pitch, m - Z * 130, m + Z * 106)
-    t = S(15, 7335, 1096)
-    t1, t2 = arm(
-        "Pitch_tail_crank", "pitch", "Pitch", t, X, lambda v: radians(-15 * v), t - Z * 108, t - Y * 106
-    )
-    h = arm("Elevator_horn", "pitch", "Pitch", ELEV + X * 15, X, pitch_ang, ELEV + X * 15 + Y * 199)[0]
+    rb, ab, ra, aa, r1, a1, r2, a2 = PITCH_LINKS[ELEV_UP, ELEV_DOWN]
+    # Idler with both rods below its pivot: the long rod moves the same way as the short one.
+    m = S(48, 3900, 1030)
+    low, mid = at_angle(m, rb, ab), at_angle(m, ra, aa)
+    relay = follower(m, low, front, S(57, 2110, 607))
+    before, after = arm("Pitch_relay", "pitch", "Pitch", m, X, relay, low, mid)
+    # Fin bellcrank: input below the pivot, output arm aft, under the elevator horn.
+    t = S(15, 7300, 1096)
+    into, out = at_angle(t, r1, a1), at_angle(t, r2, a2)
+    hinge_at = ELEV + X * 15
+    horn_pin = hinge_at + Y * 199
+    horn_end = lambda v: rotated(horn_pin, hinge_at, X, pitch_ang(v))
+    t1, t2 = arm("Pitch_tail_crank", "pitch", "Pitch", t, X, follower(t, out, horn_end, horn_pin), into, out)
+    h = arm("Elevator_horn", "pitch", "Pitch", hinge_at, X, pitch_ang, horn_pin)[0]
     for i, (a, b) in enumerate([(front, before), (after, t1), (t2, h)]):
         link("Elevator_pushrod_" + str(i + 1), SYSTEM, "Elevator pushrod", "pitch", a, b, 14, "Pitch")
     p = Part("Trim_cable", SYSTEM, "Trim Bowden cable")
@@ -139,12 +184,6 @@ def tail_controls():
             p.tube(q, "z", 22, 17, "Nickel", 14, inner=6)
         for j in range(len(g) - 1):
             p.bar(g[j], g[j + 1], 8, "Yaw", 10)
-        p.hose(
-            [S(s * 364, 1510, 809), S(s * 362, 1683, 650), S(263 * s, 2232, 572), S(s * 390, 2930, 612)],
-            6,
-            "Hydraulic",
-            10,
-        )
         p.finish()
         link("Cable_forward_" + tag, SYSTEM, "Rudder cable", "yaw", pedal, lambda v: g[0], 8, "Yaw")
         link(
@@ -162,14 +201,87 @@ def tail_controls():
         )
 
 
+def brake_lines():
+    """AMM 32-40-00 Fig. 2: copilot master cylinder and reservoir, pilot master
+    cylinder, parking brake valve, then the gear-leg line to the caliper.
+    Positions and routing are illustrative. The static parts carry the brake
+    channel so that the viewer files them with the brakes.
+    """
+    for d, tag, wheel in [(-1, "L", -1), (1, "R", 1)]:
+        pilot, copilot = -272 + d * 92, 272 + d * 92
+        for seat, x in [("pilot", pilot), ("copilot", copilot)]:
+            p = Part("Brake_master_" + seat + "_" + tag, SYSTEM, seat.capitalize() + " brake master cylinder")
+            p.bar(S(x, 1497, 668), S(x, 1497, 778), 16, "Steel", 16)
+            p.bar(S(x, 1497, 778), S(x, 1543, 800), 6, "Nickel", 10)
+            for h in (676, 768):
+                p.tube(S(x, 1497, h), "z", 19, 14, "Hydraulic", 16)
+            if seat == "copilot":
+                p.tube(S(x + d * 38, 1497, 766), "z", 23, 58, "Porcelain", 18, bevel=3)
+                p.tube(S(x + d * 38, 1497, 800), "z", 11, 12, "Graphite", 12)
+                p.bar(S(x, 1497, 752), S(x + d * 38, 1497, 752), 6, "Hydraulic", 10)
+            p.finish()["channel"] = "brake" + tag
+        p = Part("Brake_line_" + tag, SYSTEM, "Brake line")
+        # Copilot cylinder to the upper port of the pilot cylinder, over the pedals.
+        high = 862 if d < 0 else 893
+        lane = 1462 if d < 0 else 1436
+        p.hose(
+            [
+                S(copilot, 1497, 768),
+                S(copilot, lane, high - 30),
+                S(copilot - 70, lane, high),
+                S(pilot + 70, lane, high),
+                S(pilot, lane, high - 30),
+                S(pilot, 1497, 768),
+            ],
+            6,
+            "Hydraulic",
+            10,
+        )
+        # Pilot cylinder to the parking brake valve.
+        p.hose(
+            [
+                S(pilot, 1497, 676),
+                S(pilot, 1560, 628),
+                S(d * 80 - 60, 1700, 622 + d * 8),
+                S(d * 30, 1826, 622),
+            ],
+            6,
+            "Hydraulic",
+            10,
+        )
+        # Valve to the existing hose on the gear leg.
+        p.hose(
+            [
+                S(d * 30, 1884, 622),
+                S(wheel * 92, 1990, 578),
+                S(wheel * 263, 2232, 572),
+                S(wheel * 390, 2930, 612),
+            ],
+            6,
+            "Hydraulic",
+            10,
+        )
+        p.finish()["channel"] = "brake" + tag
+    p = Part("Parking_brake_valve", SYSTEM, "Parking brake valve")
+    p.block(S(0, 1855, 622), (96, 58, 46), "Aluminum", 9, 2, "x")
+    p.tube(S(0, 1855, 650), "z", 13, 16, "Nickel", 14)
+    p.bar(S(0, 1855, 656), S(38, 1826, 656), 6, "Vermilion", 10)
+    for x in (-30, 30):
+        for t in (1826, 1884):
+            p.tube(S(x, t, 622), "y", 10, 16, "Nickel", 12)
+    p.finish()
+
+
 def engine_controls():
     p = Part("Fuel_supply", TANK, "Fuel routing")
-    p.bar(S(0, 2610, 704), S(0, 2470, 802), 11, "Fuel feed", 12)
+    for s in (-1, 1):  # selector inlet unions, one per wing tank
+        p.tube(S(s * 42, 2470, 794), "x", 13, 18, "Nickel", 14)
     p.tube(S(0, 2470, 839), "z", 36, 139, "Steel", 22, bevel=5)
     p.hose(
         [
             S(0, 2470, 802),
             S(51, 2356, 638),
+            S(92, 2120, 617),
             S(124, 1866, 600),
             S(142, 1364, 698),
             S(223, 1224, 752),
@@ -183,6 +295,11 @@ def engine_controls():
     p.tube(S(124, 1866, 610), "y", 32, 139, "Steel", 20, bevel=3)
     for t in (1812, 1920):
         p.tube(S(124, t, 610), "y", 34, 16, "Fuel feed", 20)
+    p.finish()
+    p = Part("Fuel_gascolator", TANK, "Fuel filter and drain (gascolator)")
+    p.tube(S(92, 2120, 603), "z", 29, 62, "Steel", 20, bevel=4)
+    p.tube(S(92, 2120, 638), "z", 33, 12, "Fuel feed", 20)
+    p.tube(S(92, 2120, 566), "z", 8, 18, "Nickel", 10)
     p.finish()
     for i, (key, mat, dest) in enumerate(
         [
@@ -228,4 +345,5 @@ def engine_controls():
 def controls():
     wings()
     tail_controls()
+    brake_lines()
     engine_controls()

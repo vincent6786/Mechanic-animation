@@ -4,6 +4,7 @@ import { Vector3, Box3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { rig, SECONDS, FPS, atFrame } from '../web/motion.js';
+const [UP, DOWN] = process.env.DA40_PROFILE === 'classroom' ? [18, 17] : [23, 16];
 const input = await readFile('aircraft/assets/DA40-180.glb');
 const gltf = await new GLTFLoader()
   .setMeshoptDecoder(MeshoptDecoder)
@@ -79,7 +80,7 @@ for (let i = 0; i <= SECONDS * FPS; i++) {
   near(def('Flap_R'), v.flaps * 42, 0.01, 'flap R');
   near(def('Aileron_R'), -v.roll * (v.roll >= 0 ? 20 : 13), 0.01, 'right aileron');
   near(def('Aileron_L'), v.roll * (v.roll <= 0 ? 20 : 13), 0.01, 'left aileron');
-  near(def('Elevator'), -v.pitch * (v.pitch >= 0 ? 23 : 16), 0.01, 'pitch');
+  near(def('Elevator'), -v.pitch * (v.pitch >= 0 ? UP : DOWN), 0.01, 'pitch');
   near(def('Trim_tab'), v.trim * (v.trim >= 0 ? 12 : 39), 0.02, 'trim');
   near(def('Forward_canopy'), -51 * v.canopy, 0.01, 'canopy');
   const rud = node('Rudder').quaternion;
@@ -114,7 +115,7 @@ model.apply();
 near(def('Aileron_R'), -20, 0.005, 'right up');
 near(def('Aileron_L'), 13, 0.005, 'left down');
 near(def('Flap_L'), 20, 0.005, 'T/O');
-near(def('Elevator'), -23, 0.005, 'aft stick');
+near(def('Elevator'), -UP, 0.005, 'aft stick');
 near(def('Trim_tab'), -39, 0.005, 'trim');
 assert.ok(rotated('Rudder', aft).x > 0);
 assert.equal(node('Nose_axle').quaternion.y, 0);
