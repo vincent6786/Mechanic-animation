@@ -524,6 +524,30 @@ def feed():
             False,
             2,
         )
+    # Air also crosses the pleats further forward, so the whole face of the filter is used.
+    for i, (x, d) in enumerate([(x, d) for x in [-345, -306, -274] for d in [-1, 1]]):
+        trace(
+            "Outside_" + str(i + 2),
+            INLET,
+            "inlet",
+            [
+                (-594, -18, 34 * d),
+                (-463, -18, 40 * d),
+                (-402, -17, 71 * d),
+                (x - 22, -15, 118 * d),
+                (x, -15, 108 * d),
+                (x + 8, -15, 62 * d),
+                (x + 30, -15, 34 * d),
+                (-105, -15, 22 * d),
+                (-9, -15, 20 * d),
+            ],
+            5,
+            "outside",
+            10,
+            10,
+            False,
+            2,
+        )
 
 
 def perforated(p, r0, r1, h, offset, mat):

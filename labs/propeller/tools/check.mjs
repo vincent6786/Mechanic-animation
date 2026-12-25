@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { Vector3 } from 'three';
-import { animator, sample, advance, direction } from '../web/control.js';
+import { animator, sample, advance, direction, flows } from '../web/control.js';
 const motion = JSON.parse(await readFile('propeller/assets/motion.json', 'utf8'));
 const bytes = await readFile('propeller/assets/DA40-Propeller.glb');
 const data = await new GLTFLoader()
@@ -11,7 +11,7 @@ const data = await new GLTFLoader()
   .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 const root = data.scene,
   obj = (id) => root.getObjectByName(id),
-  a = animator(data, motion);
+  a = animator(data);
 const clip = data.animations[0];
 const near = (x, y, tol, msg) => assert.ok(Math.abs(x - y) <= tol, msg + ' expected ' + y + ' actual ' + x);
 const drives = [];
@@ -50,10 +50,10 @@ for (let frame = 0; frame <= 480; frame++) {
     near(d.quaternion.angleTo(q), 0, 0.0001, d.name);
     near(d.scale.distanceTo(s), 0, 0.00002, d.name);
   });
-  a.arrows(st, t);
-  const count = (key) => obj(key + '_arrow_1').visible;
-  assert.equal(count('Return'), direction(st) < 0);
-  assert.equal(count('Pressure'), direction(st) > 0);
+  const oil = flows(st);
+  assert.equal(oil.drain > 0, direction(st) < 0);
+  assert.equal(oil.supply > 0, direction(st) > 0);
+  assert.equal(Math.sign(oil.hub), direction(st));
   if (frame > 0 && Math.abs(st.signal) > 0.02) {
     assert.equal(Math.sign(st.pitch - sample(motion, t - 1 / 24).pitch), direction(st));
   }

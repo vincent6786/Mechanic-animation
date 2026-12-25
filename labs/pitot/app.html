@@ -14,24 +14,47 @@
         <small>DA40-180 &nbsp; / &nbsp; AIR DATA</small>
         <h1>Pitot-static lab</h1>
       </div>
-      <button id="guide">Study guide</button><button id="reset">Reset</button>
+      <nav aria-label="Model views">
+        <button data-view="system" aria-pressed="true">System</button
+        ><button data-view="probe" aria-pressed="false">Probe</button
+        ><button data-view="instruments" aria-pressed="false">Instruments</button>
+      </nav>
+      <button id="help">Study guide</button><button id="reset">Reset</button>
     </header>
     <main>
-      <div class="left">
+      <section class="box display">
+        <div id="stage">
+          <canvas id="model" aria-label="3D pitot-static system"></canvas>
+          <div id="labels"></div>
+          <div class="key"><span>Total</span><span>Static</span><span>Trapped</span></div>
+          <button id="label" aria-pressed="true">Labels</button>
+          <div id="hint">Drag to orbit · Scroll to zoom · Select a part</div>
+          <div class="toolbar"><button id="home" title="Recenter view (H)">Recenter</button></div>
+          <div id="pick" hidden>
+            <button id="dismiss" aria-label="Close part detail">×</button><strong id="partTitle"></strong>
+            <p id="partText"></p>
+          </div>
+          <div id="loader">Loading 3D system…</div>
+        </div>
+        <div class="numbers">
+          <div>Total · Pt<b id="pt"></b></div>
+          <div>Static · Ps<b id="ps"></b></div>
+          <div>Pt − Ps<b id="diff"></b></div>
+        </div>
+      </section>
+      <div class="column">
         <section class="box">
-          <div class="row"><small>PRESSURE PATHS</small><button id="home">Recenter</button></div>
-          <div id="stage">
-            <canvas id="model"></canvas>
-            <div id="loader">Loading probe…</div>
-            <span id="tip">Total inlet</span><span id="port">Static ports</span><span id="adc">GDC 74A</span
-            ><span id="stand">Standby</span>
+          <div class="row">
+            <small>G1000 &nbsp; / &nbsp; PRIMARY FLIGHT DISPLAY</small><span id="feed"></span>
           </div>
-          <div class="numbers">
-            <div>Total · Pt<b id="pt"></b></div>
-            <div>Static · Ps<b id="ps"></b></div>
-            <div>Pt − Ps<b id="diff"></b></div>
+          <canvas id="pfd" width="1200" height="540"></canvas>
+          <div class="row">
+            <small>STANDBY &nbsp; / &nbsp; MECHANICAL</small><span>Shared pressure lines</span>
           </div>
+          <canvas id="dials" width="1200" height="396"></canvas>
         </section>
+      </div>
+      <div class="column">
         <section class="box">
           <small>SELECT A CONDITION</small>
           <div id="cases">
@@ -62,17 +85,7 @@
           </div>
         </section>
       </div>
-      <div class="right">
-        <section class="box">
-          <div class="row">
-            <small>G1000 &nbsp; / &nbsp; PRIMARY FLIGHT DISPLAY</small><span id="feed"></span>
-          </div>
-          <canvas id="pfd" width="1200" height="540"></canvas>
-          <div class="row">
-            <small>STANDBY &nbsp; / &nbsp; MECHANICAL</small><span>Shared pressure lines</span>
-          </div>
-          <canvas id="dials" width="1200" height="396"></canvas>
-        </section>
+      <div class="column">
         <section class="box lesson">
           <small id="tag"></small>
           <h2 id="title"></h2>
@@ -81,19 +94,26 @@
         </section>
       </div>
     </main>
-    <dialog id="help">
+    <dialog id="guide">
       <button onclick="this.parentElement.close()" style="float: right">Close</button
       ><small>DA40-180 / TRAINING MODEL</small>
       <h2>Which pressure is trapped?</h2>
       <p>
-        Drag the probe to rotate it. Scroll or pinch to zoom. Green carries total pressure, blue carries
-        static pressure. Red caps mark obstructions. The numbers are pressures delivered to the instruments in
-        hPa. The GDC 74A and standby instruments share the modeled sources.
+        Amber lines carry total pressure and blue lines carry static pressure. A brighter line has a higher
+        pressure. A moving run shows that the pressure is changing. A violet line holds trapped pressure.
       </p>
       <p>
-        Choose a fault at any altitude to capture pressure at that instant. Fly comparison starts a fresh run
-        at 3,000 ft and 100 kt with the selected fault. It climbs 300 ft, accelerates in level flight,
-        descends through 3,000 ft and levels at 2,700 ft. Use Pause to inspect or move a slider to take over.
+        On the model, click the red blockages, the alternate static valve and the pitot heat switch. Drag the
+        small aircraft to climb or descend. The numbers are pressures delivered to the instruments in hPa.
+      </p>
+      <p>
+        Fly comparison starts a fresh run at 3,000 ft and 100 kt. It climbs 300 ft, accelerates in level
+        flight, descends through 3,000 ft and levels at 2,700 ft.
+      </p>
+      <h3>Separate system</h3>
+      <p>
+        The stall warning takes suction from a hole in the left wing leading edge. It is not part of the
+        pitot-static system.
       </p>
       <h3>Compare the indications</h3>
       <p>

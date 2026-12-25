@@ -110,6 +110,23 @@ function analog(x, speed, n, invalid) {
   }
   disk(0, 0, 6, '#5c7385');
   disk(0, 0, 3, '#101923');
+  // Bezel shine and the reflection on the glass.
+  const rim = c.createLinearGradient(-70, -70, 70, 70);
+  rim.addColorStop(0, '#d5e2ec');
+  rim.addColorStop(0.45, '#33414d');
+  rim.addColorStop(1, '#8495a3');
+  c.beginPath();
+  c.arc(0, 0, 90, 0, 2 * Math.PI);
+  c.lineWidth = 6;
+  c.strokeStyle = rim;
+  c.stroke();
+  const glass = c.createLinearGradient(0, -85, 0, 0);
+  glass.addColorStop(0, '#ffffff38');
+  glass.addColorStop(1, '#ffffff00');
+  c.beginPath();
+  c.ellipse(-8, -42, 68, 38, -0.25, 0, 2 * Math.PI);
+  c.fillStyle = glass;
+  c.fill();
   c.restore();
 }
 export function draw(s, q) {

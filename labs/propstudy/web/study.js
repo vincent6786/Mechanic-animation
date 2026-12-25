@@ -12,6 +12,11 @@ export const cases = {
   loss: { fault: 'loss' },
   jam: { fault: 'jam', power: 0.75 },
 };
+// Lever position in the run-up check, in RPM: high, pulled to low, then forward again.
+export function runUp(seconds) {
+  const move = (start) => Math.max(0, Math.min(1, (seconds - start) / 1.2));
+  return Math.round(2500 - 400 * (move(1.2) - move(6)));
+}
 const questions = [
   [
     'Both cases show a constant RPM number. How can you tell what is happening?',

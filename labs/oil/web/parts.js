@@ -34,6 +34,10 @@ export const parts = {
     'Pressure relief valve',
     'This valve regulates system pressure by spilling excess oil back to the sump. The green branch illustrates that return when the valve opens.',
   ],
+  governor: [
+    'Propeller governor',
+    'The governor boosts engine oil pressure to change the propeller blade angle. Oil that it does not use returns to the sump.',
+  ],
   gallery: [
     'Main oil gallery',
     'Filtered oil feeds parallel passages to the crankshaft bearings, camshaft bearings and valve train. The galleries are drawn outside the castings so you can follow them.',
@@ -92,6 +96,7 @@ export const anchors = {
   drain: ['Gravity return', null, [690, -151, -86]],
   sump: ['Wet sump', null, [400, -180, -294]],
   relief: ['Pressure relief', null, [-18, -58, -73]],
+  governor: ['Propeller governor', null, [190, 190, 354]],
   filter: ['Filter', null, [-176, -96, 10]],
   inlet: ['From sump', p, [0, -52, -197]],
   outlet: ['To cooler circuit', p, [0, -58, 206]],
@@ -148,7 +153,7 @@ const row = (l, r) =>
 export const layout = {
   system: row(
     ['smallCool', 'shortcut', 'filter', 'smallPump', 'screen'],
-    ['gallery', 'drain', 'relief', 'sump'],
+    ['governor', 'gallery', 'drain', 'relief', 'sump'],
   ),
   pump: row(['pocket', 'left', 'inlet'], ['outlet', 'right', 'mesh']),
   valve: row(['detour', 'enter', 'seat'], ['wax', 'spring', 'leave']),

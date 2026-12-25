@@ -23,11 +23,14 @@ body {
   --blue: #83bbff;
   --border: #294153;
 }
+[hidden] {
+  display: none !important;
+}
 header,
 main {
-  max-width: 1450px;
+  max-width: 1500px;
   margin: auto;
-  padding: 16px 2.5vw;
+  padding: 12px 2vw;
 }
 header,
 .row,
@@ -75,16 +78,24 @@ button[aria-pressed='true'],
   background: #164039;
   border-color: #43aa92;
 }
+nav {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
 main {
   display: grid;
-  grid-template-columns: 1fr 1.03fr;
-  gap: 15px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 10px;
 }
-.left,
-.right {
+.display {
+  grid-column: 1 / -1;
+}
+.column {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 12px;
   min-width: 0;
 }
 .box,
@@ -94,37 +105,123 @@ dialog {
   padding: 15px 19px;
   border-radius: 14px;
 }
-.left section:first-child,
-.right section:last-child {
+.lesson {
   flex: 1;
 }
 #stage {
-  height: clamp(200px, 26vh, 320px);
+  height: clamp(340px, 52vh, 640px);
   position: relative;
-  background: radial-gradient(ellipse, #243f55, transparent 75%);
+  background: radial-gradient(ellipse, #2a4761, #0c1a28 80%);
+  border-radius: 10px;
   overflow: hidden;
 }
-#stage span,
-#loader {
+#labels span,
+#loader,
+.key {
   position: absolute;
-  transform: translate(-50%, -50%);
   pointer-events: none;
-  background: #091625da;
+  background: #091625d0;
   padding: 3px 6px;
   border-radius: 4px;
-  color: #d0e0f0;
   white-space: nowrap;
   font: 11px Plex;
+}
+#labels span {
+  transform: translate(-50%, -50%);
 }
 #loader {
   left: 50%;
   top: 50%;
+  transform: translate(-50%, -50%);
+}
+.key {
+  left: 10px;
+  top: 10px;
+  display: flex;
+  gap: 12px;
+}
+.key span:before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 5px;
+  margin-right: 5px;
+  vertical-align: middle;
+  background: #ffa21e;
+}
+.key span:nth-child(2):before {
+  background: #3b9bff;
+}
+.key span:nth-child(3):before {
+  background: #c77dff;
+}
+#label {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+#hint {
+  position: absolute;
+  left: 10px;
+  right: 110px;
+  bottom: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #adccdf;
+  pointer-events: none;
+}
+.toolbar {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  gap: 5px;
+}
+.toolbar button {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+#pick {
+  position: absolute;
+  z-index: 4;
+  left: 14px;
+  bottom: 44px;
+  width: min(360px, calc(100% - 28px));
+  padding: 11px 15px 13px;
+  border-radius: 12px;
+  background: #0c1a26f2;
+  border: 1px solid #45647a;
+  box-shadow: 0 18px 40px #02081066;
+}
+#pick p {
+  font-size: 13px;
+  margin: 5px 0 0;
+}
+#dismiss {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  border: none;
+  background: none;
+  padding: 2px 8px;
+  font-size: 18px;
+}
+.kit-finding #labels {
+  visibility: hidden;
+}
+.numbers {
+  margin-top: 10px;
 }
 canvas {
   display: block;
   width: 100%;
 }
 #model {
+  width: 100%;
   height: 100%;
   touch-action: none;
 }
@@ -222,40 +319,18 @@ dialog::backdrop {
 a {
   color: var(--blue);
 }
-@media (max-height: 820px) {
-  .box {
-    padding: 10px 14px;
-  }
-  #stage {
-    height: 180px;
-  }
+@media (max-width: 1100px) {
   main {
-    padding-top: 10px;
+    grid-template-columns: 1fr 1fr;
   }
-  .left,
-  .right {
-    gap: 8px;
-  }
-  label {
-    margin: 6px 0;
-  }
-  #cases,
-  #phase {
-    margin: 7px 0;
-  }
-  button {
-    padding: 7px;
-  }
-  #pfd,
-  #dials {
-    width: 94%;
-    margin: 5px auto;
+  .column:last-child {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 950px) {
   button {
     font-size: 11px;
-    padding: 7px 4px;
+    padding: 7px 6px;
   }
   .numbers b {
     font-size: 13px;
@@ -266,77 +341,52 @@ a {
   .box {
     padding: 11px;
   }
-  #clock {
-    display: none;
-  }
 }
-@media (max-width: 760px) {
+@media (max-width: 700px) {
+  header {
+    flex-wrap: wrap;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+  }
+  nav button {
+    flex: 1;
+  }
   main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 9px;
   }
-  .left,
-  .right {
+  .column {
     display: contents;
   }
-  .left section:first-child {
-    order: 3;
-  }
-  .left section:nth-child(2) {
+  /* Controls come before the displays on a narrow screen. */
+  .display {
     order: 0;
   }
-  .left section:nth-child(3) {
+  main > :nth-child(3) section {
     order: 1;
   }
-  .right section:first-child {
+  main > :nth-child(2) section {
     order: 2;
   }
-  .lesson {
-    order: 4;
+  main > :nth-child(4) section {
+    order: 3;
   }
   h1,
   h2 {
     font-size: 19px;
   }
   #stage {
-    height: 200px;
+    height: 310px;
   }
-  #cases,
-  #phase {
-    margin: 6px 0;
-  }
-  label {
-    margin: 4px 0;
-    font-size: 11px;
-  }
-  small,
-  #feed,
-  .row {
-    font-size: 10px;
-  }
-  label input {
-    width: 47%;
-  }
-  #clock {
-    display: block;
-  }
-  #pfd,
-  #dials {
-    width: 100%;
-  }
-  .numbers div {
-    padding: 7px;
-  }
-  #stage span {
+  #labels span {
     font-size: 9px;
+    padding: 2px 3px;
   }
-  header {
-    padding-top: 9px;
-  }
-  .row button {
-    font-size: 11px;
-  }
-  #clock {
-    letter-spacing: -0.5px;
+  #labels .minor,
+  #hint,
+  .key {
+    display: none;
   }
 }

@@ -20,15 +20,15 @@ Select a tab to hold a view and experiment with the controls. Drag to orbit, scr
 
 | Tour time | View | What to watch |
 |---|---|---|
-| 0–4 s | Tanks | The selected tank turns amber. The handle and moving dots switch to the other wing. Use Full span to see the complete aircraft. |
-| 4–8 s | Pumps | Follow fuel from the selector through the gascolator and electric pump to the engine-driven pump. The electric pump band goes dark while the mechanical pump continues supplying the servo. |
+| 0–4 s | Tanks | The selected tank turns amber. The handle and the moving fuel switch to the other wing. Use Full span to see the complete aircraft. |
+| 4–8 s | Pumps | A supply bench shows the tanks, selector, gascolator, electric pump with bypass, firewall and engine-driven pump cut open. With the electric pump off, the bypass opens. |
 | 8–12 s | Servo | The throttle butterfly and idle linkage move together. Pressure differences act on the two diaphragms, which share a stem with the outlet ball. |
 | 12–15 s | Servo | The mixture plate turns while the throttle stays fixed. Compare relative air and fuel flow. |
 | 15–19 s | Divider | Follow the metered fuel from one inlet through the divider to four individual lines. |
 | 19–23 s | Intake | Follow a complete four-stroke cycle. The nozzle sprays into the intake port even when the intake valve is closed. |
 | 23–28 s | Servo | Idle cutoff ends metered flow. The animation then resets for replay. |
 
-Amber identifies supply fuel, green identifies metered fuel and blue represents induction air. Moving dots show flow. A colored pipe remains visible when flow stops. Each tap on the air side communicates pressure to a diaphragm chamber.
+Amber identifies supply fuel, green identifies metered fuel and blue represents induction air. Moving runs and streamlines show flow. A colored pipe remains visible when flow stops. Each tap on the air side communicates pressure to a diaphragm chamber.
 
 ## Scope
 

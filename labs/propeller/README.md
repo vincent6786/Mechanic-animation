@@ -30,7 +30,7 @@ Open **dist/DA40-Propeller.html** in a browser with WebGL 2. The file includes t
 | At selected | Flyweight force balances the speeder spring and the valve closes the hub port. | Oil stays in the chamber. Blade angle holds while pump output recirculates through the relief circuit. |
 | Below selected | The weights come inward and spring force lowers the pilot valve. | Oil returns to the sump. The return spring and blade twisting moment move the blades toward finer pitch, reducing load. |
 
-The animation uses an enlarged governor, shortened blades in section, a schematic passage through the shaft, and a simplified pin-and-yoke mechanism. The pump bypass and many installation details are omitted. Amber arrows show flow to the hub and cyan arrows point toward the sump. The angle display shows blade chord relative to the plane of rotation at 75% radius.
+The animation uses an enlarged governor, shortened blades in section, a schematic passage through the shaft, and a simplified pin-and-yoke mechanism. The pump bypass and many installation details are omitted. Amber oil runs to the hub and green oil returns to the sump. The angle display shows blade chord relative to the plane of rotation at 75% radius.
 
 The numerical response, relative power slider, control range, dimensions and timing are illustrative. The live model uses a simplified load law, lag, feedback and travel limits. The two pitch stops can leave RPM away from the setting. Airspeed and detailed fluid dynamics are outside the model. Other propeller designs can use the opposite direction of oil pressure. Consult approved documentation for the specific aircraft for operations and maintenance.
 
@@ -45,7 +45,7 @@ npm run prop:rebuild
 - **model/parts.py** creates individual components, PBR materials and named collections using **blender/geometry.py**.
 - **model/program.py** defines the guided sequence, pitch-change geometry and oil paths. **model/build.py** creates **build/DA40-Propeller.blend** and a standard animated **build/DA40-Propeller.glb**. Blender offers Section, Governor, Hub and Full propeller view layers. Frame 1 starts a 480-frame cycle at 24 fps. Frame 481 repeats the initial pose for interpolation.
 - **tools/check_blend.py** reopens the native scene to check six key poses. **tools/optimize.mjs** validates the standard GLB and creates the meshoptimizer asset in **propeller/assets**. Generic GLB viewers show all three blades and the governor together. Use the HTML or Blender for isolated views.
-- **web/control.js** implements the manual response and flow markers. **tools/check.mjs** verifies 481 samples, all three pin positions, piston travel, valve and spring movements, the clip seam and 20 manual settings including the stops.
+- **web/control.js** implements the manual response and the oil flow strengths. **tools/check.mjs** verifies 481 samples, all three pin positions, piston travel, valve and spring movements, the clip seam and 20 manual settings including the stops.
 - **web/viewer.js** handles orbit, selection, playback and the live instruments. **tools/build.mjs** bundles the offline HTML.
 
 ## Render the walkthrough

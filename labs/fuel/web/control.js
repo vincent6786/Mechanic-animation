@@ -8,9 +8,30 @@ export function sample(program, t) {
   const value = (n) => a[n] + (b[n] - a[n]) * (frame - i);
   return { tank: a[0], pump: a[1], throttle: value(2), mixture: value(3) };
 }
+// Fuel is available when a tank is selected and that tank is not empty.
+export const fuelled = (st) => (st.tank < 0 ? !st.emptyL : st.tank > 0 && !st.emptyR);
 export function rates(st) {
   const air = 0.19 + 0.81 * st.throttle;
-  return { air, flow: st.tank ? air * st.mixture : 0 };
+  return { air, flow: fuelled(st) ? air * st.mixture : 0 };
+}
+// Selector handle on the supply bench, in degrees on screen: 0 and 360 are both OFF, 140 left, 220 right.
+// Left and right change over without passing OFF. side is the last tank used.
+export const valveAngle = (st) =>
+  st.valve ?? (st.tank < 0 ? 140 : st.tank > 0 ? 220 : st.side > 0 ? 360 : 0);
+// Catch tongues lift while the handle comes near OFF and drop behind it once it is there.
+export const catchLift = (angle) => {
+  const near = Math.min(angle, 360 - angle);
+  return clamp((75 - near) / 20) * clamp((near - 4) / 14);
+};
+// Engine-driven pump. One stroke takes 1.6 s of model time. d is the diaphragm travel in mm.
+export function pumpCycle(t) {
+  const c = (t * Math.PI * 2) / 1.6;
+  return {
+    c,
+    d: -18 * Math.sin(c),
+    inlet: clamp(1.7 * Math.cos(c)),
+    outlet: clamp(-1.7 * Math.cos(c)),
+  };
 }
 export function phase(t) {
   return t < 4
@@ -34,6 +55,7 @@ export function motion(root, program) {
     if (drive === 'flow') markers.push([o, program.paths[path]]);
     else if (drive) parts.push(o);
   });
+  for (const o of parts) o.userData.home = o.position.clone();
   return function apply(st, t, soft = (k, v) => v) {
     const { tank, pump, throttle, mixture } = st;
     const { air, flow } = rates(st);
@@ -44,8 +66,12 @@ export function motion(root, program) {
     const lift = Math.sin(theta) ** 2;
     const intake = t % 4 < 1 ? lift : 0,
       exhaust = t % 4 >= 3 ? lift : 0;
+    const pumping = pumpCycle(t),
+      valve = soft('valve', valveAngle(st)),
+      power = soft('power', pump ? 1 : 0),
+      drain = soft('drain', st.drain ? 1 : 0);
     for (const o of parts) {
-      const { drive, base } = o.userData;
+      const { drive, base, home } = o.userData;
       switch (drive) {
         case 'selector':
           // Left, off and right are a quarter turn apart.
@@ -87,6 +113,59 @@ export function motion(root, program) {
           if (drive.endsWith('Spring')) o.scale.x = 1 - (35 * d) / 89;
           break;
         }
+        // Supply bench. Screen axes: x to the right, y up.
+        case 'valve':
+          o.rotation.z = (valve * Math.PI) / 180;
+          break;
+        case 'catch': {
+          const a = (o.userData.at * Math.PI) / 180,
+            d = 0.032 * catchLift(valve);
+          o.position.set(home.x + d * Math.cos(a), home.y + d * Math.sin(a), home.z);
+          break;
+        }
+        case 'drain':
+          o.position.y = home.y - 0.018 * drain;
+          break;
+        case 'rotor':
+          // The angle is kept when the power goes off, so the rotor stops where it is.
+          if (pump) o.userData.turn = -t * 7;
+          o.rotation.x = o.userData.turn ?? 0;
+          break;
+        case 'lamp':
+          o.scale.setScalar(pump ? 1 : 0.001);
+          break;
+        case 'bypass':
+          o.position.x = home.x + 0.02 * (1 - power);
+          break;
+        case 'bypassSpring':
+          o.scale.x = 1 - (20 * (1 - power)) / 40;
+          break;
+        case 'diaphragm':
+          o.position.y = home.y + pumping.d / 1000;
+          break;
+        case 'pumpSpring':
+          o.scale.y = 1 + pumping.d / 60;
+          break;
+        case 'chamber':
+          o.scale.y = 1 - pumping.d / 86;
+          break;
+        case 'rocker':
+          // The arm pivots in the middle: its left end follows the diaphragm rod.
+          o.rotation.z = Math.atan(-pumping.d / 55);
+          break;
+        case 'cam':
+          o.rotation.z = Math.atan2(-pumping.d, 18 * Math.cos(pumping.c));
+          break;
+        case 'inlet':
+          o.position.x = home.x + 0.016 * pumping.inlet;
+          break;
+        case 'outlet':
+          o.position.x = home.x + 0.016 * pumping.outlet;
+          break;
+        case 'tankL':
+        case 'tankR':
+          o.scale.y = soft(drive, st[drive === 'tankL' ? 'emptyL' : 'emptyR'] ? 0.02 : 1);
+          break;
         default:
           throw new Error('Missing drive ' + drive);
       }
@@ -96,6 +175,7 @@ export function motion(root, program) {
       const { kind, lengths, points } = path;
       let rate = kind === 'air' ? air : flow;
       if ((kind === 'left' && tank !== -1) || (kind === 'right' && tank !== 1)) rate = 0;
+      if (kind === 'spray' && path.points[0][1] < -8000) rate = drain; // drops from the bench drain
       if (kind === 'charge') rate *= intake;
       const u = (t * (['air', 'spray', 'charge'].includes(kind) ? 1 : 0.5) + o.userData.offset) % 1;
       const dist = u * lengths.at(-1);

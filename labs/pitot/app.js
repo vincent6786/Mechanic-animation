@@ -1,15 +1,10 @@
-import * as T from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import binary from './DA40-Pitot-Static.glb';
 import { Flight } from './physics.js';
 import { draw } from './draw.js';
+import { scene3d } from './scene.js';
 const $ = (id) => document.getElementById(id),
   buttons = (id) => [...$(id).querySelectorAll('button')],
   put = (id, v) => {
-    $(id).textContent = v;
+    if ($(id).textContent !== String(v)) $(id).textContent = v;
   };
 let s = new Flight(),
   paused = false,
@@ -17,92 +12,9 @@ let s = new Flight(),
   elapsed = 0,
   dirty = true,
   last = 0,
-  updateModel = () => {};
-async function model() {
-  const renderer = new T.WebGLRenderer({ canvas: $('model'), antialias: true, alpha: true });
-  const scene = new T.Scene(),
-    cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.001, 20),
-    controls = new OrbitControls(cam, $('model'));
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const gen = new T.PMREMGenerator(renderer),
-    room = new RoomEnvironment();
-  scene.environment = gen.fromScene(room, 0.03).texture;
-  gen.dispose();
-  room.dispose();
-  const sun = new T.DirectionalLight(0xfff6dc, 2);
-  sun.position.set(-2, 3, 2);
-  scene.add(sun);
-  const { scene: root } = await new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .parseAsync(binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength), '');
-  scene.add(root);
-  const caps = [];
-  root.traverse((o) => {
-    if (o.userData.role?.startsWith('block')) caps.push(o);
-  });
-  controls.minZoom = 0.5;
-  controls.maxZoom = 4;
-  function render() {
-    renderer.render(scene, cam);
-    for (const [id, x, y, z, offset] of [
-      ['tip', -0.454, 0, 0, -24],
-      ['port', -0.235, -0.028, 0.034, 24],
-      ['adc', 0.384, 0.12, 0.055, 0],
-      ['stand', 0.371, -0.123, 0.056, 0],
-    ]) {
-      const p = new T.Vector3(x, y, z).project(cam),
-        el = $(id);
-      el.style.left =
-        Math.max(36, Math.min($('stage').clientWidth - 36, ((p.x + 1) * $('stage').clientWidth) / 2)) + 'px';
-      el.style.top =
-        Math.max(
-          10,
-          Math.min($('stage').clientHeight - 10, ((1 - p.y) * $('stage').clientHeight) / 2 + offset),
-        ) + 'px';
-      el.hidden = Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
-    }
-  }
-  function resize() {
-    const w = $('stage').clientWidth,
-      h = $('stage').clientHeight;
-    renderer.setSize(w, h, false);
-    const v = Math.max(0.47, (1.1 * h) / w);
-    cam.left = (-v * w) / h / 2;
-    cam.right = -cam.left;
-    cam.top = v / 2;
-    cam.bottom = -v / 2;
-    cam.updateProjectionMatrix();
-    render();
-  }
-  function home() {
-    cam.position.set(-0.68, 0.35, 2);
-    controls.target.set(0, 0, 0);
-    cam.zoom = 1;
-    cam.updateProjectionMatrix();
-    controls.update();
-    render();
-  }
-  $('home').onclick = home;
-  controls.addEventListener('change', render);
-  home();
-  resize();
-  new ResizeObserver(resize).observe($('stage'));
-  let prev = -1;
-  updateModel = () => {
-    if (prev === s.mode) return;
-    prev = s.mode;
-    caps.forEach((o) => {
-      o.scale.setScalar(1);
-      o.visible = o.userData.role === 'blockP' ? [1, 2, 4].includes(s.mode) : [3, 4].includes(s.mode);
-    });
-    $('tip').style.color = [1, 2, 4].includes(s.mode) ? '#ff8f77' : '#6de7c1';
-    $('port').style.color = [3, 4].includes(s.mode) ? '#ff8f77' : '#83bbff';
-    $('adc').style.color = s.mode === 5 ? '#ff8f77' : 'white';
-    render();
-  };
-  updateModel();
-  $('loader').hidden = true;
-}
+  height = 3000,
+  dragged = 0,
+  view;
 function refresh() {
   const q = s.read(),
     m = s.mode;
@@ -132,7 +44,9 @@ function refresh() {
   put('clock', tour ? Math.floor(elapsed) + ' / 140 s' : (s.dir > 0 ? '+' : '') + s.dir * s.rate + ' fpm');
   put(
     'lock',
-    m >= 2 && m <= 4
+    m < 0
+      ? 'Own combination'
+      : m >= 2 && m <= 4
       ? 'Captured at ' + Math.round(s.ref) + ' ft · ' + Math.round(s.speed) + ' kt'
       : m === 1
         ? 'Drain open'
@@ -163,8 +77,8 @@ function refresh() {
     'Airspeed and altitude stay at the values captured when the lines sealed. The VSI settles at zero. Even the mechanical backups share these pressure errors.',
     'The PFD loses airspeed, altitude and vertical speed in this isolated ADC failure. The mechanical gauges still respond to pressure.',
   ];
-  let lesson = words[m],
-    title = titles[m];
+  let lesson = words[m] ?? 'The inlet and the static holes are blocked, but the drain is open. Total pressure follows the trapped outside air.',
+    title = titles[m] ?? 'Your own combination';
   if (q.sealed && !s.alt && m === 2) {
     lesson =
       (s.h > s.ref + 1
@@ -200,12 +114,33 @@ function refresh() {
       ' ft',
   );
   draw(s, q);
-  updateModel();
 }
 function manual() {
   tour = false;
   dirty = true;
 }
+function alternate() {
+  const prev = s.read().altitude;
+  s.toggle();
+  s.vsi += ((s.read().altitude - prev) * 60) / 1.6;
+  dirty = true;
+}
+// What the parts in the 3D view do.
+const operate = {
+  block(change) {
+    s.block(change);
+    dirty = true;
+  },
+  alt(on) {
+    if (on !== s.alt) alternate();
+  },
+  height(h) {
+    manual();
+    s.dir = 0;
+    s.h = h;
+    dragged = performance.now();
+  },
+};
 buttons('cases').forEach(
   (b, i) =>
     (b.onclick = () => {
@@ -232,26 +167,23 @@ for (const [id, key] of [
     if (id === 'height') {
       s.dir = 0;
       s.vsi = 0;
+      height = s.h;
     }
   };
-$('alt').onclick = () => {
-  const prev = s.read().altitude;
-  s.toggle();
-  s.vsi += ((s.read().altitude - prev) * 60) / 1.6;
-  dirty = true;
-};
+$('alt').onclick = alternate;
 $('reset').onclick = () => {
   manual();
   s = new Flight();
   paused = false;
   $('rate').value = 5;
-  $('home').click();
+  view?.reset();
+  view?.home();
 };
 $('pause').onclick = () => {
   paused = !paused;
   dirty = true;
 };
-$('guide').onclick = () => $('help').showModal();
+$('help').onclick = () => $('guide').showModal();
 $('tour').onclick = () => {
   if (tour) {
     manual();
@@ -266,9 +198,18 @@ $('tour').onclick = () => {
   dirty = true;
 };
 function loop(now) {
-  const dt = Math.min(0.25, (now - last) / 1000) * Number($('rate').value);
+  const real = last ? Math.min(0.25, (now - last) / 1000) : 0,
+    dt = real * Number($('rate').value),
+    held = now - dragged < 250;
   last = now;
-  if (!paused && !document.hidden && !$('help').open && (tour || s.dir || Math.abs(s.vsi) > 0.1)) {
+  // While the aircraft is dragged, the vertical speed follows the hand.
+  if (held && real) {
+    const rate = Math.max(-2000, Math.min(2000, ((s.h - height) * 60) / real));
+    s.vsi += ((s.read().trap ? 0 : rate) - s.vsi) * (1 - Math.exp(-real / 0.3));
+    dirty = true;
+  }
+  height = s.h;
+  if (!paused && !held && !document.hidden && !$('guide').open && (tour || s.dir || Math.abs(s.vsi) > 0.1)) {
     if (tour) {
       elapsed = Math.min(140, elapsed + dt);
       let a = elapsed;
@@ -287,10 +228,18 @@ function loop(now) {
     refresh();
     dirty = false;
   }
+  if (!document.hidden && !$('guide').open) view?.update(s.read(), s.vsi, real);
   requestAnimationFrame(loop);
 }
-model().catch((e) => {
-  put('loader', '3D view needs WebGL 2');
-  console.error(e);
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || $('guide').open || e.target.closest('button,input,select,a')) return;
+  e.preventDefault();
+  $('pause').click();
 });
+scene3d({ flight: () => s, operate, manual: () => ((tour = false), (dirty = true)) })
+  .then((v) => (view = v))
+  .catch((e) => {
+    put('loader', '3D view needs WebGL 2');
+    console.error(e);
+  });
 requestAnimationFrame(loop);

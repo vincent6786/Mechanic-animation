@@ -44,6 +44,12 @@ def setup():
             "Tank": ("198c97", 0.36, 0.27),
             "Pump on": ("52ffbe", 0.18, 0.21),
             "Cut": ("ede2b8", 0.48, 0.26),
+            # Supply bench. The viewer makes the glass and the fuel translucent.
+            "Bench glass": ("9fc4de", 0.1, 0.2),
+            "Bench fuel": ("e8891a", 0.0, 0.3),
+            "Bench bowl fuel": ("e8891a", 0.0, 0.3),
+            "Bench tank fuel": ("e8891a", 0.0, 0.3),
+            "Water": ("6fc4ff", 0.0, 0.18),
         }
     )
     palette()

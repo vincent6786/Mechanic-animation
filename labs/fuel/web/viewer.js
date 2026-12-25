@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio, Streams } from '../../kit/index.js';
 import binary from '../assets/DA40-Fuel.glb';
 import program from '../assets/motion.json';
-import { motion, sample, rates, clamp, phase } from './control.js';
+import { motion, sample, rates, clamp, phase, fuelled, valveAngle } from './control.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -38,9 +38,22 @@ let flow;
 const amber = { type: 'liquid', color: 0xffa51f, core: 0xfff2c8, grow: 0.8, period: 2 },
   mint = { type: 'liquid', color: 0x2fe0b6, core: 0xe9fff9, grow: 0.8, period: 2 },
   breeze = { type: 'air', color: 0x2f9dff, core: 0xe4f3ff, grow: 0.3, lines: 7, reach: 24, period: 1.4 },
-  mist = { type: 'spray', color: 0x48e8c0, core: 0xffffff, count: 90, drop: 0.55, spread: 5, period: 0.55 },
-  charge = { type: 'spray', color: 0x7fdcff, core: 0xffffff, count: 120, drop: 0.36, spread: 3, period: 1 };
+  mist = { type: 'spray', color: 0x48e8c0, core: 0xffffff, count: 150, drop: 0.42, spread: 3.2, period: 0.55 },
+  haze = { type: 'spray', color: 0x9af2da, core: 0xffffff, count: 340, drop: 0.46, spread: 6, period: 5 },
+  charge = { type: 'spray', color: 0x7fdcff, core: 0xffffff, count: 120, drop: 0.36, spread: 3, period: 1 },
+  water = { type: 'spray', color: 0x6fc4ff, core: 0xffffff, count: 26, drop: 0.95, spread: 1.6, period: 0.7 };
+// Supply bench: the stretches from the selector to the engine, in the order they run dry.
+const supplyOrder = { feed: 0, gas: 1, approach: 1, pumpin: 2, pump: 3, bypass: 3, pumpout: 4, mid: 4, chamber: 5, out: 6 };
+const stretches = 7;
+const bowls = { Bench_gascolator_fuel: 1, Bench_boost_fill: 3, Bench_pump_fill: 5 };
+// Translucent bench materials: clear pipe walls, fuel and water that show the parts inside.
+const seeThrough = { 'Bench glass': 0.2, 'Bench fuel': 0.75, 'Bench bowl fuel': 0.34, 'Bench tank fuel': 0.55, Water: 0.62 };
+let dry = 0,
+  drainUntil = 0,
+  seen = 0;
 const style = (kind, key) => {
+  if (key.startsWith('Bench_drain')) return water;
+  if (key === 'Port_mist') return haze;
   if (kind === 'air') return breeze;
   if (kind === 'spray') return mist;
   if (kind === 'charge') return charge;
@@ -81,7 +94,8 @@ function frame() {
   const narrow = w < 625 || h < 350;
   const vertical = Math.max(
     (y * h) / Math.max(0.4 * h, h - (h < 300 ? 48 : narrow ? 108 : 102)),
-    (x * h) / (w * (narrow ? 0.885 : 0.743)),
+    // The bench labels sit above and below the parts, so it needs no side columns.
+    (x * h) / (w * (narrow ? 0.885 : view === 'supply' ? 0.92 : 0.743)),
   );
   camera.left = ((-vertical * w) / h) * 0.5;
   camera.right = -camera.left;
@@ -111,7 +125,6 @@ function visible(o) {
     (o.name.includes('Nose_') || o.name.includes('Nosewheel') || o.name.includes('Cabin_arch'))
   )
     return false;
-  if (view === 'supply' && layer === 32) return o.userData.stream || o.name.includes('_pickup');
   return views[view][5].includes(layer);
 }
 function choose(role) {
@@ -156,7 +169,7 @@ function buildLabels() {
     const color = ['throttle', 'venturi', 'impact', 'airdisc'].includes(key)
       ? 'var(--blue)'
       : ['left', 'right', 'mechanical', 'gascolator', 'boost', 'selector', 'strainer', 'mixture'].includes(
-            key,
+            links[key] || key,
           )
         ? 'var(--amber)'
         : ['divider', 'spray', 'tip', 'ball', 'metered', 'jet'].includes(key)
@@ -189,18 +202,25 @@ function updateLabels() {
     const x = ((p.x + 1) * w) / 2,
       y = ((1 - p.y) * h) / 2;
     const pad = h < 300 ? 32 : 42;
-    const tx = side < 0 ? (w < 600 ? 5 : 18) : w - (w < 600 ? 5 : 18);
     const ty = pad + py * (h - 2 * pad);
     const hide = x < 5 || x > w - 5 || y < 10 || y > h - 10 || (compact && !small[view].includes(key));
     button.hidden = hide;
     path.style.display = pt.style.display = hide ? 'none' : 'block';
     if (hide) continue;
-    const tw = button.offsetWidth;
-    let left = side < 0 ? tx : tx - tw;
+    const tw = button.offsetWidth,
+      edge = w < 600 ? 5 : 18;
+    // Side -1 and 1 are the two label columns. Side 0 sits straight above or below its part.
+    const left = side < 0 ? edge : side > 0 ? w - edge - tw : clamp(x - tw / 2, 4, w - tw - 4);
     let by = ty;
     if (compact) by = small[view].indexOf(key) % 2 ? h - pad - 11 : pad + 12;
     button.style.left = left + 'px';
     button.style.top = by - button.offsetHeight * 0.5 + 'px';
+    if (!side) {
+      path.setAttribute('d', 'M' + (left + tw / 2) + ' ' + (by + (by > y ? -10 : 10)) + ' L' + x + ' ' + y);
+      pt.setAttribute('cx', x);
+      pt.setAttribute('cy', y);
+      continue;
+    }
     const startX = compact ? left + tw * 0.5 : side < 0 ? left + tw : left,
       startY = compact ? by + (by > y ? -10 : 10) : by;
     const elbow = compact ? startX : startX + (side < 0 ? 13 : -13);
@@ -232,7 +252,14 @@ function lesson() {
   if (!tank)
     return [
       'Selector off',
-      'Both wing tanks are isolated. The moving fuel markers stop. Airflow and piston motion remain independently driven for inspection.',
+      view === 'supply'
+        ? 'The core connects neither tank. The lines run dry from the selector to the engine. The engine pump moves without fuel.'
+        : 'Both wing tanks are isolated, so fuel flow stops. A running engine would stop from fuel starvation.',
+    ];
+  if (!fuelled(state))
+    return [
+      'Selected tank empty',
+      'No fuel leaves this tank. The lines run dry and the engine pump moves without fuel. Select the other tank.',
     ];
   if (mixture === 0)
     return [
@@ -244,22 +271,22 @@ function lesson() {
     if (pump)
       return [
         side + ' tank · boost on',
-        'The illuminated band identifies the electric pump. Follow the moving dots from the selected wing into the common supply line.',
+        'The lit band marks the electric pump. Follow the fuel from the selected wing into the common line.',
       ];
     return [
       side + ' wing tank',
-      'Follow the amber dots through the tank outlet screen and selector. Only the selected wing feeds the common line.',
+      'Follow the amber fuel through the outlet screen and selector. Only the selected wing feeds the engine.',
     ];
   }
   if (view === 'supply')
     return pump
       ? [
           'Electric pump on',
-          'Fuel passes through the gascolator and the electric pump on its way to the engine-driven pump. The green band shows electrical power.',
+          'The motor turns the pumping element. It pushes fuel through to the engine-driven pump. The bypass stays closed.',
         ]
       : [
           'Engine-driven pump',
-          'The mechanical pump supplies the servo with pressurized fuel. Flow continues through the supply line with the electric pump off.',
+          'The electric pump is off, so the bypass is open. The engine-driven pump draws fuel through it.',
         ];
   if (view === 'lines')
     return [
@@ -271,8 +298,8 @@ function lesson() {
     return [
       stroke + ' stroke',
       stroke === 'Intake'
-        ? 'The intake valve opens and the piston draws in the fuel-air charge. Watch the spray as the valve closes.'
-        : 'The intake valve is closed. Fuel still sprays into the port, ready for the next intake stroke.',
+        ? 'The intake valve is open. Air carries the spray and the waiting mist into the cylinder.'
+        : 'The intake valve is closed. Fuel still sprays, so mist collects in the port.',
     ];
   }
   if (demo && t >= 23)
@@ -362,6 +389,23 @@ function manual() {
 function edit(k, v) {
   manual();
   state[k] = v;
+  // The bench handle remembers which side it left, so it turns back the same way.
+  if (k === 'tank' && v) state.side = v;
+  display();
+}
+// The bench selector handle stops at OFF (0 or 360 degrees), left (140) and right (220).
+function turnValve(v) {
+  // A click past the last stop goes on to LEFT, because 360 and 0 are the same place.
+  if (v === 0 && state.tank === 0 && state.side > 0) v = 140;
+  manual();
+  state.tank = v === 140 ? -1 : v === 220 ? 1 : 0;
+  state.side = state.tank || (v > 180 ? 1 : -1);
+  display();
+}
+function openDrain(open) {
+  manual();
+  state.drain = open;
+  drainUntil = open ? performance.now() + 2600 : 0;
   display();
 }
 function zoom(k) {
@@ -405,21 +449,47 @@ function grips() {
   return [
     {
       views: ['supply'],
-      node: 'Selector_handle',
-      at: [80, 0, 30],
-      key: 'tank',
+      node: 'Bench_selector_handle',
+      at: [104, -48, 0],
+      key: 'valve',
       label: 'Fuel selector',
-      range: [-1, 1],
-      stops: [-1, 0, 1],
-      format: (v) => (v < -0.4 ? 'Left' : v > 0.4 ? 'Right' : 'Off'),
-      get: () => state.tank,
-      pose: (v) => ({ ...state, tank: v }),
-      set: (v) => edit('tank', v),
+      range: [0, 360],
+      steps: 36,
+      stops: [0, 140, 220, 360],
+      format: (v) => (v > 90 && v < 180 ? 'Left' : v >= 180 && v < 290 ? 'Right' : 'Off'),
+      get: () => valveAngle(state),
+      pose: (v) => ({ ...state, valve: v }),
+      set: turnValve,
     },
     {
       views: ['supply'],
+      node: 'Bench_drain',
+      at: [0, -24, -16],
+      label: 'Gascolator drain',
+      stops: [0, 1],
+      format: (v) => (v > 0.5 ? 'Open' : 'Closed'),
+      get: () => +!!state.drain,
+      pose: (v) => ({ ...state, drain: v > 0.5 }),
+      set: (v, done) => done && openDrain(v > 0.5),
+    },
+    ...[
+      ['left', 'emptyL', 215, 'Left tank'],
+      ['right', 'emptyR', -215, 'Right tank'],
+    ].map(([role, key, z, label]) => ({
+      views: ['supply'],
+      roles: [role],
+      at: [-736, -9004, 930 + z],
+      label,
+      stops: [0, 1],
+      format: (v) => (v > 0.5 ? 'Empty' : 'Has fuel'),
+      get: () => +!!state[key],
+      pose: () => state,
+      set: (v, done) => done && edit(key, v > 0.5),
+    })),
+    {
+      views: ['supply'],
       roles: ['boost'],
-      at: [0, -1417, 740],
+      at: [188, -8982, 1018],
       label: 'Electric fuel pump',
       stops: [0, 1],
       format: (v) => (v > 0.5 ? 'On' : 'Off'),
@@ -510,7 +580,57 @@ function bind() {
   });
   new ResizeObserver(resize).observe(stage);
 }
+// Runs dry one stretch after another in about two seconds. Fuel comes back at once.
+function starve(real) {
+  const target = fuelled(state) ? 0 : 1;
+  if (dry === target) return false;
+  dry = target && !reduce && view === 'supply' ? Math.min(1, dry + real / 2) : target;
+  return true;
+}
+const wet = (stretch) => dry <= (stretch + 0.5) / stretches;
+// Strength of the fuel in one stretch of the bench.
+function benchFlow(name) {
+  if (name.startsWith('drain')) return state.drain ? 1 : 0;
+  const fuel = rates({ ...state, tank: 1, emptyR: false }).flow;
+  if (name.endsWith('left')) return state.tank === -1 && !state.emptyL ? fuel : 0;
+  if (name.endsWith('right')) return state.tank === 1 && !state.emptyR ? fuel : 0;
+  if ((name === 'pump' && !state.pump) || (name === 'bypass' && state.pump)) return 0;
+  return wet(supplyOrder[name]) ? fuel : 0;
+}
+// Standing fuel stays visible without flow, until its stretch runs dry.
+function benchFills() {
+  for (const [name, stretch] of Object.entries({ ...supplyOrder, ...bowls })) {
+    const node = root.getObjectByName(name in bowls ? name : 'Bench_fill_' + name);
+    if (node) node.visible = wet(stretch);
+  }
+  root.getObjectByName('Bench_selector_passage').visible = fuelled(state);
+  root.getObjectByName('Bench_fill_left').visible = !state.emptyL;
+  root.getObjectByName('Bench_fill_right').visible = !state.emptyR;
+}
+// The spray cone is bent toward the intake valve while air streams past the nozzle.
+const cones = [];
+function bendSpray(open) {
+  if (!cones.length)
+    for (let j = 0; j < 4; j++) {
+      const path = flow.byKey.get('Mist_' + j).u.path.value;
+      cones.push([path, path.map((p) => p.clone())]);
+    }
+  for (const [path, rest] of cones)
+    path.forEach((p, i) => {
+      const t = i / (path.length - 1);
+      p.copy(rest[i]);
+      p.x += open * 0.055 * t * t;
+      p.y += open * 0.008 * t * t;
+    });
+}
+// Mist builds up behind the closed valve, then the next intake stroke carries it in.
+function waiting() {
+  const p = ((clock % 4) + 4) % 4;
+  return p < 1 ? Math.max(0, 1 - p / 0.7) : 0.2 + (0.8 * (p - 1)) / 3;
+}
 function step(now) {
+  const real = seen ? Math.min(0.1, (now - seen) / 1000) : 0;
+  seen = now;
   const dt = last ? clamp((now - last) / 1000, 0, 0.33) * Number($('rate').value) : 0;
   last = now;
   if (!document.hidden && !$('guide').open) {
@@ -524,6 +644,12 @@ function step(now) {
       dirty = true;
     }
     if (orbit.enableDamping) orbit.update();
+    if (starve(real)) dirty = true;
+    if (state.drain && drainUntil && now > drainUntil) {
+      state.drain = false;
+      drainUntil = 0;
+      dirty = true;
+    }
     if (dirty) {
       apply(state, clock, kit.ease);
       for (const [mesh, info] of coloured) {
@@ -533,7 +659,11 @@ function step(now) {
       }
       const rate = rates(state),
         intake = clock % 4 < 1 ? Math.sin(clock * Math.PI) ** 2 : 0;
-      flow.update(clock, (kind) => {
+      if (view === 'supply') benchFills();
+      bendSpray(intake);
+      flow.update(clock, (kind, key) => {
+        if (key.startsWith('Bench_')) return benchFlow(key.slice(6));
+        if (key === 'Port_mist') return rate.flow ? waiting() : 0;
         if (kind === 'air') return rate.air;
         if (kind === 'left') return state.tank === -1 ? rate.flow : 0;
         if (kind === 'right') return state.tank === 1 ? rate.flow : 0;
@@ -575,7 +705,9 @@ async function start() {
     while (owner && !owner.userData.layer) owner = owner.parent;
     if (!owner) return;
     o.material = finish(o.material.clone());
-    const role = owner.userData.role;
+    const role = owner.userData.role,
+      opacity = seeThrough[o.material.name];
+    if (opacity) Object.assign(o.material, { transparent: true, opacity, depthWrite: false });
     if (['left', 'right'].includes(role) && ['Tank', 'Fuel'].includes(o.material.name))
       coloured.set(o, { side: role === 'left' ? -1 : 1 });
     if (role === 'airframe') {
@@ -584,7 +716,7 @@ async function start() {
       if (o.material.name === 'Porcelain') o.material.color.set(0x88a5bf);
     }
     if (role === 'engine') o.material.color.multiplyScalar(0.39);
-    o.castShadow = o.receiveShadow = owner.userData.role !== 'flow';
+    o.castShadow = o.receiveShadow = owner.userData.role !== 'flow' && !opacity;
     meshes.set(o, { owner, glow: o.material.emissive.clone(), power: o.material.emissiveIntensity });
   });
   lights();

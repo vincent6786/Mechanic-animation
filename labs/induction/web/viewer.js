@@ -37,14 +37,18 @@ const routes = [],
 let flow;
 // How each kind of flow is drawn. See kit/flow.js.
 const breeze = { type: 'air', color: 0x2fb4ff, core: 0xe4f7ff, grow: 0.2, lines: 7, reach: 21 },
-  warm = { type: 'air', color: 0xff8f22, core: 0xffe9c4, grow: 0.24, lines: 6, reach: 13 },
+  warm = { type: 'air', color: 0xff8f22, core: 0xffe9c4, grow: 0.36, lines: 6, reach: 15 },
   smoke = { type: 'air', color: 0x9aa7b4, core: 0xffffff, grow: 0.6, lines: 6, reach: 18 },
   feed = { type: 'liquid', color: 0x2fe0b6, core: 0xe9fff9, grow: 0.8 },
   mist = { type: 'spray', color: 0x48e8c0, core: 0xffffff, count: 90, drop: 0.55, spread: 5, period: 0.55 },
   charge = { type: 'spray', color: 0x7fdcff, core: 0xffffff, count: 120, drop: 0.36, spread: 3, period: 1 };
+// Several paths cross the filter, each with few lines.
+const sheet = { ...breeze, lines: 3, reach: 12 };
 const style = (kind, key) =>
   key.startsWith('Mist')
     ? mist
+    : key.startsWith('Outside')
+    ? sheet
     : ({ fuel: feed, charge, exhaust: smoke, bay: warm }[kind] ?? breeze);
 const objects = [],
   marks = [],
@@ -659,7 +663,10 @@ function step(now) {
     if (dirty) {
       apply(state, clock);
       const rate = rates(state, clock);
-      flow.update(clock, (kind) => rate[kind]);
+      // A restricted filter passes only a few of the lines.
+      flow.update(clock, (kind, key) =>
+        kind === 'outside' && state.block > 0.4 && Number(key.split('_')[1]) > 1 ? 0 : rate[kind],
+      );
       // Air from the engine bay is warmer, and the mix keeps its colour on the way to the cylinders.
       shade.set(0x36c9ff).lerp(hot, rate.bay / Math.max(0.01, rate.bay + rate.outside));
       for (const { key, kind } of flow.list) {

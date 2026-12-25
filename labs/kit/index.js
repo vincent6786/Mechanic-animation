@@ -92,7 +92,8 @@ export function attach(o) {
       const a = hands.active;
       return glide(key, a?.moved && a.h.key === key ? a.value : target, a?.moved && a.h.key === key);
     };
-  let first = true;
+  let opened = false,
+    first = true;
   return {
     ease,
     look,
@@ -104,9 +105,14 @@ export function attach(o) {
       if (first) {
         first = false;
         desk.ready = true;
-        desk.open();
+        // In the next frame, because the viewer clears its redraw flag after this one.
+        requestAnimationFrame(() => {
+          desk.open();
+          opened = true;
+          desk.tell();
+        });
       }
-      desk.tell();
+      if (opened) desk.tell();
     },
     // Returns true when the picture shows the selection itself, so the viewer can skip its own tint.
     focus(role) {
@@ -120,6 +126,8 @@ export function attach(o) {
     },
     cut() {
       desk.endFind();
+      // A chart view draws no 3D picture, so the handles of the view before would stay on top of it.
+      hands.update(false);
       desk.cut();
     },
     arrive: () => desk.arrive(),

@@ -72,7 +72,7 @@ export const parts = {
   ],
   flow: [
     'Oil direction',
-    'Amber arrows represent oil entering the hub. Cyan arrows trace its return. Arrow speed is illustrative.',
+    'Amber runs show oil going to the hub. Green runs show oil returning to the sump. Speed is illustrative.',
   ],
 };
 // Labels use local positions in moving parts or world anchors for static details.

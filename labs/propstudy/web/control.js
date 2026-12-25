@@ -42,33 +42,19 @@ export function advance(state, seconds) {
   return state;
 }
 export const direction = (state) => (Math.abs(state.signal) < 0.009 ? 0 : Math.sign(state.signal));
-function path(points) {
-  let total = 0;
-  const segments = points.slice(1).map((point, i) => {
-    const [x, y, z] = points[i],
-      dx = point[0] - x,
-      dz = point[2] - z,
-      len = Math.hypot(dx, dz);
-    const a = { start: total, x, y, z, cos: dx / len, sin: dz / len, len };
-    total += len;
-    return a;
-  });
-  return (o, u) => {
-    const dist = total * u,
-      a = segments.find((v) => v.start + v.len >= dist) || segments.at(-1);
-    const h = dist - a.start;
-    o.position.set((a.x + h * a.cos) / 1000, (a.z + h * a.sin) / 1000, -a.y / 1000);
-    o.rotation.z = Math.atan2(a.sin, a.cos);
-  };
+// How fast oil moves in each stretch: supply to the valve, the shared passage to the hub, the drain and
+// the pump bypass. The shared passage runs both ways: positive is toward the hub.
+export function flows(state) {
+  const way = state.fault || state.stop ? 0 : direction(state),
+    level = way ? Math.min(1, 0.45 + 3 * Math.abs(state.signal)) : 0,
+    bypass = !state.fault && (!direction(state) || state.stop) ? 0.6 : 0;
+  return { supply: way > 0 ? level : 0, hub: way * level, drain: way < 0 ? level : 0, bypass };
 }
-export function animator(gltf, program) {
+export function animator(gltf) {
   const scene = gltf.scene;
-  const drives = [],
-    flow = [],
-    paths = { Pressure: path(program.supply), Return: path(program.drain), Bypass: path(program.bypass) };
+  const drives = [];
   scene.traverse((o) => {
-    if (o.userData.drive === 'flow') flow.push(o);
-    else if (o.userData.drive) drives.push(o);
+    if (o.userData.drive && o.userData.drive !== 'flow') drives.push(o);
   });
   const samplers = [];
   for (const track of gltf.animations[0].tracks) {
@@ -138,27 +124,5 @@ export function animator(gltf, program) {
       }
     }
   }
-  function arrows(state, t, show = true, end = Infinity) {
-    for (const o of flow) {
-      const { path: key, index, count } = o.userData,
-        dir = key === 'Pressure' ? 1 : -1;
-      const ratio = (t * 0.7 + index / count) % 1;
-      o.visible =
-        show &&
-        !state.fault &&
-        (key === 'Bypass' ? !direction(state) || !!state.stop : !state.stop && direction(state) === dir);
-      if (!o.visible) continue;
-      paths[key](o, ratio);
-      if (o.position.x > end) {
-        o.visible = false;
-        continue;
-      }
-      const size =
-        key === 'Bypass'
-          ? Math.min(0.63, ratio * 24, (1 - ratio) * 24)
-          : Math.min(1, Math.abs(state.signal) * 10 + 0.2, ratio * 24, (1 - ratio) * 24);
-      o.scale.setScalar(Math.max(0.001, size));
-    }
-  }
-  return { baked, manual, arrows };
+  return { baked, manual };
 }

@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "aircraft/model"), str(ROOT / "blender")]
 from common import *
 from body import cowl, glazing, fuselage
-from foils import wing, tail
+from foils import wing, tail, RUD, RUD_AXIS
 from installation import powerplant, undercarriage
 from cockpit import interior
 from controls import wings, tail_controls
@@ -82,6 +82,113 @@ p.hose(
     10,
 )
 p.finish()
+
+
+# Cable runs are stored on their parts, so the viewer can send a highlight along them.
+def keep(obj, points):
+    obj["cable"] = [round(c) for q in points for c in (q.x, -q.y, q.z)]
+
+
+keep(
+    bpy.data.objects["Trim_cable"],
+    [
+        S(*q)
+        for q in [
+            (-29, 2200, 887),
+            (-63, 2395, 598),
+            (-78, 3100, 601),
+            (-68, 4430, 852),
+            (-41, 5680, 935),
+            (-23, 7040, 1047),
+            (-20, 7250, 1310),
+            (-20, 7370, 1766),
+            (-24, 7500, 1895),
+            (-18, 7771, 1920),
+        ]
+    ],
+)
+keep(
+    bpy.data.objects["Flap_command_wire"],
+    [S(86, 1799, 1018), S(127, 1814, 958), S(164, 1900, 654), S(142, 2260, 617), S(93, 2610, 610)],
+)
+
+# The rudder cables cross in the rear fuselage. A cable only pulls, so the cable on the left side
+# starts at a right pedal and ends on the right arm of the rudder horn, and the other the reverse.
+for tag in "LR":
+    for stem in ("Cable_forward_", "Cable_aft_", "Rudder_guides_"):
+        bpy.data.objects.remove(bpy.data.objects[stem + tag], do_unlink=True)
+
+
+def horn_pin(side):
+    center = RUD + RUD_AXIS * 72
+    return lambda v: rotated(center + X * 112 * side, center, RUD_AXIS, yaw_ang(v))
+
+
+def pedal_pin(side):
+    # Inner pedal: the right pedal of the left seat (side -1) or the left pedal of the right seat.
+    at = S(side * 180, 1561, 938)
+    return lambda v: rotated(at - Z * 143, at, X, radians(-side * 23 * v))
+
+
+wall = []
+for s, tag in [(-1, "L"), (1, "R")]:
+    run = [
+        S(s * x, t, h)
+        for x, t, h in [
+            (369, 1843, 692),
+            (302, 2573, 596),
+            (245, 3410, 679),
+            (145, 4440, 914),
+            (-89, 5700, 996 + 24 * s),
+            (-69, 7110, 1025 + 22 * s),
+        ]
+    ]
+    p = Part("Rudder_guides_" + tag, SYSTEM, "Rudder cable guides")
+    for q in run:
+        p.tube(q, "y", 21, 26, "Nickel", 16, inner=10)
+        p.tube(q, "y", 25, 8, "Steel", 16, inner=19)
+    for a, b in zip(run, run[1:]):
+        p.bar(a, b, 8, "Yaw", 10)
+    guide = p.finish()
+    keep(guide, run)
+    wall.append(run)
+    pin = pedal_pin(s)
+    link("Cable_forward_" + tag, SYSTEM, "Rudder cable", "yaw", pin, lambda v, q=run[0]: q, 8, "Yaw")
+    link("Cable_aft_" + tag, SYSTEM, "Rudder cable", "yaw", lambda v, q=run[-1]: q, horn_pin(-s), 8, "Yaw")
+
+# Guides of the long elevator pushrod: a roller above and below on a bracket across the tail cone.
+rod = bpy.data.objects["Elevator_pushrod_2"]
+hull = [o for o in sc.objects if o.type == "MESH" and o.get("layer") == HULL]
+for n, station in enumerate((4900, 6100)):
+    heights = []
+    for frame in range(97, 194, 4):
+        sc.frame_set(frame)
+        a = rod.location / U
+        d = rod.rotation_quaternion @ Z * (rod.scale.z / U * 1000)
+        k = (-station - a.y) / d.y
+        heights.append(a.z + d.z * k)
+        side = a.x + d.x * k
+    low, high = min(heights) - 15, max(heights) + 15
+    half = []
+    for x in (-1, 1):
+        origin = S(side, station, low - 32) * U
+        hits = []
+        for o in hull:
+            ok, where, _, _ = o.ray_cast(origin, X * x)
+            if ok:
+                hits.append((where - origin).length / U)
+        half.append(min(hits) if hits else 120)
+    p = Part("Elevator_guide_" + str(n + 1), SYSTEM, "Elevator pushrod guide")
+    for h in (low - 17, high + 17):
+        p.tube(S(side, station, h), "x", 17, 46, "Graphite", 18, bevel=3)
+        p.tube(S(side, station, h), "x", 6, 66, "Nickel", 10)
+    for x in (-33, 33):
+        p.block(S(side + x, station, (low - 32 + high + 34) / 2), (6, 30, high + 34 - low + 62), "Aluminum", 2)
+    p.bar(S(side - half[0] + 3, station, low - 32), S(side + half[1] - 3, station, low - 32), 9, "Aluminum", 10)
+    p.finish()
+    print("Elevator guide", station, "rod", round(low), round(high), "wall", [round(v) for v in half])
+sc.frame_set(1)
+
 colors = {
     "roll": "Roll",
     "pitch": "Pitch",
@@ -98,8 +205,8 @@ for o in list(sc.objects):
             if slot.material.name in ["Porcelain", "Underwing"]:
                 slot.material = MATS[colors[ch]]
     if o.get("layer") == SYSTEM and not ch:
-        o["path"] = (
-            "yaw" if "Rudder" in o.name else "trim" if "Trim" in o.name else "flaps"
+        o["path"] = next(
+            (k for n, k in [("Rudder", "yaw"), ("Trim", "trim"), ("Elevator", "pitch")] if n in o.name), "flaps"
         )
 for a in bpy.data.actions:
     for fc in a.fcurves:

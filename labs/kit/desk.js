@@ -6,6 +6,7 @@ export const css = /* css */ `
 .kit-tip span{color:#8fe9d8;font:500 11px Plex,ui-monospace,monospace}
 .kit-grips{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
 .kit-grip{all:unset;position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;box-sizing:border-box}
+.kit-grip[hidden]{display:none}
 .kit-grip:before{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid #fff;background:#71e3cf55;box-shadow:0 0 0 1px #08131dcc,0 2px 9px #0008;transition:inset .16s,background .16s}
 .kit-grip:after{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid #71e3cf;animation:kit-ping 2.6s ease-out infinite}
 .kit-grip:hover:before,.kit-grip.held:before{inset:5px;background:#71e3cfaa}
@@ -323,7 +324,7 @@ export class Desk {
         'Point at any part to see its name and select it to read more. The magnifier starts a short find-the-part exercise.';
       const h2 = Object.assign(document.createElement('h3'), { textContent: 'Keyboard' }),
         p2 = document.createElement('p');
-      p2.textContent = 'Space plays or pauses. Number keys open the view tabs. Left and right arrows step through the tour. L shows labels, F finds a part, H recenters, Escape closes a card.';
+      p2.textContent = `Space plays or pauses. Number keys open the view tabs. ${document.getElementById('time') ? 'Left and right arrows step through the tour. ' : ''}L shows labels, F finds a part, H recenters, Escape closes a card.`;
       const last = guide.querySelectorAll('h3');
       last[last.length - 1].before(h, p, h2, p2);
     }
@@ -333,7 +334,13 @@ export class Desk {
   // The address can name a view, as in DA40-Oil.html#pump.
   open() {
     const want = location.hash.slice(1);
-    if (want && want !== this.view?.()) [...document.querySelectorAll('nav [data-view]')].find((b) => b.dataset.view === want)?.click();
+    const tab = want && want !== this.view?.() && [...document.querySelectorAll('nav [data-view]')].find((b) => b.dataset.view === want),
+      play = document.getElementById('play'),
+      still = this.reduce && /^play/i.test(play?.getAttribute('aria-label') ?? '');
+    if (!tab) return;
+    tab.click();
+    // Opening a tab starts most labs. A link must not start motion for someone who asked for less of it.
+    if (still && /^pause/i.test(play.getAttribute('aria-label'))) play.click();
   }
   // Tells the page around the lab which view is on screen, so that it can offer a link to it.
   tell() {

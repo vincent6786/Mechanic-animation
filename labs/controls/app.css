@@ -8,6 +8,9 @@
   src: url(data:font/woff2;base64,PLEX64) format('woff2');
   font-weight: 500;
 }
+[hidden] {
+  display: none !important;
+}
 * {
   box-sizing: border-box;
 }
@@ -116,7 +119,9 @@ aside button {
 }
 #hint {
   top: auto;
-  bottom: 15px;
+  left: 215px;
+  right: 190px;
+  bottom: 16px;
   text-align: center;
   color: #adccdf;
   font-size: 12px;
@@ -252,7 +257,7 @@ p {
   color: #0e2832;
   width: 105px;
 }
-#timeline {
+#time {
   min-width: 0;
   flex: 1;
   accent-color: var(--mint);
@@ -390,7 +395,9 @@ dialog::backdrop {
   aside > small,
   #stickbox,
   #chapters,
-  #hint {
+  #hint,
+  .toolbar button#out,
+  .toolbar button#in {
     display: none;
   }
   #axes,
@@ -465,6 +472,53 @@ dialog::backdrop {
 }
 #labels button {
   white-space: nowrap;
+}
+.toolbar {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  gap: 5px;
+}
+.toolbar button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+#pick {
+  position: absolute;
+  z-index: 4;
+  left: 16px;
+  bottom: 46px;
+  width: min(360px, calc(100% - 32px));
+  padding: 12px 16px 14px;
+  border-radius: 12px;
+  background: #0c1a26f2;
+  border: 1px solid #45647a;
+  box-shadow: 0 18px 40px #02081066;
+}
+#pick strong {
+  font-size: 16px;
+}
+#pick p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+#dismiss {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border: none;
+  background: none;
+  padding: 2px 8px;
+  font-size: 18px;
+}
+.kit-finding #labels,
+.kit-finding #lines,
+.kit-finding #profile,
+.kit-reading #profile {
+  visibility: hidden;
 }
 #profile {
   position: absolute;

@@ -6,6 +6,22 @@ Run python3 check.py to verify all 20 module files, 15 model archives and video 
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
 
+## Home page
+
+`public/index.html`, `public/app.js` and `public/site.css` can be edited directly, also in the GitHub web editor. No build step.
+
+- **Labs:** the `systems` rows in `app.js` hold id, name, category, description, page, picture and search words. Their order is the order of the previous and next buttons. `groups` sets the library sections, `related` the "Works with" links.
+- **Views:** `views` lists the views a lab can open, for example `#lab/oil/pump`. A key must match the tab key inside the lab (`data-view`), otherwise the lab opens at its start view.
+- **System map:** `map` holds name, colour, text and labs of the eight systems. `link` connects a label to a view. The pictures and label positions come from the real models. Run this in `labs/` after a model change; it also rewrites the `places` line in `app.js`:
+
+```sh
+NODE_PATH=$(npm root -g) node portal/build.mjs --site
+```
+
+- **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the built labs in `labs/dist/`.
+
+`NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. It needs Playwright with Chromium.
+
 ## Resources
 
 The [Resources tab](https://mechanic-animation-da40-180.vercel.app/#resources) links to manufacturer catalogs. In Diamond Technical Publications, choose **Aircraft Publications → DA40-180**, then the AFM or AMM. Check the basic manual, temporary revisions and applicable supplements for the aircraft. Match Garmin guides to installed software. Keep classroom videos and downloads separate from these references. Do not package copies of manuals or superseded review sheets in the site.
@@ -51,4 +67,4 @@ Open `#lab/nav` from the classroom site. Topics are `vor`, `hsi`, `ils`, `gps`, 
 
 The viewer is an independent ground aid using the VORs around Mather at their FAA positions, a training localizer, level terrain, a simplified point-mass model, and the school DA40's equipment: two bearing pointers (BRG1: NAV1, GPS, ADF; BRG2: NAV2, GPS, ADF), ADF fitted and no DME. The bearing windows show GPS distance. TRN 365 is a training NDB, not a real station. The airplane has no autopilot, so the GFC 700 lesson is not shown. It cannot predict actual GPS integrity, provide chart data, certify an installation or supply flight guidance. The airport list is 52 public-use airports within 70 NM of SAC (FAA NASR 2026-11-26, d-TPP cycle 2612). The GPS lesson models the school's WAAS receivers (LPV capable) with a simplified integrity model: APR DWNGRADE to LNAV, LOI with ABORT APR after the final approach fix, and GPS NAV LOST.
 
-Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. Run `node test-navigation.cjs` for cases, boundary conditions and the hidden AFCS model, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.
+Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. The PFD works by hand: `gripAt` in `nav/app.js` names the part under the pointer (rose, heading bug, course arrow, tapes, vertical speed, horizon) and `dragGrip` moves it. Run `node test-navigation.cjs` for cases, drags, boundary conditions and the hidden AFCS model, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.

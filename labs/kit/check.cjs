@@ -126,16 +126,18 @@ async function check(browser, file, port) {
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const { port } = server.address(),
-    browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
+    // One browser for each worker: all pages of a browser share one drawing process.
+    start = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
     queue = [...pages];
   let ok = 0;
   await Promise.all(
     Array.from({ length: Number(process.env.N) || 3 }, async () => {
+      const browser = await start();
       let f;
       while ((f = queue.shift())) if (await check(browser, f, port)) ok++;
+      await browser.close();
     }),
   );
-  await browser.close();
   server.close();
   console.log(`${ok}/${pages.length} pages passed`);
   process.exitCode = ok === pages.length ? 0 : 1;

@@ -3,9 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
+import { governorOil } from './oil.js';
 import binary from '../assets/DA40-Propeller.glb';
 import program from '../assets/motion.json';
-import { animator, sample, advance, clamp, direction } from './control.js';
+import { animator, sample, advance, clamp, direction, flows } from './control.js';
 import { parts, anchors, layout, views } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -37,6 +38,9 @@ const objects = [],
   marks = [],
   meshes = new Map();
 const mkey = (o) => o.userData.role;
+// The governor view ends before the hub.
+const shown = (kind) => view === 'system' || (view === 'governor' && kind !== 'shaft');
+let moveOil;
 function lights() {
   studio(renderer, scene);
   function sun(color, p, x, y, z) {
@@ -426,13 +430,8 @@ function step(now) {
     if (dirty) {
       if (demo) motion.baked(t);
       else motion.manual(state, clock);
-      motion.arrows(
-        state,
-        clock,
-        view === 'system' || view === 'governor',
-        view === 'governor' ? -0.108 : Infinity,
-      );
       rotor.rotation.x = view === 'prop' ? rot : 0;
+      moveOil(state, dt, shown);
       kit.render();
       updateLabels();
       display();
@@ -460,7 +459,8 @@ async function start() {
   root = g.scene;
   scene.add(root);
   rotor = root.getObjectByName('Propeller_rotor');
-  motion = animator(g, program);
+  motion = animator(g);
+  moveOil = governorOil(root, flows);
   root.traverse((o) => {
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;

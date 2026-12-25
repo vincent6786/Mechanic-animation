@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
+import { attach as connect, finish, isSoftware, studio } from '../kit/index.js';
+import { LoadPath } from './loadpath.js';
 import binary from './DA40-Flight-Controls.glb';
-import { keys, names, colors, ends, path, details, views, camera, marks } from './data.js';
+import { keys, names, colors, ends, path, details, views, camera, marks, parts, partOf } from './data.js';
 import { driver } from './motion.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)],
@@ -14,6 +15,15 @@ const scene = new T.Scene(),
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.003, 80),
   stage = $('stage'),
   canvas = $('model');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches,
+  cards = Object.fromEntries(Object.entries(parts).map(([k, [title, text]]) => [k, [title, text]])),
+  rolePick = new Map();
+let kit, software, loadPath, selected, spring, held;
+// Names of the five views, as used in the page address.
+const viewKeys = ['aircraft', 'path', 'cockpit', 'linkage', 'surface'];
+// Axes whose path is shown. The stick moves two at once.
+let live = new Set([0]),
+  seen = [0, 0, 0, 0, 0, 0];
 const state = [0, 0, 0, 0, 0, 0],
   detents = [0, 20 / 42, 1],
   detentNames = ['UP', 'T/O', 'LDG'];
@@ -67,13 +77,14 @@ function arrange(reframe = true) {
       i = channel(o),
       rig = l === 19 || l === 20,
       surf = l === 16;
-    const stick = (axis === 0 || axis === 1) && /Pitch_gimbal|Control_stick/.test(o.name);
-    const carrier = axis === 4 && o.name === 'Elevator';
+    const stick = (live.has(0) || live.has(1)) && /Pitch_gimbal|Control_stick/.test(o.name);
+    const carrier = live.has(4) && o.name === 'Elevator';
     let show = true;
     if (view === 0) show = l !== 20;
-    if (view === 1) show = rig ? i === axis || stick : [10, 11, 13, 15, 16].includes(l);
-    if (view === 2) show = l === 19 || (l === 20 && i === axis);
-    if (view === 3) show = (l === 20 && i === axis) || (surf && (i === axis || carrier));
+    if (view === 1) show = rig ? live.has(i) || stick : [10, 11, 13, 15, 16].includes(l);
+    // The cabin stays as a faint outline, so the controls do not float.
+    if (view === 2) show = l === 19 || l === 17 || l === 18 || (l === 20 && live.has(i));
+    if (view === 3) show = (l === 20 && live.has(i)) || (surf && (live.has(i) || carrier));
     if (view === 4)
       show = axis === 0 || axis === 3 ? [13, 14, 16].includes(l) : l === 15 || (surf && i !== 0 && i !== 3);
     o.visible = show;
@@ -82,17 +93,20 @@ function arrange(reframe = true) {
     const l = parseInt(o.userData.layer),
       i = channel(o),
       mat = mesh.material;
-    const ghost = (view === 1 && l !== 20 && l !== 19 && i !== axis) || (view === 3 && l === 16);
-    const active = i === axis || (axis === 1 && o.name.startsWith('Control_stick'));
+    const cabin = view === 2 && (l === 17 || l === 18);
+    const ghost = (view === 1 && l !== 20 && l !== 19 && !live.has(i)) || (view === 3 && l === 16) || cabin;
+    const stick = o.name.startsWith('Control_stick') && (live.has(0) || live.has(1));
+    const active = live.has(i) || stick;
+    const tone = live.has(i) ? i : axis;
     mat.color.copy(base);
     mat.emissive.copy(glow);
     mat.emissiveIntensity = intensity;
     if (active && l !== 20) {
-      mat.color.set(colors[axis]);
-      mat.emissive.set(colors[axis]);
-      mat.emissiveIntensity = 0.24;
+      mat.color.set(colors[tone]);
+      mat.emissive.set(colors[tone]);
+      mat.emissiveIntensity = 0.2;
     }
-    mat.opacity = ghost ? (l === 16 ? 0.19 : 0.105) : opacity;
+    mat.opacity = ghost ? (l === 16 ? 0.19 : cabin ? 0.14 : 0.105) : opacity;
     mat.transparent = ghost || trans;
     mat.depthWrite = ghost ? false : depth;
     mat.needsUpdate = true;
@@ -107,7 +121,7 @@ function arrange(reframe = true) {
   dirty = true;
 }
 const attachments = {};
-function attach() {
+function anchorLabels() {
   const map = {
     'Left aileron': 'Aileron_L',
     'Right aileron': 'Aileron_R',
@@ -143,7 +157,9 @@ function project(label, coords) {
 function annotate() {
   $('labels').hidden = !labels;
   $('lines').style.display = labels ? 'block' : 'none';
-  if (!labels) return;
+  $('labels').hidden ||= !!selected;
+  if (selected) $('lines').style.display = 'none';
+  if ($('labels').hidden) return;
   let lines = '';
   const pair = marks(view, axis)
     .map(([label, ...coords]) => [label, project(label, coords)])
@@ -186,19 +202,47 @@ function annotate() {
 function manualMode() {
   playing = false;
   manual = true;
+  spring = null;
   dirty = true;
 }
 function select(i, v = view, stop = true) {
   if (stop) manualMode();
-  let changed = view !== v || axis !== i;
+  const moved = view !== v,
+    changed = moved || axis !== i || live.size > 1;
+  if (moved) kit?.cut();
+  if (changed && selected) choose(null);
   axis = i;
   view = v;
+  live = new Set([i]);
   if (changed) arrange();
+  if (moved) kit?.arrive();
+  dirty = true;
+}
+// A control grabbed on the model keeps the camera where it is.
+function follow(i, both) {
+  const next = both ?? [i];
+  if (i === axis && next.length === live.size && next.every((a) => live.has(a))) return;
+  axis = i;
+  live = new Set(next);
+  arrange(false);
+}
+function choose(role) {
+  if (role && !parts[role]) return;
+  selected = role;
+  $('pick').hidden = !role;
+  if (role) {
+    manualMode();
+    $('partTitle').textContent = parts[role][0];
+    $('partText').textContent = parts[role][1];
+    const i = parts[role][2];
+    if (i !== undefined && !live.has(i)) follow(i);
+  }
+  kit?.focus(role);
   dirty = true;
 }
 function profile() {
   const box = $('profile');
-  box.hidden = !(view === 4 || view === 0) || !labels;
+  box.hidden = !(view === 4 || view === 0) || !labels || !!selected;
   if (box.hidden) return;
   const pitch = state[1] * (state[1] > 0 ? -18 : -17);
   const a = [
@@ -288,7 +332,7 @@ function show() {
     axis !== 3 && status[axis] === 'Neutral'
       ? ['Differential ailerons', 'Elevator at neutral', 'Rudder at neutral', '', 'Trim tab aligned'][axis]
       : words[axis];
-  $('timeline').value = t;
+  $('time').value = t;
   $('play').textContent = playing ? 'Pause' : manual || t >= 25 ? 'Play tour' : 'Resume';
 }
 function tour(x) {
@@ -307,6 +351,127 @@ function tour(x) {
           : clamp((5 - f) / 1.35, 0, 1);
   } else state[i] = Math.sin((2 * Math.PI * f) / 5);
   select(i, f < 1.6 ? 1 : f < 3 ? 3 : 4, false);
+}
+// World point on a part, as the millimetre position on the part that the kit expects.
+function markOn(name, where) {
+  const o = scene.getObjectByName(name),
+    box = new T.Box3().setFromObject(o),
+    mid = box.getCenter(V());
+  const p = o.worldToLocal(where(box, mid));
+  return [p.x * 1000, -p.z * 1000, p.y * 1000];
+}
+function zoom(k) {
+  cam.zoom = clamp(cam.zoom * k, 0.25, 9);
+  cam.updateProjectionMatrix();
+  dirty = true;
+}
+// Parts that can be operated in the 3D view. The fields are explained in kit/hands.js.
+function grips() {
+  const percent = (v) => Math.round(Math.abs(v) * 100) + '%',
+    say = (v, plus, minus) => (Math.abs(v) < 0.005 ? 'Neutral' : (v > 0 ? plus : minus) + ' ' + percent(v));
+  const store = (i, v) => {
+    held = true;
+    manualMode();
+    state[i] = v;
+    if (i === 3 || i === 5) state[5] = v;
+    follow(i === 5 ? 3 : i);
+  };
+  // The stick and the surfaces linked to it spring back when let go.
+  const release = (list) => {
+    held = false;
+    spring = { list, from: list.map((i) => state[i]), at: performance.now() };
+  };
+  const one = (i, node, label, plus, minus, more) => ({
+    node,
+    label,
+    range: [-1, 1],
+    get: () => state[i] * (more?.sign ?? 1),
+    pose: (v) => state.with(i, v * (more?.sign ?? 1)),
+    format: (v) => say(v * (more?.sign ?? 1), plus, minus),
+    set: (v, done) => {
+      store(i, v * (more?.sign ?? 1));
+      if (done) more?.spring ? release([i]) : (held = false);
+    },
+    ...more,
+  });
+  const aft = (box, mid) => V(mid.x, mid.y, box.max.z - 0.015),
+    top = (box, mid) => V(mid.x, box.max.y - 0.02, mid.z);
+  const stick = (node, label) => ({
+    views: ['path', 'cockpit'],
+    node,
+    label,
+    at: markOn(node, top),
+    roles: ['stick'],
+    plane: true,
+    range: [
+      [-1, 1],
+      [-1, 1],
+    ],
+    get: () => [state[0], state[1]],
+    pose: ([r, p]) => state.with(0, r).with(1, p),
+    format: ([r, p]) => say(r, 'Right', 'Left') + ' · ' + say(p, 'aft', 'forward'),
+    set: ([r, p], done) => {
+      held = true;
+      manualMode();
+      state[0] = r;
+      state[1] = p;
+      follow(Math.abs(r) >= Math.abs(p) ? 0 : 1, [0, 1]);
+      if (done) release([0, 1]);
+    },
+  });
+  const pedal = (node, label, role) =>
+    one(2, node, label, 'Right rudder', 'Left rudder', { views: ['path', 'cockpit'], roles: [role], at: markOn(node, (b, m) => V(m.x, m.y, m.z)) });
+  // Seen from the side or far away, a surface hardly moves on screen. Dragging up then raises it.
+  const surface = (i, node, label, plus, minus, role, more) =>
+    one(i, node, label, plus, minus, { roles: [role], at: markOn(node, aft), ...more });
+  return [
+    stick('Control_stick_L', 'Control stick'),
+    stick('Control_stick_R', 'Right seat stick'),
+    pedal('Pedal_arm_L_L', 'Left pedal', 'pedalL'),
+    pedal('Pedal_arm_L_R', 'Right pedal', 'pedalR'),
+    one(4, 'Pitch_trim_wheel', 'Trim wheel', 'Nose up', 'Nose down', {
+      views: ['path', 'cockpit'],
+      at: markOn('Pitch_trim_wheel', top),
+    }),
+    {
+      views: ['path', 'cockpit'],
+      node: 'Flap_switch',
+      label: 'Flap selector',
+      key: 'flap',
+      stops: detents,
+      range: [0, 1],
+      get: () => state[5],
+      pose: (v) => state.with(5, v),
+      format: (v) => detentNames[detents.indexOf(kit.hands.near({ stops: detents }, v))],
+      set: (v) => store(5, v),
+    },
+    surface(0, 'Aileron_L', 'Left aileron', 'Right roll', 'Left roll', 'aileronL', { sign: -1, spring: true }),
+    surface(0, 'Aileron_R', 'Right aileron', 'Right roll', 'Left roll', 'aileronR', { spring: true }),
+    surface(4, 'Trim_tab', 'Trim tab', 'Nose up', 'Nose down', 'tab', { sign: -1 }),
+    surface(1, 'Elevator', 'Elevator', 'Stick aft', 'Stick forward', 'elevator', {
+      spring: true,
+      at: markOn('Elevator', (b, m) => V(0.7, m.y, b.max.z - 0.02)),
+    }),
+    // From the side the rudder swings toward the viewer. Dragging right or up means right rudder.
+    {
+      node: 'Rudder',
+      label: 'Rudder',
+      roles: ['rudder'],
+      at: markOn('Rudder', (b, m) => V(m.x, m.y, b.max.z - 0.03)),
+      plane: true,
+      range: [
+        [-1, 1],
+        [-1, 1],
+      ],
+      get: () => [state[2], 0],
+      pose: ([a, b]) => state.with(2, clamp(a + b)),
+      format: ([a, b]) => say(clamp(a + b), 'Right rudder', 'Left rudder'),
+      set: ([a, b], done) => {
+        store(2, clamp(a + b));
+        if (done) held = false;
+      },
+    },
+  ];
 }
 function bind() {
   for (let i = 0; i < 5; i++) {
@@ -350,7 +515,7 @@ function bind() {
     };
   }
   all('[data-axis]').forEach((b) => (b.onclick = () => select(+b.dataset.axis)));
-  all('#views button').forEach((b, i) => (b.onclick = () => select(axis, i)));
+  all('#views button').forEach((b, i) => (b.onclick = () => (choose(null), select(axis, i))));
   all('#switch button').forEach(
     (b, i) =>
       (b.onclick = () => {
@@ -378,59 +543,70 @@ function bind() {
   stick.onpointermove = (e) => {
     if (stick.hasPointerCapture(e.pointerId)) move(e);
   };
-  $('home').onclick = frame;
+  $('home').onclick = () => {
+    choose(null);
+    kit.home();
+  };
+  $('out').onclick = () => zoom(0.8);
+  $('in').onclick = () => zoom(1.25);
+  $('dismiss').onclick = () => choose(null);
   $('reset').onclick = () => {
     manualMode();
     state.fill(0);
     t = 0;
   };
-  $('guide').onclick = () => $('help').showModal();
+  $('help').onclick = () => $('guide').showModal();
   $('play').onclick = () => {
+    choose(null);
     if (!playing && (manual || t >= 25)) tour(0);
     playing = !playing;
     dirty = true;
   };
-  $('timeline').oninput = (e) => {
+  $('time').oninput = (e) => {
+    choose(null);
     playing = false;
     tour(+e.target.value);
   };
-  window.onkeydown = (e) => {
-    if (e.code === 'Space' && e.target === document.body && !$('help').open) {
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && selected) choose(null);
+    if (e.code === 'Space' && !e.target.closest('button,input,select,a') && !$('guide').open) {
       e.preventDefault();
       $('play').click();
     }
-  };
-  $('tags').onclick = () => {
+  });
+  $('label').onclick = () => {
     labels = !labels;
-    on($('tags'), labels);
+    on($('label'), labels);
     dirty = true;
   };
-  on($('tags'), labels);
+  on($('label'), labels);
   for (let j = 0; j < 2; j++) {
     let el = document.createElement('button');
     el.id = 'tag' + j;
     el.onclick = () => select(axis, view === 0 ? 1 : view === 1 ? 3 : view === 3 ? 4 : 0);
     $('labels').append(el);
   }
-  const ray = new T.Raycaster();
-  let down;
-  canvas.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
-  canvas.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-    let r = canvas.getBoundingClientRect();
-    ray.setFromCamera({ x: (2 * (e.clientX - r.left)) / w - 1, y: 1 - (2 * (e.clientY - r.top)) / h }, cam);
-    let hits = [];
-    scene.traverseVisible((o) => {
-      if (o.isMesh && o.axisIndex >= 0) hits.push(o);
-    });
-    let hit = ray.intersectObjects(hits, false)[0];
-    if (hit) select(hit.object.axisIndex);
-  });
+}
+// Draws a state. The flap switch glides between its positions.
+function draw(values) {
+  const v = values.slice();
+  if (values === state && kit) v[5] = kit.ease('flap', state[5]);
+  apply(v);
+}
+// A run of light starts along the path of every control that moved.
+function carry() {
+  const from = held && /aileron|elevator|rudder|tab/i.test(kit.hands.active?.h.roles ?? '') ? -1 : 1;
+  for (let i = 0; i < 5; i++) {
+    const d = i === 3 ? state[3] - seen[3] || state[5] - seen[5] : state[i] - seen[i];
+    if (Math.abs(d) > 1e-4) loadPath.push(i, Math.sign(d), from);
+  }
+  seen = state.slice();
 }
 function loop(now) {
-  const dt = last ? Math.min(0.25, (now - last) / 1000) * Number($('rate').value) : 0;
+  const real = last ? Math.min(0.25, (now - last) / 1000) : 0,
+    dt = real * Number($('rate').value);
   last = now;
-  if (!document.hidden && !$('help').open) {
+  if (!document.hidden && !$('guide').open) {
     if (playing) {
       tour(Math.min(25, t + dt));
       if (t >= 25) playing = false;
@@ -439,31 +615,45 @@ function loop(now) {
       state[3] += clamp(state[5] - state[3], -dt * 0.32, dt * 0.32);
       dirty = true;
     }
-    if (dirty) {
-      apply(state);
-      renderer.render(scene, cam);
+    if (spring) {
+      const k = reduce ? 1 : Math.min(1, (now - spring.at) / 300),
+        left = (1 - k) ** 2 * (1 + 2 * k);
+      spring.list.forEach((i, n) => (state[i] = spring.from[n] * left));
+      if (k === 1) spring = null;
+      dirty = true;
+    }
+    carry();
+    const moving = loadPath.busy;
+    if (dirty || moving) {
+      draw(state);
+      scene.updateMatrixWorld(true);
+      loadPath.update(real, {
+        shown: (i) => view === 0 || view === 4 || live.has(i),
+        xray: view === 0 || view === 4,
+        thin: (2.4 * (cam.top - cam.bottom)) / cam.zoom / Math.max(1, h),
+        // Close to a surface, a full-width path would hide it.
+        wide: view === 4 ? 0.5 : 1,
+        still: reduce,
+      });
+      dirty = false;
+      kit.render();
       annotate();
       show();
-      dirty = false;
     }
   }
   requestAnimationFrame(loop);
 }
 async function start() {
   renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  software = isSoftware(renderer);
+  renderer.setPixelRatio(software ? 1 : Math.min(devicePixelRatio, 2));
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
-  const gen = new T.PMREMGenerator(renderer),
-    room = new RoomEnvironment();
-  scene.environment = gen.fromScene(room, 0.03).texture;
-  gen.dispose();
-  room.dispose();
-  scene.environmentIntensity = 0.7;
+  renderer.toneMappingExposure = 1.1;
+  studio(renderer, scene);
   for (const [x, y, z, p] of [
-    [-3, 6, 4, 2],
-    [4, 1, -3, 1.4],
-    [1, -3, 2, 0.9],
+    [-3, 6, 4, 1.6],
+    [4, 1, -3, 1.3],
+    [1, -3, 2, 0.7],
   ]) {
     const sun = new T.DirectionalLight(0xf4f9ff, p);
     sun.position.set(x, y, z);
@@ -480,8 +670,7 @@ async function start() {
     let o = mesh;
     while (o && !o.userData.layer) o = o.parent;
     if (!o) return;
-    mesh.axisIndex = channel(o);
-    const m = (mesh.material = mesh.material.clone());
+    const m = (mesh.material = finish(mesh.material.clone()));
     meshes.push({
       mesh,
       o,
@@ -492,12 +681,45 @@ async function start() {
       trans: m.transparent,
       depth: m.depthWrite,
     });
+    // Only control parts answer the pointer, so a skin never blocks the rod behind it.
+    const role = partOf(o.name);
+    if (role) rolePick.set(mesh, { owner: o });
   });
   orbit = new OrbitControls(cam, canvas);
   orbit.minZoom = 0.25;
   orbit.maxZoom = 9;
   orbit.addEventListener('change', () => (dirty = true));
-  attach();
+  apply(state);
+  scene.updateMatrixWorld(true);
+  loadPath = new LoadPath(scene, g.scene, colors);
+  anchorLabels();
+  kit = connect({
+    canvas,
+    stage,
+    renderer,
+    scene,
+    camera: cam,
+    orbit,
+    root: g.scene,
+    software,
+    reduce,
+    meshes: rolePick,
+    parts: cards,
+    role: (o) => partOf(o.name),
+    wake: () => (dirty = true),
+    view: () => viewKeys[view],
+    labels: () => labels,
+    selected: () => selected,
+    current: () => state,
+    apply: (s) => {
+      draw(s);
+      scene.updateMatrixWorld(true);
+    },
+    choose,
+    frame,
+    hold: manualMode,
+    handles: grips(),
+  });
   bind();
   resize();
   arrange();

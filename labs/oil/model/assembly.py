@@ -54,6 +54,13 @@ def finish(p, pos=ZERO, drive=None):
     return ob
 
 
+def hang(p, pos, drive):
+    """A part moved by the web page only. The empty keeps its pivot through mesh compression."""
+    pivot = empty(p.name.removesuffix("_disc").removesuffix("_coil"), p.layer, p.role, pos)
+    pivot["drive"] = drive
+    p.finish().parent = pivot
+
+
 def coil(p, c, ax, r, l, n, wire=2.1, mat="Nickel"):
     a, b, d = {"x": (X, Y, Z), "z": (Z, X, Y)}[ax]
     p.hose(
@@ -562,13 +569,18 @@ def circuit():
     p = Part("Pressure_regulator", FLOW, "relief")
     for zz, r, t, m in [
         (11, 41, 61, "Steel"),
-        (-27, 33, 18, "Bronze"),
         (-69, 23, 71, "Panel"),
         (-110, 31, 17, "Nickel"),
     ]:
-        p.tube((-18, -40, zz), "z", r, t, m, 6 if zz == -27 else 24, bevel=3)
-    coil(p, (-18, -40, -103), "z", 27, 69, 6, 3, "Brass")
+        p.tube((-18, -40, zz), "z", r, t, m, 24, bevel=3)
     finish(p)
+    # Valve disc and spring move together: the disc drops further when more oil spills back.
+    p = Part("Relief_valve_disc", FLOW, "relief")
+    p.tube(ZERO, "z", 33, 18, "Bronze", 6, bevel=3)
+    hang(p, (-18, -40, -27), "relief")
+    p = Part("Relief_spring_coil", FLOW, "relief")
+    coil(p, ZERO, "z", 27, 69, 6, 3, "Brass")
+    hang(p, (-18, -40, -103), "reliefSpring")
     trace(
         "Relief_return",
         FLOW,
@@ -580,6 +592,49 @@ def circuit():
         15,
         True,
         2,
+    )
+
+
+    governor()
+
+
+def governor():
+    # Schematic body at the front left of the engine, raised so that it shows behind the cylinders.
+    p = Part("Prop_governor", FLOW, "governor")
+    at = Vector((190, 230, 300))
+    for z, r, h, m in [(-30, 58, 16, "Rim"), (2, 45, 48, "Cast alloy"), (52, 38, 52, "Cobalt")]:
+        p.tube(at + Z * z, "z", r, h, m, 36, bevel=6)
+    p.tube(at + Z * 84, "z", 14, 14, "Steel", 20, bevel=2)
+    p.block(at + Vector((27, 0, 93)), (78, 16, 9), "Cobalt", 5, 2)
+    p.tube(at + Vector((62, -4, 93)), "z", 9, 20, "Nickel", 16, bevel=2)
+    for a in samples(0.4, TAU + 0.4, 4)[:-1]:
+        p.bolt(at + Vector((48 * cos(a), 48 * sin(a), -22)), "z", 6)
+    for s in [-1, 1]:
+        ferrule(p, at + X * 50 * s, "x", 11)
+    finish(p)
+    trace(
+        "Governor_feed",
+        FLOW,
+        "governor",
+        [(313, 192, 138), (322, 226, 190), (310, 232, 270), (275, 230, 301), (244, 230, 302)],
+        11,
+        "line",
+        3,
+        18,
+        True,
+        1.5,
+    )
+    trace(
+        "Governor_return",
+        FLOW,
+        "governor",
+        [(136, 230, 302), (85, 228, 296), (58, 222, 240), (62, 190, 40), (90, 90, -170), (150, -10, -262)],
+        9,
+        "drain",
+        4,
+        15,
+        True,
+        3,
     )
 
 

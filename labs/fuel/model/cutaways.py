@@ -361,13 +361,25 @@ def intake():
             "Mist_" + str(j),
             PORT,
             "nozzle",
-            [(-231, -9, 212), (-226 + j * 7, -20, 183), (-224 + j * 17, -23, 145)],
+            [(-231, -12, 212), (-235 + j * 3, -20, 185), (-255 + j * 16, -23, 148)],
             2,
             "spray",
             5,
             4.9,
             False,
         )
+    # Mist that waits in the port while the intake valve is closed.
+    trace(
+        "Port_mist",
+        PORT,
+        "nozzle",
+        [(-222, -26, 168), (-188, -26, 160), (-162, -26, 128), (-134, -26, 90)],
+        2,
+        "spray",
+        4,
+        4.9,
+        False,
+    )
     for j in [0, 1]:
         trace(
             "Breath_" + str(j),

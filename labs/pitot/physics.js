@@ -12,11 +12,32 @@ export class Flight {
   }
   fail(mode) {
     this.mode = mode;
+    // Which openings are blocked. The presets use both pitot openings together, except "inlet only".
+    this.inlet = [1, 2, 4].includes(mode);
+    this.drain = [2, 4].includes(mode);
+    this.port = [3, 4].includes(mode);
     this.alt = false;
     this.ref = this.h;
     this.speed = this.v;
     this.holdS = pressure(this.h);
     this.holdP = this.holdS + K * this.v ** 2;
+  }
+  // Blocks or clears single openings. A line traps its pressure at the moment it closes.
+  block(change) {
+    const now = this.read(),
+      was = this.inlet && this.drain,
+      port = this.port;
+    Object.assign(this, change);
+    const sealed = this.inlet && this.drain;
+    if (sealed && !was) this.holdP = now.pt;
+    if (this.port && !port) this.holdS = pressure(this.h);
+    if ((sealed && !was) || (this.port && !port)) {
+      this.ref = this.h;
+      this.speed = this.v;
+    }
+    const key = +this.inlet + 2 * +this.drain + 4 * +this.port;
+    // -1 is a combination that has no preset button. A drain blocked alone changes nothing.
+    this.mode = this.mode === 5 ? 5 : ({ 0: 0, 2: 0, 1: 1, 3: 2, 4: 3, 6: 3, 7: 4 }[key] ?? -1);
   }
   toggle() {
     if (this.alt) this.holdS = this.read().ps;
@@ -25,14 +46,15 @@ export class Flight {
   read() {
     const m = this.mode,
       p = pressure(this.h),
-      sealed = m === 2 || m === 4,
-      blocked = m === 3 || m === 4;
-    const pt = sealed ? this.holdP : m === 1 ? p : p + K * this.v ** 2;
+      sealed = this.inlet && this.drain,
+      blocked = this.port;
+    const pt = sealed ? this.holdP : this.inlet ? p : p + K * this.v ** 2;
     const ps = this.alt ? p - 1 : blocked ? this.holdS : p;
     const q = pt - ps;
     return {
       pt,
       ps,
+      outside: p,
       q,
       ias: Math.sqrt(Math.max(0, q) / K),
       altitude: elevation(ps),

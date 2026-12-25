@@ -259,7 +259,7 @@ function routeStep() {
     [
       ['relief'],
       'Excess oil can return to the sump',
-      'The pressure relief valve regulates oil pressure. The green branch shows where excess oil goes when the valve opens. The rest feeds the galleries.',
+      'The relief valve regulates oil pressure. Excess oil returns along the green branch. Cold, thick oil opens the valve more.',
     ],
     [
       ['gallery', 'journal', 'cam', 'valves'],
@@ -617,7 +617,7 @@ function step(now) {
     if (dirty) {
       apply(state, clock);
       const rate = rates(state);
-      flow.update(clock, (kind) => rate[kind]);
+      flow.update(clock, (kind, key) => (key === 'Relief_return' ? rate.relief : rate[kind]));
       for (const g of gears) g.update();
       for (const { mesh, route, base } of routes) {
         mesh.material.color.copy(base).multiplyScalar(0.11 + 0.89 * (rate[route] ?? 1));

@@ -1,4 +1,5 @@
-import { cases, oral, record, history, draw } from './study.js';
+import { cases, oral, record, history, draw, runUp } from './study.js';
+import { governorOil } from '../../propeller/web/oil.js';
 let shell = true,
   paused = false,
   cycle = false;
@@ -9,7 +10,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Propeller-Study.glb';
 import program from '../assets/motion.json';
-import { animator, sample, advance, clamp, direction } from './control.js';
+import { animator, sample, advance, clamp, direction, flows } from './control.js';
 import { parts, anchors, layout, views } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -36,11 +37,18 @@ let demo = true,
   t = 0,
   clock = 0,
   state = sample(program, 0),
-  example = 0;
+  example = 0,
+  test = '';
 const objects = [],
   marks = [],
   meshes = new Map();
 const mkey = (o) => o.userData.role;
+// The governor view ends before the hub. The pump view shows the pump and its bypass.
+const shown = (kind) =>
+  view === 'system' ||
+  (view === 'governor' && kind !== 'shaft') ||
+  (view === 'pump' && (kind === 'supply' || kind === 'bypass'));
+let moveOil;
 function lights() {
   studio(renderer, scene);
   function sun(color, p, x, y, z) {
@@ -282,6 +290,16 @@ function display() {
       dir > 0
         ? 'Lower spring preload lets the weights lift the pilot valve. Oil enters the hub. Pitch increases and RPM falls.'
         : 'Restored preload pushes the valve down. Oil leaves the hub, pitch decreases and RPM rises.';
+  if (test === 'runup')
+    msg =
+      'Run-up check, throttle fixed. ' +
+      (dir > 0
+        ? 'The lever is pulled back. Oil goes to the hub and RPM falls.'
+        : dir < 0
+          ? 'The lever goes forward. Oil drains from the hub and RPM comes back.'
+          : target < 2300
+            ? 'RPM holds at the low setting. The blades are coarser.'
+            : 'RPM holds at the high setting. Watch RPM and hub oil.');
   if (stop)
     msg =
       stop === 'fine'
@@ -353,6 +371,7 @@ function playIcon() {
 }
 function seek(value, run = false, snapshot = null) {
   cycle = false;
+  test = '';
   paused = false;
   history.length = 0;
   $('test').value = '';
@@ -377,6 +396,7 @@ function edit(id, value) {
     playIcon();
   }
   cycle = false;
+  test = '';
   state[id] = value;
   if (!state.fault && !state.indication) $('test').value = '';
   if (!paused) advance(state, 0.001);
@@ -432,6 +452,7 @@ function bind() {
       return;
     }
     cycle = name === 'cycle';
+    test = name;
     choose(null);
     demo = false;
     playing = false;
@@ -441,7 +462,8 @@ function bind() {
     history.length = 0;
     state = sample(program, 0);
     record(0, state);
-    Object.assign(state, cases[name]);
+    // The run-up check starts settled at the high RPM setting.
+    Object.assign(state, name === 'runup' ? { target: 2500, actual: 2500, pitch: 13 } : cases[name]);
     advance(state, 0.001);
     last = performance.now();
     playIcon();
@@ -520,6 +542,10 @@ function step(now) {
     }
     if (!demo && !paused) {
       clock += dt;
+      if (test === 'runup') {
+        state.target = runUp(clock);
+        if (clock >= 11) test = '';
+      }
       if (cycle && clock >= 5) {
         state.target = 2300;
         cycle = false;
@@ -535,17 +561,14 @@ function step(now) {
     if (dirty) {
       if (demo) motion.baked(t);
       else motion.manual(state, clock);
-      motion.arrows(
-        state,
-        clock,
-        view === 'system' || view === 'governor' || view === 'pump',
-        view === 'governor' ? -0.108 : Infinity,
-      );
       root.getObjectByName('Flyweight_carrier').rotation.y = view === 'governor' && spin ? rot : 0;
       rotor.rotation.x = view === 'prop' ? rot : 0;
       record(clock, state);
       if (!$('plot').hidden) draw($('plot'), view, state, clock, parseInt($('radius').value), w, h);
-      else kit.render();
+      else {
+        moveOil(state, paused ? 0 : dt, shown);
+        kit.render();
+      }
       updateLabels();
       display();
       dirty = false;
@@ -572,7 +595,8 @@ async function start() {
   root = g.scene;
   scene.add(root);
   rotor = root.getObjectByName('Propeller_rotor');
-  motion = animator(g, program);
+  motion = animator(g);
+  moveOil = governorOil(root, flows, { bypass: program.bypass.map(([x, , z]) => [x, -52, z]) });
   root.traverse((o) => {
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;

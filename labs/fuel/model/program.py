@@ -63,6 +63,8 @@ def marker(path, offset, t, tank, pump, throttle, mixture):
     value = air if key == "air" else flow
     if (key == "left" and tank != -1) or (key == "right" and tank != 1):
         value = 0
+    if key == "spray" and path["points"][0][1] < -8000:
+        value = 0  # the bench drain is closed in the tour
     if key == "charge":
         value *= sin(pi * t) ** 2 if t % 4 < 1 else 0
     u = (t * (1 if key in ("air", "spray", "charge") else 0.5) + offset) % 1

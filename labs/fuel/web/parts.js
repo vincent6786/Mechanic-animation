@@ -1,7 +1,7 @@
 // Each view contains an orbit target, camera direction, framing extents and collection IDs.
 export const views = {
   aircraft: ['Wing tanks', [0, 0.88, 2.04], [0.035, 1, 0.235], 5.92, 3.92, [30, 31, 32, 33, 34, 35]],
-  supply: ['Fuel supply', [0, 0.8, 1.57], [1, 0.51, 0.28], 2.86, 1.2, [32, 33, 34]],
+  supply: ['Supply bench', [0.01, 0.918, 9], [0.07, 0.13, 1], 1.7, 0.75, [38]],
   servo: ['RSA injection servo', [3.05, 0.935, 5.45], [0.074, 0.128, 1], 0.845, 0.59, [36]],
   lines: ['Flow divider', [0, 1.21, 0.746], [0.2, 1, 0.46], 0.99, 0.79, [31, 34, 35]],
   port: ['Cylinder intake', [-3.08, 1.009, 5.45], [0.051, 0.073, 1], 0.85, 0.69, [37]],
@@ -17,11 +17,11 @@ export const parts = {
   ],
   left: [
     'Left wing tank',
-    'Interconnected cells in the left wing form one tank. Select LEFT to follow this supply to the engine.',
+    'Cells in the left wing form one tank. It has its own line to the selector. No fuel returns to it.',
   ],
   right: [
     'Right wing tank',
-    'The selector connects one wing tank at a time to the common feed. Switching tanks moves the illuminated path.',
+    'It has its own line to the selector. Only the selected tank feeds the engine. No fuel returns to it.',
   ],
   screen: [
     'Finger screen',
@@ -29,19 +29,35 @@ export const parts = {
   ],
   selector: [
     'Fuel selector',
-    'LEFT and RIGHT connect the selected tank to the supply line. OFF isolates both tanks. The animation omits the mechanical safety catch.',
+    'The core turns with the handle. Its drilled passage connects the left tank, the right tank or neither. OFF is behind a safety catch.',
   ],
   gascolator: [
     'Gascolator',
-    'Fuel passes through a screen. The low bowl collects water and sediment and incorporates a drain.',
+    'Fuel passes through a screen. Water and dirt settle in the low bowl. The drain valve lets them out.',
   ],
   boost: [
     'Electric pump',
-    'The electric pump provides auxiliary fuel pressure. Its illuminated band shows when it is switched on. The servo still controls metered flow.',
+    'A motor turns the pumping element and adds fuel pressure. When it is off, fuel goes through the bypass.',
   ],
   mechanical: [
     'Engine-driven pump',
-    'This pump normally supplies pressurized fuel to the injection servo. Its mechanical drive is at the rear of the engine.',
+    'The engine moves a rocker arm and a diaphragm. Two check valves open in turn, so fuel moves toward the servo.',
+  ],
+  bypass: [
+    'Bypass valve',
+    'With the electric pump off, this valve opens. The engine pump draws fuel through it. The running pump closes it.',
+  ],
+  firewall: [
+    'Firewall',
+    'This plate separates the engine bay from the rest of the aircraft. The fuel line passes through it.',
+  ],
+  drain: [
+    'Drain valve',
+    'Open it before flight to take a fuel sample. Water is heavier than fuel, so it comes out first.',
+  ],
+  catch: [
+    'Safety catch',
+    'The catch stops the handle from reaching OFF by accident. It must lift before the handle passes.',
   ],
   servo: [
     'Injection servo',
@@ -61,7 +77,7 @@ export const parts = {
   ],
   air: [
     'Induction air',
-    'The blue dots show the direction of airflow. The throttle plate changes how much air can pass through the induction system.',
+    'The blue streamlines show the airflow. The throttle plate changes how much air can pass.',
   ],
   impact: [
     'Pressure taps',
@@ -156,7 +172,37 @@ export const anchors = {
   metered: ['Metered fuel', null, [135, -583, 1335]],
   unmetered: ['Supply line', null, [-189, -829, 836]],
 };
+// The supply bench has its own layout. Coordinates are mm on the bench, see model/bench.py.
+const bench = (title, x, y, z) => [title, null, [x, y - 9000, z + 930]];
+Object.assign(anchors, {
+  bLeft: bench('Left tank', -736, 0, 325),
+  bRight: bench('Right tank', -736, 0, -117),
+  bScreen: bench('Finger screen', -690, 0, -280),
+  bSelector: bench('Fuel selector', -452, 0, 92),
+  bCatch: bench('Safety catch', -326, -33, -50),
+  bGas: bench('Gascolator', -205, 0, 39),
+  bDrain: bench('Drain valve', -205, -3, -234),
+  bBoost: bench('Electric pump', 100, 0, 66),
+  bBypass: bench('Bypass valve', 145, 0, -174),
+  bFirewall: bench('Firewall', 372, 0, 300),
+  bEngine: bench('Engine-driven pump', 545, 0, 48),
+  bCam: bench('Engine cam', 661, 0, -240),
+  bServo: bench('To fuel servo', 782, 0, 87),
+});
 export const links = {
+  bLeft: 'left',
+  bRight: 'right',
+  bScreen: 'screen',
+  bSelector: 'selector',
+  bCatch: 'catch',
+  bGas: 'gascolator',
+  bDrain: 'drain',
+  bBoost: 'boost',
+  bBypass: 'bypass',
+  bFirewall: 'firewall',
+  bEngine: 'mechanical',
+  bCam: 'mechanical',
+  bServo: 'servo',
   tip: 'nozzle',
   spray: 'nozzle',
   line1: 'nozzle',
@@ -175,12 +221,21 @@ export const layout = {
     ['right', 1, 0.51],
     ['selector', 1, 0.81],
   ],
+  // Side 0 places a label straight above or below its part.
   supply: [
-    ['selector', -1, 0.23],
-    ['gascolator', -1, 0.84],
-    ['mechanical', 1, 0.16],
-    ['servo', 1, 0.46],
-    ['boost', 1, 0.81],
+    ['bLeft', 0, 0.04],
+    ['bSelector', 0, 0.04],
+    ['bGas', 0, 0.04],
+    ['bBoost', 0, 0.04],
+    ['bFirewall', 0, 0],
+    ['bEngine', 0, 0.09],
+    ['bServo', 0, 0.04],
+    ['bRight', 0, 0.5],
+    ['bScreen', 0, 0.96],
+    ['bCatch', 0, 0.9],
+    ['bDrain', 0, 0.96],
+    ['bBypass', 0, 0.9],
+    ['bCam', 0, 0.96],
   ],
   servo: [
     ['venturi', -1, 0.1],
@@ -213,7 +268,7 @@ export const layout = {
 };
 export const small = {
   aircraft: ['mechanical', 'left', 'divider', 'right'],
-  supply: ['selector', 'gascolator', 'mechanical', 'boost'],
+  supply: ['bSelector', 'bGas', 'bEngine', 'bBoost'],
   servo: ['venturi', 'mixture', 'throttle', 'ball'],
   lines: ['line2', 'line4', 'line1', 'line3'],
   port: ['tip', 'intake', 'piston', 'crank'],

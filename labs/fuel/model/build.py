@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "aircraft/model"), str(ROOT / "blender")]
 from cutaways import *
+from bench import bench
 from program import sample, mechanics, marker, FPS, DURATION
 
 out = ROOT / "build"
@@ -25,6 +26,7 @@ context()
 tanks()
 servo()
 intake()
+bench()
 for group, loc in ORIGINS.items():
     base = empty("RSA_section" if group == RSA else "Port_section", group, "mount", loc)
     for o in layer(group).objects:

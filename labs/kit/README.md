@@ -83,7 +83,7 @@ flow.update(clock, (kind, key) => strength); // before kit.render(). 0 hides the
 `Pockets` fills the tooth gaps of a gear pump, see `oil/web/viewer.js`.
 
 A lab opens at one of its views when the address names it (`DA40-Oil.html#pump`), and it reports view changes to
-the page around it with `postMessage({ view })`. The home page uses both.
+the page around it with `postMessage({ view })`. The home page uses both. With reduced motion, a lab opened by a link stays paused.
 
 Colours mean the same in every lab: amber supply, mint metered or return, blue air, orange hot. `flow.tint()` changes the colour along a path, for example hot to cool.
 
@@ -101,4 +101,7 @@ Add `?look=full` to a page address to see the full picture on a machine without 
 ## Limits
 
 - Tested with Three.js 0.180. `look.js` draws into a target marked `isXRRenderTarget`, so it gets the same tone mapping and edge smoothing as the canvas. Compare a screenshot before you change the Three.js version.
+- Compression may move the origin of a mesh. A part that only the page moves (`rotation`, `position`) needs an empty object as its parent in the Blender model, placed at the pivot. Move that object.
+- A view that draws a chart instead of the model must not appear in the `views` of a handle.
+- `Streams` type `air` shows the same number of lines at every strength. Hide whole paths to show less air, see `induction/web/viewer.js`.
 - Labs run in a sandboxed frame. Do not use storage, network requests or external files.

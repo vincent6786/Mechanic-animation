@@ -134,12 +134,12 @@ npm run aircraft:rebuild
 
 The custom white, navy and teal livery, cabin, systems and dimensions represent a Lycoming-powered DA40-180 with an optional three-blade constant-speed propeller. This project does not model an individual registration or serial number. The mesh measures approximately 11.94 m in span and 8.01 m in length. Camera framing includes the propeller blade envelope.
 
-The demonstration uses one set of nominal DA40 travels. The [EASA type certificate data sheet, issue 24, page 7](https://www.easa.europa.eu/en/downloads/44254/en#page=7) lists different limits for other installations. This model uses the long-range-tank elevator and rudder values, without the 1,200 kg modification, and the later trim-tab values.
+The demonstration uses one set of nominal DA40 travels. The [EASA type certificate data sheet, issue 24, page 7](https://www.easa.europa.eu/en/downloads/44254/en#page=7) lists different limits for other installations. This model uses the values for standard tanks and a take-off mass of 1,200 kg (2,646 lb), and the later trim-tab values [UNVERIFIED — check p.7].
 
 | Surface | Nominal travel in this visualization |
 | --- | --- |
 | Ailerons | 20° up and 13° down |
-| Elevator | 23° up and 16° down |
+| Elevator | 18° up and 17° down |
 | Rudder | 24° left and 26° right |
 | Flaps | 0°, 20° and 42° |
 | Trim tab with elevator neutral | 12° down for nose-up trim and 39° up for nose-down trim |

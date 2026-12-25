@@ -21,10 +21,12 @@ export function phase(t) {
             ? 'engine'
             : 'system';
 }
+// How far the pressure relief valve is open. Cold, thick oil raises the pressure, so it opens more.
+export const spill = ({ w }) => 1 - 0.75 * w;
 export function rates({ w, a, block }) {
   const core = block ? 0 : 0.2 + 0.8 * w,
     short = block ? 1 : 1 - w;
-  return { core, short, air: a, exchange: w * core * a };
+  return { core, short, air: a, exchange: w * core * a, relief: spill({ w }) };
 }
 export function motion(root, program) {
   const markers = [],
@@ -34,6 +36,7 @@ export function motion(root, program) {
     if (drive === 'flow') markers.push([o, program.paths[path]]);
     else if (drive) parts.push(o);
   });
+  for (const o of parts) o.userData.home = o.position.clone();
   return function apply(st, t) {
     const { w, block } = st,
       flow = rates(st);
@@ -45,6 +48,8 @@ export function motion(root, program) {
         o.rotation.set(0, 0, d === 'cam' ? angle / 2 : d === 'right' ? angle : -angle);
       else if (d === 'cone') o.position.x = o.userData.base[0] - ext * 0.001;
       else if (d === 'spring') o.scale.x = 1 + ext / 95;
+      else if (d === 'relief') o.position.y = o.userData.home.y - 0.013 * spill(st);
+      else if (d === 'reliefSpring') o.scale.y = 1 - (13 * spill(st)) / 69;
       else if (d.startsWith('rod') || d.startsWith('piston')) {
         const n = Number(d.at(-1)),
           s = n % 2 === 1 ? 1 : -1;

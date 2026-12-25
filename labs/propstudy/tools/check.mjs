@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { Vector3 } from 'three';
-import { animator, sample, advance, direction } from '../web/control.js';
+import { animator, sample, advance, direction, flows } from '../web/control.js';
 const motion = JSON.parse(await readFile('propstudy/assets/motion.json', 'utf8'));
 const bytes = await readFile('propstudy/assets/DA40-Propeller-Study.glb');
 const data = await new GLTFLoader()
@@ -11,7 +11,7 @@ const data = await new GLTFLoader()
   .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
 const root = data.scene,
   obj = (id) => root.getObjectByName(id),
-  a = animator(data, motion);
+  a = animator(data);
 const clip = data.animations[0];
 const near = (x, y, tol, msg) => assert.ok(Math.abs(x - y) <= tol, msg + ' expected ' + y + ' actual ' + x);
 const drives = [];
@@ -50,10 +50,10 @@ for (let frame = 0; frame <= 480; frame++) {
     near(d.quaternion.angleTo(q), 0, 0.0001, d.name);
     near(d.scale.distanceTo(s), 0, 0.00002, d.name);
   });
-  a.arrows(st, t);
-  const count = (key) => obj(key + '_arrow_1').visible;
-  assert.equal(count('Return'), direction(st) < 0);
-  assert.equal(count('Pressure'), direction(st) > 0);
+  const oil = flows(st);
+  assert.equal(oil.drain > 0, direction(st) < 0);
+  assert.equal(oil.supply > 0, direction(st) > 0);
+  assert.equal(Math.sign(oil.hub), direction(st));
   if (frame > 0 && Math.abs(st.signal) > 0.02) {
     assert.equal(Math.sign(st.pitch - sample(motion, t - 1 / 24).pitch), direction(st));
   }
@@ -72,7 +72,7 @@ for (let target of [2100, 2200, 2300, 2500]) {
 console.log(
   '481 motion samples and 20 manual settings passed. Verified 3 pins, piston travel, spring height, valve direction, flow, pitch stops and clip seam.',
 );
-import { cases, section } from '../web/study.js';
+import { cases, section, runUp } from '../web/study.js';
 import { parts } from '../web/parts.js';
 root.traverse((o) => {
   if (o.userData.role) assert.ok(parts[o.userData.role], o.name);
@@ -80,11 +80,7 @@ root.traverse((o) => {
 for (const [key, change] of Object.entries(cases)) {
   const st = { ...sample(motion, 0), ...change };
   advance(st, 1);
-  a.arrows(st, 1);
-  if (st.fault)
-    assert.ok(
-      !obj('Pressure_arrow_1').visible && !obj('Return_arrow_1').visible && !obj('Bypass_arrow_1').visible,
-    );
+  if (st.fault) assert.ok(Object.values(flows(st)).every((v) => v === 0));
   else if (
     key === 'fast' ||
     key === 'powerUp' ||
@@ -113,6 +109,16 @@ for (const [key, change] of Object.entries(cases)) {
     if (r === 75) near((v.beta * 180) / Math.PI, st.pitch, 1e-8, 'pitch reference');
   }
 }
-a.arrows(sample(motion, 0), 0);
-assert.ok(obj('Bypass_arrow_1').visible);
+assert.ok(flows(sample(motion, 0)).bypass > 0);
+const run = { ...sample(motion, 0), target: 2500, actual: 2500, pitch: 13 };
+const seen = { min: 9999, hub: false, back: false };
+for (let s = 0; s < 11; s += 1 / 30) {
+  run.target = runUp(s);
+  advance(run, 1 / 30);
+  seen.min = Math.min(seen.min, run.actual);
+  seen.hub ||= flows(run).hub > 0;
+  seen.back ||= flows(run).hub < 0;
+}
+assert.ok(seen.hub && seen.back && seen.min < 2150, 'run-up check moves oil both ways');
+near(run.actual, 2500, 6, 'run-up recovery');
 console.log('All 12 cases, fault clearing, local blade angles and component roles passed.');
