@@ -694,7 +694,7 @@ footer {
 }
 #drawer,
 dialog,
-#note {
+#pick {
   background: #121921;
   border: 1px solid #ffffff20;
   box-shadow: 0 12px 42px #0006;
@@ -738,7 +738,7 @@ dialog,
 #list button i {
   opacity: 0.55;
 }
-#note {
+#pick {
   position: absolute;
   bottom: 14px;
   left: 50%;
@@ -758,7 +758,7 @@ h3 {
   font-weight: 620;
   margin: 0 0 5px;
 }
-#note p {
+#pick p {
   font-size: 12.5px;
   line-height: 1.5;
   color: #bac5d2;
@@ -1041,7 +1041,7 @@ a:hover {
   footer {
     padding: 0 15px max(12px, env(safe-area-inset-bottom));
   }
-  #note {
+  #pick {
     bottom: 57px;
   }
   #allCyl {
@@ -1183,12 +1183,12 @@ a:hover {
     font-size: 10px;
     padding: 4px 6px;
   }
-  #note {
+  #pick {
     bottom: 9px;
     width: 300px;
     padding: 9px 31px 7px 12px;
   }
-  #note p {
+  #pick p {
     font-size: 11px;
   }
   #allCyl {
@@ -1200,4 +1200,10 @@ a:hover {
 body:not(.loaded) header,
 body:not(.loaded) footer {
   pointer-events: none;
+}
+
+/* The part finder button comes from the kit, without the icon wrapper. */
+.tools #find svg {
+  width: 18px;
+  height: 18px;
 }

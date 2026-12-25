@@ -1,11 +1,11 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import data from '../assets/engine.glb';
 import { phases, colors, order, stations, stroke, catalog, parts, visibleIn } from './engine.js';
 import { icon } from './icons.js';
+import { attach, finish, isSoftware, studio } from '../kit/index.js';
 
 const $ = (id) => document.getElementById(id);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -21,7 +21,8 @@ let renderer,
   mixer,
   duration,
   components = [],
-  pickables = [];
+  chosen = [],
+  kit;
 let w = 0,
   h = 0,
   baseDistance = 2,
@@ -32,12 +33,12 @@ let mode = 'cutaway',
   focus = 0,
   pressed = null,
   isolated = false,
+  shown = false,
   selection = null,
   materialBank = new Map();
 let software = false,
   redraw = true,
   animatingCamera = null,
-  mouseStart = null,
   labelsOn = true,
   chargeOn = true;
 const domMarkers = [],
@@ -54,32 +55,29 @@ const directions = {
   rear: [0, 0, 1],
   below: [0, -1, -0.0001],
 };
-const rays = new T.Raycaster();
-const partOwners = new Map();
+// Part cards for the kit: one for each cylinder and valve, so a single part lights up.
+const cards = {},
+  meshes = new Map();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ns = 'http://www.w3.org/2000/svg';
 
 function lighting() {
-  const env = new RoomEnvironment(),
-    pmrem = new T.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(env, 0.025).texture;
-  scene.environmentIntensity = 0.5;
-  pmrem.dispose();
-  env.dispose();
+  studio(renderer, scene, 0.62);
   function light(rgb, strength, x, y, z) {
     const ob = new T.DirectionalLight(rgb, strength);
     ob.position.set(x, y, z);
     scene.add(ob);
     return ob;
   }
-  const sun = light(0xfff3df, 1.82, 0.55, 1.4, -0.72);
+  const sun = light(0xfff3df, 1.5, 0.55, 1.4, -0.72);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { near: 0.05, far: 3.3, left: -0.6, right: 0.6, top: 0.6, bottom: -0.6 });
   sun.shadow.normalBias = 0.0012;
   sun.shadow.bias = -0.00035;
   sun.shadow.radius = 2;
-  light(0xcee4ff, 0.88, -1, 0.35, -0.9);
-  light(0xc2dbff, 1.84, -0.44, 0.95, 1);
+  light(0xcee4ff, 0.55, -1, 0.35, -0.9);
+  light(0xc2dbff, 1.1, -0.44, 0.95, 1);
   light(0xfff0dc, 0.36, 0.9, -0.45, 0.2);
 }
 
@@ -150,6 +148,8 @@ function fitPoints(part) {
 
 function frameCamera(direction = 'angle', smooth = true) {
   if (!engine || !h || !w) return;
+  // A camera still gliding would pull the picture away again.
+  if (kit) kit.desk.run = null;
   const vector = V(...directions[direction]).normalize();
   const right = V().crossVectors(camera.up, vector).normalize();
   const up = V().crossVectors(vector, right).normalize();
@@ -157,7 +157,7 @@ function frameCamera(direction = 'angle', smooth = true) {
   const portrait = w < 721 && h > 370;
   const padTop = portrait ? 82 : 0;
   const padBottom = selection
-    ? Math.min(h * 0.44, $('note').offsetHeight + (w < 721 && h > 365 ? 64 : 23))
+    ? Math.min(h * 0.44, $('pick').offsetHeight + (w < 721 && h > 365 ? 64 : 23))
     : portrait
       ? 50
       : w > 1100 && h >= 365
@@ -290,7 +290,7 @@ function zoom(factor) {
 function refreshParts() {
   const show = (part) =>
     visibleIn(part, mode) && (!focus || !part.userData.cylinder || part.userData.cylinder === focus);
-  pickables = [];
+  chosen = [];
   for (const part of components) {
     const hit =
       selection &&
@@ -299,9 +299,10 @@ function refreshParts() {
     part.visible = show(part) && (!isolated || hit);
     part.traverse((mesh) => {
       if (!mesh.isMesh) return;
-      if (part.visible) pickables.push(mesh);
+      if (hit && part.visible) chosen.push(mesh);
       const pair = materialBank.get(mesh);
-      mesh.material = hit ? pair.active : pair.normal;
+      // The full picture marks the selection itself. The plain one tints it.
+      mesh.material = hit && !shown ? pair.active : pair.normal;
     });
   }
   for (const b of $$('[data-role]')) b.classList.toggle('active', b.dataset.role === selection?.role);
@@ -316,20 +317,36 @@ function refreshParts() {
   $('allCyl').hidden = !focus || !!selection;
   $('allCyl').querySelector('span').textContent = 'Cylinder ' + focus + ' · Show all';
   $('gas').disabled = mode === 'assembled' || !!selection;
-  $('labels').disabled = !!selection;
-  $('note').hidden = !selection;
-  document.querySelector('.hint').hidden = !!selection;
+  $('label').disabled = !!selection;
+  $('pick').hidden = !selection;
+  $('hint').hidden = !!selection;
   $('isolate').textContent = isolated ? 'Show assembly' : 'Isolate part';
+  if (shown) kit.look.focus(chosen);
   redraw = true;
 }
 
-function changeView(view) {
-  selection = null;
-  isolated = false;
-  mode = view;
-  focus = 0;
+const keyOf = (role, num = 0, sub = '') => [role, num, sub].filter(Boolean).join('|');
+function select(next) {
+  selection = next;
+  // Returns false without the full picture, then refreshParts tints the part.
+  shown = !!kit?.focus(next ? keyOf(next.role, next.num, next.sub) : null) && !!next;
+}
+// Moves the picture to another arrangement of the engine with a short fade.
+function arrange(change, direction = $('camera').value === 'free' ? 'angle' : $('camera').value) {
+  kit?.cut();
+  change();
   refreshParts();
-  frameCamera($('camera').value === 'free' ? 'angle' : $('camera').value);
+  frameCamera(direction, !kit);
+  kit?.arrive();
+}
+
+function changeView(view) {
+  arrange(() => {
+    select(null);
+    isolated = false;
+    mode = view;
+    focus = 0;
+  });
 }
 
 let previousView = 'cutaway';
@@ -339,19 +356,21 @@ function setFocus(n) {
     return;
   }
   if (!focus) previousView = mode;
-  mode = 'mechanism';
-  focus = n;
-  selection = null;
-  isolated = false;
-  refreshParts();
-  frameCamera('angle');
+  arrange(() => {
+    mode = 'mechanism';
+    focus = n;
+    select(null);
+    isolated = false;
+  }, 'angle');
 }
+
+const title = (role, num, sub) =>
+  (sub ? sub + ' ' : '') + parts[role][0] + (num ? ' · Cylinder ' + num : '');
 
 function inspect(role, num = 0, sub = '') {
   const wasIsolated = isolated;
   isolated = false;
   if (role) {
-    selection = { role, num };
     if (
       !components.some(
         (p) => p.userData.role === role && visibleIn(p, mode) && (!num || num === p.userData.cylinder),
@@ -362,11 +381,14 @@ function inspect(role, num = 0, sub = '') {
         : 'assembled';
       focus = 0;
     }
-    $('partTitle').textContent = (sub ? sub + ' ' : '') + parts[role][0] + (num ? ' · Cylinder ' + num : '');
+    $('partTitle').textContent = title(role, num, sub);
     $('partDetail').textContent = parts[role][1];
     if (innerWidth <= 900) $('drawer').hidden = true;
-  } else selection = null;
+  }
   $('parts').setAttribute('aria-pressed', !$('drawer').hidden);
+  // The card must be on screen before the kit places it.
+  $('pick').hidden = !role;
+  select(role ? { role, num, sub } : null);
   refreshParts();
   if (wasIsolated || $('camera').value !== 'free')
     frameCamera($('camera').value === 'free' ? 'angle' : $('camera').value);
@@ -408,22 +430,6 @@ function setupParts() {
     scene.add(m);
     volumes[n] = m;
   }
-}
-
-function pick(event) {
-  const r = canvas.getBoundingClientRect();
-  rays.setFromCamera(
-    { x: (2 * (event.clientX - r.left)) / w - 1, y: 1 - (2 * (event.clientY - r.top)) / h },
-    camera,
-  );
-  const hit = rays.intersectObjects(pickables, false)[0];
-  if (!hit) {
-    inspect(null);
-    return;
-  }
-  const d = partOwners.get(hit.object).userData;
-  if (isolated) return;
-  inspect(d.role, d.cylinder, d.role === 'valve' ? d.valveType : '');
 }
 
 // Labels attach to model coordinates. Reassign sides on orbit to reduce crossings.
@@ -516,13 +522,11 @@ function wire() {
   $('closeParts').onclick = () => $('parts').click();
   $('unpick').onclick = () => inspect(null);
   $('isolate').onclick = () => {
-    isolated = !isolated;
-    refreshParts();
-    frameCamera('angle');
+    arrange(() => (isolated = !isolated), 'angle');
   };
   $('allCyl').onclick = () => setFocus(0);
-  $('info').onclick = () => $('about').showModal();
-  $('closeInfo').onclick = () => $('about').close();
+  $('info').onclick = () => $('guide').showModal();
+  $('closeInfo').onclick = () => $('guide').close();
   $('screen').hidden = !document.fullscreenEnabled;
   $('screen').onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -532,9 +536,9 @@ function wire() {
     $('screen').innerHTML = '<i>' + icon(document.fullscreenElement ? 'shrink' : 'expand') + '</i>';
     $('screen').title = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
   });
-  $('labels').onclick = () => {
+  $('label').onclick = () => {
     labelsOn = !labelsOn;
-    $('labels').setAttribute('aria-pressed', labelsOn);
+    $('label').setAttribute('aria-pressed', labelsOn);
     redraw = true;
   };
   $('gas').onclick = () => {
@@ -542,7 +546,7 @@ function wire() {
     $('gas').setAttribute('aria-pressed', chargeOn);
     redraw = true;
   };
-  $('home').onclick = () => frameCamera();
+  $('home').onclick = () => kit.home();
   $('zoomIn').onclick = () => zoom(0.81);
   $('zoomOut').onclick = () => zoom(1 / 0.81);
   $('camera').onchange = (e) => frameCamera(e.target.value);
@@ -552,27 +556,19 @@ function wire() {
   $('next').onclick = () => selectFrame((Math.round(theta) + 15) % 720);
   enablePlayback(playing);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('about').open) {
+    if (e.key === 'Escape' && !$('guide').open) {
       if (selection) inspect(null);
       else if (!$('drawer').hidden) $('parts').click();
       else if (focus) setFocus(0);
     }
-    if ($('about').open || e.target.matches('input, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ($('guide').open || e.target.matches('input, select') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' && (e.target.tagName !== 'BUTTON' || e.target.id === 'play')) {
       e.preventDefault();
       enablePlayback(!playing);
     }
-    if (e.key.toLowerCase() === 'r') frameCamera();
+    if (e.key.toLowerCase() === 'r') kit.home();
     if (e.key === 'ArrowRight') $('next').click();
     if (e.key === 'ArrowLeft') $('back').click();
-  });
-  canvas.addEventListener('pointerdown', (e) => {
-    mouseStart = e.isPrimary ? [e.clientX, e.clientY] : null;
-  });
-  canvas.addEventListener('pointerup', (e) => {
-    if (mouseStart && e.button === 0 && Math.hypot(e.clientX - mouseStart[0], e.clientY - mouseStart[1]) < 4)
-      pick(e);
-    mouseStart = null;
   });
   document.addEventListener('visibilitychange', () => {
     last = performance.now();
@@ -603,10 +599,54 @@ function draw(time) {
   }
   if (!redraw) return;
   updatePhase();
-  renderer.render(scene, camera);
-  moveLeaders();
   redraw = false;
+  kit.render();
+  moveLeaders();
 }
+
+// Parts that can be operated in the 3D view. The fields are explained in kit/hands.js.
+function grips() {
+  const turn = (v) => ((v % 720) + 720) % 720;
+  const crank = (node, at, label, more) => ({
+    node,
+    at,
+    label,
+    steps: 96,
+    range: () => [theta - 360, theta + 360],
+    get: () => theta,
+    pose: (v) => v,
+    set: (v) => selectFrame(turn(v)),
+    format: (v) => Math.round(turn(v)) + '°',
+    ...more,
+  });
+  return [
+    crank('Starter_ring_and_prop_flange', [0, 300, 150], 'Ring gear: turns the crankshaft'),
+    // The mechanism view has no ring gear, so the shaft itself is the handle there.
+    crank('Crankshaft', [0, 300, 40], 'Crankshaft', { views: ['mechanism'] }),
+  ];
+}
+// Zoom to part for a perspective camera: the kit's own version assumes an orthographic one.
+function zoomTo() {
+  const box = this.bounds(chosen);
+  if (!box) return;
+  animatingCamera = null;
+  const from = this.save();
+  this.back ??= from;
+  const centre = box.getCenter(V()),
+    half = Math.tan(T.MathUtils.degToRad(camera.fov / 2)),
+    fit = (box.getSize(V()).length() / 2 / (half * Math.min(1, camera.aspect))) * 1.25,
+    distance = clamp(fit, 0.16, from.p.distanceTo(from.t)),
+    card = $('pick'),
+    low = card.classList.contains('kit-high') ? 0 : card.offsetHeight;
+  // The open card covers the bottom of the stage, so the part sits above the middle.
+  centre.addScaledVector(V(0, 1, 0).applyQuaternion(camera.quaternion), -(low / h) * distance * half);
+  const away = from.p.clone().sub(from.t).setLength(distance);
+  this.glide(from, { p: centre.clone().add(away), t: centre, z: 1 });
+}
+const crankTo = (angle) => {
+  mixer.setTime(((((angle % 720) + 720) % 720) / 720) * duration);
+  engine.updateMatrixWorld(true);
+};
 
 async function init() {
   $$('[data-icon]').forEach((e) => (e.innerHTML = icon(e.dataset.icon)));
@@ -618,10 +658,7 @@ async function init() {
   });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
-  const gl = renderer.getContext(),
-    dbg = gl.getExtension('WEBGL_debug_renderer_info');
-  software =
-    !!dbg && /SwiftShader|llvmpipe|software rasterizer/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+  software = isSoftware(renderer);
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   controls = new OrbitControls(camera, canvas);
@@ -648,23 +685,60 @@ async function init() {
       if (!mesh.isMesh) return;
       mesh.castShadow = mesh.receiveShadow = true;
       if (!mats.has(mesh.material)) {
-        const active = mesh.material.clone();
+        const active = finish(mesh.material.clone());
         active.emissive.set(0xff630e);
         active.emissiveIntensity = 0.66;
-        mats.set(mesh.material, { normal: mesh.material, active });
+        mats.set(mesh.material, { normal: finish(mesh.material.clone()), active });
       }
       materialBank.set(mesh, mats.get(mesh.material));
-      partOwners.set(mesh, p);
+      mesh.material = materialBank.get(mesh).normal;
+      meshes.set(mesh, { owner: p });
     });
   });
+  const cardOf = ({ userData: d }) => {
+    const sub = d.role === 'valve' ? d.valveType : '',
+      key = keyOf(d.role, d.cylinder, sub);
+    cards[key] ??= [title(d.role, d.cylinder, sub), parts[d.role][1]];
+    return key;
+  };
+  components.forEach(cardOf);
   setupParts();
   setupLeaders();
   wire();
+  kit = attach({
+    canvas,
+    stage,
+    renderer,
+    scene,
+    camera,
+    orbit: controls,
+    root: engine,
+    software,
+    reduce,
+    meshes,
+    parts: cards,
+    role: cardOf,
+    wake: () => (redraw = true),
+    view: () => mode,
+    labels: () => true,
+    selected: () => (selection ? keyOf(selection.role, selection.num, selection.sub) : null),
+    current: () => theta,
+    apply: crankTo,
+    choose: (key) => {
+      if (isolated) return;
+      const [role, num, sub] = key ? key.split('|') : [];
+      inspect(role, Number(num) || 0, sub);
+    },
+    frame: () => frameCamera('angle', false),
+    hold: () => enablePlayback(false),
+    handles: grips(),
+  });
+  kit.desk.zoomTo = zoomTo;
   refreshParts();
   updatePhase();
   resize();
   new ResizeObserver(resize).observe(stage);
-  renderer.render(scene, camera);
+  kit.render();
   moveLeaders();
   redraw = false;
   $('loader').hidden = true;

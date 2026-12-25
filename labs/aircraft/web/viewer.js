@@ -1,12 +1,12 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import bytes from '../assets/DA40-180.glb';
 import curves from '../assets/channels.json';
+import { attach, finish, isSoftware, studio, Look, Streams } from '../../kit/index.js';
 import { parts as engineCatalog } from '../../web/engine.js';
-import { rig, SECONDS } from './motion.js';
+import { rig, controlTime, SECONDS } from './motion.js';
 import {
   views,
   cameras,
@@ -32,12 +32,14 @@ const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(29, 1, 0.006, 140);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const filters = { cutaway: 'rig', engine: 'cut', gear: 'bare' };
-let renderer, orbit, root, model, software, w, h, down;
+let renderer, orbit, root, model, software, kit, w, h;
+let flapGoal = null; // the flap motor runs on toward this position
 let mode = 'exterior',
   tab = 'flight',
   preset = 'perspective',
   focus = null,
   picked = null,
+  shown = false,
   mark = false,
   redraw = true;
 let playing = !reduce,
@@ -51,7 +53,11 @@ const objects = [],
   pickable = [],
   pins = [],
   updates = [],
-  floor = new T.Group();
+  floor = new T.Group(),
+  catalog = new Map(); // part key → { title, text, category }
+const parts = {};
+// The cabin and cooling pages reuse this viewer. They define window.thermalLesson before this script.
+const lesson = typeof window.thermalLesson === 'function';
 const ray = new T.Raycaster();
 const isColor = (key) => ['roll', 'pitch', 'yaw', 'trim', 'flaps'].includes(key);
 function setIcon(el, key) {
@@ -75,22 +81,18 @@ function button(parent, cls, text, fn, title = text) {
   return b;
 }
 function prepare() {
-  const environment = new RoomEnvironment(),
-    gen = new T.PMREMGenerator(renderer);
-  scene.environment = gen.fromScene(environment, 0.028).texture;
-  scene.environmentIntensity = 0.47;
-  gen.dispose();
-  environment.dispose();
+  // The studio panels are costly to prepare on a processor, and the lessons draw their own picture there.
+  if (!(lesson && software)) studio(renderer, scene, 0.62);
   function light(c, p, x, y, z) {
     const l = new T.DirectionalLight(c, p);
     l.position.set(x, y, z);
     scene.add(l);
     return l;
   }
-  const sun = light(0xfff7ec, 1.9, -5, 11, -5);
-  light(0xc3e5ff, 0.85, 6, 2, -7);
-  light(0xd7eeff, 1.74, 3, 5, 8);
-  light(0xc5def3, 0.52, -1, -5, 1);
+  const sun = light(0xfff2e0, 1.55, -5, 11, -5);
+  light(0xc3e5ff, 0.5, 6, 2, -7);
+  light(0xd7eeff, 1.1, 3, 5, 8);
+  light(0xc5def3, 0.35, -1, -5, 1);
   sun.target.position.set(0, 1, 3.8);
   scene.add(sun.target);
   sun.castShadow = !software;
@@ -140,6 +142,12 @@ function prepare() {
     const layer = parseInt(owner.userData.layer);
     o.material = o.material.clone();
     const mat = o.material;
+    // Painted composite skin is smooth gloss. Every other surface comes from the material name.
+    if (layer >= 10 && layer <= 16 && skin.has(mat.name)) {
+      mat.roughness = 0.19;
+      mat.metalness = 0.08;
+      mat.envMapIntensity = 1.15;
+    } else finish(mat);
     const glass = mat.name === 'Canopy tint';
     if (glass) {
       mat.transparent = true;
@@ -155,12 +163,33 @@ function prepare() {
     o.receiveShadow = !glass;
     meshData.set(o, {
       owner,
+      key: describe(owner),
       layer,
       color: mat.color.clone(),
       emission: mat.emissive.clone(),
       power: mat.emissiveIntensity,
     });
   });
+}
+const skin = new Set(['Porcelain', 'Flight blue', 'Lagoon', 'Pinstripe', 'Underwing']);
+// Name, text and group of a part. Parts with one name share a key, so they light up together.
+function describe(o) {
+  const { role, cylinder } = o.userData,
+    ref = engineCatalog[role];
+  const loc = cylinder
+    ? ' · No. ' + cylinder
+    : /_L$/.test(o.name)
+      ? ' · Left'
+      : /_R$/.test(o.name)
+        ? ' · Right'
+        : '';
+  const title = (ref ? ref[0] : role || o.name.replaceAll('_', ' ')) + loc;
+  if (!catalog.has(title)) {
+    const text = ref ? ref[1] : partText[pathway(o)] || '';
+    catalog.set(title, { title, text, category: o.userData.layer.slice(2).trim().toUpperCase() });
+    parts[title] = [title, text];
+  }
+  return title;
 }
 function pathway(o) {
   const data = o.userData;
@@ -194,7 +223,7 @@ function appearance() {
   pickable.length = 0;
   for (const o of objects) o.visible = visible(o);
   for (const [o, info] of meshData) {
-    const { owner, layer, color, emission, power } = info,
+    const { owner, key, layer, color, emission, power } = info,
       m = o.material,
       k = pathway(owner);
     if (!owner.visible) continue;
@@ -226,7 +255,8 @@ function appearance() {
       m.emissive.set(colored[focus]);
       m.emissiveIntensity = 0.42;
     }
-    if (owner === picked) {
+    // The full picture marks the selection itself.
+    if (key === picked && !shown) {
       m.emissive.set(0xff9148);
       m.emissiveIntensity = 0.48;
     }
@@ -236,35 +266,32 @@ function appearance() {
   redraw = true;
 }
 function caption(o) {
-  const { role, cylinder } = o.userData,
-    k = pathway(o);
-  const ref = engineCatalog[role];
-  const loc = cylinder
-    ? ' · No. ' + cylinder
-    : /_L$/.test(o.name)
-      ? ' · Left'
-      : /_R$/.test(o.name)
-        ? ' · Right'
-        : '';
-  $('partCategory').textContent = o.userData.layer.slice(2).trim().toUpperCase();
-  $('partTitle').textContent = (ref ? ref[0] : role || o.name.replaceAll('_', ' ')) + loc;
-  $('partInfo').textContent = ref ? ref[1] : partText[k] || '';
+  const { title, text, category } = catalog.get(describe(o));
+  $('partCategory').textContent = category;
+  $('partTitle').textContent = title;
+  $('partInfo').textContent = text;
 }
-function choose(o) {
-  picked = o;
-  $('part').hidden = !o;
-  if (o) caption(o);
+function choose(key) {
+  picked = key || null;
+  shown = kit?.focus(picked);
+  $('pick').hidden = !picked;
+  if (picked) {
+    const { title, text, category } = catalog.get(picked);
+    $('partCategory').textContent = category;
+    $('partTitle').textContent = title;
+    $('partInfo').textContent = text;
+  }
   appearance();
 }
 function refreshPins() {
   $('points').replaceChildren();
   pins.length = 0;
-  active($('labels'), mark);
+  active($('label'), mark);
   if (!mark) return;
   for (const [name, id, ...xyz] of labels[mode]) {
     const ob = root.getObjectByName(id);
     if (!ob?.visible) continue;
-    const b = button($('points'), 'marker', name, () => choose(ob));
+    const b = button($('points'), 'marker', name, () => choose(describe(ob)));
     b.style.setProperty('--accent', colored[pathway(ob)] || '#68e6d4');
     pins.push([b, V(...xyz)]);
   }
@@ -313,11 +340,14 @@ for (const s of [-1, 1]) {
     extents.push(V(x * s, y, z));
 }
 function frame(name) {
+  // A camera still gliding would pull the picture away again.
+  if (kit) kit.desk.run = null;
   preset = name;
   $('camera').value = name;
   const [, direction, point, width, fov] = presets[name],
     axis = V(...direction).normalize();
   camera.fov = fov || 28;
+  camera.zoom = 1;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   const target = V(...point),
@@ -374,10 +404,11 @@ function zoom(mult) {
   redraw = true;
 }
 function view(key) {
+  kit?.cut();
   mode = key;
   focus = null;
   picked = null;
-  $('part').hidden = true;
+  choose(null);
   $$('[data-view]').forEach((b) => active(b, b.dataset.view === mode));
   $('camera').replaceChildren(...cameras[key].map((s) => new Option(presets[s][0], s)));
   $('filters').replaceChildren();
@@ -390,6 +421,7 @@ function view(key) {
   section(views[key][3]);
   frame(preset);
   appearance();
+  kit?.arrive();
 }
 function filter(key) {
   filters[mode] = key;
@@ -445,6 +477,7 @@ function format(key, n) {
   }
 }
 function state(key) {
+  if (key === 'flaps' && flapGoal !== null) return flapGoal;
   return key === 'engine' ? (model.times.engine === 8 ? 1 : (model.times.engine % 8) / 8) : model.values[key];
 }
 function fillBar(slider, n) {
@@ -465,12 +498,13 @@ function manualMode() {
   playing = false;
   updatePlay();
 }
-function set(key, v) {
+function set(key, v, direct) {
   manualMode();
+  if (key === 'flaps') flapGoal = direct || reduce ? null : v;
   if (key === 'engine') {
     motor = false;
     model.set(key, 8 * v);
-  } else model.set(key, v);
+  } else if (flapGoal === null || key !== 'flaps') model.set(key, v);
   if (key === 'selector') appearance();
   redraw = true;
   display();
@@ -559,6 +593,7 @@ function demo(t, run) {
   manual = false;
   motor = false;
   rolling = false;
+  flapGoal = null;
   time = clamp(t, 0, SECONDS);
   playing = run;
   model.pose(time);
@@ -609,7 +644,7 @@ function wire() {
   $('time').oninput = () => demo(Number($('time').value), false);
   $('play').onclick = () => demo(time >= SECONDS ? 0 : time, !playing);
   $('camera').onchange = (e) => frame(e.target.value);
-  $('home').onclick = () => frame(views[mode][2]);
+  $('home').onclick = () => kit.home();
   $('zoomIn').onclick = () => zoom(0.79);
   $('zoomOut').onclick = () => zoom(1.26);
   $('reset').onclick = () => {
@@ -618,7 +653,7 @@ function wire() {
     choose(null);
     section(tab);
   };
-  $('labels').onclick = () => {
+  $('label').onclick = () => {
     mark = !mark;
     refreshPins();
     redraw = true;
@@ -646,20 +681,6 @@ function wire() {
     }
     if (e.key === 'Escape') choose(null);
   });
-  canvas.addEventListener('pointerdown', (e) => {
-    down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null;
-  });
-  canvas.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-    const rect = canvas.getBoundingClientRect();
-    ray.setFromCamera(
-      { x: ((e.clientX - rect.left) / w) * 2 - 1, y: 1 - ((e.clientY - rect.top) / h) * 2 },
-      camera,
-    );
-    const hit = ray.intersectObjects(pickable, false)[0];
-    choose(hit ? meshData.get(hit.object).owner : null);
-    down = null;
-  });
   window.addEventListener('resize', resize);
   new ResizeObserver(resize).observe(stage);
 }
@@ -672,7 +693,16 @@ function loop(now) {
       time = (time + dt) % SECONDS;
       model.pose(time);
       redraw = true;
-    } else if (manual && (motor || rolling)) {
+    } else if (flapGoal !== null) {
+      // The flaps are motor driven, so they travel and do not jump.
+      const from = model.values.flaps,
+        most = dt / 1.6,
+        to = from + clamp(flapGoal - from, -most, most);
+      model.set('flaps', to);
+      if (to === flapGoal) flapGoal = null;
+      redraw = true;
+    }
+    if (!playing && manual && (motor || rolling)) {
       if (motor) model.set('engine', (model.times.engine + dt) % SECONDS);
       if (rolling)
         for (const side of ['L', 'R', 'N']) {
@@ -694,28 +724,177 @@ function loop(now) {
         camera.updateProjectionMatrix();
       }
       display();
-      renderer.render(scene, camera);
-      movePins();
       redraw = false;
+      kit.render();
+      movePins();
     }
   }
   requestAnimationFrame(loop);
 }
-async function start() {
+// Parts that can be operated in the 3D view. The fields are explained in kit/hands.js.
+function grips() {
+  const times = (key, v) => ({ ...model.times, [key]: controlTime(curves[key], v) });
+  const lever = (views, tab, node, key, label, at, more) => ({
+    views,
+    tab,
+    node,
+    at,
+    label,
+    range: [Math.min(...curves[key].map((k) => k[1])), Math.max(...curves[key].map((k) => k[1]))],
+    get: () => state(key),
+    pose: (v) => times(key, v),
+    set: (v) => set(key, v),
+    format: (v) => format(key, v),
+    ...more,
+  });
+  const skin = ['exterior', 'cutaway'],
+    surface = (node, key, label, at, more) => lever(skin, 'flight', node, key, label, at, more);
+  // The flaps follow the hand and travel to the nearest setting when they are let go.
+  const flap = (node, at) =>
+    surface(node, 'flaps', 'Flaps', at, {
+      stops: [0, 20 / 42, 1],
+      set: (v, done) => set('flaps', v, !done),
+    });
+  const stick = (node) => ({
+    views: ['cockpit'],
+    tab: 'flight',
+    node,
+    at: [0, 0, 340],
+    label: 'Control stick: roll and pitch',
+    plane: true,
+    range: [
+      [-1, 1],
+      [-1, 1],
+    ],
+    get: () => [state('roll'), state('pitch')],
+    pose: ([r, p]) => ({ ...times('roll', r), pitch: controlTime(curves.pitch, p) }),
+    set: ([r, p]) => {
+      set('roll', r);
+      set('pitch', p);
+    },
+    format: ([r, p]) => format('roll', r) + ' / ' + format('pitch', p),
+  });
+  // Turning the propeller turns the crank with it. The value counts revolutions, one in four clip seconds.
+  const clip = (v) => (((v * 4) % SECONDS) + SECONDS) % SECONDS;
+  const crank = (views, node, label, at) => ({
+    views,
+    tab: 'power',
+    node,
+    at,
+    label,
+    steps: 96,
+    range: () => [model.times.engine / 4 - 1, model.times.engine / 4 + 1],
+    get: () => model.times.engine / 4,
+    pose: (v) => ({ ...model.times, engine: clip(v) }),
+    set: (v) => {
+      manualMode();
+      motor = false;
+      model.set('engine', clip(v));
+      redraw = true;
+      display();
+    },
+    format: (v) => Math.round((((v * 360) % 720) + 720) % 720) + '°',
+  });
+  // From the flight deck the panel hides the pedals.
+  const pedal = (node, label) =>
+    lever(['cockpit'], 'flight', node, 'yaw', label, [0, 0, -140], { off: () => preset !== 'pedals' });
+  return [
+    surface('Aileron_L', 'roll', 'Left aileron', [-1212, 81, 82]),
+    surface('Aileron_R', 'roll', 'Right aileron', [1212, 81, 82]),
+    // The tab sits on the elevator, so it is listed first.
+    surface('Trim_tab', 'trim', 'Elevator trim tab', [222, -95, 2]),
+    surface('Elevator', 'pitch', 'Elevator', [-982, -165, 5]),
+    surface('Rudder', 'yaw', 'Rudder', [-4, -446, 410]),
+    flap('Flap_L', [-1119, -317, 60]),
+    flap('Flap_R', [1119, -317, 60]),
+    lever(skin, 'cabin', 'Forward_canopy', 'canopy', 'Front canopy', [-118, -1238, 704]),
+    lever(skin, 'cabin', 'Left_rear_door', 'door', 'Rear door', [24, -836, -163]),
+    crank(['exterior', 'engine'], 'Propeller_hub', 'Propeller', [-55, -28, 512]),
+    {
+      ...crank(['engine'], 'Starter_ring_and_prop_flange', 'Ring gear: turns the crankshaft', [0, 300, 150]),
+      roles: [describe(root.getObjectByName('Crankshaft'))],
+    },
+    pedal('Pedal_arm_L_L', 'Left rudder pedal'),
+    pedal('Pedal_arm_L_R', 'Right rudder pedal'),
+    stick('Control_stick_L'),
+    stick('Control_stick_R'),
+    lever(['cockpit'], 'power', 'Throttle_lever', 'throttle', 'Throttle lever', [0, 0, 190]),
+    lever(['cockpit'], 'power', 'Governor_lever', 'governor', 'Propeller lever', [0, 0, 190]),
+    lever(['cockpit'], 'power', 'Mixture_lever', 'mixture', 'Mixture lever', [0, 0, 190]),
+    lever(['cockpit'], 'power', 'Fuel_selector', 'selector', 'Fuel selector', [0, 45, 0], {
+      stops: [-1, 1],
+    }),
+    lever(['gear'], 'ground', 'Caster_fork', 'caster', 'Nose fork', [0, -200, 0]),
+  ];
+}
+// Zoom to part for a perspective camera: the kit's own version assumes an orthographic one.
+function zoomTo(list) {
+  const box = this.bounds(list);
+  if (!box) return;
+  const from = this.save();
+  this.back ??= from;
+  const centre = box.getCenter(V()),
+    half = Math.tan(T.MathUtils.degToRad(camera.fov / 2)),
+    fit = (box.getSize(V()).length() / 2 / (half * Math.min(1, camera.aspect))) * 1.25,
+    distance = clamp(fit, 0.32, from.p.distanceTo(from.t)),
+    card = $('pick'),
+    low = card.hidden || card.classList.contains('kit-high') ? 0 : card.offsetHeight;
+  // The open card covers the bottom of the stage, so the part sits above the middle.
+  centre.addScaledVector(V(0, 1, 0).applyQuaternion(camera.quaternion), -(low / h) * distance * half);
+  const away = from.p.clone().sub(from.t).setLength(distance);
+  this.glide(from, { p: centre.clone().add(away), t: centre, z: 1 });
+}
+// Everything the lesson pages need, under readable names.
+const runtime = () => ({
+  setIcon,
+  icon,
+  GLTFLoader,
+  Vector: T.Vector3,
+  canvas,
+  stage,
+  scene,
+  camera,
+  renderer,
+  orbit,
+  root,
+  model,
+  software,
+  objects,
+  meshData,
+  floor,
+  ray,
+  zoom,
+  caption,
+  finish,
+  Look,
+  Streams,
+  Group: T.Group,
+  Mesh: T.Mesh,
+  BoxGeometry: T.BoxGeometry,
+});
+function createRenderer() {
   renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: true,
     powerPreference: 'high-performance',
   });
-  const gl = renderer.getContext(),
-    debug = gl.getExtension('WEBGL_debug_renderer_info');
-  software = debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+  software = isSoftware(renderer);
   renderer.setPixelRatio(software ? 1 : Math.min(2, devicePixelRatio || 1));
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.13;
+}
+async function start() {
+  try {
+    createRenderer();
+  } catch (err) {
+    // A lesson can draw with the processor alone.
+    if (!lesson) throw err;
+    renderer = null;
+    software = true;
+  }
   const gltf = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
@@ -731,16 +910,53 @@ async function start() {
     redraw = true;
   });
   prepare();
+  if (lesson) return window.thermalLesson(runtime());
   wire();
+  kit = attach({
+    canvas,
+    stage,
+    renderer,
+    scene,
+    camera,
+    orbit,
+    root,
+    software,
+    reduce,
+    meshes: meshData,
+    parts,
+    role: (owner) => describe(owner),
+    wake: () => (redraw = true),
+    view: () => mode,
+    labels: () => true,
+    selected: () => picked,
+    current: () => ({ ...model.times }),
+    apply: (times) => {
+      Object.assign(model.times, times);
+      model.apply();
+    },
+    choose,
+    frame: () => frame(views[mode][2]),
+    // A grabbed part stops the demonstration and brings its slider into view.
+    hold: (handle) => {
+      flapGoal = null;
+      manualMode();
+      if (handle && tab !== handle.tab) section(handle.tab);
+      display();
+      redraw = true;
+    },
+    handles: grips(),
+  });
+  kit.desk.zoomTo = zoomTo;
   resize();
   view('exterior');
   demo(0, playing);
-  renderer.render(scene, camera);
+  kit.render();
   $('loader').hidden = true;
   requestAnimationFrame(loop);
 }
 start().catch((err) => {
   console.error(err);
+  window.thermalFallback?.(err);
   $('loader').textContent =
     'The aircraft could not load. Open the downloaded HTML in a browser with WebGL 2 enabled. ' + err.message;
 });

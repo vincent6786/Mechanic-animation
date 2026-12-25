@@ -1,16 +1,18 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const vm=require('node:vm')
+// How many pictures the software renderer has drawn. Each one must hold visible pixels.
+let pictures=0
 // Execute the real offline loaders, animation, camera and lesson. Supply only a
 // minimal document and replace the GPU backend for command-line testing.
 async function run(phase,fallback=false){
- const page=fs.readFileSync('public/systems/DA40-'+phase+'.html','utf8')
+ const page=fs.readFileSync((process.argv[2]??'public/systems')+'/DA40-'+phase+'.html','utf8')
  const ids={},make=id=>{
    const e={id,children:[],style:{setProperty(){}},dataset:{},classList:{toggle(){},remove(){},contains(){return false}},
-     addEventListener(){},removeEventListener(){},getRootNode:()=>document,clientWidth:960,clientHeight:646,
+     addEventListener(){},removeEventListener(){},getRootNode:()=>document,clientWidth:192,clientHeight:128,
      setAttribute(k,v){this[k]=v},set innerHTML(s){for(const m of s.matchAll(/id="(\w+)"/g))make(m[1]);this.html=s},
      before(...args){this.append(...args)},append(...args){for(const a of args)if(a?.id)ids[a.id]=a;this.children.push(...args)},add(a){this.append(a)},
      replaceChildren(...args){this.children=[];this.append(...args)},insertAdjacentHTML(){},remove(){},
-     after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0))},setTransform(){},clearRect(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
+     after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0));pictures++},setTransform(){},clearRect(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
    if(id)ids[id]=e
    return e
  }
@@ -18,15 +20,17 @@ async function run(phase,fallback=false){
  ids.rate.value='1'
  const document={getElementById:k=>ids[k],querySelectorAll:()=>[],querySelector:k=>ids[k]||make(k),
    addEventListener(){},removeEventListener(){},body:make(),createElement:()=>make()}
+ global.addEventListener=()=>{}
  const env={document,window:global,self:global,Option:class{},ResizeObserver:class{observe(){}},
   setInterval(){},matchMedia:()=>({matches:false}),requestAnimationFrame(){},assert,phase,console}
  let code=page.split('<script>').slice(1).map(x=>x.split('</script>')[0]).join('\n')
- code=code.replace(/function Oh\(\)\{try\{V3=new No.*?let t=await new Go/, 'function Oh(){V3={setPixelRatio(){},setSize(){},render(scene,camera){scene.updateMatrixWorld();camera.updateMatrixWorld()}};qs=true;let t=await new Go')
-  .replace(/function Vh\(\)\{if\(!qs\)\{let i=new ko.*?function t\(/,'function Vh(){function t(')
-  .replace(/Oh\(\).catch\(i=>\{console.error\(i\).*?\}\);\}\)\(\);/,'return Oh()})();')
+ const soft=/([\w$]{1,9})=[\w$]{1,9}\(([\w$]{1,9})\),\2\.setPixelRatio/.exec(code)[1]
+ code=code.replace(/function ([\w$]{1,9})\(\)\{([\w$]{1,9})=new [\w$]{1,9}\(\{canvas:/,(m,f,r)=>'function '+f+'(){'+r+'={setPixelRatio(){},setSize(){},render(a,b){a.updateMatrixWorld();b.updateMatrixWorld()}};'+soft+'=!0;return;'+r+'=new Object({canvas:')
+  .replace(/([\w$]{1,9})\(\)\.catch\(([\w$]{1,9})=>\{console\.error\(\2\),window\.thermalFallback[\s\S]*?\}\);\}\)\(\);/,'return $1()})();')
   .replace('await init()','await init();('+tests.toString()+')()')
  if(fallback)code=code.split('window.thermalFallback=')[0]+'return thermalLesson(null)'
- else code=code.replace(/window.thermalFallback=.*?;\s*\(\(\)=>/,'return (()=>')
+ else code=code.replace(/window\.thermalFallback=.*?;\s*\(\(\)=>/,'return (()=>')
+ code=fallback?code:code.replace('return (()=>','window.thermalLesson=thermalLesson;return (()=>')
  const fn=new Function(...Object.keys(env),code)
  await fn(...Object.values(env))
  function tests(){
@@ -48,8 +52,8 @@ async function run(phase,fallback=false){
    assert(right.heaterSupply<left.heaterSupply&&normal.heaterSupply===left.heaterSupply)
    if(!runtime){assert.equal(mode,'plan');return}
    assert(Object.keys(modelNodes).length>=30)
-   assert(xf.size>200)
-   assert(ta.getObjectByName('Lycoming_IO_360_M1A').visible)
+   assert(meshData.size>200)
+   assert(airframe.getObjectByName('Lycoming_IO_360_M1A').visible)
    assert.equal(tracers,false);$('play').onclick();assert(tracers)
    for(const [id] of modes()){
      for(const fault of [false,true]){switchMode(id)
@@ -81,7 +85,11 @@ async function run(phase,fallback=false){
    for(const group of ['cases','data','controls']){$('tab-'+group).onclick();frame(last+60)}
    $('reset').onclick();frame(last+60);assert.equal(mode,'model')
    assert.equal(s.leak,false)
-   console.log(phase, Object.keys(modelNodes).length,'thermal assemblies,',xf.size,'base meshes,',flows.length,'tracer runs')
+   console.log(phase, Object.keys(modelNodes).length,'thermal assemblies,',meshData.size,'base meshes,',flows.length,'tracer runs')
  }
 }
-;(async()=>{for(const phase of ['Cabin','Cooling']){await run(phase);await run(phase,true)}})().catch(e=>{console.error(e);process.exitCode=1})
+;(async()=>{for(const phase of ['Cabin','Cooling']){
+  pictures=0;await run(phase);assert(pictures>0,'The 3D view of '+phase+' drew no picture')
+  await run(phase,true)
+}
+console.log('Cabin and cooling passed, with and without 3D')})().catch(e=>{console.error(e);process.exitCode=1})

@@ -88,7 +88,10 @@ export const catalog = {
       'Spark plugs & leads',
       'There are two plugs per cylinder. The ignition leads are shown with simplified routing.',
     ],
-    magnetos: ['Magnetos', 'Two engine-driven magnetos at the rear supply ignition to the spark plugs.'],
+    magnetos: [
+      'Magnetos',
+      'Two engine-driven magnetos at the rear make the spark. Each magneto fires one plug in every cylinder.',
+    ],
   },
   Accessories: {
     accessories: [

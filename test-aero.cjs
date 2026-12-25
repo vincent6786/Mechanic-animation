@@ -4,7 +4,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict')
 const out=process.env.AERO_PROOF
 const paint=out?require('@napi-rs/canvas'):null
 async function run(){
- const file=fs.readFileSync('public/systems/DA40-Aerodynamics.html','utf8')
+ const file=fs.readFileSync((process.argv[2]??'public/systems')+'/DA40-Aerodynamics.html','utf8')
  const ids={},canvases={},sizes=process.env.SMALL?[382,326,361,125]:[940,530,627,164]
  const make=(id,canvas=false)=>{
   const graph=['graph','chart'].includes(id)

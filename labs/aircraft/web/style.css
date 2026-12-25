@@ -261,7 +261,7 @@ canvas:active {
 .camera,
 .stack,
 #filters,
-#part,
+#pick,
 .marker {
   box-shadow: 0 3px 12px #02081020;
   border: 1px solid #4052679c;
@@ -385,7 +385,7 @@ em {
 #hint svg {
   width: 15px;
 }
-#part {
+#pick {
   position: absolute;
   bottom: 52px;
   left: 23px;
@@ -396,34 +396,47 @@ em {
   align-items: flex-start;
   gap: 12px;
 }
-#part div {
+#pick div {
   flex: 1;
 }
-#part strong {
+#pick strong {
   display: block;
   font-size: 17px;
   margin: 6px 0 2px;
   letter-spacing: -0.35px;
 }
-#part span,
+#pick span,
 #noteHead,
 .eyebrow {
   font: 10px var(--mono);
   letter-spacing: 1.45px;
   color: var(--mint);
 }
-#part p,
+#pick p,
 #note p {
   font-size: 12px;
   line-height: 1.6;
   color: #b0c2d1;
   margin-top: 6px;
 }
-#part p:empty {
+#pick p:empty {
   display: none;
 }
 #clear {
   margin: -7px -8px 0 0;
+}
+#pick {
+  flex-wrap: wrap;
+}
+#pick .kit-actions {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+#pick.kit-high {
+  top: 72px !important;
+}
+.kit-finding #points {
+  visibility: hidden;
 }
 aside {
   width: var(--sidebar);
@@ -997,7 +1010,7 @@ a {
     width: 16px;
     height: 16px;
   }
-  #part {
+  #pick {
     left: 10px;
     bottom: 9px;
     max-width: calc(100% - 164px);
@@ -1005,15 +1018,15 @@ a {
     padding: 8px;
     gap: 1px;
   }
-  #part span {
+  #pick span {
     font-size: 8px;
     letter-spacing: 0.5px;
   }
-  #part strong {
+  #pick strong {
     font-size: 13px;
     margin: 3px 0;
   }
-  #part p {
+  #pick p {
     display: none;
   }
   #clear {
@@ -1170,11 +1183,11 @@ a {
   #chapters {
     top: 20px;
   }
-  #part {
+  #pick {
     left: 9px;
     bottom: 9px;
   }
-  #part p {
+  #pick p {
     display: none;
   }
 }
