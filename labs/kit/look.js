@@ -31,7 +31,7 @@ const names = {
   metal: 'Aluminum|Chromium|Nickel|Bronze|Brass|Copper|Burnished|Bright edge|Edge|Wire|Anodized|Linen',
   dark: 'Steel|Forged steel|Nitrided steel|Exhaust|Track|Shadow',
   paint:
-    'Porcelain|Vermilion|Oxide|Cobalt|Body|Enamel|Slate|Blade|Clamp|Sleeve|Pinstripe|Flight blue|Lagoon|Flaps|Stripe|Underwing|Coral|Red edge|Amber|Pitch|Roll|Yaw|Trim|North|South|Panel|Blue knob|Ruby|Bone|Line|Casing|Bezel',
+    'Porcelain|Vermilion|Oxide|Cobalt|Body|Enamel|Slate|Blade|Clamp|Sleeve|Pinstripe|Flight blue|Lagoon|Flaps|Stripe|Underwing|Ceramic|Seam|Hydraulic|Fuel tank|Fuel feed|Landing light|Position red|Position green|Coral|Red edge|Amber|Pitch|Roll|Yaw|Trim|North|South|Panel|Blue knob|Ruby|Bone|Line|Casing|Bezel',
   rubber: 'Rubber|RubberBlue|Hose|Seal|Graphite|Carbon|Black|Pad|Leather|Seat insert|Seat piping|Paper|Dark',
   cut: 'Cut|Section|Section orange|Pale|Flash',
 };

@@ -218,7 +218,7 @@ function routeStep() {
     [
       ['inlet'],
       'Outside air enters below the cowl',
-      'The lower intake duct leads to the filter housing. Blue markers trace this normal source.',
+      'The lower intake duct leads to the filter housing. Blue streamlines trace this normal source.',
     ],
     [
       ['filter', 'block'],
@@ -333,7 +333,7 @@ function lesson() {
   if (alt > 0.99 && block > 0.99)
     return [
       'Airflow resumes around the blockage',
-      'The filter remains blocked. Amber markers follow the new path from the engine bay through the fuel servo toward the cylinders.',
+      'The filter remains blocked. Amber streamlines follow the new path from the engine bay through the fuel servo toward the cylinders.',
     ];
   if (alt > 0.01)
     return [
@@ -347,7 +347,7 @@ function lesson() {
     ];
   return [
     'Normal induction · filtered air',
-    'Follow the blue markers from the lower cowl inlet through the paper filter, then through the servo toward the engine.',
+    'Follow the blue air from the lower cowl inlet through the paper filter, then through the servo toward the engine.',
   ];
 }
 function display() {

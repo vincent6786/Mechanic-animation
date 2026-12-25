@@ -269,7 +269,7 @@ function routeStep() {
     [
       ['return', 'sump'],
       'Gravity brings oil back',
-      'Follow the green markers from the rocker boxes and crankcase back into the sump. The engine-driven pump keeps the loop going.',
+      'Follow the green oil from the rocker boxes and crankcase back into the sump. The engine-driven pump keeps the loop going.',
     ],
   ][stepIndex];
 }

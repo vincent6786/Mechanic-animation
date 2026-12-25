@@ -328,6 +328,19 @@ export class Desk {
       last[last.length - 1].before(h, p, h2, p2);
     }
     window.addEventListener('keydown', (e) => this.key(e));
+    window.addEventListener('hashchange', () => this.open());
+  }
+  // The address can name a view, as in DA40-Oil.html#pump.
+  open() {
+    const want = location.hash.slice(1);
+    if (want && want !== this.view?.()) [...document.querySelectorAll('nav [data-view]')].find((b) => b.dataset.view === want)?.click();
+  }
+  // Tells the page around the lab which view is on screen, so that it can offer a link to it.
+  tell() {
+    const now = this.view?.();
+    if (!now || now === this.told) return;
+    this.told = now;
+    if (parent !== window) parent.postMessage({ view: now }, location.origin === 'null' ? '*' : location.origin);
   }
   key(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;

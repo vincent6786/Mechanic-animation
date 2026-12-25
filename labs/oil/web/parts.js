@@ -72,11 +72,11 @@ export const parts = {
   ],
   air: [
     'Cooling air',
-    'The blue markers pass through the gaps between oil channels. With a warm engine, reducing airflow reduces heat transfer even if the oil route stays the same.',
+    'The blue air passes through the gaps between oil channels. With a warm engine, reducing airflow reduces heat transfer even if the oil route stays the same.',
   ],
   flow: [
     'Moving tracers',
-    'Amber traces oil supply, green traces oil returning to the sump and blue traces cooling air. Marker sizes illustrate changes in the active route. They are not flow measurements.',
+    'Amber traces oil supply, green traces oil returning to the sump and blue traces cooling air. The width of the flow shows which route is active. They are not flow measurements.',
   ],
 };
 const p = 'Pump_mount',

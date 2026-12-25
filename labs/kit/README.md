@@ -82,6 +82,9 @@ flow.update(clock, (kind, key) => strength); // before kit.render(). 0 hides the
 
 `Pockets` fills the tooth gaps of a gear pump, see `oil/web/viewer.js`.
 
+A lab opens at one of its views when the address names it (`DA40-Oil.html#pump`), and it reports view changes to
+the page around it with `postMessage({ view })`. The home page uses both.
+
 Colours mean the same in every lab: amber supply, mint metered or return, blue air, orange hot. `flow.tint()` changes the colour along a path, for example hot to cool.
 
 ## Check

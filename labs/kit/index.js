@@ -104,7 +104,9 @@ export function attach(o) {
       if (first) {
         first = false;
         desk.ready = true;
+        desk.open();
       }
+      desk.tell();
     },
     // Returns true when the picture shows the selection itself, so the viewer can skip its own tint.
     focus(role) {
