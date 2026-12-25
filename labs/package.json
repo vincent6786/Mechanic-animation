@@ -6,7 +6,7 @@
   "description": "Diamond DA40-180 and Lycoming engine systems in Blender and Three.js",
   "scripts": {
     "build:cockpit": "node electrical/tools/build.mjs && node enginelab/tools/build.mjs && node oil/tools/build.mjs && node propstudy/tools/build.mjs && python3 cockpit/rebuild.py",
-    "test:cockpit": "python3 cockpit/test.py",
+    "test:cockpit": "node cockpit/test.cjs",
     "model": "blender --background --factory-startup --python-exit-code 1 --python blender/build.py",
     "optimize": "node tools/optimize.mjs",
     "test": "npm run test:engine && npm run aircraft:test && npm run prop:test && npm run fuel:test && npm run ignition:test && npm run oil:test && npm run induction:test && npm run brakes:test && npm run electrical:test && npm run enginelab:test",

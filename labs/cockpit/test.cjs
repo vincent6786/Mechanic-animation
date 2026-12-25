@@ -1,0 +1,174 @@
+// Interaction tests of the offline G1000 simulator. Run in labs/ after `python3 cockpit/rebuild.py`:
+//   NODE_PATH=$(npm root -g) node cockpit/test.cjs [file.html]
+const assert = require('node:assert/strict'),
+  path = require('node:path'),
+  { pathToFileURL } = require('node:url'),
+  { chromium } = require('playwright');
+const file = pathToFileURL(path.resolve(process.argv[2] ?? 'dist/DA40-G1000-Simulator.html')).href;
+const parts = {
+  async cases({ a, e, check }) {
+    await check("values(0).volt===28.1 && cases.length===17");
+    await check("light('rpm',2780)===white&&light('rpm',2781)===warn&&light('oil',55)===yellow&&light('oil',56)===white&&light('oil',98)===warn&&light('qty',3)===yellow");
+    await a.click('#mfdunit > g[data-key="key0"]');
+    await check("page==='ENGINE'");
+    await e('start(1);t=15;playing=false;render()');
+    await a.selectOption('#loss', '10');
+    await a.click('#pfdunit > g[data-key="key0"]');
+    await a.click('#pfdunit > g[data-key="key2"]');
+    await check("rev[0]==='SYSTEM'&&$('pfd').textContent.includes('OIL PRES LO')&&!$('mfd').textContent");
+    const messages = { 1: 'OIL PRES LO', 2: 'OIL PRES LO', 3: 'FUEL PRES LO', 5: 'LOW VOLTS', 8: 'AHRS FAILURE', 12: 'FUEL PRES HI', 16: 'L FUEL LOW' };
+    for (let j = 0; j < 17; j++) {
+      await e(`start(${j});t=16;playing=false;page='MAIN';render();act(${j === 10 ? 0 : 1},'key0')`);
+      assert.equal(await e('values(t).f'), j);
+      if (j === 9 || j === 10) {
+        await e(`act(${j === 10 ? 0 : 1},'key2')`);
+        await check("rev[k===10?0:1]==='SYSTEM'&&!$(k===9?'pfd':'mfd').textContent");
+      } else await check("page==='ENGINE'&&$('mfd').textContent.includes('TEMPERATURE')");
+      if (messages[j]) assert((await e("$('pfd').textContent")).includes(messages[j]), `${j} ${messages[j]}`);
+      if (j === 6) await check("powerData(values(t)).bad && !$('mfd').textContent.includes('2300')");
+      if (j === 7) await check("$('pfd').textContent.includes('OAT ×')");
+      if (j === 13) await check('values(t).temp>245');
+      if (j === 14) await check('powerData(values(t)).cht[1]>500');
+      if (j === 15) await check('values(t).rpm>2780');
+      await check("!/(NaN|undefined|Infinity)/.test($('deck').innerHTML)");
+    }
+  },
+  async panel({ a, e, check }) {
+    await e('start(0);playing=false;render()');
+    await a.click('#audio [data-key=BACKUP]');
+    await check("back&&$('pfd').textContent.includes('OIL PRES')&&$('mfd').textContent.includes('OIL PRES')");
+    await a.click('#backup');
+    await a.selectOption('#profile', 'school');
+    await e("act(1,'key0');act(1,'key2')");
+    await check("$('mfd').textContent.includes('TTL TIME IN SVC')&&$('mfd').textContent.includes('GAL REM')");
+    await e("act(1,'key6');act(1,'key4')");
+    await check('fuelEst===39.2&&spent===0');
+    await e("act(1,'key10')");
+    await check("schoolPage===''");
+    await a.click('#restore');
+    await a.click('[data-pose="1"]');
+    await e('t=15;render()');
+    await check('aircraft().alt>3600&&sim.ias===80');
+    await a.click('[data-tab=motor]');
+    await a.click('#sweep');
+    await a.waitForFunction('sim.mix>1');
+    await e('sim.mix=99');
+    await a.waitForFunction('!sweep');
+    await check("peaks(values(t)).order.join()==='2,0,1,3'&&$('peakText').textContent.includes('4/4')");
+    await a.click('#rich');
+    await check('sim.mix===0');
+    await a.click('[data-tab=radios]');
+    await a.locator('#radioControls [data-cmd="k+"]').first().click();
+    await a.locator('#radioControls [data-cmd=swap]').first().click();
+    await check('rx.COM.channels[0][0]===123475');
+    await a.click('#audio [data-key="mic:1"]');
+    await check('mic===1&&listen[1]');
+    await a.click('#xpBtn');
+    for (const n of ['CODE', '4', '5', '2', '1']) await a.click(`#digits [data-xp="${n}"]`);
+    await check("xp.code==='1200'&&xp.draft==='4521'");
+    await a.waitForFunction("xp.code==='4521'");
+    await a.click('#vfrBtn');
+    await check("xp.code==='1200'");
+    await a.click('#vfrBtn');
+    await check("xp.code==='4521'");
+    await e("xpPress('XPDR');xpPress('CODE');xpPress('3');xp.due=now()-1");
+    await a.waitForFunction('!menu && !xp.draft');
+    await check("xp.code==='4521'");
+    await a.click('#identBtn');
+    await check('xp.ident>now()');
+    await e("act(1,'FPL');act(1,'FMS+');act(1,'ENT')");
+    await check("destination===3&&page==='MAIN'");
+    await a.click('#random');
+    await check("blind&&tab==='study'&&$('scenario').value===''");
+    await a.selectOption('#answer', String(await e('k')));
+    await a.click('#check');
+    await check("!blind&&$('result').textContent.startsWith('Correct')");
+  },
+  // Knobs turn by dragging, one step every 15 degrees. A press still steps once and the centre syncs.
+  async knobs({ a, e, check }) {
+    const ring = async (unit, id, degrees, radius) => {
+      const [x, y, k] = await a.evaluate(
+        ([u, d]) => {
+          const m = document.querySelector(`#${u} [data-key="${d}"]`).getScreenCTM();
+          return [m.e, m.f, m.a];
+        },
+        [unit, id],
+      );
+      const at = (d) => [x + k * radius * Math.cos((d * Math.PI) / 180), y + k * radius * Math.sin((d * Math.PI) / 180)];
+      await a.mouse.move(...at(-60));
+      await a.mouse.down();
+      for (let i = 1; i <= 12; i++) await a.mouse.move(...at(-60 + (degrees * i) / 12));
+      await a.mouse.up();
+      await a.waitForTimeout(150);
+      return [x, y, k];
+    };
+    await e('start(0);playing=false;hdg=220;setAlt=3500;render()');
+    await ring('pfdunit', 'HDG+', 152, 24);
+    await check('hdg===230');
+    await ring('pfdunit', 'ALT+', -47, 24);
+    await check('setAlt===3200');
+    await ring('pfdunit', 'COM:M+', 32, 40);
+    await check('rx.COM.channels[0][1]===125450');
+    await ring('pfdunit', 'COM:k+', 32, 24);
+    await check('rx.COM.channels[0][1]===125500');
+    // Clockwise shows a larger area, as in the Garmin guides.
+    const range = await e('range');
+    await ring('mfdunit', 'OUT', 17, 24);
+    assert.equal(await e('range'), range + 1);
+    const [x, y, k] = await ring('pfdunit', 'HDG+', 0, 24);
+    await check('hdg===231');
+    await a.mouse.click(x - 24 * k, y);
+    await check('hdg===230');
+    await a.mouse.click(x, y);
+    await check('hdg===aircraft().hdg');
+    await e("location.hash='mfd'");
+    await a.waitForFunction("$('deck').dataset.layout==='mfd'");
+  },
+  async widths({ a, e }) {
+    for (const width of [390, 768, 1024, 1440]) {
+      await a.setViewportSize({ width, height: 940 });
+      await e('clearAll()');
+      for (const name of ['flight', 'motor', 'radios', 'study', 'inspect']) {
+        await e(`selectTab('${name}')`);
+        const w = await e('document.documentElement.scrollWidth');
+        assert(w <= width + 1, `${name} ${width} ${w}`);
+      }
+    }
+  },
+};
+for (let i = 0; i < 4; i++)
+  parts['model' + (i + 1)] = async ({ a, e, check }) => {
+    await a.setViewportSize({ width: 890, height: 710 });
+    await e("sim.heading=143;act(0,'SYNC');sim.rpm=2410;render()");
+    await check('hdg===143');
+    await e("selectTab('inspect')");
+    await a.locator('#models button').nth(i).click();
+    const frame = a.frameLocator('iframe');
+    await frame.locator('canvas').first().waitFor({ state: 'visible' });
+    await frame.locator('#loader').waitFor({ state: 'hidden' });
+    await a.waitForTimeout(300);
+    await a.click('#closeModel');
+    await check("!$('modelsBox').open&&!document.querySelector('iframe')&&sim.rpm===2410&&!playing");
+  };
+(async () => {
+  const b = await chromium.launch();
+  const results = await Promise.allSettled(
+    Object.entries(parts).map(async ([name, run]) => {
+      const context = await b.newContext({ offline: true, viewport: { width: 1440, height: 950 }, reducedMotion: 'reduce' }),
+        a = await context.newPage(),
+        errors = [];
+      a.on('pageerror', (x) => errors.push(x.message.slice(0, 200)));
+      a.setDefaultTimeout(name.startsWith('model') ? 60000 : 12000);
+      await a.goto(file);
+      const e = (code) => a.evaluate(code);
+      const check = async (code) => assert(await e(code), code);
+      await run({ a, e, check });
+      assert.deepEqual(errors, []);
+      await context.close();
+    }),
+  );
+  await b.close();
+  const names = Object.keys(parts);
+  results.forEach((r, i) => console.log(names[i], r.status === 'fulfilled' ? 'passed' : 'FAILED ' + (r.reason.message ?? r.reason).split('\n').slice(0, 4).join(' ')));
+  process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;
+})();

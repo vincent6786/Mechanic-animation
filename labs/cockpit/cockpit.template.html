@@ -14,7 +14,7 @@ button,select{padding:8px 13px;background:#162735}button.on{background:#193c43}
 #scenario{width:auto;min-width:194px;background:#091824}#clock{min-width:55px;text-align:center}#engineKey{border-color:#68ead0;color:#90ffe2}#backup:before{content:'●';color:#ff5843;margin-right:7px}
 #wrap{overflow-x:auto;scrollbar-width:thin}#deck{display:grid;grid-template-columns:1360fr 158fr 1360fr;background:#030609;border-radius:12px;position:relative;gap:.5%;padding:.45%;box-shadow:inset 0 0 0 2px #36404a}
 #deck svg{background:transparent;font:600 17px Arial,sans-serif;white-space:pre;border-radius:0}#deck text{stroke:none;pointer-events:none;letter-spacing:.1px}
-#deck [data-key]{cursor:pointer}#deck [data-key]:hover rect,#deck [data-key]:focus rect{stroke:#62eed3;stroke-width:2}#deck [data-key]:active{opacity:.7}
+#deck [data-key]{cursor:pointer}#deck [data-key]:hover rect,#deck [data-key]:focus rect{stroke:#62eed3;stroke-width:2}#deck [data-key]:active{opacity:.7}#deck .turn~[data-key]{touch-action:none;cursor:grab}#deck .turn~[data-key]:active{cursor:grabbing;opacity:1}
 #deck[data-layout=pfd],#deck[data-layout=mfd]{grid-template-columns:1fr;max-width:min(100%,max(795px,calc(148dvh - 276px)));margin:auto}
 [data-layout=pfd] #mfdunit,[data-layout=mfd] #pfdunit,#deck:not([data-layout=both]) #audio{display:none}
 .summary{margin:12px 0 16px;gap:15px}#event{margin:0}#prompt{font-size:13px}
@@ -69,8 +69,8 @@ __panel.html__
 <p>Press the center of HDG to sync the bug. Click either half of HDG, ALT or CRS/BARO for the selected heading, altitude or altimeter setting. Use bank and vertical speed with Play to watch heading and altitude change. The values are independent practice inputs. They do not model aircraft performance.</p>
 <h3>Engine and failure practice</h3><p>Open Engine, then Run sweep. Each synthetic EGT curve peaks at a different mixture position. Cyan markers show modeled peaks with first, last and Δ peak indications. The display reconstructs peaks from slider position. Mixture and time are illustrative. This is not a leaning procedure.</p>
 <p>Select a scenario to start a 20-second sequence. Events begin at 4 seconds. Scrub or pause to inspect the indications. Case review shows signal paths, a trend plot and a quiz. Reset all restores the default cruise setup. The 3D systems run independently.</p>
-<h3>Radio practice</h3><p>Select Radios &amp; XPDR to tune either standby frequency, swap it or practice entering a code. On the bezel, click the center of a COM or NAV knob to switch radios, and the sides of its rings to tune. The audio panel models MIC selection and listening lights only. The simulator uses 25 kHz COM channels, a US VFR preset and illustrative frequencies. No audio or transmission is generated. Timer and transponder delays use real time.</p>
-<h3>Shortcuts and scope</h3><p>1 / 2 / 3 select cockpit, PFD and MFD. E opens the engine view, B toggles backup and Space plays or pauses. The map, wind and route are synthetic. Use the FPL and Direct-to keys to explore the sample fixes. Approach procedures, volume controls and full FMS programming are outside the model. The display is for study only.</p>
+<h3>Radio practice</h3><p>Select Radios &amp; XPDR to tune either standby frequency, swap it or practice entering a code. On the bezel, click the center of a COM or NAV knob to switch radios. Drag around its outer or inner ring to tune, or click the sides. The audio panel models MIC selection and listening lights only. The simulator uses 25 kHz COM channels, a US VFR preset and illustrative frequencies. No audio or transmission is generated. Timer and transponder delays use real time.</p>
+<h3>Shortcuts and scope</h3><p>Turn a knob by dragging around it, with the wheel, or by clicking its left or right side. RANGE turned clockwise shows a larger area. 1 / 2 / 3 select cockpit, PFD and MFD. E opens the engine view, B toggles backup and Space plays or pauses. The map, wind and route are synthetic. Use the FPL and Direct-to keys to explore the sample fixes. Approach procedures, volume controls and full FMS programming are outside the model. The display is for study only.</p>
 <p>Garmin Pilot’s Guide §§3.3–3.4 and chapter 4, printed pp. 93–98, 106–107 and 118–123 cover lean indications, tuning and transponder controls. FCTM §1.5 supplies the example annunciations. Presets, failure progression and sampled quantities are illustrative.</p>
 <h2>Reference editions</h2>
 <p>Garmin Diamond DA40/40F Pilot’s Guide 190-00592-07 Rev D, figures 1-6, 2-1 and 3-1 through 3-11. The normal full ENGINE page follows the DA40 figure on printed page 81. The backup layout follows §3.4. The simplified PFD omits the backup inset map in line with the supplied supplement.</p>
@@ -173,9 +173,9 @@ function key(x,y,name,w=57,h=34,id=name){
  return '<g'+act+'>'+rect(x-w/2-2,y-h/2-1,w+4,h+5,7,'#07090a','#50555a')+rect(x-w/2,y-h/2,w,h,6,'url(#rubber)','#50555a')+text(x,y+5,name,white,name.length>5?11:14)+'</g>'
 }
 function knob(x,y,r,label,action=false){
- let s=circle(0,3,r+5,'#08090a','#54575b',2)+circle(0,0,r,'url(#dial)','#111',2)
+ let s=circle(0,3,r+5,'#08090a','#54575b',2)+'<g class="turn">'+circle(0,0,r,'url(#dial)','#111',2)
  for(let i=0;i<40;i++)s+='<path transform="rotate('+9*i+')" d="M0 '+(-r)+'v'+r*.16+'" stroke="#090b0c" stroke-width="3"/>'
- s+=circle(0,0,r*.68,'url(#rubber)','#050608',3)+circle(0,0,r*.49,'#26292c','#45494b',2)
+ s+=circle(0,0,r*.68,'url(#rubber)','#050608',3)+circle(0,0,r*.49,'#26292c','#45494b',2)+path('M0 '+(-r*.44)+'v'+r*.16,'#7d848a',2.4)+'</g>'
  if(['NAV','COM'].includes(label)){
  for(let [rad,cmd] of [[47,'M'],[30,'k']])for(let side of [-1,1]){
  const id=label+':'+cmd+(side>0?'+':'-')
@@ -184,7 +184,7 @@ function knob(x,y,r,label,action=false){
  s+='<g role="button" tabindex="0" aria-label="'+label+' select" data-key="'+label+':select">'+circle(0,0,14,'transparent')+'</g>'
  }
  if(label==='FMS')s+=['FMS-','FMS+'].map((a,i)=>'<g data-key="'+a+'" role="button" tabindex="0" aria-label="'+a+'">'+box(i?0:-44,-40,44,80,'transparent')+'</g>').join('')
- if(action)s+=text(-23,5,'−',white,19)+text(23,5,'+',white,19)+['OUT','IN'].map((a,i)=>'<g data-key="'+a+'" role="button" tabindex="0" aria-label="Zoom '+a+'">'+box(i?0:-44,-40,44,80,'transparent')+'</g>').join('')
+ if(action)s+=text(-23,5,'−',white,19)+text(23,5,'+',white,19)+['IN','OUT'].map((a,i)=>'<g data-key="'+a+'" role="button" tabindex="0" aria-label="Zoom '+a+'"><title>'+(i?'Clockwise: larger range':'Counter-clockwise: smaller range')+'</title>'+box(i?0:-44,-40,44,80,'transparent')+'</g>').join('')
  if(['HDG','ALT','CRS / BARO'].includes(label))s+=['-','+'].map((a,i)=>'<g data-key="'+label+a+'" role="button" tabindex="0" aria-label="'+label+a+'">'+box(i?0:-43,-39,43,78,'transparent')+'</g>').join('')
  if(label==='HDG')s+='<g role="button" tabindex="0" data-key="SYNC" aria-label="Sync heading bug">'+circle(0,0,14,'transparent')+'</g>'
  return group(x,y,s+text(0,-r-12,label,white,15))
@@ -486,6 +486,7 @@ function setLayout(name){
  $('deck').dataset.layout=name
  document.querySelectorAll('#views button').forEach(b=>b.className=b.dataset.view===name?'on':'')
  $('wrap').scrollLeft=0
+ if(parent!==window)parent.postMessage({view:name},location.origin==='null'?'*':location.origin)
 }
 function audio(){
  let s=rect(3,3,152,908,18,'url(#pfdcase)','#57585a')+text(79,37,'GARMIN',white,20)
@@ -593,7 +594,36 @@ function handle(e){
  else act(target.closest('#pfdunit')?0:1,target.dataset.key)
 }
 $('deck').addEventListener('pointerdown',e=>{if(e.target.closest('svg[id=pfd],svg[id=mfd]')&&e.target.closest('[data-key]'))handle(e)})
-$('deck').onclick=e=>{if(!e.detail||!e.target.closest('svg[id=pfd],svg[id=mfd]'))handle(e)}
+// Knobs also turn: drag around one, a step every 15 degrees. A drag must not count as a press as well.
+let dial=null,dialled=0
+$('deck').addEventListener('pointerdown',e=>{
+ const base=e.target.closest('[data-key]')?.dataset.key,knob=e.target.closest('[data-key]')?.parentNode.querySelector(':scope>.turn')
+ if(!knob||e.button)return
+ const id=/^(ALT|HDG|CRS|NAV:|COM:|FMS)/.test(base)&&!/select$/.test(base)?base.replace(/[+-]$/,''):base==='SYNC'?'HDG':['IN','OUT'].includes(base)?'RANGE':''
+ if(!id)return
+ const b=knob.getBoundingClientRect(),c=[b.left+b.width/2,b.top+b.height/2]
+ dial={id,knob,c,side:knob.closest('#pfdunit')?0:1,a:Math.atan2(e.clientY-c[1],e.clientX-c[0]),turned:+knob.dataset.at||0,sum:0,done:0}
+})
+addEventListener('pointermove',e=>{
+ if(!dial)return
+ const a=Math.atan2(e.clientY-dial.c[1],e.clientX-dial.c[0]),d=dial
+ d.sum+=((a-d.a)*180/Math.PI+540)%360-180
+ d.a=a
+ d.knob.setAttribute('transform','rotate('+(d.turned+d.sum)+')')
+ for(let n=Math.trunc(d.sum/15);d.done!==n;){
+  const up=n>d.done
+  d.done+=up?1:-1
+  dialled=performance.now()
+  act(d.side,d.id==='RANGE'?(up?'OUT':'IN'):d.id+(up?'+':'-'))
+ }
+})
+for(const end of ['pointerup','pointercancel'])addEventListener(end,()=>{
+ if(!dial)return
+ dial.knob.dataset.at=dial.turned+dial.sum
+ if(dial.done)dialled=performance.now()
+ dial=null
+})
+$('deck').onclick=e=>{if(performance.now()-dialled<120&&e.detail)return;if(!e.detail||!e.target.closest('svg[id=pfd],svg[id=mfd]'))handle(e)}
 $('deck').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();handle(e)}}
 $('deck').addEventListener('wheel',e=>{
  let key=e.target.closest('[data-key]')?.dataset.key
@@ -602,6 +632,9 @@ $('deck').addEventListener('wheel',e=>{
  act(e.target.closest('#pfdunit')?0:1,['IN','OUT'].includes(key)?(e.deltaY<0?'IN':'OUT'):key.slice(0,-1)+(e.deltaY<0?'+':'-'))
 },{passive:false})
 $('views').onclick=e=>{if(e.target.dataset.view){setLayout(e.target.dataset.view);render()}}
+// The address names the layout, so a link can open one display. A page around this one hears about changes.
+function openAt(){const v=location.hash.slice(1);if(['both','pfd','mfd'].includes(v)&&v!==$('deck').dataset.layout){setLayout(v);render()}}
+addEventListener('hashchange',openAt)
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}}
 $('engineKey').onclick=()=>{
  const f=values(t).f,combo=back||!!failed(f),layout=$('deck').dataset.layout
@@ -612,7 +645,7 @@ $('engineKey').onclick=()=>{
 __console.js__
 bezel('pfd');bezel('mfd');audio()
 
-render();requestAnimationFrame(tick)
+render();openAt();requestAnimationFrame(tick)
 setInterval(()=>document.body.classList.toggle('flash'),650)
 const data=__EMBEDDED_VIEWS__
 let monitor
