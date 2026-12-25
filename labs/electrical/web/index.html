@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DA40-180 · Electrical</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M26 2L7 26H21L17 42L37 17H22Z" fill="currentColor" stroke-linejoin="round"/></svg>
+    <div><small>DA40-180 <i>/</i> G1000</small><h1>Electrical</h1></div>
+  </div>
+  <nav aria-label="Model views" id="viewbar">
+    <button data-view="system">Buses</button><button data-view="panel">G1000</button><button data-view="loads">Equipment</button><button data-view="standby">Standby</button></nav>
+  <div class="utils">
+    <button id="help" title="Model guide" aria-label="Model guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.6"/></svg></button>
+    <button id="full" title="Toggle full screen" aria-label="Toggle full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+  </div>
+</header>
+<main>
+ <section class="display">
+   <div id="stage">
+    <canvas id="model" aria-label="Orbit the 3D electrical system and select parts to inspect them"></canvas>
+    <svg id="leaders" aria-hidden="true"></svg>
+    <div id="tags"></div>
+    <div class="topline">
+      <span id="viewname">SYSTEM CUTAWAY</span>
+      <div class="toggles">
+      <button id="back" aria-label="Previous step" hidden>‹</button><button id="trace">Trace power →</button><button id="endTrace" aria-label="Exit trace" hidden>×</button><button id="label" title="Toggle part labels" aria-label="Part labels" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12z"/><circle cx="8" cy="8" r="1.4"/></svg>Labels</button>
+      </div>
+    </div>
+    <div class="bottomline">
+       <span id="hint">Drag to orbit · Scroll to zoom · Select a part</span>
+       <div class="toolbar">
+        <button id="out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+        <button id="home" title="Recenter view" aria-label="Recenter view"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+       </div>
+    </div>
+    <div id="pick" hidden><button id="dismiss" aria-label="Close part detail">×</button><strong id="partTitle"></strong><div id="sourcePath" hidden></div><p id="partText"></p></div>
+    <div id="loader">Loading 3D mechanism…</div>
+   </div>
+   <section id="status">
+    <div class="explain"><small id="event"></small><h2 id="state"></h2><p id="caption"></p></div>
+    <div class="legend"><span>Ship battery</span><span>Emergency pack</span><span>Alternator</span></div>
+   </section>
+ </section>
+ <aside>
+ <div class="asidehead"><small>POWER SCENARIOS</small><button id="reset">Reset</button></div>
+ <div class="modes" role="group" aria-label="Power scenarios">
+ <button data-case="0">Battery only</button><button data-case="1">Normal</button><button data-case="2">Fail ALT</button><button data-case="3">ESS only</button><button data-case="4">Depleted</button><button data-case="5">Emergency</button></div>
+ <section class="reading"><div><small>ALTERNATOR</small><b id="alt"></b></div><div><small>SHIP BATTERY</small><b id="bat"></b></div></section>
+ <section class="switches"><small>SWITCHES</small>
+ <button id="av"><span>Avionics master</span><b></b></button>
+ <button id="iso"><span>ESS BUS</span><b></b></button>
+ <button id="emg"><span>Horizon emergency</span><b></b></button></section>
+ <section class="power"><small>BUS POWER</small>
+ <div><span>Essential</span><b id="essB"></b></div>
+ <div><span>Main</span><b id="mainB"></b></div>
+ <div><span>Avionics</span><b id="avB"></b></div></section>
+ <section class="note"><small>G1000</small><p id="why"></p></section>
+ </aside>
+</main>
+<footer>
+ <button id="play" aria-label="Play demonstration"></button>
+ <button id="tour" aria-label="Replay guided tour" title="Replay guided tour"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 10a8 8 0 1 1 1.6 7"/></svg></button>
+ <div class="transport"><b id="run">Guided demo</b><span id="chapter"></span></div>
+ <div id="timeline">
+  <input type="range" id="time" min="0" max="32" step="any" value="0" aria-label="Demo time in seconds">
+  <div id="ticks"><button data-seek="0">Battery</button><button data-seek="3">ALT</button><button data-seek="7">G1000</button><button data-seek="10">Failure</button><button data-seek="16">ESS only</button><button data-seek="21">PFD</button><button data-seek="27">Standby</button></div>
+ </div>
+ <time id="clock"></time>
+ <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</footer>
+<dialog id="guide">
+ <button id="close" aria-label="Close guide">×</button>
+ <small>DA40-180 · G1000</small><h2>Follow the power</h2>
+<p>Start at Normal. The dots show the direction of supply. Green shows alternator power, blue shows the ship battery, and amber shows the independent emergency pack. Dim lines are inactive. The switch labeled ESS BUS controls isolation. Essential is powered in normal operation too.</p>
+<h3>Separate failure from isolation</h3>
+<p>Choose G1000 and Fail ALT. The modeled battery still supplies all connected buses. Select ESS BUS to isolate the battery and Essential from Main. Compare the PFD, MFD and equipment lamps. The simplified PFD adds engine data in composite mode.</p>
+<p>Depleted jumps to a hypothetical loss of usable ship power. The separate Horizon emergency switch supplies the standby gyro and floodlight. No G1000 screens run from that pack.</p>
+<h3>What the controls mean</h3>
+<p>Each preset chooses a complete state. Manual switches change that state. ESS BUS is available in battery scenarios. This exercise excludes isolation with a healthy alternator because the tie bypass installation matters. The ship battery master is assumed on. Green equipment lamps mean power is available at the circuit. Starred equipment and fan feeds illustrate possible installations. The AFMS groups Main and Avionics together. Verify the installed breaker panel.</p>
+<p>Drag to orbit. Pinch or scroll to zoom. Select a label or part for details. Changing a tab or switch enters manual mode. Scrub the timeline or replay the tour to restore the examples.</p>
+<h3>Reference configuration</h3>
+<p>Legacy DA40-180, Garmin G1000. Training visualization only. The clock is animation time. Scenario changes omit checklist steps. For actual operations use the aircraft’s current AFM, supplement and operator checklist. Check the installed breaker panel for your aircraft. Geometry, display indications and nominal charge paths are simplified. No endurance, current magnitude, actual bus voltage, gyro rundown or avionics boot timing is simulated.</p>
+<p>Garmin 190-00303-02 Rev 9, pp. 20–23 and DA40 FCTM Rev 10 §1.15.4. The reference gives 30 minutes for specified Essential loads after alternator failure. The 90-minute standby horizon and floodlight supply does not extend that landing window.</p>
+</dialog>
+<script>/*SCRIPT*/</script>
+</body></html>

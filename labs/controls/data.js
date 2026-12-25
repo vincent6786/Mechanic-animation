@@ -1,0 +1,156 @@
+export const keys = ['roll', 'pitch', 'yaw', 'flaps', 'trim'];
+export const names = ['Ailerons', 'Elevator', 'Rudder', 'Flaps', 'Pitch trim'];
+export const colors = ['#54dafa', '#ffad66', '#ff86b4', '#ffda62', '#c4a4ff'];
+export const ends = [
+  ['Left stick', 'Right stick'],
+  ['Forward', 'Aft'],
+  ['Left pedal', 'Right pedal'],
+  [],
+  ['Nose down', 'Nose up'],
+];
+export const path = [
+  'Stick → torque tube → wing pushrods → ailerons',
+  'Stick → pushrods → tail bellcrank → elevator',
+  'Pedals → steel cables → rudder horn',
+  'Selector → motor → spindle → pushrods → flaps',
+  'Trim wheel → Bowden cable → elevator trim tab',
+];
+export const details = [
+  'The sticks move together. The crosslink and torque tube drive rods in the wings. Bellcranks redirect that motion to the aileron horns. The rising aileron travels farther than the descending one.',
+  'Moving the stick fore and aft moves the rods along the fuselage. The tail bellcrank redirects the motion up the fin to the elevator. Pulling aft raises the trailing edge.',
+  'The pedal sets are interconnected. One cable pulls as the opposite side pays out. The horn pivots the rudder toward the pressed pedal. The toe brakes are separate.',
+  'The selector commands an electric motor. A geared spindle moves the linkage to both flaps. Two adjacent lights show travel between settings. The selected button shows the command.',
+  'Rolling the wheel aft commands nose-up trim. The cable moves the tab down relative to the elevator. Airflow then tends to lift the elevator trailing edge, reducing the required back pressure.',
+];
+export const views = ['Aircraft', 'Control path', 'Cockpit', 'Linkage', 'Surface'];
+export function camera(v, i) {
+  if (v === 0) return [[0, 1, 3.9], [0.21, 1, 0.8], 13.7, 7.8];
+  if (v === 1)
+    return i === 0 || i === 3
+      ? [[0, 0.84, 2.85], [0.03, 1, 0.45], i === 0 ? 12.1 : 8.2, 2.9]
+      : [[0, 1.15, 4.75], [1, 0.45, 0.14], 7.6, 2.7];
+  if (v === 2) return [[0, 0.89, i === 2 ? 1.66 : 2.03], [0.42, 0.64, 1], 1.36, 0.93];
+  if (v === 3)
+    return [
+      [[3.89, 1, 3.05], [0.65, 0.95, 0.75], 0.96, 0.79],
+      [[0.01, 1.1, 7.29], [1, 0.25, 0.15], 0.94, 0.8],
+      [[0, 1.03, 7.4], [0.3, 1, 0.5], 1.03, 0.78],
+      [[0, 0.67, 2.84], [0.74, 0.45, 0.89], 1.05, 0.74],
+      [[-0.02, 1.91, 7.88], [1, -0.2, 0.42], 0.74, 0.48],
+    ][i];
+  return [
+    [[4.42, 1, 2.99], [1, 0.44, 0.76], 3.5, 1.8],
+    [[0, 1.91, 7.62], [1, 0.36, 0.62], 3.58, 1.9],
+    [[0, 1.4, 7.69], [0.86, 0.39, 1], 1.86, 1.72],
+    [[1.88, 0.72, 2.95], [0.95, 0.47, 0.64], 3.8, 2.18],
+    [[0, 1.9, 7.79], [1, 0.28, 0.32], 1.53, 0.88],
+  ][i];
+}
+const stations = [
+  [
+    ['Left aileron', -4.4, 1.01, 3.105],
+    ['Right aileron', 4.4, 1.01, 3.105],
+  ],
+  [
+    ['Elevator', -1, 1.92, 7.88],
+    ['Tail linkage', 0.02, 1.4, 7.45],
+  ],
+  [
+    ['Pedals', -0.36, 0.82, 1.56],
+    ['Rudder', 0, 1.4, 7.76],
+  ],
+  [
+    ['Left flap', -1.65, 0.77, 3.25],
+    ['Right flap', 1.65, 0.77, 3.25],
+  ],
+  [
+    ['Trim wheel', 0, 0.94, 2.19],
+    ['Trim tab', 0, 1.92, 7.96],
+  ],
+];
+const close = [
+  [
+    ['Bellcrank', 3.89, 1, 2.95],
+    ['Control horn', 3.89, 0.935, 3.11],
+  ],
+  [
+    ['Tail bellcrank', 0.015, 1.1, 7.335],
+    ['Vertical rod', 0.015, 1.34, 7.46],
+  ],
+  [
+    ['Left cable', -0.083, 1.03, 7.26],
+    ['Rudder horn', 0.08, 1.03, 7.56],
+  ],
+  [
+    ['Drive arm', 0, 0.66, 2.905],
+    ['Motor', 0.093, 0.61, 2.65],
+  ],
+  [
+    ['Cable end', -0.018, 1.92, 7.771],
+    ['Tab horn', -0.018, 1.9, 7.898],
+  ],
+];
+export function marks(v, i) {
+  if (v === 0) return stations[i];
+  if (v === 1)
+    return [
+      [
+        ['Pushrod', -2, 0.82, 3.04],
+        ['Bellcrank', 3.89, 1, 2.95],
+      ],
+      [
+        ['Tail crank', 0.015, 1.096, 7.335],
+        ['Pitch relay', 0.048, 0.866, 3.9],
+      ],
+      [
+        ['Rudder horn', 0, 1.03, 7.56],
+        ['Cable guides', 0.245, 0.679, 3.41],
+      ],
+      [
+        ['Flap rod', -0.73, 0.71, 3.04],
+        ['Motor', 0.093, 0.61, 2.66],
+      ],
+      [
+        ['Trim cable', -0.03, 1.2, 7.18],
+        ['Wheel', 0, 0.93, 2.19],
+      ],
+    ][i];
+  if (v === 2)
+    return i === 2
+      ? [
+          ['Left pedal', -0.364, 0.81, 1.56],
+          ['Right pedal', -0.18, 0.81, 1.56],
+        ]
+      : i === 3 || i === 4
+        ? [
+            ['Trim wheel', 0, 0.94, 2.19],
+            ['Flap selector', 0.086, 1.02, 1.84],
+          ]
+        : [
+            ['Pilot stick', -0.272, 1.06, 2.11],
+            ['Right stick', 0.272, 1.06, 2.11],
+          ];
+  if (v === 3) return close[i];
+  return [
+    [
+      ['Wing', 3.9, 1, 2.64],
+      ['Aileron', 4.42, 1.01, 3.105],
+    ],
+    [
+      ['Stabilizer', -0.35, 1.93, 7.47],
+      ['Elevator', 0.48, 1.92, 7.88],
+    ],
+    [
+      ['Fin', 0, 1.4, 7.36],
+      ['Rudder', 0, 1.4, 7.76],
+    ],
+    [
+      ['Wing', 1.62, 0.81, 2.78],
+      ['Flap', 2, 0.79, 3.23],
+    ],
+    [
+      ['Elevator', -0.22, 1.92, 7.83],
+      ['Trim tab', 0.15, 1.92, 7.96],
+    ],
+  ][i];
+}

@@ -1,0 +1,342 @@
+@font-face {
+  font-family: Inter;
+  src: url(data:font/woff2;base64,INTER64) format('woff2');
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Plex;
+  src: url(data:font/woff2;base64,PLEX64) format('woff2');
+  font-weight: 500;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #08131e;
+  color: #edf5fc;
+  font:
+    14px Inter,
+    sans-serif;
+  color-scheme: dark;
+  --green: #6de7c1;
+  --blue: #83bbff;
+  --border: #294153;
+}
+header,
+main {
+  max-width: 1450px;
+  margin: auto;
+  padding: 16px 2.5vw;
+}
+header,
+.row,
+label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header > div,
+.row > :first-child {
+  margin-right: auto;
+}
+header {
+  padding-bottom: 0;
+}
+small,
+#clock,
+#feed {
+  color: var(--green);
+  font: 500 11px Plex;
+  letter-spacing: 1.1px;
+}
+h1,
+h2 {
+  margin: 4px 0 0;
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+button,
+select {
+  font: 550 13px Inter;
+  background: #1a3043;
+  border: 1px solid #344d61;
+  color: #dfecfa;
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+button:hover {
+  background: #284c60;
+}
+button[aria-pressed='true'],
+#tour {
+  color: #99ffdf;
+  background: #164039;
+  border-color: #43aa92;
+}
+main {
+  display: grid;
+  grid-template-columns: 1fr 1.03fr;
+  gap: 15px;
+}
+.left,
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+.box,
+dialog {
+  background: #101f2f;
+  border: 1px solid var(--border);
+  padding: 15px 19px;
+  border-radius: 14px;
+}
+.left section:first-child,
+.right section:last-child {
+  flex: 1;
+}
+#stage {
+  height: clamp(200px, 26vh, 320px);
+  position: relative;
+  background: radial-gradient(ellipse, #243f55, transparent 75%);
+  overflow: hidden;
+}
+#stage span,
+#loader {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: #091625da;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #d0e0f0;
+  white-space: nowrap;
+  font: 11px Plex;
+}
+#loader {
+  left: 50%;
+  top: 50%;
+}
+canvas {
+  display: block;
+  width: 100%;
+}
+#model {
+  height: 100%;
+  touch-action: none;
+}
+.numbers,
+#cases,
+#phase {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.numbers div {
+  background: #0b1926;
+  border-radius: 7px;
+  padding: 9px 12px;
+  color: var(--green);
+  font-size: 12px;
+}
+.numbers div:nth-child(2) {
+  color: var(--blue);
+}
+.numbers div:last-child {
+  color: #e0ecfa;
+}
+.numbers b {
+  display: block;
+  font: 500 16px Plex;
+  margin-top: 3px;
+}
+.row {
+  font-size: 12px;
+  color: #9bb4c9;
+  min-height: 24px;
+}
+.row button,
+select {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+#cases,
+#phase {
+  margin: 11px 0;
+}
+#cases button:not(:first-child)[aria-pressed='true'] {
+  color: #ffb6a8;
+  background: #542d30;
+  border-color: #df796f;
+}
+label {
+  font-size: 13px;
+  margin: 10px 0;
+  color: #bfd0df;
+}
+label input {
+  margin-left: auto;
+  width: 53%;
+  accent-color: var(--green);
+  min-width: 0;
+}
+label b {
+  font: 500 13px Plex;
+  text-align: right;
+  width: 82px;
+  color: #fff;
+}
+#pfd {
+  margin: 10px 0 14px;
+  border-radius: 10px;
+}
+#dials {
+  margin-top: 6px;
+}
+p {
+  line-height: 1.55;
+  color: #c6d6e4;
+  margin: 8px 0;
+}
+#errors {
+  font: 13px Plex;
+  color: #ffcb86;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+#clock {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+dialog {
+  max-width: min(93vw, 585px);
+  padding: 25px;
+}
+dialog::backdrop {
+  background: #07121dbb;
+}
+a {
+  color: var(--blue);
+}
+@media (max-height: 820px) {
+  .box {
+    padding: 10px 14px;
+  }
+  #stage {
+    height: 180px;
+  }
+  main {
+    padding-top: 10px;
+  }
+  .left,
+  .right {
+    gap: 8px;
+  }
+  label {
+    margin: 6px 0;
+  }
+  #cases,
+  #phase {
+    margin: 7px 0;
+  }
+  button {
+    padding: 7px;
+  }
+  #pfd,
+  #dials {
+    width: 94%;
+    margin: 5px auto;
+  }
+}
+@media (max-width: 950px) {
+  button {
+    font-size: 11px;
+    padding: 7px 4px;
+  }
+  .numbers b {
+    font-size: 13px;
+  }
+  label input {
+    width: 39%;
+  }
+  .box {
+    padding: 11px;
+  }
+  #clock {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .left,
+  .right {
+    display: contents;
+  }
+  .left section:first-child {
+    order: 3;
+  }
+  .left section:nth-child(2) {
+    order: 0;
+  }
+  .left section:nth-child(3) {
+    order: 1;
+  }
+  .right section:first-child {
+    order: 2;
+  }
+  .lesson {
+    order: 4;
+  }
+  h1,
+  h2 {
+    font-size: 19px;
+  }
+  #stage {
+    height: 200px;
+  }
+  #cases,
+  #phase {
+    margin: 6px 0;
+  }
+  label {
+    margin: 4px 0;
+    font-size: 11px;
+  }
+  small,
+  #feed,
+  .row {
+    font-size: 10px;
+  }
+  label input {
+    width: 47%;
+  }
+  #clock {
+    display: block;
+  }
+  #pfd,
+  #dials {
+    width: 100%;
+  }
+  .numbers div {
+    padding: 7px;
+  }
+  #stage span {
+    font-size: 9px;
+  }
+  header {
+    padding-top: 9px;
+  }
+  .row button {
+    font-size: 11px;
+  }
+  #clock {
+    letter-spacing: -0.5px;
+  }
+}

@@ -1,0 +1,653 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DA40 G1000 Simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#09131e;color:#eef6fc;font:15px/1.45 system-ui;max-width:1440px;padding:18px 3vw;--mint:#71ebcb;--dim:#a7bdcc;color-scheme:dark}
+header,.row,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}h1,h2,p{margin:0}h1{font-size:clamp(21px,2.5vw,31px);letter-spacing:-1px}small,label{color:var(--mint);font:600 11px monospace;letter-spacing:1.5px}button,select{border:1px solid #344959;background:#172938;color:inherit;font:600 13px system-ui;padding:10px 13px;border-radius:8px;cursor:pointer;max-width:100%}button:hover,button.on{border-color:var(--mint);color:var(--mint)}button.main{background:var(--mint);color:#052222}main{display:grid;grid-template-columns:2.2fr 1fr;gap:15px}section,aside,dialog{background:#101f2e;border:1px solid #293c50;border-radius:15px;padding:16px;min-width:0}aside{display:flex;flex-direction:column;gap:12px}p,footer{color:var(--dim);font-size:14px}h2{font-size:20px}#panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:13px 0}article{min-width:0;padding:9px;border:2px solid #394755;border-radius:13px;background:linear-gradient(145deg,#293440,#131c25);box-shadow:0 4px 7px #0005}article>div{font:11px monospace;text-align:center;letter-spacing:1px;margin-bottom:5px;color:#cbd8e5}svg{width:100%;background:#03080b;display:block;border-radius:5px;font:600 14px monospace;fill:white}svg text{paint-order:stroke;stroke:#0007;stroke-width:2}#event{color:#ffc56d;font:600 13px monospace;margin-left:auto}input{flex:1;min-width:70px;accent-color:var(--mint)}#clock{font:13px monospace}
+#net{background:#0b1724;margin:10px 0}g[role]{cursor:pointer}g[role]:hover rect,g[role]:focus rect{stroke:white;stroke-width:3}
+@keyframes stream{to{stroke-dashoffset:-32}}path.live{animation:stream 1.2s linear infinite}#detail{min-height:44px}#note,#result{border-left:3px solid #e7ad55;padding-left:12px}hr{border:0;border-top:1px solid #314554;width:100%;margin:3px 0}#models{display:grid;grid-template-columns:1fr 1fr;gap:6px}#models button{text-align:left;font-weight:500}#answer,#scenario{width:100%}a{color:var(--mint)}footer{margin:14px 0;font-size:12px}dialog{width:min(600px,93vw);color:white}dialog::backdrop{background:#020811da}#modelsBox{width:98vw;height:96dvh;max-width:none;max-height:none;padding:6px;overflow:hidden}iframe{border:none;width:100%;height:calc(100% - 49px);margin-top:6px}dialog p{margin:12px 0}#plot{margin-top:5px}#trace{margin-top:14px}#legend{font-size:12px}#source{font:12px monospace;color:#81cfff}
+@media(max-width:950px){main{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}aside>*{grid-column:1/-1}#models{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:600px){body{padding:12px}#panel{grid-template-columns:1fr}section,aside{padding:10px}#models{grid-template-columns:1fr 1fr}#modelsBox .row{font-size:11px}#modelsBox button{padding:7px}#event{margin-left:0}#net{min-width:580px}.scroll{overflow:auto}}
+body{max-width:2020px;padding:12px 1.65vw;background:linear-gradient(#0e1d29,#08131d 68%);min-height:100vh}
+header{margin:0 0 11px}h1{font-size:24px;line-height:1.2}header small{font-size:10px}
+nav,#views,.strip{gap:5px}#views{margin-right:12px;gap:0}#views button{border-radius:0}#views button:first-child{border-radius:7px 0 0 7px}#views button:last-child{border-radius:0 7px 7px 0}
+button,select{padding:8px 13px;background:#162735}button.on{background:#193c43}
+.strip{padding:8px;border-radius:10px;background:#152534;border:1px solid #283d50;margin-bottom:12px}
+#scenario{width:auto;min-width:194px;background:#091824}#clock{min-width:55px;text-align:center}#engineKey{border-color:#68ead0;color:#90ffe2}#backup:before{content:'●';color:#ff5843;margin-right:7px}
+#wrap{overflow-x:auto;scrollbar-width:thin}#deck{display:grid;grid-template-columns:1360fr 158fr 1360fr;background:#030609;border-radius:12px;position:relative;gap:.5%;padding:.45%;box-shadow:inset 0 0 0 2px #36404a}
+#deck svg{background:transparent;font:600 17px Arial,sans-serif;white-space:pre;border-radius:0}#deck text{stroke:none;pointer-events:none;letter-spacing:.1px}
+#deck [data-key]{cursor:pointer}#deck [data-key]:hover rect,#deck [data-key]:focus rect{stroke:#62eed3;stroke-width:2}#deck [data-key]:active{opacity:.7}
+#deck[data-layout=pfd],#deck[data-layout=mfd]{grid-template-columns:1fr;max-width:min(100%,max(795px,calc(148dvh - 276px)));margin:auto}
+[data-layout=pfd] #mfdunit,[data-layout=mfd] #pfdunit,#deck:not([data-layout=both]) #audio{display:none}
+.summary{margin:12px 0 16px;gap:15px}#event{margin:0}#prompt{font-size:13px}
+main{grid-template-columns:1.7fr 1fr}aside{gap:9px}#trace{margin-top:0}#net{max-height:340px}
+#plot{max-height:132px}#full{font-size:17px;padding:5px 10px}
+#modelsBox{max-width:none}#about h2{margin-top:12px}
+@media(max-width:1000px){#deck[data-layout=both]{min-width:920px}main{grid-template-columns:1fr}#deck:not([data-layout=both]){min-width:590px}#models{grid-template-columns:1fr 1fr}#views{margin-right:2px}button,select{font-size:12px;padding:8px}#clock{font-size:11px}}
+@media(max-width:680px){#time{order:3;flex-basis:65%}#clock{order:4}#scenario{min-width:0;flex:1}#deck:not([data-layout=both]){min-width:0}nav{gap:4px}header{gap:8px}#full{display:none}#models{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){
+#scenario{min-width:calc(100% - 102px);max-width:calc(100% - 102px)}
+.strip{padding:5px;gap:4px}#engineKey,#loss,#backup{padding:7px 4px;font-size:11px;flex:1;min-width:0}
+#backup{min-width:116px}#scenario, #loss{text-overflow:ellipsis}
+}
+#touchbar{display:none}
+@media(max-width:1050px){#touchbar:not(:empty){display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:10px}#touchbar button{font:600 11px system-ui;color:#c8fffa}}
+@media(max-width:680px){
+.strip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px 58px}
+#scenario{grid-column:1/3;max-width:100%;min-width:0;width:100%}
+#engineKey{grid-column:1}#loss{grid-column:2;width:100%}#backup{grid-column:3/5;min-width:0}
+#time{grid-column:1/4;width:100%}#clock{grid-column:4}
+}
+#profile{max-width:155px;font:inherit;font-size:13px;padding:8px;border-radius:8px;color:#dde7f0;background:#152637;border:1px solid #445568}
+@media(prefers-reduced-motion:no-preference){body.flash .gdu text[data-eis][fill="#ff3234"]{opacity:.42}}
+__panel.css__
+</style>
+<header><div id=identity><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#78ecd3" stroke-width="2"><circle cx="24" cy="24" r="21" stroke="#4d6d7b"/><path d="M4 24h7m26 0h7M24 4v6M12 13l4 4m16 0 4-4M8 31l16-9 16 9M24 22v13" stroke-linecap="round"/><path d="M20 12h8l-4 6z" fill="#78ecd3" stroke="none"/></svg><div><small>DA40-180　 /　 TRAINING</small><h1>G1000 Simulator</h1></div></div>
+<nav><div class=row id=views><button data-view="both" class=on>Cockpit</button><button data-view="pfd">PFD</button><button data-view="mfd">MFD</button></div>
+<select id=profile aria-label="Engine menu version"><option value="guide">Garmin Rev D</option><option value="school">FTA menu study</option></select><button id=guide>Guide</button><button id=random>Blind challenge</button><button id=full title="Full screen">⛶</button></nav></header>
+<div class="row strip"><select aria-label="Scenario" id=scenario></select><button id=play class=main>Play</button><button id=reset title="Reset time">↺</button><input aria-label="Scenario time" id=time type=range min=0 max=20 step=.1 value=0><span id=clock>0.0 s</span><button id=engineKey>ENGINE</button><select id=loss aria-label="Additional screen failure"><option value="0">Both online</option><option value="9">Fail PFD</option><option value="10">Fail MFD</option></select><button id=backup>Display backup</button></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#004990"/><stop offset="1" stop-color="#418cd7"/></linearGradient><linearGradient id="earth" x2="0" y2="1"><stop stop-color="#795231"/><stop offset="1" stop-color="#54341b"/></linearGradient><radialGradient id="ring"><stop offset=".87" stop-color="#111"/><stop offset=".92" stop-color="#42464a"/><stop offset="1" stop-color="#24272a"/></radialGradient></defs></svg><div id=wrap><div id=deck data-layout="both">
+<svg id=pfdunit class=gdu viewBox="0 0 1360 914" aria-label="Primary flight display"></svg>
+<svg id=audio viewBox="0 0 158 914" aria-label="Audio panel"></svg>
+<svg id=mfdunit class=gdu viewBox="0 0 1360 914" aria-label="Multifunction display"></svg>
+</div></div>
+<div id="touchbar"></div><div class="row summary"><span id=event></span><p id=prompt></p></div>
+__panel.html__
+<main id=review hidden><section>
+<div class=row id=trace><small>LIVE DATA PATHS</small><p id=legend>Mint · available　 Red · interrupted　 Gray · hidden</p></div>
+<div class=scroll><svg id=net viewBox="0 0 780 238"></svg></div><p id=detail></p></section>
+<aside><small>OBSERVATIONS</small><h2 id=title></h2><p id=note></p><div><small>ENGINE HISTORY　/　20 s</small><svg id=plot viewBox="0 0 340 118"></svg></div><p id=source></p><hr>
+<label for=answer>WHICH EVENT FITS BEST?</label><select id=answer></select><div class=row><button id=check>Check answer</button><button id=reveal>Explain</button></div><p id=result hidden></p>
+</aside></main>
+<footer>Legacy G1000 study configuration · Simulated values and time · Illustrative data and map · Use the approved aircraft documents for flight.</footer>
+<dialog id=about><button onclick="this.parentNode.close()">Close</button><h2>Two screens, one engine</h2>
+<p>Start with Cockpit. Select a case and press the leftmost physical softkey beneath the MFD, the ENGINE label above it or the toolbar shortcut. Press again to return to the map. Select MFD in the header for a closer look. On a phone, swipe across the paired panel or select a single screen.</p>
+<p>In normal operation ENGINE expands the right display. In backup mode ENGINE on each working screen opens its own Engine, Lean and System choices beside the flight instruments. BACK returns to the first row. The red center button toggles composite mode on both screens. In a simulated display failure the remaining unit automatically takes that layout. The failed display stays dark. A failed engine data source remains unavailable on either display.</p>
+<p>To combine a failure with an engine event, open ENGINE, select an engine case, then choose Fail MFD beside Display backup. This cuts the selected screen immediately without restarting the timeline. Both online clears that extra fault. The selector is locked for standalone screen failures and blind challenges.</p><h2>Two menu references</h2><p>Garmin Rev D shows the full ENGINE page in normal mode. The school checklist on FCTM p. 166 names ENGINE–SYSTEM for the fuel totalizer and time in service. Choose FTA menu study to practice that path. Its key positions and layout are a reconstruction. Check the software on your airplane. Composite mode follows the AFMS map restriction even though the guide illustrates a backup inset.</p><h2>Try three comparisons</h2>
+<p>1. Open ENGINE and select Cylinder misfire. Compare the four EGT and CHT columns. Then select GEA data unavailable. Crosses indicate invalid data, distinct from a measured zero.</p>
+<p>2. Compare Oil pressure loss with Oil pressure sensor bias. In both cases the indication falls and can trigger the same warning. A real low reading warrants the applicable aircraft procedure. These scripted cues cannot diagnose a fault in flight.</p>
+<p>3. Run MFD failure. On the PFD choose ENGINE, then SYSTEM. Compare oil pressure, electrical data, remaining fuel and total time in service. Try Display backup during normal cruise too.</p>
+<h2>Controls and scope</h2>
+<p>Press the center of HDG to sync the bug. Click either half of HDG, ALT or CRS/BARO for the selected heading, altitude or altimeter setting. Use bank and vertical speed with Play to watch heading and altitude change. The values are independent practice inputs. They do not model aircraft performance.</p>
+<h3>Engine and failure practice</h3><p>Open Engine, then Run sweep. Each synthetic EGT curve peaks at a different mixture position. Cyan markers show modeled peaks with first, last and Δ peak indications. The display reconstructs peaks from slider position. Mixture and time are illustrative. This is not a leaning procedure.</p>
+<p>Select a scenario to start a 20-second sequence. Events begin at 4 seconds. Scrub or pause to inspect the indications. Case review shows signal paths, a trend plot and a quiz. Reset all restores the default cruise setup. The 3D systems run independently.</p>
+<h3>Radio practice</h3><p>Select Radios &amp; XPDR to tune either standby frequency, swap it or practice entering a code. On the bezel, click the center of a COM or NAV knob to switch radios, and the sides of its rings to tune. The audio panel models MIC selection and listening lights only. The simulator uses 25 kHz COM channels, a US VFR preset and illustrative frequencies. No audio or transmission is generated. Timer and transponder delays use real time.</p>
+<h3>Shortcuts and scope</h3><p>1 / 2 / 3 select cockpit, PFD and MFD. E opens the engine view, B toggles backup and Space plays or pauses. The map, wind and route are synthetic. Use the FPL and Direct-to keys to explore the sample fixes. Approach procedures, volume controls and full FMS programming are outside the model. The display is for study only.</p>
+<p>Garmin Pilot’s Guide §§3.3–3.4 and chapter 4, printed pp. 93–98, 106–107 and 118–123 cover lean indications, tuning and transponder controls. FCTM §1.5 supplies the example annunciations. Presets, failure progression and sampled quantities are illustrative.</p>
+<h2>Reference editions</h2>
+<p>Garmin Diamond DA40/40F Pilot’s Guide 190-00592-07 Rev D, figures 1-6, 2-1 and 3-1 through 3-11. The normal full ENGINE page follows the DA40 figure on printed page 81. The backup layout follows §3.4. The simplified PFD omits the backup inset map in line with the supplied supplement.</p>
+<p>G1000 AFMS 190-00303-02 Rev 9, pp. 13–16, 23 and 39 (PDF 41). DA40 FCTM Rev 10, §§1.2–1.5, 1.13 and the shutdown discussion on PDF page 48. The school manual and supplement inform gauge bands and selected messages. Your installed equipment and software may differ.</p>
+<a href="https://static.garmin.com/pumac/190-00592-07_0D_Web.pdf#page=95" target="_blank" rel="noopener">Garmin guide • DA40 engine page ↗</a>
+</dialog>
+<dialog id=modelsBox><div class=row><button id=closeModel>← Return to case</button><span id="viewStatus" role="status"></span></div></dialog>
+<script>
+const $=x=>document.getElementById(x),mint='#71ebcb',red='#ff656a',blue='#84c6ff',gold='#ffc46b'
+const cases=[
+['Normal cruise','All displayed sources are available. Toggle Display backup to compare the layout on each screen.'],
+['Oil pressure loss','The scenario couples declining engine oil pressure to reduced hub pressure. Pitch tends finer and RPM rises. Later oil heating is an assumed secondary cue.'],
+['Oil pressure sensor bias','The oil pressure channel reads falsely low. Its data link is still valid. Other values stay steady in this example. A plausible number can still be wrong.'],
+['Loss of combustion','Fuel flow ceases in this example. Exhaust temperature drops, RPM decays and the propeller windmills. Electrical generation is assumed lost here; a windmilling engine may keep the alternator turning. A lit display alone says little about engine power. Action: AFM engine failure procedure.'],
+['Cylinder misfire','One cylinder loses combustion. Compare its exhaust temperature with the other three. The shaft continues rotating and the model reports roughness.'],
+['Alternator offline','The battery carries the load and bus voltage falls. Both displays remain powered during this short example. Endurance is outside this model. Action (AFMS §3): circuit breakers check, ALT OFF then ON; if not restored, ESS BUS ON, shed loads, land within 30 minutes.'],
+['GEA data unavailable','Engine and electrical readings disappear together while flight instruments remain available. A missing value differs from a measured zero. Action (AFMS §3): set power by throttle position, engine sound and airspeed.'],
+['Air data unavailable','Airspeed, pressure altitude and vertical speed are unavailable. Attitude remains usable in this isolated example. Altitude reporting to ATC is likely lost too. Action (AFMS §3): use the standby airspeed indicator and altimeter; land as soon as practical.'],
+['AHRS output lost','Attitude and heading disappear together. The ADC still supplies airspeed and altitude. Action (AFMS §3): use the standby attitude indicator and compass. The course pointer points straight up; read the course in the digital window.'],
+['PFD failure','The MFD combines flight and engine information. The affected GIA 1 radio path is flagged. Action (AFMS §3): press DISPLAY BACKUP.'],
+['MFD failure','The PFD combines flight and engine information. The affected GIA 2 radio path is flagged. Action (AFMS §3): press DISPLAY BACKUP.'],
+['Heading unavailable','Magnetic heading is lost with the GMU input in this example. Attitude is retained. Compare a complete AHRS output loss.'],
+['High fuel pressure','Fuel pressure rises past 35 psi in the script. Compare the FUEL gauge with the PFD warning. Fuel flow stays steady.'],
+['High oil temperature','The temperature enters the caution and then prohibited band with pressure unchanged. Compare with Oil pressure loss.'],
+['Hot cylinder','Cylinder 2 CHT climbs while its EGT stays near baseline. This scripted divergence cannot identify a cause.'],
+['Propeller overspeed','RPM rises through 2,700 and then 2,780. Compare the arc with the delayed legend change described in FCTM §1.4.'],
+['Low left tank','The left tank indication changes to 2 gallons in this example. The independent totalizer can disagree with a gauge. This is a simulated indication change, not a fuel burn rate. 15 gallons apart is above the imbalance limit: 10 gallons with standard tanks, 8 with long range (AFMS §2). Action: select the fuller tank, following the school SOP for the fuel pump.']]
+let k=0,t=0,playing=false,blind=false,back=false,pick=1,last=0
+__instruments.js__
+const text=(x,y,str,col='white',sz=14,align='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+sz+'" text-anchor="'+align+'">'+str+'</text>'
+const box=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'
+const nodes=[
+[12,12,'Probes','Engine sensors send individual pressure, temperature, speed and flow signals. A sensor bias can travel through a healthy network.'],
+[182,12,'GEA 71','The engine and airframe unit processes sensor signals and communicates with both integrated avionics units over RS-485.'],
+[366,12,'GIA 63 #1','The first integrated avionics unit combines communications, navigation and GPS functions. Its primary display connection is to the PFD.'],
+[366,72,'GIA 63 #2','The second integrated avionics unit links to the MFD. Both GIAs receive GEA data.'],
+[12,132,'Pitot / static','Pressure inputs and outside air temperature feed the air data computer.'],
+[182,132,'GDC 74A','The ADC supplies airspeed, pressure altitude, vertical speed and outside temperature. It also sends air data to the AHRS.'],
+[12,192,'GMU 44','The magnetometer provides magnetic field measurements for heading computation.'],
+[182,192,'GRS 77','The AHRS provides attitude and heading. It uses inertial sensors and external aiding. GPS aiding and fallback modes are omitted here.'],
+[618,12,'PFD','The primary display normally shows flight instruments. It can also present engine data in reversionary mode.'],
+[618,122,'MFD','This study page emphasizes engine data. The multifunction display can present flight instruments if the PFD fails.']]
+const links=[[0,1],[1,2],[1,3],[2,8],[3,9],[4,5],[6,7],[5,7],[5,8],[5,9],[7,8],[7,9],[8,9]]
+function network(f){
+ let extra=blind?-1:failed(f)-1;let lost=blind?-1:({6:1,7:5,8:7,9:8,10:9,11:6}[f]??-1),s=''
+ links.forEach(([a,b],i)=>{
+ let [x,y]=nodes[a],[u,v]=nodes[b],ok=a!==lost&&b!==lost&&a!==extra&&b!==extra,route=x===u?'M'+(x+70)+' '+(y+34)+'V'+v:'M'+(x+140)+' '+(y+17)+'H'+(i>=8?530+i%4*17:(x+140+u)/2)+'V'+(v+17)+'H'+u
+ s+='<path d="'+route+'" fill="none" stroke="'+(blind?'#425665':ok?mint:red)+'" stroke-width="2" stroke-dasharray="10 6" class="'+(ok&&!blind?'live':'')+'"/>'
+ })
+ nodes.forEach(([x,y,n],i)=>{let col=(i===lost||i===extra)?red:i===pick?gold:blue;s+='<g role="button" tabindex="0" aria-label="'+n+'" data-id="'+i+'"><rect x="'+x+'" y="'+y+'" width="140" height="34" rx="6" stroke="'+col+'" fill="'+((i===lost||i===extra)?'#491e2a':'#152c40')+'"/>'+text(x+70,y+22,n,col)+'</g>'})
+ $('net').innerHTML=s;$('detail').textContent=nodes[pick][2]+' · '+nodes[pick][3]
+}
+let old=''
+function render(){
+ const v=values(t),f=v.f,combo=back||!!failed(f)
+ drawDeck(v,combo);updatePanel(powerData(v),combo)
+ $('time').value=t;$('clock').textContent=t.toFixed(1)+' s';$('backup').className=back?'on':''
+ $('event').textContent=combo?'COMPOSITE':f===6?'EIS DATA ×':f===7?'AIR DATA ×':f===8?'ATT / HDG ×':f===11?'HDG ×':f===5?'DISCHARGING':''
+ $('play').textContent=playing?'Pause':t>=20?'Replay':'Play'
+ $('title').textContent=blind?'Identify the event':cases[k][0]
+ $('note').textContent=blind?'Watch the indications. Pause or scrub to compare the instruments before and after the event.':!f?'Steady engine sound. Both screens are powered. Compare the baseline indications before the event.':(['','Oil pressure falls first. Watch the RPM trend.','Pressure reads low. The engine note is unchanged.','Power fades. The propeller continues turning.','The engine runs rough. Open ENGINE to compare all four EGT bars.','The engine sounds steady. Check bus voltage.','Engine sound is steady. Several data fields are invalid.','Compare the pressure-derived fields with attitude.','Compare the horizon with both speed and altitude.','One screen is dark. Inspect the remaining display.','One screen is dark. Inspect the remaining display.','Compare heading with the attitude reference.','Check pressure and flow together.','Compare temperature and pressure.','Compare the four CHT and EGT columns.','Compare RPM against the green arc.','Compare the two tank indicators with the totalizer.'][f])
+ $('source').textContent=blind?'Data paths hidden until debrief':f===6?'GEA history interrupted':'Independent scales · colors do not indicate limits'
+ let signature=[f,pick,blind,failed(f)].join()
+ if(signature!==old){network(f);old=signature}
+ let s=''
+ ;[['rpm',3000,mint,'RPM'],['psi',100,gold,'OIL PSI'],['volt',32,blue,'BUS V']].forEach(([key,max,c,n],i)=>{
+ let y=6+i*37,d=''
+ for(let j=0;j<=t+.001;j+=.1){let a=values(j);if(a.f===6)break;d+=(j?'L':'M')+(80+12.4*j)+' '+(y+31-a[key]*30/max)}
+ s+=text(8,y+20,n,c,13,'start')+box(80,y+31,248,1,'#344854')+'<path d="'+d+'" stroke="'+c+'" fill="none" stroke-width="2.6"/>'
+ });$('plot').innerHTML=s+box(129.6,0,1,118,'#fff6')
+}
+function start(id,mystery=false){k=id;t=0;playing=true;back=false;sweep=false;clearCase();blind=mystery;if(blind){Object.assign(sim,defaults);selectTab('study',false)};pick=1;$('answer').value='';$('result').hidden=true;$('scenario').value=mystery?'':id;render()}
+const options=cases.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('')
+$('scenario').innerHTML='<option disabled value="">Blind challenge</option>'+options
+$('answer').innerHTML='<option value="">Select an event…</option>'+options
+$('scenario').onchange=e=>start(+e.target.value)
+$('random').onclick=()=>start(1+Math.floor(Math.random()*(cases.length-1)),true)
+$('reset').onclick=()=>{t=0;playing=false;back=false;sweep=false;clearCase();render()}
+$('play').onclick=()=>{if(t>=20)t=0;playing=!playing;render()}
+$('time').oninput=e=>{playing=false;t=+e.target.value;render()}
+$('backup').onclick=()=>{back=!back;rev=['',''];render()}
+$('guide').onclick=()=>{playing=false;sweep=false;render();$('about').showModal()}
+$('net').onclick=e=>{let g=e.target.closest('g');if(g){pick=+g.dataset.id;render()}}
+$('net').onkeydown=e=>{if(e.key==='Enter')$('net').onclick(e)}
+function explain(test){
+ let ans=$('answer').value
+ if(test&&ans===''){ $('answer').focus();return }
+ playing=false;blind=false;$('scenario').value=k;$('result').hidden=false
+ $('result').textContent=(test?(+ans===k?'Correct. ':'The simulated case is '+cases[k][0]+'. '):'')+cases[k][1];render()
+}
+$('check').onclick=()=>explain(true);$('reveal').onclick=()=>explain(false)
+function tick(now){if(now-last<60){requestAnimationFrame(tick);return}if(playing&&!document.hidden){t=Math.min(20,t+Math.min(.5,(now-last)/1000));if(t>=20)playing=false;render()}last=now;requestAnimationFrame(tick)}
+const white='#f7faff',cyan='#4bfbff',green='#36ef51',yellow='#ffd700',ink='#070a0b'
+function path(d,c,w=2,fill='none'){return '<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="'+fill+'"/>'}
+function circle(x,y,r,c,b='none',w=1){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+w+'"/>'}
+function group(x,y,s,scale=1){return '<g transform="translate('+x+' '+y+') scale('+scale+')">'+s+'</g>'}
+function rect(x,y,w,h,r,c,b){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+b+'"/>'}
+function key(x,y,name,w=57,h=34,id=name){
+ const act=id?' data-key="'+id+'" role="button" tabindex="0" aria-label="'+id+'"':''
+ return '<g'+act+'>'+rect(x-w/2-2,y-h/2-1,w+4,h+5,7,'#07090a','#50555a')+rect(x-w/2,y-h/2,w,h,6,'url(#rubber)','#50555a')+text(x,y+5,name,white,name.length>5?11:14)+'</g>'
+}
+function knob(x,y,r,label,action=false){
+ let s=circle(0,3,r+5,'#08090a','#54575b',2)+circle(0,0,r,'url(#dial)','#111',2)
+ for(let i=0;i<40;i++)s+='<path transform="rotate('+9*i+')" d="M0 '+(-r)+'v'+r*.16+'" stroke="#090b0c" stroke-width="3"/>'
+ s+=circle(0,0,r*.68,'url(#rubber)','#050608',3)+circle(0,0,r*.49,'#26292c','#45494b',2)
+ if(['NAV','COM'].includes(label)){
+ for(let [rad,cmd] of [[47,'M'],[30,'k']])for(let side of [-1,1]){
+ const id=label+':'+cmd+(side>0?'+':'-')
+ s+='<path d="M0 '+(-rad)+' A'+rad+' '+rad+' 0 0 '+(side>0?1:0)+' 0 '+rad+'Z" fill="transparent" data-key="'+id+'" role="button" tabindex="0" aria-label="'+id+'"><title>'+label+' '+(cmd==='M'?'MHz':'kHz')+(side>0?' +':' −')+'</title></path>'
+ }
+ s+='<g role="button" tabindex="0" aria-label="'+label+' select" data-key="'+label+':select">'+circle(0,0,14,'transparent')+'</g>'
+ }
+ if(label==='FMS')s+=['FMS-','FMS+'].map((a,i)=>'<g data-key="'+a+'" role="button" tabindex="0" aria-label="'+a+'">'+box(i?0:-44,-40,44,80,'transparent')+'</g>').join('')
+ if(action)s+=text(-23,5,'−',white,19)+text(23,5,'+',white,19)+['OUT','IN'].map((a,i)=>'<g data-key="'+a+'" role="button" tabindex="0" aria-label="Zoom '+a+'">'+box(i?0:-44,-40,44,80,'transparent')+'</g>').join('')
+ if(['HDG','ALT','CRS / BARO'].includes(label))s+=['-','+'].map((a,i)=>'<g data-key="'+label+a+'" role="button" tabindex="0" aria-label="'+label+a+'">'+box(i?0:-43,-39,43,78,'transparent')+'</g>').join('')
+ if(label==='HDG')s+='<g role="button" tabindex="0" data-key="SYNC" aria-label="Sync heading bug">'+circle(0,0,14,'transparent')+'</g>'
+ return group(x,y,s+text(0,-r-12,label,white,15))
+}
+function bezel(side){
+ let s=`<defs>
+ <linearGradient id="case" x2=".3" y2="1"><stop stop-color="#42474b"/><stop offset=".4" stop-color="#272b2e"/><stop offset="1" stop-color="#191c1f"/></linearGradient>
+ <linearGradient id="rubber" x2="0" y2="1"><stop stop-color="#424548"/><stop offset=".25" stop-color="#26292c"/><stop offset="1" stop-color="#101214"/></linearGradient>
+ <radialGradient id="dial" cx=".33" cy=".2" r=".8"><stop stop-color="#919599"/><stop offset=".6" stop-color="#3a3c3f"/><stop offset="1" stop-color="#16191b"/></radialGradient></defs>`
+ s+=rect(3,3,1354,908,27,'url(#case)','#65696c')+rect(146,44,1068,809,13,'#141719','#55585a')+rect(156,55,1048,788,7,'#040507','#111')+text(680,35,'G A R M I N',white,25)
+ for(let x of [28,1332])for(let y of [27,883])s+=circle(x,y,10,'url(#dial)','#0b0b0c')+path('M'+(x-6)+' '+y+'h12m-6 -6v12','#0c0d0f',3)
+ for(let [x,label] of [[76,'NAV'],[1284,'COM']]){
+ s+=knob(x-22,95,24,'VOL')+key(x+32,94,'↔',38,30,label+':swap')+text(x,141,label==='NAV'?'PUSH ID':'PUSH SQ',white,13)+knob(x,219,42,label)+text(x,287,'PUSH 1–2',white,14)
+ }
+ s+=knob(76,370,39,'HDG')+text(76,431,'PUSH SYNC',white,14)
+ s+=knob(76,806,41,'ALT')+knob(1284,371,41,'CRS / BARO')+text(1284,432,'PUSH CRS',white,14)+knob(1284,506,39,'RANGE',true)+text(1284,565,'PUSH PAN',white,13)
+ ;[['D→','MENU'],['FPL','PROC'],['CLR','ENT']].forEach((pair,j)=>pair.forEach((n,i)=>s+=key(1250+i*67,601+j*46,n,58,34,n)))
+ s+=knob(1284,805,43,'FMS')+text(1284,867,'PUSH CRSR',white,13)
+ for(let i=0;i<12;i++)s+=key(168+(i+.5)*1024/12,872,'▲',65,30,'key'+i)
+ s=s.replaceAll('id="','id="'+side).replaceAll('url(#','url(#'+side)
+ $(side+'unit').innerHTML=s+'<svg id="'+side+'" x="168" y="64" width="1024" height="768" viewBox="0 0 1024 768"></svg>'
+}
+function mapView(){
+ let s=box(-2500,-2200,5000,4400,terrain?'#827e55':'#101820'),seed=57
+ function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+ if(terrain)for(let j=0;j<13;j++){
+ let d='M-2100 -2000'
+ for(let q=-2000;q<=2000;q+=30)d+='L'+(640-j*99+Math.sin(q/123)*73+Math.sin(q/43)*22+rnd()*43)+' '+q
+ s+=path(d+'H-2100Z','none',0,['#998454','#a28d5d','#ac9769','#9d9564','#959863','#899360','#82905b','#738a59','#6b8253','#657d4e','#557549','#507345','#486b41'][j])
+ }
+ for(let j=0;j<3;j++){let d='M-2000 '+(j*360-410);for(let x=-2000;x<2100;x+=20)d+='L'+x+' '+(j*360-410+Math.sin(x/220)*80+Math.sin(x/57)*31+rnd()*18);s+=path(d,'#386cb1',7)}
+ s+=path('M142 -155l62 -8 51 -42 -24 49 19 30 -49 -15 -27 22Z','#478dcc',2,'#326fba')
+ if(roads&&declutter<2)for(let j=0;j<19;j++){
+ let d='M-2000 '+(j*95-880)
+ for(let x=-2000;x<2100;x+=140)d+='L'+x+' '+(j*95-880+Math.sin(x/400+j)*165+rnd()*30)
+ s+='<g transform="rotate('+j*91+')">'+path(d,'#c2ae83',2)+'</g>'
+ }
+ if(declutter<3)s+=circle(-237,-93,179,'none','#55cfff',3)+circle(-237,-93,107,'none','#55cfff',2)+circle(19,17,84,'none','#ca65ff',2)
+ s+=path('M0 0L'+fixes[destination].slice(0,2).join(' '),'#fb29fd',5)
+ let z=10/[2,5,10,15,25][range]
+ let out=group(606,407,s,z)
+ ;fixes.forEach(([x,y,n],i)=>{
+ if(declutter>=1&&i>3&&i!==destination)return
+ out+=group(606+x*z,407+y*z,circle(0,0,10,'#293965',white,2)+path('M-6 7L6 -7',white,4)+box(14,-12,n.length*10+10,21,'#182230dd')+text(19,4,n,white,16,'start'))
+ })
+ out+='<g transform="translate(606 407) rotate('+aircraft().hdg+')">'+path('M0 -29Q4 -29 4 -7L31 5V10L4 4L3 19L13 25V28L0 26L-13 28V25L-3 19L-4 4L-31 10V5L-4 -7Q-4 -29 0 -29Z','#111',2,white)+'</g>'
+ return '<svg x="151" y="92" width="873" preserveAspectRatio="none" height="642" viewBox="190 92 834 642">'+out+'</svg>'+box(151,54,873,38,'#081013')+text(206,80,'MAP – NAVIGATION MAP',cyan,22,'start')+text(1006,79,'NORTH UP',white,18,'end')+box(202,692,88,32,'black')+text(246,715,[2,5,10,15,25][range]+' NM',white,19)+box(704,701,308,26,'#091116df')+text(859,720,'TRAINING MAP  •  NO NAV DATA',white,16)
+}
+let cache='',chart=''
+let page='MAIN',range=2,declutter=0,terrain=true,roads=true,lev=false,rev=['',''],cyl=[-1,-1],assist=[false,false],fuelEst=32,spent=8.2
+const lime='#45ef41',warn='#ff3234',gray='#9ba4aa',panel='#14181b',mag='#ff5ffe',clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+function X(x,y,w,h){return path('M'+x+' '+y+'l'+w+' '+h+'m0 -'+h+'l-'+w+' '+h,warn,6)}
+const bands={
+ mp:[10,31,13,30],rpm:[0,3000,500,2700,2700],oil:[0,120,56,95,97,25,25],temp:[75,260,149,230,245],
+ ff:[0,25,1,20,20],fp:[0,40,14,35,35,14],amps:[0,80,2,75],volt:[20,34,25.1,30,32,24.1,24.1],
+ qty:[0,20,3,17,undefined,0,0],cht:[100,525,150,475,500]
+}
+function bandColor(type,n){
+ const [lo,hi,g1,g2,high,low,caution]=bands[type]
+ if(type==='qty'&&n>0&&n<=3)return yellow
+ if(n>high||n<low||type==='qty'&&n===0)return warn
+ if(n<caution||n<g1&&caution!==undefined||n>g2&&high!==undefined)return yellow
+ return n>=g1&&n<=g2?lime:white
+}
+function light(type,n){
+ if(type==='rpm'&&n>2700&&n<=2780)return white
+ const c=bandColor(type,n)
+ return c===lime?white:c
+}
+function xy(r,a){let z=a*Math.PI/180;return [r*Math.cos(z),r*Math.sin(z)]}
+function arc(r,a,b,c,w){return path('M'+xy(r,a)+'A'+r+' '+r+' 0 '+(Math.abs(b-a)>180?1:0)+' '+(b>a?1:0)+' '+xy(r,b),c,w)}
+function graduation(type,r,a,b,width,ticks=[],labels=true){
+ const [lo,hi,g1,g2,high,low,caution]=bands[type]
+ const angle=n=>a+(b-a)*clamp((n-lo)/(hi-lo),0,1)
+ let s=arc(r,a,b,'#e2e7e8',2)
+ for(let [m,n,c] of [[g1,g2,lime],[high!==undefined?g2:hi,high,yellow],[high,hi,warn],[lo,low,warn],[caution,g1,yellow]]){
+ if(n>m)s+=arc(r,angle(m),angle(n),c,width)
+ }
+ for(let j=0;j<=20;j++){let u=a+(b-a)*j/20;s+=path('M'+xy(r+2,u)+'L'+xy(r-(j%5?4:10),u),white,j%5?1:2)}
+ for(let m of ticks){let [x,y]=xy(r-19,angle(m));s+=text(x,y+5,type==='rpm'?m/100:m,white,14)}
+ return s
+}
+function pointer(r,n,type,a,b){
+ const [lo,hi]=bands[type],angle=a+clamp((n-lo)/(hi-lo),0,1)*(b-a)
+ return '<g transform="rotate('+angle+')">'+path('M0 0H'+(r-5),'#afb9bf',3)+path('M'+(r+3)+' 0l-15 -7v14Z',white,1,white)+'</g>'
+}
+function baseGauge(r){return circle(0,0,r,'url(#ring)','#080a0c',2)+circle(0,0,r-10,'#1d2124','#33393c',2)}
+function roundGauge(x,y,r,type,n,label,bad){
+ let a=153,b=387,ticks=type==='mp'?[10,15,20,25,30]:type==='qty'?[0,5,10,15,20]:[0,5e2,1e3,15e2,2e3,25e2,3e3]
+ let s=baseGauge(112)+graduation(type,94,a,b,8,ticks)
+ if(type==='rpm')s+=text(0,-34,'× 100',white,13)
+ if(!bad)s+=pointer(94,n,type,a,b)+circle(0,0,12,'#363b3e','#555',2)
+ s+=text(0,52,label,bad?white:light(type,n),type==='qty'?16:17)
+ if(type!=='qty')s+=text(0,87,bad?'– – –':type==='mp'?n.toFixed(1):n,bad?white:light(type,n),31)
+ if(bad)s+=X(-75,-70,150,140)
+ return group(x,y,s,r/112)
+}
+function paired(x,y,label,arr,bad){
+ let s=baseGauge(112)+text(0,-73,label,!bad&&arr.some(([typ,n])=>light(typ,n)===warn)?warn:white,17)
+ arr.forEach(([typ,n,title],i)=>{
+ let a=i?45:135,b=i?-58:238
+ s+=graduation(typ,93,a,b,9)
+ if(!bad)s+=pointer(93,n,typ,a,b)
+ s+=text(i?34:-34,29,title,bad?white:light(typ,n),15)+box((i?35:-35)-28,49,56,25,'#1d2124')+text(i?35:-35,69,bad?'– –':(+n).toFixed(typ==='ff'||typ==='fp'?1:0),bad?white:light(typ,n),23)
+ })
+ return group(x,y,s+circle(0,0,12,'#35383a','#505356',2)+(bad?X(-72,-69,144,138):''))
+}
+function stripBar(x,y,w,typ,val,bad){
+ const [lo,hi,g1,g2,high,low,caution]=bands[typ]
+ let pos=n=>x+w*clamp((n-lo)/(hi-lo),0,1)
+ let s=box(x,y,w,3,white)
+ for(let [a,b,c] of [[g1,g2,lime],[high!==undefined?g2:hi,high,yellow],[high,hi,warn],[lo,low,warn],[caution,g1,yellow]])if(b>a)s+=box(pos(a),y-3,pos(b)-pos(a),8,c)
+ return s+(bad?X(x,y-10,w,20):path('M'+pos(val)+' '+(y+1)+'l-8 -14h16Z','#111',1,white))
+}
+function frameBox(x,y,w,h,n){
+ return rect(x,y,w,h,12,'none','#c2cbcc')+box(x+14,y-10,n.length*10+10,18,panel)+text(x+18,y+5,n,white,16,'start')
+}
+function endurance(v){
+ let h=v.fuel?fuelEst/v.fuel:0,m=Math.round(h*60)
+ return [fuelEst.toFixed(1),spent.toFixed(1),h?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):'– –',h?Math.round(sim.ias*h):'– –']
+}
+function enginePage(v){
+ const {bad,amp,mp,fp,cht}=v
+ let s=box(0,54,1024,681,panel)
+ s+=roundGauge(118,176,112,'mp',mp,'MAN IN HG',bad)+roundGauge(360,176,112,'rpm',v.rpm,'RPM',bad)
+ s+=paired(118,411,'OIL',[['temp',v.temp,'°F'],['oil',v.psi,'PSI']],bad)+paired(360,411,'FUEL',[['ff',v.fuel,'GPH'],['fp',fp,'PSI']],bad)
+ s+=rect(26,542,421,187,2,'none','#d2d7da')+roundGauge(128,635,90,'qty',v.qty[0],'L FUEL QTY',bad)+roundGauge(344,635,90,'qty',v.qty[1],'R FUEL QTY',bad)
+ s+=text(128,694,'GAL',white,13)+text(344,694,'GAL',white,13)
+ s+=frameBox(493,76,257,646,'TEMPERATURE')
+ ;[v.egt,cht].forEach((arr,j)=>{
+ let y=351+j*306,lo=j?100:1300,hi=j?500:1700,sy=n=>y-clamp((n-lo)/(hi-lo),0,1)*215
+ s+=text(504,y-236,j?'CHT °F':'EGT °F',white,16,'start')
+ for(let q=lo;q<=hi;q+=100){s+=text(550,sy(q)+5,q,white,14,'end')+path('M555 '+sy(q)+'h11',white,1)}
+ s+=box(555,y-215,2,215,gray)
+ if(j)s+=box(556,sy(475),8,sy(150)-sy(475),lime)+box(556,sy(500),8,sy(475)-sy(500),yellow)
+ if(bad){s+=X(574,y-209,161,209);return}
+ arr.forEach((n,i)=>{
+ let xx=590+40*i,chosen=lev&&peaks(v).selected===i,col=j&&n>475?light('cht',n):chosen?cyan:white
+ s+=path('M'+xx+' '+(y-212)+'V'+y,'#363b3d',1)+box(xx-13,sy(n),26,Math.max(1,y-sy(n)),col)+text(xx,y+19,i+1,col,17)+text(xx,y-227-24*(i%2),n,col,16)
+ })
+ })
+ if(lev&&!bad){
+ const p=peaks(v)
+ p.order.forEach((i,j)=>{
+ let xx=590+40*i,y=351-clamp((p.tops[i]-1300)/400,0,1)*215
+ s+=box(xx-16,y-2,32,4,cyan)
+ if(!j||j===3)s+=text(xx,386,j===0?'1st':'Last',cyan,14)
+ })
+ s+=text(623,710,'CYL '+(p.selected+1)+'   Δ PEAK  '+(p.delta===null?'––':p.delta)+' °F',cyan,16)
+ }
+ s+=frameBox(776,76,236,204,'ELECTRICAL')
+ ;[['AMPS','amps',amp],['VOLTS','volt',v.volt.toFixed(1)]].forEach(([n,typ,num],i)=>{
+ let y=115+95*i
+ s+=text(894,y,n,bad?white:light(typ,num),17)+text(894,y+19,bad?'– –':num,bad?white:light(typ,num),19)+stripBar(795,y+38,198,typ,num,bad)
+ if(!i)s+=text(795,y+56,0,white,14)+text(992,y+56,80,white,14)
+ })
+ s+=frameBox(776,485,236,142,'FUEL CALCULATOR')+frameBox(776,661,236,61,'TOTAL TIME IN SERVICE')
+ const calc=endurance(v)
+ ;['GALLONS REMAIN','GALLONS USED','ENDURANCE','RANGE NM'].forEach((n,i)=>{s+=text(788,516+31*i,n,white,15,'start')+text(1001,516+31*i,bad?'×':calc[i],bad?red:white,18,'end')})
+ return s+text(894,701,'157.2 HRS',white,22)
+}
+function compact(v,mode,side){
+ let s=box(0,54,150,681,panel)+box(149,54,2,681,gray),bad=v.bad
+ ;[['mp',v.mp,'MAN IN'],['rpm',v.rpm,'RPM']].forEach(([typ,val,name],i)=>{
+ let g=graduation(typ,64,155,385,6)+text(0,11,name,white,15)+text(0,36,bad?'––':typ==='mp'?val.toFixed(1):val,bad?white:light(typ,val),23)
+ if(!bad)g+=pointer(64,val,typ,155,385)+box(-34,-3,68,17,panel)+text(0,11,name,white,15)
+ s+=group(75,128+120*i,g+(bad?X(-51,-46,102,80):''))
+ })
+ const list=[['FFLOW GPH','ff',v.fuel.toFixed(1)],['FUEL PRES','fp',v.fp],['CHT','cht',Math.max(...v.cht)],['OIL TEMP','temp',v.temp],['OIL PRES','oil',v.psi],['AMPS','amps',v.amp],['VOLTS','volt',v.volt.toFixed(1)]]
+ if(mode==='SYSTEM'){
+ s+=frameBox(5,310,139,196,'SYSTEM')+frameBox(5,533,139,137,'FUEL CALC')
+ const calc=endurance(v)
+ ;[list[3],list[4],list[6],list[5],list[0],list[1],...['GAL REM','GAL USED','ENDUR','RANGE NM'].map((n,i)=>[n,null,calc[i]])].forEach(([n,typ,num],i)=>{
+ let y=i<6?342+i*28:565+(i-6)*28
+ s+=text(10,y,n,bad||!typ?white:light(typ,num),14,'start')+text(138,y,bad?'×':num,bad?red:typ?light(typ,num):white,15,'end')
+ })
+ return s+text(75,696,'TTL TIME IN SVC',white,14)+text(75,719,'157.2 HRS',white,18)
+ }
+ if(mode==='LEAN')return s+leanStrip(v,side)
+ list.forEach(([name,typ,num],i)=>{
+ let y=314+53*i
+ s+=text(75,y,name,bad?white:light(typ,num),15)+stripBar(10,y+20,130,typ,num,bad)
+ })
+ s+=text(75,679,'FUEL QTY GAL',white,14)
+ v.qty.forEach((n,i)=>{let y=695+24*i;s+=text(11,y+4,i?'R':'L',white,13)+stripBar(23,y,88,'qty',n,bad)+text(132,y+4,bad?'×':n,bad?red:light('qty',n),14)})
+ return s
+}
+let hdg=220,setAlt=3500,baro=29.92,inset=false,source=0,alertOpen=false
+const bearing=n=>String((n+359)%360+1).padStart(3,'0')+'°'
+function radios(v,pfd){
+ let s=box(0,0,1024,54,'#1c2023')+box(0,51,1024,2,'#85898c')
+ s+=radioFace(v)
+ if(pfd)s+=text(354,20,'D→  '+fixes[destination][2],mag,18)+text(548,20,'DIS  '+distance(destination).toFixed(1)+' NM',mag,18)+text(700,20,'BRG '+bearing(routeCourse()),mag,18)+box(216,26,555,1,'#666')
+ else [['GS',sim.ias+' KT'],['DTK',bearing(routeCourse())],['TRK',bearing(aircraft().hdg)],['ETE',ete()]].forEach(([n,a],i)=>{let x=218+i*138;s+=box(x,0,1,27,gray)+text(x+9,22,n,white,17,'start')+text(x+128,22,a,mag,19,'end')})
+ return s+box(216,0,2,51,gray)+box(770,0,2,51,gray)
+}
+function horizon(f,cx){
+ if(f===8)return box(0,54,1024,681,'#131719')+X(cx-142,154,284,236)+text(cx,174,'AHRS FAILURE',yellow,24)
+ let elev=sim.pitch*7.2
+ let s='<g transform="translate('+cx+' 284) rotate('+(-sim.bank)+') translate(0 '+elev+')">'+box(-1250,-1150,2500,1150,'url(#sky)')+box(-1250,0,2500,1150,'url(#earth)')+box(-1250,-1,2500,2,white)+'</g>'
+ let g='<g transform="rotate('+(-sim.bank)+')">'+arc(186,210,330,white,2)
+ for(let n of [-60,-45,-30,-20,-10,10,20,30,45,60]){
+ let a=270+n
+ g+=path('M'+xy(186,a)+'L'+xy(n%30?202:213,a),white,2.5)
+ }
+ g+=path('M0 -186l-12 -22h24Z M0 -184l-12 20h24Z',white,1,white)+box(-14,-160,28,6,white)
+ g+='</g><g transform="rotate('+(-sim.bank)+') translate(0 '+elev+')">'
+ for(let i=-9;i<10;i++){
+ if(!i)continue
+ let w=i%4===0?59:i%2===0?32:14,y=i*18
+ g+=box(-w,y-1,w*2,2,white)
+ if(!(i%4))g+=text(-w-25,y+6,Math.abs(i*2.5),white,18)+text(w+25,y+6,Math.abs(i*2.5),white,18)
+ }
+ g+='</g>'+path('M-108 31L0 0 108 31 0 12Z','#381f05',2,'#ffda15')+path('M-108 31L0 12 108 31 0 7Z','none',0,'#926318')+path('M-184 -5h38l12 10h-50Z M184 -5h-38l-12 10h50Z','#342805',2,yellow)
+ return s+group(cx,284,g)
+}
+function tapes(f,cx){
+ let left=cx-292,right=cx+246,bad=f===7,altitude=aircraft().alt
+ let s=box(left,116,82,336,'#0e203caa')+box(right,116,108,336,'#0e203caa')+box(right+110,136,45,296,'#0e203c88')
+ s+=box(right,80,108,34,'#111820')+text(right+54,105,setAlt,cyan,23)
+ if(bad)return s+X(left,116,82,336)+X(right,116,108,336)+X(right+110,136,45,296)+box(left,453,90,25,ink)+X(left,453,90,25)+box(left+24,456,42,19,ink)+text(left+45,472,'TAS',white,16)
+ for(let n=Math.floor((sim.ias-30)/5)*5;n<=sim.ias+30;n+=5){
+ let y=284+5.4*(sim.ias-n);if(y<117||y>449)continue
+ s+=box(left+50+(n%10?9:0),y,22-(n%10?9:0),2,white)
+ if(!(n%10)&&Math.abs(y-284)>30)s+=text(left+29,y+7,n,white,20)
+ }
+ for(const [a,b,color,w] of [[20,53,warn,9],[53,58,yellow,9],[58,129,lime,9],[129,178,yellow,9],[178,250,warn,9],[58,91,white,5]]){
+ const py=n=>clamp(284+(sim.ias-n)*5.4,116,452)
+ if(py(a)>py(b))s+=box(left+81-w,py(b),w,py(a)-py(b),color)
+ }
+ for(let j=-15;j<=15;j++){
+ let n=Math.floor(altitude/20)*20+j*20,y=284+(altitude-n)*.55
+ if(y<117||y>450)continue
+ s+=box(right,y,n%100?12:22,2,white)
+ if(!(n%100)&&Math.abs(y-284)>30)s+=text(right+66,y+7,n,white,20)
+ }
+ for(let j=-2;j<=2;j++){let y=284+j*70;s+=box(right+110,y,12,2,white);if(j)s+=text(right+138,y+6,Math.abs(j),white,17)}
+ let vy=284-sim.vs*.07
+ s+=path('M'+(right+110)+' '+vy+'l17 -11h48v22h-48Z',white,1,'#111')+text(right+149,vy+5,sim.vs,white,14)
+ s+=path('M'+left+' 259h60l16 25 -16 25h-60Z',white,1,ink)+text(left+33,294,sim.ias,white,29)
+ s+=path('M'+right+' 284l15 -25h93v50h-93Z',white,1,ink)+text(right+60,294,altitude,white,29)
+ s+=box(left,453,90,25,ink)+text(left+45,472,'TAS '+Math.round(sim.ias*(1+altitude*.000017))+'KT',white,16)+box(right,453,108,25,ink)+text(right+54,472,baro.toFixed(2)+' IN',cyan,17)
+ let by=clamp(284+(altitude-setAlt)*.55,120,444)
+ return s+path('M'+right+' '+by+'v-10h19l-8 10 8 10h-19Z',cyan,1,'#28728e')
+}
+function compass(f,cx){
+ let fail=f===8||f===11,course=fail?0:aircraft().hdg,src=source===0?mag:green
+ let s=circle(0,0,146,'#241b18b0')+circle(0,0,89,'none','#b1a598',1.4)
+ for(let j=0;j<360;j+=5){
+ const a=j-course-90
+ s+=path('M'+xy(145,a)+'L'+xy(j%10?137:130,a),white,j%10?1.3:2)
+ if(j%30===0&&!fail){
+ let p=xy(112,a)
+ s+=text(p[0],p[1]+7,({0:'N',90:'E',180:'S',270:'W'})[j]||j/10,white,j%90?20:24)
+ }}
+ if(!fail)s+='<g transform="rotate('+(hdg-course)+')">'+path('M-18 -150H18V-136H8L0 -143 -8 -136H-18Z',cyan,1,'#37c5ff')+'</g>'
+ s+=path('M0 -153l-8 -14h16Z',white,1,white)
+ s+='<g transform="rotate('+(fail?0:routeCourse()-course)+')">'+path('M0 -135l-11 26h8v35h6v-35h8Z M-3 75v58h6v-58Z',src,1,src)+box(-3,-65,6,130,src)+'</g>'
+ for(let a of [-66,-33,33,66])s+=circle(a,0,5,'none',white,1.3)
+ s+=path('M0 -25l4 23 24 6v4l-24 -1v11l8 5v3h-24v-3l8 -5v-11l-24 1v-4l24 -6Z','#272320',1,white)
+ s+=text(-48,-41,['GPS','VOR1','VOR2'][source],src,17)+text(47,42,source?'':'ENR',src,16)
+ return group(cx,587,s)+box(cx-42,405,84,31,ink)+text(cx,428,fail?'HDG':bearing(course),fail?yellow:white,23)+box(cx-205,430,106,28,'#121417ca')+text(cx-152,450,'HDG '+bearing(hdg),cyan,17)
+}
+function alerts(v){
+ let list=[]
+ if(!v.bad&&v.psi<25)list.push(['OIL PRES LO',warn])
+ if(!v.bad&&v.fp>35)list.push(['FUEL PRES HI',warn])
+ if(!v.bad&&v.qty[0]<3)list.push(['L FUEL LOW',yellow])
+ if(!v.bad&&v.fp<14)list.push(['FUEL PRES LO',warn])
+ if([3,5].includes(v.f))list.push(['ALTERNATOR',warn])
+ if(!v.bad&&v.volt<24)list.push(['LOW VOLTS',yellow])
+ return list
+}
+function primary(v,combo,side){
+ let cx=combo?517:459,bad=v.f===7
+ let s=horizon(v.f,cx)+tapes(v.f,cx)+compass(v.f,cx)
+ if(combo)s+=compact(v,rev[side],side)
+ if(inset&&!combo)s+='<svg x="6" y="480" width="267" height="226" viewBox="190 92 834 642" preserveAspectRatio="none">'+chart+'</svg>'
+ let left=combo?151:0
+ s+=box(left,708,105,26,ink)+text(left+52,727,bad?'OAT ×':'OAT  12°C',bad?red:white,17)+box(719,707,305,28,ink)+text(726,727,xpDisplay(),menu==='digits'?cyan:xp.mode==='STBY'?white:bad&&xp.mode==='ALT'?yellow:green,15,'start')+text(1011,727,'UTC 18:24:'+String(Math.floor(t)).padStart(2,'0'),white,16,'end')
+ let list=alerts(v)
+ list.forEach(([n,c],i)=>{let y=661-i*33;s+=box(846,y,178,32,ink)+text(935,y+23,n,c,21)})
+ s+=overlays(v.f)
+ if(alertOpen)s+=rect(684,167,331,260,5,'#131d27',white)+text(850,201,'ALERTS',cyan,23)+(list.length?list.map(([n,c],i)=>text(850,245+i*33,n,c,22)).join(''):text(850,260,'No modeled alerts',white,19))
+ return s
+}
+let former=false,schoolPage=''
+$('profile').onchange=()=>{page='MAIN';schoolPage='';lev=false;render()}
+const school=()=>$('profile').value==='school'
+const failed=f=>f===9||f===10?f:Number($('loss').value)
+$('loss').onchange=()=>{rev=['',''];setLayout('both');render()}
+function clearCase(){
+ closeMenu();routePanel='';
+ $('loss').value='0';if([9,10].includes(k))setLayout('both');
+ rev=['',''];cyl=[-1,-1];assist=[false,false];lev=false;alertOpen=false;back=false
+ if(page==='MAP')page='MAIN'
+}
+function setLayout(name){
+ $('deck').dataset.layout=name
+ document.querySelectorAll('#views button').forEach(b=>b.className=b.dataset.view===name?'on':'')
+ $('wrap').scrollLeft=0
+}
+function audio(){
+ let s=rect(3,3,152,908,18,'url(#pfdcase)','#57585a')+text(79,37,'GARMIN',white,20)
+ ;[['COM1','MIC 1'],['COM2','MIC 2'],['COM3','MIC 3'],['PA','TEL'],['SPKR','PLAY'],['MKR','HI SENS'],['NAV1','NAV2'],['ADF','DME'],['AUX','MAN SQ'],['PILOT','COPLT']].forEach((r,j)=>r.forEach((a,i)=>{
+ let x=44+70*i,y=82+j*55
+ const id=j<2?(i?'mic:':'listen:')+j:j===6?'listen:'+(i+2):''
+ s+=key(x,y,a,59,30,id)+box(x-7,y-24,14,5,(j<2?(i?mic===j:listen[j]):j===6&&listen[i+2])?lime:'#101010')
+ }))
+ s+=knob(79,693,49,'VOL / SQ')+text(79,778,'DISPLAY',white,16)+text(79,800,'BACKUP',white,16)
+ s+='<g role="button" aria-label="Red display backup" tabindex="0" data-key="BACKUP">'+circle(79,851,39,'#0b0b0c','#555',3)+circle(79,851,32,'#aa0b05','#fc6740',2)+circle(77,846,27,'#ee2618')+'</g>'
+ $('audio').innerHTML=s.replaceAll('url(#rubber)','url(#pfdrubber)').replaceAll('url(#dial)','url(#pfddial)')
+}
+const fuelKeys={9:'DEC FUEL',10:'INC FUEL',11:'RST FUEL'}
+function keys(i,combo){
+ if(combo&&rev[i])return {0:'ENGINE',1:'LEAN',2:'SYSTEM',...(rev[i]==='LEAN'?{4:'CYL SLCT',5:'ASSIST'}:rev[i]==='SYSTEM'?{4:'DEC FUEL',5:'INC FUEL',6:'RST FUEL'}:{}),10:'BACK'}
+ if((!i||combo)&&xpKeys())return xpKeys()
+ if(!i||combo)return {0:combo?'ENGINE':'',1:combo?'':'INSET',3:'PFD',5:'CDI',6:'ADF/DME',7:'XPDR',8:'IDENT',9:'TMR/REF',10:'NRST',11:'ALERTS'}
+ if(school()&&schoolPage)return {0:'ENGINE',1:'LEAN',2:'SYSTEM',...(schoolPage==='SYSTEM'?{4:'DEC FUEL',5:'INC FUEL',6:'RST FUEL'}:schoolPage==='LEAN'?{4:'CYL SLCT',5:'ASSIST'}:{}),10:'BACK'}
+ if(page==='ENGINE')return {0:'ENGINE',5:'LEAN',...fuelKeys}
+ if(page==='MAP')return {1:'TERRAIN',4:'ROADS',10:'BACK'}
+ return {0:'ENGINE',2:'MAP',9:'DCLTR'+(declutter?'-'+declutter:'')}
+}
+function softRow(i,combo,v){
+ let items=keys(i,combo),s=''
+ for(let j=0;j<12;j++){
+ let n=items[j]||'',x=j*1024/12,active=n&&((!combo&&i&&school()&&schoolPage===n)||(combo&&rev[i]===n)||(n==='LEAN'&&lev&&!combo)||(n==='ENGINE'&&page==='ENGINE'&&!combo&&i)||(n==='ASSIST'&&assist[i])||(n==='TERRAIN'&&terrain)||(n==='ROADS'&&roads)||(n==='INSET'&&inset))
+ let danger=n==='ALERTS'&&alerts(v).length,disabled=n==='CYL SLCT'&&assist[i]||n==='IDENT'&&xp.mode==='STBY'
+ s+='<g data-key="key'+j+'">'+box(x,735,85.4,33,danger?alerts(v)[0][1]:active?'#cccccc':'#131517')+box(x,735,2,33,'#939999')+text(x+43,758,n,disabled?gray:active||danger?ink:white,n.length>7?14:16)+'</g>'
+ }
+ return s
+}
+function drawDeck(state,combo){
+ const v=powerData(state),f=v.f
+ $('loss').disabled=blind||k===9||k===10
+ $('loss').options[0].textContent=$('loss').disabled?'Case controls screens':'Both online'
+ if(former!==combo){closeMenu();routePanel='';rev=['',''];former=combo;alertOpen=false}
+ let sig=[range,declutter,terrain,roads,aircraft().hdg,destination].join()
+ if(cache!==sig){chart=mapView();cache=sig}
+ for(let i=0;i<2;i++){
+ let screen=$(i?'mfd':'pfd')
+ if(failed(f)===9+i){screen.previousFrame=null;screen.innerHTML=box(0,0,1024,768,'#030405');continue}
+ let pfd=!i||combo
+ let face=pfd?primary(v,combo,i):page==='ENGINE'?enginePage(v):chart+compact(v,schoolPage,1)
+ if(routePanel&&routeSide===i&&!combo)face+=routeWindow()
+ let content=face.replaceAll('<text ', '<text data-eis="1" ')+radios(v,pfd)+softRow(i,combo,v)
+ if(screen.previousFrame!==content){screen.innerHTML=content;screen.previousFrame=content}
+ }
+ const owner=failed(f)===10?0:failed(f)===9?1:combo&&$('deck').dataset.layout==='pfd'?0:1
+ let bar=''
+ const touchSide=(!combo&&(menu||$('deck').dataset.layout==='pfd'))?0:owner
+ const labels=keys(touchSide,combo)
+ if(!combo||rev[owner]||menu||innerWidth<=1000)for(let [id,label] of Object.entries(labels)){
+ if(!label||label==='ENGINE')continue
+ bar+='<button data-side="'+touchSide+'" data-action="key'+id+'">'+label+'</button>'
+ }
+ if($('touchbar').innerHTML!==bar)$('touchbar').innerHTML=bar
+ $('backup').setAttribute('aria-pressed',String(back))
+}
+function act(side,key){
+ let f=values(t).f,combo=back||!!failed(f)
+ if(failed(f)===9+side&&!/^(mic|listen):/.test(key))return
+ let n=key.startsWith('key')?keys(side,combo)[+key.slice(3)]:key
+ if(!n)return
+ if(radioKey(n)){render();return}
+ if(n.startsWith('listen:')||n.startsWith('mic:')){
+ let i=Number(n.split(':')[1])
+ if(n.startsWith('mic:')){if(mic!==i)listen[mic]=false;mic=i;listen[i]=true}
+ else if(i!==mic)listen[i]=!listen[i]
+ audio();render();return
+ }
+ if(routeAction(n,side)){render();return}
+ if((!side||combo)&&xpAction(n)){render();return}
+ let sign=n.endsWith('+')?1:-1
+ if(n==='SYNC'){if(![8,11].includes(f))hdg=aircraft().hdg}
+ else if(n.startsWith('HDG'))hdg=(hdg+sign+360)%360
+ else if(n.startsWith('ALT'))setAlt=clamp(setAlt+sign*100,0,18000)
+ else if(n.startsWith('CRS'))baro=clamp(baro+sign*.01,28,31)
+ else if(n==='ENGINE'){
+ if(combo){closeMenu();rev[side]='ENGINE'}
+ else if(school()){schoolPage='ENGINE';page='MAIN'}
+ else {page=page==='ENGINE'?'MAIN':'ENGINE';lev=false}
+ }
+ else if(n==='LEAN'){selectTab('motor',false);if(combo){rev[side]='LEAN';cyl[side]=-1;assist[side]=false}else if(school()){schoolPage='LEAN';cyl[side]=-1;assist[side]=false}else lev=!lev}
+ else if(n==='SYSTEM'){if(combo)rev[side]='SYSTEM';else schoolPage='SYSTEM'}
+ else if(n==='ASSIST')assist[side]=!assist[side]
+ else if(n==='CYL SLCT'){if(assist[side])return;const egt=values(t).egt;cyl[side]=((cyl[side]<0?egt.indexOf(Math.max(...egt)):cyl[side])+1)%4}
+ else if(n==='BACK'||n==='CLR'){if(combo)rev[side]='';else if(side){page='MAIN';schoolPage=''}alertOpen=false}
+ else if(n==='MAP')page='MAP'
+ else if(n==='TERRAIN')terrain=!terrain
+ else if(n==='ROADS')roads=!roads
+ else if(n==='INSET')inset=!inset
+ else if(n==='ALERTS')alertOpen=!alertOpen
+ else if(n==='CDI'){source=(source+1)%3;if(source)rx.NAV.tune=source-1}
+ else if(n==='IN'||n==='OUT')range=clamp(range+(n==='IN'?-1:1),0,4)
+ else if(n.startsWith('DCLTR'))declutter=(declutter+1)%4
+ else if(n==='RST FUEL'){fuelEst=40.2;spent=0}
+ else if(n==='DEC FUEL'||n==='INC FUEL')fuelEst=clamp(fuelEst+(n==='INC FUEL'?1:-1),0,40.2)
+ else {$('prompt').textContent=n+' is a visual reference only. See Guide for supported controls.';return}
+ render()
+}
+$('touchbar').onclick=e=>{let d=e.target.dataset;if(d.action)act(+d.side,d.action)}
+function handle(e){
+ let target=e.target.closest('[data-key]');if(!target)return
+ if(target.dataset.key==='BACKUP')$('backup').click()
+ else act(target.closest('#pfdunit')?0:1,target.dataset.key)
+}
+$('deck').addEventListener('pointerdown',e=>{if(e.target.closest('svg[id=pfd],svg[id=mfd]')&&e.target.closest('[data-key]'))handle(e)})
+$('deck').onclick=e=>{if(!e.detail||!e.target.closest('svg[id=pfd],svg[id=mfd]'))handle(e)}
+$('deck').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();handle(e)}}
+$('deck').addEventListener('wheel',e=>{
+ let key=e.target.closest('[data-key]')?.dataset.key
+ if(!key||!(/^(ALT|HDG|CRS)/.test(key)||['IN','OUT'].includes(key)))return
+ e.preventDefault()
+ act(e.target.closest('#pfdunit')?0:1,['IN','OUT'].includes(key)?(e.deltaY<0?'IN':'OUT'):key.slice(0,-1)+(e.deltaY<0?'+':'-'))
+},{passive:false})
+$('views').onclick=e=>{if(e.target.dataset.view){setLayout(e.target.dataset.view);render()}}
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}}
+$('engineKey').onclick=()=>{
+ const f=values(t).f,combo=back||!!failed(f),layout=$('deck').dataset.layout
+ const side=failed(f)===10?0:failed(f)===9?1:combo&&layout==='pfd'?0:1
+ if(layout!=='both'&&layout!==(side?'mfd':'pfd'))setLayout(side?'mfd':'pfd')
+ if(!combo&&schoolPage){schoolPage='';render()}else act(side,'ENGINE')
+}
+__console.js__
+bezel('pfd');bezel('mfd');audio()
+
+render();requestAnimationFrame(tick)
+setInterval(()=>document.body.classList.toggle('flash'),650)
+const data=__EMBEDDED_VIEWS__
+let monitor
+function close3d(){
+ clearInterval(monitor)
+ $('modelsBox').close()
+ $('modelsBox').querySelector('iframe')?.remove()
+}
+$('closeModel').onclick=close3d;$('modelsBox').oncancel=close3d
+;['G1000 & power','Engine cutaway','Oil circuit','Propeller hub'].forEach((label,i)=>{
+ const b=document.createElement('button');b.textContent=label;$('models').append(b)
+ b.onclick=async()=>{
+ playing=false;sweep=false;render();let f=blind?0:values(t).f
+ const cmds=[['[data-view=panel]','[data-case="'+([3,5].includes(f)?2:1)+'"]'],['[data-view=cut]','[data-burn="'+(f===4?4:0)+'"]'],['[data-view=system]'],['[data-view=hub]']][i]
+ const frame=document.createElement('iframe')
+ frame.title=label
+ frame.onload=()=>{if(!frame.isConnected||!frame.hasAttribute('srcdoc'))return;let doc=frame.contentDocument,tries=0
+ monitor=setInterval(()=>{if(++tries>120||!frame.isConnected)return clearInterval(monitor)
+ if(!doc.querySelector('#loader')?.hidden)return
+ clearInterval(monitor);cmds.forEach(q=>doc.querySelector(q)?.click())
+ if(i===3&&f===1){let el=doc.querySelector('#test');el.value='loss';el.dispatchEvent(new Event('change'))}
+ },100)}
+ $('modelsBox').showModal()
+ $('viewStatus').textContent='Loading '+label+'…'
+ $('modelsBox').append(frame)
+ try{
+  const bytes=Uint8Array.from(atob(data[i]),c=>c.charCodeAt(0))
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const html=await new Response(stream).text()
+  if(!frame.isConnected)return
+  $('viewStatus').textContent=label+' · Independent 3D study view'
+  frame.srcdoc=html
+ }catch(err){
+  if(frame.isConnected)$('viewStatus').textContent='Unable to load this view. Use a current browser with gzip decompression and WebGL 2.'
+ }
+ }
+})
+</script></html>

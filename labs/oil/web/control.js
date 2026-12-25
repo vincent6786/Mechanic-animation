@@ -1,0 +1,74 @@
+// Relative inputs drive the illustration. No calculated pressures or temperatures.
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(x, a));
+export function sample(program, t) {
+  const frame = clamp(t, 0, program.duration) * program.fps,
+    i = Math.floor(frame);
+  const a = program.steps[i],
+    b = program.steps[Math.min(i + 1, program.steps.length - 1)];
+  const v = (n) => a[n] + (b[n] - a[n]) * (frame - i);
+  return { w: v(0), a: v(1), block: a[2] };
+}
+export function phase(t) {
+  return t < 4
+    ? 'system'
+    : t < 8
+      ? 'pump'
+      : t < 14
+        ? 'valve'
+        : t < 21
+          ? 'core'
+          : t < 25
+            ? 'engine'
+            : 'system';
+}
+export function rates({ w, a, block }) {
+  const core = block ? 0 : 0.2 + 0.8 * w,
+    short = block ? 1 : 1 - w;
+  return { core, short, air: a, exchange: w * core * a };
+}
+export function motion(root, program) {
+  const markers = [],
+    parts = [];
+  root.traverse((o) => {
+    const { drive, path } = o.userData;
+    if (drive === 'flow') markers.push([o, program.paths[path]]);
+    else if (drive) parts.push(o);
+  });
+  return function apply(st, t) {
+    const { w, block } = st,
+      flow = rates(st);
+    const ext = 68 * w * (block ? 0.24 : 1);
+    const angle = Math.PI * t;
+    for (const o of parts) {
+      const d = o.userData.drive;
+      if (d === 'left' || d === 'crank' || d === 'right' || d === 'cam')
+        o.rotation.set(0, 0, d === 'cam' ? angle / 2 : d === 'right' ? angle : -angle);
+      else if (d === 'cone') o.position.x = o.userData.base[0] - ext * 0.001;
+      else if (d === 'spring') o.scale.x = 1 + ext / 95;
+      else if (d.startsWith('rod') || d.startsWith('piston')) {
+        const n = Number(d.at(-1)),
+          s = n % 2 === 1 ? 1 : -1;
+        const x = s * (n < 3 ? 1 : -1) * 55.5625 * Math.cos(angle),
+          z = -s * (n < 3 ? 1 : -1) * 55.5625 * Math.sin(angle);
+        if (d.startsWith('rod')) {
+          o.position.x = x * 0.001;
+          o.position.y = z * 0.001;
+          o.rotation.set(0, 0, -Math.asin((s * z) / 193));
+        } else o.position.x = (x + s * Math.sqrt(193 ** 2 - z ** 2)) * 0.001;
+      } else throw Error('Unknown motion ' + d);
+    }
+    for (const [o, path] of markers) {
+      if (!o.visible) continue;
+      const { kind, points, lengths, period } = path;
+      const u = (t / period + o.userData.offset) % 1;
+      const length = lengths.at(-1) * u;
+      let i = 0;
+      while (lengths[i + 1] < length) i++;
+      const f = (length - lengths[i]) / (lengths[i + 1] - lengths[i]);
+      const v = (k) => (points[i][k] + f * (points[i + 1][k] - points[i][k])) * 0.001;
+      o.position.set(v(0), v(2), -v(1));
+      const strength = flow[kind] ?? 1;
+      o.scale.setScalar(Math.max(0.0001, Math.min(1, u * 14, (1 - u) * 14) * strength ** 0.6));
+    }
+  };
+}
