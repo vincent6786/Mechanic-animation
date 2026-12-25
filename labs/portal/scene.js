@@ -220,7 +220,7 @@ const systems = {
       ...Object.entries(routes).filter(([k]) => !/total|steady/.test(k)).map(([k, p]) => tube(p, 0.011, k === 'battery' || k === 'starter' ? BLUE : 0x71e3cf, 0.8)),
     ],
     lines: () => [[0xffffff, routes.battery], [0xffffff, routes.alternator], [0xffffff, routes.flaps], [0xffffff, routes.lightL], [0xffffff, routes.lightR]],
-    labels: [['Alternator', V(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't'], ['Position light', V(-5.9, 1.12, 2.62), 't']],
+    labels: [['Alternator', V(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't']],
   },
   avionics: {
     crop: [51, 60, 1.42],

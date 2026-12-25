@@ -33,6 +33,9 @@ const parts={
   await p.locator('.pin[data-system=fuel]').focus()
   await p.keyboard.press('Enter')
   assert(await p.isVisible('#about'))
+  // The markers are gone, so the keyboard continues in the row of systems.
+  assert.equal(await p.evaluate(()=>document.activeElement.closest('#rail')&&document.activeElement.dataset.system),'fuel')
+  await p.waitForFunction(()=>[...document.querySelectorAll('.pin')].every(b=>getComputedStyle(b).visibility==='hidden'))
   assert.match(await p.textContent('#about'),/tank/)
   await p.click('#whole')
   assert(await p.isVisible('#lead'))
@@ -42,6 +45,10 @@ const parts={
   await p.waitForSelector('[data-system=propeller][aria-pressed=true]',{timeout:9000})
   await p.click('#rail [data-system=brakes]')
   assert.equal(await p.getAttribute('#tour','aria-pressed'),'false')
+  await p.click('#tour')
+  await p.mouse.move(700,300)
+  await p.mouse.wheel(0,200)
+  await p.waitForSelector('#tour[aria-pressed=false]')
  },
  async library({p}){
   assert.equal(await p.locator('.card').count(),20)
@@ -72,6 +79,13 @@ const parts={
   await p.click('#movies button')
   assert(await p.isVisible('#movie video'))
   await p.click('#movie [data-dismiss]')
+  // Damaged stored data must not empty the page.
+  for(const [saved,seen] of [['{}','{"oil":null}'],['5','{"oil":[1,5]}'],['"oil"','"x"'],['["oil","none"]','[]']]){
+   await p.evaluate(([a,b])=>{localStorage.setItem('da40:saved',a);localStorage.setItem('da40:seen',b);location.hash=''},[saved,seen])
+   await p.reload()
+   assert.equal(await p.locator('.card').count(),20)
+  }
+  assert.equal(await p.textContent('#savedCount'),'1')
  },
  async frame({p,base}){
   await p.goto(base+'#lab/oil/pump')
@@ -81,6 +95,17 @@ const parts={
   assert.equal(await p.evaluate(()=>document.querySelector('iframe').contentWindow.location.hash),'#pump')
   await inside.getByRole('button',{name:'Bypass',exact:true}).first().click()
   await p.waitForFunction(()=>location.hash==='#lab/oil/valve')
+  // The keys for the neighbour labs rest while the guide of the lab is open.
+  await inside.getByRole('button',{name:/guide|about/i}).first().click()
+  await inside.locator('dialog[open]').press(']')
+  assert.equal(await hash(p),'#lab/oil/valve')
+  await inside.locator('dialog[open]').press('Escape')
+  // Another view of the same lab adds one step to the browser history, not two.
+  const steps=await p.evaluate(()=>window.history.length)
+  await p.click('#jump')
+  await p.click('#choices .views a[href="#lab/oil/pump"]')
+  await p.waitForFunction(()=>document.querySelector('iframe').contentWindow.location.hash==='#pump')
+  assert.equal(await p.evaluate(()=>window.history.length),steps+1)
   // Shortcuts work while the lab has the keyboard.
   await inside.locator('body').press('/')
   await p.waitForSelector('#switcher[open]')
@@ -102,6 +127,7 @@ const parts={
   assert.equal(await p.getAttribute('#fav','aria-pressed'),'true')
   await p.click('#return')
   await p.waitForFunction(()=>!document.querySelector('iframe'))
+  assert.equal(await p.evaluate(()=>document.activeElement.hash),'#lab/controls')
   assert.match(await p.textContent('#resume'),/Flight Controls/)
   assert.match(await p.textContent('#progress'),/4 of 20/)
   await p.click('#help')
@@ -130,6 +156,16 @@ const parts={
  async phone({p}){
   const wide=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
   assert.equal(await wide(),0)
+  // Nothing in the header leaves the screen, and markers keep the distance a finger needs.
+  for(const width of [390,360]){
+   await p.setViewportSize({width,height:740})
+   await p.waitForTimeout(300)
+   assert(await p.$$eval('header a,header button,header label',all=>all.every(e=>e.getBoundingClientRect().right<=innerWidth-8)),width+': header too wide')
+   assert(await p.$$eval('.pin',all=>{const c=all.map(e=>e.getBoundingClientRect()).map(r=>[r.x+r.width/2,r.y+r.height/2]);return c.every((a,i)=>c.every((b,j)=>i===j||Math.hypot(a[0]-b[0],a[1]-b[1])>34))}),width+': markers too close')
+  }
+  await p.tap('#help')
+  assert(await p.isVisible('#forget'))
+  await p.click('#guide [data-dismiss]')
   await p.tap('#rail [data-system=fuel]')
   await p.waitForSelector('.ready')
   assert.equal(await wide(),0)
