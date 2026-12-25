@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import { attach, finish, isSoftware, studio } from '../../kit/index.js';
+import { attach, finish, isSoftware, studio, Pockets, Streams } from '../../kit/index.js';
 import binary from '../assets/DA40-Oil.glb';
 import program from '../assets/motion.json';
 import { motion, sample, clamp, phase, rates } from './control.js';
@@ -31,8 +31,19 @@ let demo = true,
   clock = 0,
   state = sample(program, 0),
   pausedToRead = false;
-const coloured = [],
-  hot = new T.Color(0xff5118);
+const routes = [],
+  hot = 0xff5118,
+  shade = [new T.Color(), new T.Color()],
+  tone = new T.Color();
+let flow;
+const gears = [];
+// How each kind of flow is drawn. See kit/flow.js.
+const amber = { type: 'liquid', color: 0xffa02c, core: 0xfff3cf, grow: 0.7 },
+  mint = { type: 'liquid', color: 0x35dcb4, core: 0xe8fff8, grow: 0.7 },
+  drops = { type: 'spray', color: 0x35dcb4, core: 0xf0fffb, count: 22, drop: 0.85, spread: 1, speed: 0.75 },
+  breeze = { type: 'air', color: 0x2fb4ff, core: 0xe4f7ff, grow: 0.2, lines: 5, reach: 21 };
+const style = (kind, key) =>
+  key.endsWith('_pockets') ? { type: 'none' } : key.startsWith('Case_drain') ? drops : kind === 'air' ? breeze : kind === 'drain' ? mint : amber;
 const objects = [],
   marks = [],
   meshes = new Map();
@@ -604,21 +615,24 @@ function step(now) {
     if (orbit.enableDamping) orbit.update();
     if (dirty) {
       apply(state, clock);
-      const flow = rates(state);
-      for (const { mesh, owner, base } of coloured) {
-        const { path, route } = owner.userData;
-        if (route) {
-          mesh.material.color.copy(base).multiplyScalar(0.11 + 0.89 * (flow[route] ?? 1));
-          if (!selected && stepIndex < 0) mesh.material.emissiveIntensity = 0.18 * (flow[route] ?? 1);
-        } else if (!selected) {
-          const value = program.paths[path];
-          const air = value.kind === 'air';
-          const u = clamp((air ? owner.position.z * -2.5 : owner.position.x * 1.9) + 0.5);
-          const factor = air ? u * flow.exchange : state.w * (1 - u * flow.exchange);
-          mesh.material.color.set(air ? 0x41c5ff : 0xffe886).lerp(hot, factor);
-          mesh.material.emissive.copy(mesh.material.color);
-          mesh.material.emissiveIntensity = 0.82;
-        }
+      const rate = rates(state);
+      flow.update(clock, (kind) => rate[kind]);
+      for (const g of gears) g.update();
+      for (const { mesh, route, base } of routes) {
+        mesh.material.color.copy(base).multiplyScalar(0.11 + 0.89 * (rate[route] ?? 1));
+        if (!selected && stepIndex < 0) mesh.material.emissiveIntensity = 0.18 * (rate[route] ?? 1);
+      }
+      // Oil gives its heat to the cooling air on the way through the core.
+      for (const { key, kind, points } of flow.list) {
+        const air = kind === 'air';
+        if (!air && !key.startsWith('55')) continue;
+        [points[0], points.at(-1)].forEach((p, i) => {
+          const u = clamp((air ? p.z * -2.5 : p.x * 1.9) + 0.5);
+          shade[i]
+            .set(air ? 0x41c5ff : 0xffe07a)
+            .lerp(tone.set(hot), air ? u * rate.exchange : state.w * (1 - u * rate.exchange));
+        });
+        flow.tint(key, ...shade);
       }
       kit.render();
       updateLabels();
@@ -647,6 +661,15 @@ async function start() {
   root = g.scene;
   scene.add(root);
   apply = motion(root, program);
+  flow = new Streams(root, program, style);
+  // The pump in the circuit is the detailed pump at 0.52 scale.
+  for (const [layer, k] of [[51, 0.52], [53, 1]])
+    for (const [side, turn, phase] of [['left', 1, 0], ['right', -1, Math.PI / 12]])
+      gears.push(
+        new Pockets(root.getObjectByName(layer + '_' + side + '_gear'), {
+          teeth: 12, tip: 95 * k, root: 65.6 * k, depth: 53 * k, phase, from: 180, to: 0, turn,
+        }),
+      );
   root.traverse((o) => {
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;
@@ -655,14 +678,8 @@ async function start() {
     if (!owner) return;
     o.material = finish(o.material.clone());
     const role = owner.userData.role;
-    const path = owner.userData.path;
-    if (
-      owner.userData.route ||
-      (path &&
-        (program.paths[path].kind === 'air' || path.startsWith('55_') || path.startsWith('55Header')))
-    )
-      coloured.push({ mesh: o, owner, base: o.material.color.clone() });
-    if (role === 'flow') o.frustumCulled = false;
+    const { route } = owner.userData;
+    if (route) routes.push({ mesh: o, route, base: o.material.color.clone() });
     if (role === 'head') o.material.color.multiplyScalar(0.56);
     o.castShadow = o.receiveShadow = role !== 'flow';
     meshes.set(o, { owner, glow: o.material.emissive.clone(), power: o.material.emissiveIntensity });

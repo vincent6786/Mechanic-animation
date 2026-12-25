@@ -17,7 +17,7 @@ export const css = /* css */ `
 .kit-actions{display:flex;gap:7px;margin-top:11px}
 .kit-actions button,.kit-find button{border:1px solid #3f5b6e;background:#1a2f3f;color:#d9e7f0;border-radius:7px;min-height:30px;padding:0 11px;font:560 12px Inter,sans-serif;cursor:pointer}
 .kit-actions button:hover,.kit-find button:hover{background:#2a485b;color:#fff}
-.kit-find{position:absolute;z-index:5;left:50%;top:62px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));padding:13px 15px 14px;border-radius:12px;background:#0c1a26f2;border:1px solid #45647a;box-shadow:0 18px 40px #02081066;color:#eef5f9}
+.kit-find{position:absolute;z-index:5;left:20px;bottom:18px;width:min(392px,calc(100% - 40px));box-sizing:border-box;padding:12px 15px 13px;border-radius:12px;background:#0c1a26f2;border:1px solid #45647a;box-shadow:0 18px 40px #02081066;color:#eef5f9}
 .kit-find small{display:flex;justify-content:space-between;align-items:center;color:var(--mint,#71e3cf);font:500 10.5px Plex,ui-monospace,monospace;letter-spacing:1.3px;margin-bottom:6px}
 .kit-find strong{display:block;font:640 18px Inter,sans-serif;letter-spacing:-.4px}
 .kit-find p{margin:6px 0 0;font:400 12.5px/1.5 Inter,sans-serif;color:#b9ccda;min-height:19px}
@@ -26,7 +26,9 @@ export const css = /* css */ `
 .kit-find .x{position:absolute;right:6px;top:5px;border:0;background:none;font-size:20px;font-weight:360;min-height:28px;padding:0 8px;color:#a6bacb}
 .kit-finding #tags,.kit-finding #leaders{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.kit-grip:after{animation:none;opacity:0}.kit-fade{transition:none}}
-@media(max-width:640px){.kit-find{top:50px}.kit-find strong{font-size:16px}}
+.kit-high{bottom:auto!important;top:56px!important}
+.kit-finding #hint,.kit-reading #hint{visibility:hidden}
+@media(max-width:640px){.kit-find{left:12px;width:calc(100% - 24px)}.kit-find strong{font-size:16px}}
 `;
 
 const ease = (k) => 1 - (1 - k) ** 3;
@@ -85,11 +87,26 @@ export class Desk {
     const to = this.save();
     this.glide(from, to);
   }
-  // Moves in on a set of meshes. close() returns to the picture before it.
-  zoomTo(list) {
+  // Box around the parts of a list that are on screen, or null.
+  bounds(list) {
     const box = new T.Box3();
     for (const m of list) if (this.shown(m)) box.expandByObject(m);
-    if (box.isEmpty()) return;
+    return box.isEmpty() ? null : box;
+  }
+  // Puts a card at the bottom, or at the top when it would cover the part it describes.
+  clear(card, list) {
+    card.classList.remove('kit-high');
+    const box = this.bounds(list);
+    if (!box || !card.offsetHeight) return;
+    const [x, y] = this.hands.project(box.getCenter(new T.Vector3())),
+      c = card.getBoundingClientRect(),
+      s = this.canvas.getBoundingClientRect();
+    if (x > c.left - s.left - 30 && x < c.right - s.left + 30 && y > c.top - s.top - 30) card.classList.add('kit-high');
+  }
+  // Moves in on a set of meshes. close() returns to the picture before it.
+  zoomTo(list) {
+    const box = this.bounds(list);
+    if (!box) return;
     const from = this.save();
     this.back ??= from;
     const centre = box.getCenter(new T.Vector3()),
@@ -103,13 +120,16 @@ export class Desk {
       x = Math.max(x, Math.abs(v.dot(right)));
       y = Math.max(y, Math.abs(v.dot(up)));
     }
+    // The open card takes the bottom of the stage, so the part goes to the middle of what is left.
     const c = this.camera,
-      fit = Math.min((c.right - c.left) / (2 * x), (c.top - c.bottom) / (2 * y)) * 0.52;
-    this.glide(from, {
-      p: c.position.clone().sub(this.orbit.target).add(centre),
-      t: centre,
-      z: Math.min(this.orbit.maxZoom, Math.max(from.z, fit)),
-    });
+      high = this.canvas.clientHeight,
+      card = document.getElementById('pick'),
+      low = card && !card.hidden && !card.classList.contains('kit-high') ? card.offsetHeight + 18 : 0,
+      free = Math.max(0.45, (high - low - 46) / high),
+      fit = Math.min((c.right - c.left) / (2 * x), ((c.top - c.bottom) * free) / (2 * y)) * 0.62,
+      z = Math.min(this.orbit.maxZoom, Math.max(from.z * 0.9, fit));
+    centre.addScaledVector(up, (((46 - low) / 2 / high) * (c.top - c.bottom)) / z);
+    this.glide(from, { p: c.position.clone().sub(this.orbit.target).add(centre), t: centre, z });
   }
   close() {
     if (!this.back) return;
@@ -201,6 +221,7 @@ export class Desk {
     q.tries = 0;
     q.done = false;
     this.look.focus(null);
+    q.box.classList.remove('kit-high');
     this.card(`FIND THE PART  /  ${q.i + 1} OF ${q.list.length}`, item.title, 'Select it on the model. You can turn and zoom the view.', '', [
       ['Show me', () => this.reveal('Here it is. ')],
     ]);
@@ -210,7 +231,8 @@ export class Desk {
       item = q.list[q.i];
     q.done = true;
     this.look.hover(null);
-    this.look.focus(this.hands.meshes(null, item.role));
+    const found = this.hands.meshes(null, item.role);
+    this.look.focus(found);
     this.card(
       `FIND THE PART  /  ${q.i + 1} OF ${q.list.length}`,
       item.title,
@@ -218,6 +240,7 @@ export class Desk {
       good ? 'right' : '',
       [[q.i + 1 < q.list.length ? 'Next part' : 'See result', () => this.next()]],
     );
+    this.clear(q.box, found);
   }
   answer(info) {
     const q = this.quiz;
@@ -301,10 +324,8 @@ export class Desk {
       const h2 = Object.assign(document.createElement('h3'), { textContent: 'Keyboard' }),
         p2 = document.createElement('p');
       p2.textContent = 'Space plays or pauses. Number keys open the view tabs. Left and right arrows step through the tour. L shows labels, F finds a part, H recenters, Escape closes a card.';
-      const links = [...guide.querySelectorAll('p')].at(-1);
       const last = guide.querySelectorAll('h3');
       last[last.length - 1].before(h, p, h2, p2);
-      void links;
     }
     window.addEventListener('keydown', (e) => this.key(e));
   }

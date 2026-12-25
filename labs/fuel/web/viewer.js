@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import { attach, finish, isSoftware, studio } from '../../kit/index.js';
+import { attach, finish, isSoftware, studio, Streams } from '../../kit/index.js';
 import binary from '../assets/DA40-Fuel.glb';
 import program from '../assets/motion.json';
 import { motion, sample, rates, clamp, phase } from './control.js';
@@ -33,6 +33,21 @@ let demo = true,
   state = sample(program, 0),
   pausedToRead = false;
 const coloured = new Map();
+let flow;
+// How each kind of flow is drawn. See kit/flow.js.
+const amber = { type: 'liquid', color: 0xffa51f, core: 0xfff2c8, grow: 0.8, period: 2 },
+  mint = { type: 'liquid', color: 0x2fe0b6, core: 0xe9fff9, grow: 0.8, period: 2 },
+  breeze = { type: 'air', color: 0x2f9dff, core: 0xe4f3ff, grow: 0.3, lines: 7, reach: 24, period: 1.4 },
+  mist = { type: 'spray', color: 0x48e8c0, core: 0xffffff, count: 90, drop: 0.55, spread: 5, period: 0.55 },
+  charge = { type: 'spray', color: 0x7fdcff, core: 0xffffff, count: 120, drop: 0.36, spread: 3, period: 1 };
+const style = (kind, key) => {
+  if (kind === 'air') return breeze;
+  if (kind === 'spray') return mist;
+  if (kind === 'charge') return charge;
+  const front = [32, 33].includes(parseInt(layerOf.get(key)));
+  return { ...(kind === 'out' ? mint : amber), front };
+};
+const layerOf = new Map();
 const objects = [],
   marks = [],
   meshes = new Map();
@@ -96,7 +111,7 @@ function visible(o) {
     (o.name.includes('Nose_') || o.name.includes('Nosewheel') || o.name.includes('Cabin_arch'))
   )
     return false;
-  if (view === 'supply' && layer === 32) return o.userData.path || o.name.includes('_pickup');
+  if (view === 'supply' && layer === 32) return o.userData.stream || o.name.includes('_pickup');
   return views[view][5].includes(layer);
 }
 function choose(role) {
@@ -515,6 +530,14 @@ function step(now) {
         mesh.material.color.set(active ? 0xd4751d : 0x10616b);
         mesh.material.emissive.set(active ? 0x3d1c05 : 0x00171b);
       }
+      const rate = rates(state),
+        intake = clock % 4 < 1 ? Math.sin(clock * Math.PI) ** 2 : 0;
+      flow.update(clock, (kind) => {
+        if (kind === 'air') return rate.air;
+        if (kind === 'left') return state.tank === -1 ? rate.flow : 0;
+        if (kind === 'right') return state.tank === 1 ? rate.flow : 0;
+        return kind === 'charge' ? rate.air * intake : rate.flow;
+      });
       kit.render();
       updateLabels();
       display();
@@ -542,6 +565,8 @@ async function start() {
   root = g.scene;
   scene.add(root);
   apply = motion(root, program);
+  root.traverse((o) => o.userData.path && layerOf.set(o.userData.path, o.userData.layer));
+  flow = new Streams(root, program, style);
   root.traverse((o) => {
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;
@@ -552,28 +577,6 @@ async function start() {
     const role = owner.userData.role;
     if (['left', 'right'].includes(role) && ['Tank', 'Fuel'].includes(o.material.name))
       coloured.set(o, { side: role === 'left' ? -1 : 1 });
-    if (role === 'flow') {
-      const type = program.paths[owner.userData.path].kind;
-      o.material.emissiveIntensity = 0.48;
-      if (type === 'out' || type === 'spray') {
-        o.material.emissive.set(0x2bf1c2);
-        o.material.color.set(0x7dfcd6);
-      }
-      if (type === 'air') {
-        o.material.emissive.set(0x1498ff);
-        o.material.color.set(0x29a3ff);
-      }
-      if (['fuel', 'left', 'right'].includes(type)) {
-        o.material.emissive.set(0xffac18);
-        o.material.color.set(0xffd477);
-      }
-      o.frustumCulled = false;
-      if ([32, 33].includes(parseInt(owner.userData.layer))) {
-        o.renderOrder = 5;
-        o.material.depthTest = false;
-        o.material.depthWrite = false;
-      }
-    }
     if (role === 'airframe') {
       if (o.material.name === 'Shell') o.material.depthWrite = false;
       if (o.material.name === 'Underwing') o.material.color.set(0x436181);

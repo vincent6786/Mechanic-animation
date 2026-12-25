@@ -46,6 +46,13 @@ export function rates({ alt, block, throttle }, t = 0) {
   for (const n of order) r['runner' + n] = n === r.active ? main * v : 0;
   return r;
 }
+// Height of the air path past the throttle plate. side is 1 above the plate and -1 below it.
+export function around(side, throttle, x) {
+  const theta = ((6 + 80 * throttle) * Math.PI) / 180,
+    tip = side * 68 * Math.sin(theta),
+    high = Math.max(32, 35 + 34 * Math.cos(theta));
+  return side * (31 + (high - 31) * Math.max(0, 1 - ((x * 1000 - 392 - tip) / 90) ** 2)) * 0.001;
+}
 export function motion(root, program) {
   const markers = [],
     parts = [];
@@ -103,15 +110,7 @@ export function motion(root, program) {
       const f = (length - lengths[i]) / (lengths[i + 1] - lengths[i]);
       const v = (k) => (points[i][k] + f * (points[i + 1][k] - points[i][k])) * 0.001;
       o.position.set(v(0), v(2), -v(1));
-      if (path.throat) {
-        const theta = ((6 + 80 * throttle) * Math.PI) / 180,
-          tip = path.throat * 68 * Math.sin(theta),
-          high = Math.max(32, 35 + 34 * Math.cos(theta));
-        o.position.y =
-          path.throat *
-          (31 + (high - 31) * Math.max(0, 1 - ((o.position.x * 1000 - 392 - tip) / 90) ** 2)) *
-          0.001;
-      }
+      if (path.throat) o.position.y = around(path.throat, throttle, o.position.x);
       const strength = flow[kind] ?? 1;
       o.scale.setScalar(Math.max(0.0001, Math.min(1, u * 14, (1 - u) * 14) * strength ** 0.5));
     }

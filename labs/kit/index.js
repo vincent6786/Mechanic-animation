@@ -1,11 +1,11 @@
 // One call that gives a lab viewer the shared picture, direct part control and helpers.
 // See kit/README.md for the steps to connect a viewer.
 import { Look, finish, studio, forcedLook } from './look.js';
-import { Streams } from './flow.js';
+import { Streams, Pockets } from './flow.js';
 import { Hands } from './hands.js';
 import { Desk, css } from './desk.js';
 
-export { Look, Streams, finish, studio, forcedLook };
+export { Look, Streams, Pockets, finish, studio, forcedLook };
 
 // True on a device without a graphics processor. ?look=full switches the full picture on for tests.
 export function isSoftware(renderer) {
@@ -110,7 +110,11 @@ export function attach(o) {
     focus(role) {
       if (!role) desk.close();
       if (desk.zoomButton) desk.zoomButton.textContent = 'Zoom to part';
-      return look.focus(role ? hands.meshes(null, o.alias?.[role] ?? role) : null);
+      const list = role ? hands.meshes(null, o.alias?.[role] ?? role) : null,
+        card = document.getElementById('pick');
+      stage.classList.toggle('kit-reading', !!role);
+      if (list && card) requestAnimationFrame(() => desk.clear(card, list));
+      return look.focus(list);
     },
     cut() {
       desk.endFind();

@@ -1,0 +1,142 @@
+// Operates every page that uses labs/kit: hover, select, drag, part finder, keyboard. Prints one line per page.
+//
+//   cd labs && NODE_PATH=$(npm root -g) node kit/check.cjs                    all built pages in dist/
+//   cd labs && NODE_PATH=$(npm root -g) node kit/check.cjs DA40-Oil.html      one page
+//   LOOK=full … uses the full picture (slow without a graphics processor), N=3 … pages at the same time
+//
+// A page passes when no script error occurs, a part shows its name under the pointer, a selected part opens
+// its card, every visible handle changes something, and the part finder opens and closes.
+const { chromium } = require('playwright'),
+  fs = require('fs'),
+  path = require('path'),
+  http = require('http');
+const dist = path.join(__dirname, '..', 'dist'),
+  look = process.env.LOOK || 'lite';
+let pages = process.argv.slice(2);
+if (!pages.length)
+  pages = fs.readdirSync(dist).filter((f) => f.endsWith('.html') && fs.readFileSync(path.join(dist, f), 'utf8').includes('kit-grips'));
+
+const server = http.createServer((q, r) => {
+  const f = path.join(dist, path.basename(decodeURIComponent(q.url.split('?')[0])));
+  if (!fs.existsSync(f)) return r.writeHead(404).end();
+  r.writeHead(200, { 'content-type': 'text/html' });
+  fs.createReadStream(f).pipe(r);
+});
+
+async function check(browser, file, port) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }),
+    errors = new Set(),
+    fail = [],
+    note = [];
+  page.on('pageerror', (e) => errors.add(e.message.slice(0, 200)));
+  page.on('console', (m) => m.type() === 'error' && errors.add(m.text().slice(0, 200)));
+  const text = (s) => page.evaluate((s) => { const e = document.querySelector(s); return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, s);
+  const pause = (ms) => page.waitForTimeout(ms);
+  try {
+    await page.goto(`http://127.0.0.1:${port}/${file}?look=${look}`, { timeout: 60000 });
+    await page.waitForFunction(() => { const l = document.getElementById('loader') || document.getElementById('loading'); return !l || l.hidden || !l.getClientRects().length; }, null, { timeout: 60000 });
+    const views = await page.$$eval('nav [data-view]', (e) => e.map((x) => x.dataset.view));
+    let named = 0, moved = 0, handles = 0;
+    for (const v of views.length ? views : [null]) {
+      if (v) await page.click(`nav [data-view="${v}"]`);
+      await pause(500);
+      const box = await (await page.$('#stage, #viewport, main canvas')).boundingBox();
+      // Walk the pointer over the middle of the picture until a part answers.
+      let hit = null;
+      for (let i = 0; i < 40 && !hit; i++) {
+        const x = box.x + box.width * (0.5 + 0.26 * Math.cos(i * 2.4) * Math.sqrt(i / 40)), y = box.y + box.height * (0.48 + 0.3 * Math.sin(i * 2.4) * Math.sqrt(i / 40));
+        await page.mouse.move(x, y);
+        await pause(60);
+        if (await text('.kit-tip')) hit = [x, y];
+      }
+      if (hit) named++;
+      else note.push(`${v}: no part name`);
+      const n = await page.$$eval('.kit-grip', (e) => e.length);
+      for (let i = 0; i < n; i++) {
+        const at = await page.evaluate((i) => { const g = document.querySelectorAll('.kit-grip')[i]; if (!g || g.hidden) return null; const r = g.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; const top = document.elementFromPoint(x, y); return top === g ? [x, y] : 'covered'; }, i);
+        if (!at) continue;
+        handles++;
+        if (at === 'covered') { note.push(`${v}: handle ${i} covered`); continue; }
+        const see = () => page.evaluate(() => { const t = document.querySelector('.kit-tip'); return [t.hidden ? '' : t.innerText, ...[...document.querySelectorAll('input[type=range],[aria-pressed],[aria-checked],output,#state')].map((e) => (e.value ?? '') + e.getAttribute('aria-pressed') + e.getAttribute('aria-checked') + (e.children.length ? '' : e.textContent))].join('|') + document.querySelectorAll('.kit-grip')[0]?.style.transform; });
+        await page.mouse.move(...at);
+        await pause(80);
+        const label = ((await text('.kit-tip')) ?? '?').split(' · ')[0];
+        const seen = new Set([await see()]);
+        await page.mouse.down();
+        for (const [dx, dy] of [[26, -22], [48, 30], [-40, 44], [-30, -46]]) {
+          await page.mouse.move(at[0] + dx, at[1] + dy, { steps: 2 });
+          await pause(70);
+          seen.add(await see());
+        }
+        await page.mouse.up();
+        await pause(120);
+        seen.add(await see());
+        if (seen.size > 1) moved++;
+        else fail.push(`${v}: "${label}" does not react`);
+      }
+    }
+    if (!named) fail.push('no part answers the pointer');
+    // Select, close with Escape, then run the part finder once, all in the first view.
+    if (views.length) await page.click(`nav [data-view="${views[0]}"]`);
+    await pause(500);
+    if (await page.$('#pick')) {
+      let open = null;
+      for (let i = 0; i < 30 && !open; i++) {
+        const box = await (await page.$('#stage, #viewport')).boundingBox();
+        await page.mouse.click(box.x + box.width * (0.5 + 0.24 * Math.cos(i * 2.4) * Math.sqrt(i / 30)), box.y + box.height * (0.48 + 0.28 * Math.sin(i * 2.4) * Math.sqrt(i / 30)));
+        await pause(120);
+        open = await text('#pick');
+      }
+      if (!open) fail.push('no part opens a card');
+      await page.keyboard.press('Escape');
+      await pause(150);
+      if (await text('#pick')) fail.push('Escape leaves the card open');
+    }
+    if (await page.$('#find')) {
+      await page.keyboard.press('f');
+      await pause(300);
+      const card = await text('.kit-find');
+      if (!card) note.push('finder has too few parts in this view');
+      else {
+        await page.click('.kit-find div button');
+        await pause(150);
+        await page.click('.kit-find div button');
+        await pause(150);
+        if (!/2 OF|RESULT/.test((await text('.kit-find')) ?? '')) fail.push('part finder does not advance');
+        await page.click('.kit-find .x');
+        if (await text('.kit-find')) fail.push('part finder does not close');
+      }
+    }
+    if (views.length > 1) {
+      await page.keyboard.press('2');
+      await pause(300);
+      const on = await page.$eval(`nav [data-view="${views[1]}"]`, (e) => e.getAttribute('aria-pressed') ?? e.getAttribute('aria-current') ?? e.getAttribute('aria-selected') ?? e.className);
+      if (!/true|page|active|on/.test(on)) fail.push('key 2 does not open the second view');
+    }
+    if (errors.size) fail.push(...[...errors].slice(0, 4));
+    console.log(`${fail.length ? 'FAIL' : 'pass'}  ${file.padEnd(28)} ${views.length} views, names in ${named}, ${moved}/${handles} handles react${note.length ? '\n        note ' + note.join('; ') : ''}${fail.length ? '\n        ' + fail.join('\n        ') : ''}`);
+  } catch (e) {
+    fail.push(e.message);
+    console.log(`FAIL  ${file}\n        ${e.message.slice(0, 400)}\n        ${[...errors].slice(0, 3).join('\n        ')}`);
+  }
+  await page.close();
+  return !fail.length;
+}
+
+(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address(),
+    browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
+    queue = [...pages];
+  let ok = 0;
+  await Promise.all(
+    Array.from({ length: Number(process.env.N) || 3 }, async () => {
+      let f;
+      while ((f = queue.shift())) if (await check(browser, f, port)) ok++;
+    }),
+  );
+  await browser.close();
+  server.close();
+  console.log(`${ok}/${pages.length} pages passed`);
+  process.exitCode = ok === pages.length ? 0 : 1;
+})();

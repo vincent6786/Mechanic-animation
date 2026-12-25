@@ -194,7 +194,7 @@ export function studio(renderer, scene, intensity = 0.8) {
   panel(0xfff1de, 8.5, [-5, 7, 7], [6.4, 3.6, 0.1]);
   panel(0xdcebff, 6.5, [8, 2.4, 4.4], [1.3, 7, 0.1]);
   panel(0xcfe4ff, 7.5, [1.5, 6, -8], [8, 1.6, 0.1]);
-  panel(0xffffff, 3, [0.5, 10, 0.5], [3.6, 3.6, 0.1]);
+  panel(0xffffff, 1.7, [0.5, 10, 0.5], [3.6, 3.6, 0.1]);
   panel(0xbfd6f2, 2.6, [-9, 0.4, 2], [0.9, 5, 0.1]);
   panel(0xffdcb8, 1.3, [2, -7, 5], [6, 2, 0.1]);
   const gen = new T.PMREMGenerator(renderer);
@@ -565,7 +565,7 @@ export class Look {
   register(meshes) {
     for (const m of meshes) {
       const id = this.pickable.push(m);
-      const glass = m.material.transparent && m.material.opacity < 0.5;
+      const glass = m.userData.stream || (m.material.transparent && m.material.opacity < 0.5);
       m.layers.enable(glass ? GLASS : SOLID);
       const before = m.onBeforeRender;
       m.onBeforeRender = (r, s, c, g, material, group) => {
