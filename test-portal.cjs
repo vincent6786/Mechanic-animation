@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, library, frame, links, phone, calm. Without arguments all of them run at the same time.
+// Parts: map, library, frame, links, phone, calm, signals. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
@@ -176,6 +176,43 @@ const parts={
   assert(await p.isVisible('#switcher'))
   await p.tap('#choices .views a')
   assert.equal(await wide(),0)
+ },
+ // The G1000 signal paths: a unit fails on the diagram, the loss reaches the displays, the exercise can be solved.
+ async signals({p,base}){
+  await p.goto(base+'#lab/architecture')
+  await lab(p,'G1000 Architecture')
+  const f=p.frames().find(x=>x.url().includes('Architecture')),deck=()=>f.evaluate(()=>{const w=$('cockpit').contentWindow;return {pfd:w.document.getElementById('pfd').innerHTML.length,layout:w.document.getElementById('deck').dataset.layout}})
+  await f.waitForFunction(()=>$('cockpit').contentWindow.document.getElementById('pfd')?.innerHTML.length>999)
+  assert.equal((await deck()).layout,'stack')
+  assert(await f.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),'everything fits on one screen')
+  // Data moves, and stops on request.
+  const dots=()=>f.evaluate(()=>[...document.querySelectorAll('#packets circle')].map(c=>c.getAttribute('cx')+c.getAttribute('cy')).join())
+  let a=await dots()
+  await p.waitForTimeout(500)
+  assert.notEqual(await dots(),a)
+  await f.click('#motion')
+  await p.waitForTimeout(80)
+  a=await dots()
+  await p.waitForTimeout(300)
+  assert.equal(await dots(),a)
+  const healthy=await f.evaluate(()=>$('cockpit').contentWindow.document.getElementById('pfd').innerHTML)
+  await f.click('[data-flip=mag]')
+  assert.equal(await f.textContent('#count'),'1 failed')
+  assert.equal(await f.evaluate(()=>$('cockpit').contentWindow.document.getElementById('pfd').innerHTML),healthy,'the displays change last')
+  await f.waitForFunction(h=>$('cockpit').contentWindow.document.getElementById('pfd').innerHTML!==h,healthy,{timeout:3000})
+  await f.click('#chips button')
+  await f.waitForFunction(()=>$('count').textContent==='Normal')
+  await f.selectOption('#case','gps1,gps2')
+  await p.waitForFunction(()=>location.hash==='#lab/architecture/gps')
+  await f.locator('body').press('f')
+  await p.waitForFunction(()=>location.hash==='#lab/architecture/quiz')
+  const id=await f.evaluate(()=>quiz.id),other=id==='gea'?'mag':'gea'
+  await f.click('[data-id='+other+']')
+  assert.match(await f.textContent('#verdict'),/^Not /)
+  await f.click('[data-id='+id+']')
+  assert.match(await f.textContent('#question'),/^Correct/)
+  await f.click('#stop')
+  await p.waitForFunction(()=>location.hash==='#lab/architecture')
  },
  // Reduced motion: no tour by itself, nothing slides, everything still opens.
  async calm({p}){

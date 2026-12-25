@@ -67,6 +67,7 @@ const views={
  propeller:{system:'Cutaway',governor:'Governor',hub:'Hub',prop:'Propeller'},
  governor:{system:'Cutaway',governor:'Governor',pump:'Pump',hub:'Hub',root:'Root',prop:'Propeller',air:'Airflow',trend:'Trends'},
  electrical:{system:'Buses',panel:'G1000',loads:'Equipment',standby:'Standby'},
+ architecture:{heading:'Heading loss',gps:'GPS loss',airdata:'GPS and air data',eis:'Engine data loss',pfdoff:'PFD dark',mfdoff:'MFD dark',quiz:'What failed?'},
  pitot:{system:'System',probe:'Probe',instruments:'Instruments'},
  aircraft:{exterior:'Exterior',cutaway:'Cutaway',cockpit:'Cockpit',engine:'Engine',gear:'Gear'},
  controls:{aircraft:'Aircraft',path:'Control path',cockpit:'Cockpit',linkage:'Linkage',surface:'Surface'},
@@ -475,8 +476,8 @@ function route(){
 window.addEventListener('message',e=>{
  if(!current||e.origin!==location.origin||e.source!==$('stage').querySelector('iframe')?.contentWindow)return
  const topic=e.data?.view??e.data?.navigation??e.data?.lesson
- if(!validTopic(current,topic))return
- window.history.replaceState(null,'','#lab/'+current.id+'/'+topic)
+ if(topic!==''&&!validTopic(current,topic))return
+ window.history.replaceState(null,'','#lab/'+current.id+(topic&&'/'+topic))
  note(current,topic)
 })
 

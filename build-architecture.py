@@ -14,6 +14,9 @@ body>*:not(#wrap):not(svg){display:none!important}
 #wrap{width:100%;overflow:hidden}
 #deck[data-layout]{min-width:0!important;max-width:none!important;width:100%;padding:0;border:0;gap:0}
 #deck svg.gdu,#deck #audio{width:100%;height:auto}
+/* Both displays above each other with the audio panel beside them. */
+#deck[data-layout=stack]{grid-template:auto auto/1360fr 316fr;gap:6px;align-items:center}
+#deck[data-layout=stack] #audio{display:block;grid-area:1/2/3/3}
 </style>""")
 change('<script>',"""<script>
 let state={att:true,hdg:true,temp:true,air:true,alt:true,eis:true,rad:[1,2],nav:[1,2],off:[]}
@@ -76,6 +79,7 @@ change("$('backup').onclick=()=>{back=!back;rev=['',''];render()}","$('backup').
 change("if(key===' '){e.preventDefault();$('play').click()}","if(key===' ')e.preventDefault()")
 change("if(innerWidth<680)setLayout('pfd')\n\nbezel","bezel")
 change(" $('deck').dataset.layout=name"," $('deck').dataset.layout=name;parent.deckView(name)")
+change("if(layout!=='both'&&layout!==(side","if(!['both','stack'].includes(layout)&&layout!==(side")
 change("if(combo){closeMenu();rev[side]='ENGINE'}","if(combo){closeMenu();rev[side]=rev[side]==='ENGINE'?'':'ENGINE'}")
 change('render();requestAnimationFrame(tick)','render()')
 change("else {$('prompt').textContent=n+' is a visual reference only. See Guide for supported controls.';return}","else {parent.deckNotice(n+' is a visual reference in this trainer.');return}")

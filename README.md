@@ -32,6 +32,12 @@ Run `python3 build-thermal.py` with Blender 4.3 available to regenerate both off
 
 For a viewer-only rebuild, extract the model ZIPs to a working directory, copy Thermal-complete.glb to thermal.glb in that directory and run `python3 build-thermal.py <directory>`. Run `node test-thermal.cjs` and `python3 check.py`. Check both viewers in a WebGL 2 browser, including offline downloads. The linked modules carry settings through session storage on the classroom site. Browsers without hardware acceleration use a CPU triangle renderer with the same meshes, controls and cameras. A separate schematic is also available. Use --viewer-only after the export directory to skip repackaging the model ZIPs.
 
+## G1000 signal paths
+
+`#lab/architecture` shows the diagram, both displays and the explanation on one screen. The switch on a unit removes it, and the loss travels along the wires to the displays. **What failed?** (key `F`) hides one failure and asks for it. Scenario links: `heading`, `gps`, `airdata`, `sensor`, `eis`, `pfdoff`, `mfdoff` and `quiz`, for example `#lab/architecture/gps`.
+
+Edit the diagram directly in `public/systems/DA40-Architecture.html`, everything above the line `<!-- cockpit bundle -->`. The displays below that line come from the simulator: run `python3 build-architecture.py` after the simulator changes. Check with `node test-architecture.cjs`, `node test-deck.cjs` and `NODE_PATH=$(npm root -g) node test-portal.cjs signals`.
+
 ## Aerodynamics Lab
 
 Open `#lab/aero` for the full lab or `#lab/aero/load` for the load factor lesson. The nine topic IDs are `flow`, `prop`, `spin`, `ground`, `yaw`, `slip`, `cg`, `load` and `power`. The link icon shares the current topic or case. For instance, `#lab/aero/cg/1` opens the baggage moment exercise and `#lab/aero/cg/4` compares pitch response at the same weight. The offline viewer accepts `#cg/1` and `#cg/4`. Shared links open the initial question so classmates can make their own predictions.
