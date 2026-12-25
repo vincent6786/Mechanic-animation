@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, library, frame, links, phone, calm, signals. Without arguments all of them run at the same time.
+// Parts: map, library, frame, links, names, phone, calm, signals. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
@@ -149,9 +149,35 @@ const parts={
   await p.waitForSelector('#home:not([hidden])')
   await p.goBack()
   await lab(p,'Fuel')
-  await p.goto(base+'#lab/cabin')
+  // The cabin page hands over to its sister page, also from one of its views.
+  await p.goto(base+'#lab/cabin/valves')
   await lab(p,'Cabin Heat')
-  assert.equal(await hash(p),'#lab/cabin','the cabin page finds its sister page through this exact address')
+  const inside=p.frameLocator('#stage iframe')
+  await inside.locator('#swap').click()
+  await lab(p,'Engine Cooling')
+  assert.equal(await hash(p),'#lab/cooling/whole')
+  // The diagram needs no 3D picture, so no loading message may stay on top of it.
+  await p.goto(base+'#lab/cooling/plan')
+  await inside.locator('#diagram svg').first().waitFor()
+  await inside.locator('#loader').waitFor({state:'hidden'})
+ },
+ // Each lab opens at a view named by a link. No element may carry the name of a view as its id:
+ // the browser would scroll there and hide the top of the lab.
+ async names({p,base}){
+  const labs=await p.evaluate(()=>systems.filter(s=>views[s.id]).map(s=>[s.id,s.file,Object.keys(views[s.id])]))
+  assert(labs.length>17)
+  await Promise.all([0,1,2].map(async()=>{
+   const q=await p.context().newPage()
+   for(let x;x=labs.shift();){
+    const [id,file,keys]=x
+    await q.goto(base+'systems/'+file+'.html#'+keys.at(-1))
+    await q.waitForFunction(()=>document.getElementById('loader')?.hidden??true,null,{timeout:45000})
+    await q.waitForTimeout(500)
+    assert.deepEqual(await q.evaluate(keys=>keys.filter(k=>document.getElementById(k)),keys),[],id)
+    assert.equal(await q.evaluate(()=>scrollY),0,id+' scrolls')
+   }
+   await q.close()
+  }))
  },
  async phone({p}){
   const wide=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)

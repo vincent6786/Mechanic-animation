@@ -486,8 +486,11 @@ function setLayout(name){
  $('deck').dataset.layout=name
  document.querySelectorAll('#views button').forEach(b=>b.className=b.dataset.view===name?'on':'')
  $('wrap').scrollLeft=0
- if(parent!==window)parent.postMessage({view:name},location.origin==='null'?'*':location.origin)
+ tell()
 }
+// Names of the layouts in links. The displays themselves have the ids pfd and mfd, and a link with such a name would scroll to them.
+const linkNames={both:'both',pfd:'primary',mfd:'multi'}
+function tell(){if(parent!==window)parent.postMessage({view:linkNames[$('deck').dataset.layout]},location.origin==='null'?'*':location.origin)}
 function audio(){
  let s=rect(3,3,152,908,18,'url(#pfdcase)','#57585a')+text(79,37,'GARMIN',white,20)
  ;[['COM1','MIC 1'],['COM2','MIC 2'],['COM3','MIC 3'],['PA','TEL'],['SPKR','PLAY'],['MKR','HI SENS'],['NAV1','NAV2'],['ADF','DME'],['AUX','MAN SQ'],['PILOT','COPLT']].forEach((r,j)=>r.forEach((a,i)=>{
@@ -633,7 +636,7 @@ $('deck').addEventListener('wheel',e=>{
 },{passive:false})
 $('views').onclick=e=>{if(e.target.dataset.view){setLayout(e.target.dataset.view);render()}}
 // The address names the layout, so a link can open one display. A page around this one hears about changes.
-function openAt(){const v=location.hash.slice(1);if(['both','pfd','mfd'].includes(v)&&v!==$('deck').dataset.layout){setLayout(v);render()}}
+function openAt(){const v=location.hash.slice(1),name=Object.keys(linkNames).find(k=>linkNames[k]===v);if(!name)return;if(name===$('deck').dataset.layout)tell();else{setLayout(name);render()}}
 addEventListener('hashchange',openAt)
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}}
 $('engineKey').onclick=()=>{

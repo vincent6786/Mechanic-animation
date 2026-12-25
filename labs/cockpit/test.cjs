@@ -121,7 +121,7 @@ const parts = {
     await check('hdg===230');
     await a.mouse.click(x, y);
     await check('hdg===aircraft().hdg');
-    await e("location.hash='mfd'");
+    await e("location.hash='multi'");
     await a.waitForFunction("$('deck').dataset.layout==='mfd'");
   },
   async widths({ a, e }) {

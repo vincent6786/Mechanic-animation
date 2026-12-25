@@ -81,7 +81,9 @@ change("if(innerWidth<680)setLayout('pfd')\n\nbezel","bezel")
 change(" $('deck').dataset.layout=name"," $('deck').dataset.layout=name;parent.deckView(name)")
 change("if(layout!=='both'&&layout!==(side","if(!['both','stack'].includes(layout)&&layout!==(side")
 change("if(combo){closeMenu();rev[side]='ENGINE'}","if(combo){closeMenu();rev[side]=rev[side]==='ENGINE'?'':'ENGINE'}")
-change('render();requestAnimationFrame(tick)','render()')
+change('render();openAt();requestAnimationFrame(tick)','render()')
+# The lesson names its own views, so the displays inside it stay silent.
+change("function tell(){if(parent!==window)parent.postMessage({view:linkNames[$('deck').dataset.layout]},location.origin==='null'?'*':location.origin)}",'function tell(){}')
 change("else {$('prompt').textContent=n+' is a visual reference only. See Guide for supported controls.';return}","else {parent.deckNotice(n+' is a visual reference in this trainer.');return}")
 change("if(routeAction(n,side))","if(!state.nav.length&&['D→','FPL','NRST'].includes(n)){parent.deckNotice('Route practice is disabled without GPS position.');return}\n if(routeAction(n,side))")
 src+="""
