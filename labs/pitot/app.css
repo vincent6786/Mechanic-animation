@@ -155,10 +155,14 @@ dialog {
 .key span:nth-child(3):before {
   background: #c77dff;
 }
-#label {
+.corner {
   position: absolute;
   right: 10px;
   top: 8px;
+  display: flex;
+  gap: 6px;
+}
+.corner button {
   padding: 5px 9px;
   font-size: 12px;
 }
@@ -238,6 +242,9 @@ canvas {
   padding: 9px 12px;
   color: var(--green);
   font-size: 12px;
+}
+.numbers div:first-child {
+  color: #ffc15e;
 }
 .numbers div:nth-child(2) {
   color: var(--blue);

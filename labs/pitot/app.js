@@ -14,6 +14,7 @@ let s = new Flight(),
   last = 0,
   height = 3000,
   dragged = 0,
+  heat = false,
   view;
 function refresh() {
   const q = s.read(),
@@ -70,12 +71,12 @@ function refresh() {
     'Only the digital air data is lost',
   ];
   const words = [
-    'Airspeed uses the difference between total and static pressure. Altitude follows static pressure. The VSI follows how fast that pressure changes.',
+    'Airspeed uses the difference between total and static pressure. Altitude follows static pressure. The vertical speed on the PFD follows how fast that pressure changes.',
     'The open drain lets total pressure fall to ambient. With a clear static source the airspeed indication falls to zero. Altitude and vertical speed still respond.',
     'As static pressure falls in a climb, indicated airspeed rises. Descending reverses the effect. Change speed in level flight and watch the airspeed stay fixed.',
-    'The altimeters freeze and the VSI settles at zero. At constant baseline speed, airspeed reads low above the blockage altitude and high below it.',
-    'Airspeed and altitude stay at the values captured when the lines sealed. The VSI settles at zero. Even the mechanical backups share these pressure errors.',
-    'The PFD loses airspeed, altitude and vertical speed in this isolated ADC failure. The mechanical gauges still respond to pressure.',
+    'The altitude on the PFD and the standby altimeter freeze. Vertical speed settles at zero. At constant baseline speed, airspeed reads low above the blockage altitude and high below it.',
+    'Airspeed and altitude stay at the values captured when the lines sealed. Vertical speed settles at zero. The standby instruments use the same probe, so they show the same errors.',
+    'The PFD loses airspeed, altitude and vertical speed in this isolated ADC failure. The standby airspeed indicator and altimeter still respond to pressure. Nothing replaces the vertical speed.',
   ];
   let lesson = words[m] ?? 'The inlet and the static holes are blocked, but the drain is open. Total pressure follows the trapped outside air.',
     title = titles[m] ?? 'Your own combination';
@@ -97,7 +98,7 @@ function refresh() {
         : m === 1
           ? 'The pitot inlet is still blocked. The small pressure difference comes from the cabin offset.'
           : m === 5
-            ? 'The ADC is still offline. Only the backup readings respond.'
+            ? 'The ADC is still offline. Only the standby instruments respond.'
             : 'At the same total pressure, indicated airspeed also reads slightly high.');
   }
   if (q.q < -0.0001)
@@ -113,7 +114,7 @@ function refresh() {
       err(q.altitude - s.h) +
       ' ft',
   );
-  draw(s, q);
+  draw(s, q, heat);
 }
 function manual() {
   tour = false;
@@ -133,6 +134,10 @@ const operate = {
   },
   alt(on) {
     if (on !== s.alt) alternate();
+  },
+  heat(on) {
+    heat = on;
+    dirty = true;
   },
   height(h) {
     manual();
@@ -176,6 +181,7 @@ $('reset').onclick = () => {
   s = new Flight();
   paused = false;
   $('rate').value = 5;
+  heat = false;
   view?.reset();
   view?.home();
 };
@@ -236,7 +242,7 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault();
   $('pause').click();
 });
-scene3d({ flight: () => s, operate, manual: () => ((tour = false), (dirty = true)) })
+scene3d({ flight: () => s, heat: () => heat, operate, manual: () => ((tour = false), (dirty = true)) })
   .then((v) => (view = v))
   .catch((e) => {
     put('loader', '3D view needs WebGL 2');

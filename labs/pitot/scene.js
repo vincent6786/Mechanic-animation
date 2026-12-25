@@ -13,46 +13,54 @@ const V = (x, z, y = 0) => new T.Vector3(x, z, -y).multiplyScalar(0.001);
 const AMBER = 0xffa21e,
   BLUE = 0x3b9bff,
   HELD = 0xc77dff,
+  MINT = 0x79f2cd,
   IDLE = 0x50677a;
 
 const parts = {
-  wing: ['Left wing', 'The probe hangs under the left wing. Both pressure lines run through the wing to the cockpit.'],
-  probe: ['Pitot-static probe', 'One heated probe under the left wing. It takes total pressure in front and static pressure through its own holes.'],
-  pitot: ['Pitot opening', 'Faces forward. It catches total pressure: static pressure plus the pressure from forward speed.'],
-  ports: ['Static holes', 'Small holes in the side of the flow. They sense the outside air pressure without the effect of speed.'],
-  drain: ['Drain hole', 'Lets water out. In this generic model, a blocked inlet with an open drain loses its ram pressure.'],
-  heater: ['Probe heater', 'Electric heat keeps ice from closing the openings. It does not change the pressures.'],
+  wing: ['Left wing', 'The probe hangs under the left wing. Both pressure lines run through the wing to the wing root and on to the cockpit.'],
+  probe: ['Pitot-static probe', 'One heated blade under the left wing. It has one opening for total pressure and two for static pressure.'],
+  skin: ['Pitot-static probe', 'The probe from outside. All three openings are in its edges. Press Cut open to look inside again.'],
+  pitot: ['Pitot opening', 'In the leading edge of the blade. It faces forward and catches total pressure: static pressure plus the pressure from forward speed.'],
+  ports: ['Static holes', 'One is in the lower edge of the blade and one in the rear edge. Together they give the static pressure.'],
+  drain: ['Drain hole', 'Lets water out of the pitot channel. The flight manual description does not name one. It is here to compare a blocked inlet with an open drain and with a closed one.'],
+  heater: ['Probe heater', 'Electric heat warms the whole blade and keeps ice from closing the openings. It does not change the pressures.'],
   cover: ['Inlet blockage', 'Click to block or clear the pitot opening. It stands for ice, an insect or a forgotten cover.'],
   drainplug: ['Drain blockage', 'With inlet and drain blocked, the total pressure is trapped in the line.'],
-  tape: ['Static blockage', 'Covers the static holes. The static line then keeps the pressure from that moment.'],
+  tape: ['Static blockage', 'Closes both static holes. The static line then keeps the pressure from that moment.'],
+  filter: ['Line filters', 'They keep dirt and water away from the instruments. On the aircraft you can reach them at the wing root.'],
   stall: ['Stall warning hole', 'In the left wing leading edge. It gives suction to the stall warning. It is separate from the pitot-static system.'],
-  asi: ['Airspeed indicator', 'Total pressure fills the capsule. Static pressure fills the case. The difference moves the pointer.'],
-  alt: ['Altimeter', 'A sealed capsule sits in a case at static pressure. Lower pressure lets the capsule expand.'],
-  vsi: ['Vertical speed indicator', 'Static feeds the capsule directly and the case through a small leak. The delay shows climb or descent.'],
-  adc: ['GDC 74A air data computer', 'Measures both pressures electronically and feeds the G1000 tapes.'],
-  valve: ['Alternate static valve', 'Optional, under the instrument panel. It connects the instruments to cabin air instead of the probe.'],
+  asi: ['Standby airspeed indicator', 'Total pressure fills the capsule. Static pressure fills the case. The difference moves the pointer. It needs no electricity to measure.'],
+  alt: ['Standby altimeter', 'A sealed capsule sits in a case at static pressure. Lower pressure lets the capsule expand. It needs no electricity to measure.'],
+  pfd: ['Primary flight display', 'Shows airspeed, altitude and vertical speed from the air data computer. No pressure line goes to it. The aircraft has no standby instrument for vertical speed.'],
+  data: ['Data cable', 'Carries the measured values to the PFD as digital data. It is not a pressure line.'],
+  adc: ['GDC 74A air data computer', 'Measures both pressures electronically and sends the values to the PFD. On the aircraft it sits behind the instrument panel.'],
+  valve: ['Alternate static valve', 'Under the instrument panel. Not every DA40 has one. It connects the instruments to cabin air instead of the probe.'],
   cabin: ['Cabin air opening', 'The alternate source. Cabin pressure here is a little below outside, so the altimeter reads high.'],
-  switch: ['Pitot heat switch', 'Switches the probe heater on and off.'],
+  switch: ['Pitot heat switch', 'Switches the probe heater on and off. With the heat off, the PFD shows PITOT OFF.'],
   wire: ['Heater wire', 'Carries electric power to the probe heater. It is not a pressure line.'],
-  panel: ['Instrument panel', 'The instruments are shown cut open, so you can see the capsules inside.'],
+  panel: ['Instrument panel', 'The two standby instruments are shown cut open, so you can see the capsules inside.'],
   rail: ['Altitude scale', 'Drag the small aircraft up or down to climb or descend. Marks are 1,000 ft apart.'],
-  total: ['Total pressure line', 'Amber. It goes from the pitot opening to the airspeed indicator and the air data computer.'],
-  static: ['Static pressure line', 'Blue. It feeds all three mechanical instruments and the air data computer.'],
+  total: ['Total pressure line', 'Amber. It goes from the pitot opening to the standby airspeed indicator and the air data computer.'],
+  static: ['Static pressure line', 'Blue. It feeds both standby instruments and the air data computer.'],
 };
 
 // [text, x, z, views, colour, shown on a narrow screen]
 const labels = [
-  ['Pitot opening', -436, 30, 'system probe', '#ffc15e', 1],
-  ['Static holes', -240, -66, 'system probe', '#8ec4ff', 1],
-  ['Drain hole', -404, -92, 'probe', '#dfe9f2'],
-  ['Heater', -212, -58, 'probe', '#dfe9f2'],
-  ['Left wing', -330, 236, 'system probe', '#dfe9f2', 1],
-  ['Stall warning hole · separate', -388, 138, 'system probe', '#c8d5df'],
+  ['Pitot opening', -374, 4, 'system probe', '#ffc15e', 1],
+  ['Static hole', -172, 10, 'probe', '#8ec4ff', 1],
+  ['Static hole', -226, -68, 'probe', '#8ec4ff', 1],
+  ['Static holes', -166, -20, 'system', '#8ec4ff', 1],
+  ['Drain hole', -322, -80, 'probe', '#dfe9f2'],
+  ['Heater', -198, 70, 'probe', '#dfe9f2'],
+  ['Left wing', -330, 240, 'system probe', '#dfe9f2', 1],
+  ['Stall warning · separate', -458, 146, 'system probe', '#c8d5df'],
+  ['Filters', 26, 156, 'system', '#dfe9f2'],
   ['Airspeed', 45, 80, 'system instruments', '#fff', 1],
   ['Altimeter', 190, 80, 'system instruments', '#fff', 1],
-  ['Vertical speed', 335, 80, 'system instruments', '#fff', 1],
+  ['Standby', 118, -74, 'system instruments', '#c8d5df', 1],
+  ['PFD', 335, 80, 'system instruments', '#fff', 1],
   ['GDC 74A', 468, 84, 'system instruments', '#fff', 1],
-  ['Total pressure', -130, 176, 'system', '#ffc15e'],
+  ['Total pressure', 190, 133, 'system instruments', '#ffc15e'],
   ['Static pressure', 120, -143, 'system instruments', '#8ec4ff', 1],
   ['Alternate static valve', -48, -215, 'system instruments', '#fff', 1],
   ['Pitot heat', 235, -215, 'system instruments', '#fff', 1],
@@ -60,9 +68,9 @@ const labels = [
 ];
 // Centre and size in mm of each view.
 const frames = {
-  system: [60, -5, 1100, 480],
-  probe: [-305, 40, 340, 330],
-  instruments: [215, -55, 610, 345],
+  system: [80, 5, 1080, 480],
+  probe: [-270, 44, 330, 312],
+  instruments: [215, -45, 610, 370],
 };
 
 // A tube along straight runs with rounded corners.
@@ -115,20 +123,21 @@ void main() {
 }`,
   });
 }
-// [group, role, points]. Each runs from its source toward the instruments.
+// [group, role, points, radius]. Each runs from its source toward the instruments.
 const runs = [
-  ['total', 'total', [[-430, 0], [-262, 0], [-262, 150], [-120, 150], [-80, 114], [468, 114], [468, 58]]],
-  ['total', 'total', [[45, 114], [45, 86], [12, 54], [12, -20], [18, -20]]],
-  ['probe', 'static', [[-305, -30], [-305, -18], [-228, -18, -4], [-228, 162], [-110, 162], [-92, 134], [-92, -122], [-66, -122]]],
+  ['total', 'total', [[-306, -22], [-288, -22], [-288, 190], [-30, 190], [-30, -20], [18, -20]]],
+  ['total', 'total', [[-288, -52], [-288, -22]], 3.6],
+  ['total', 'total', [[-30, 114], [468, 114], [468, 58]]],
+  ['probe', 'static', [[-250, -47], [-250, 174], [-92, 174], [-92, -122], [-66, -122]]],
+  ['probe', 'static', [[-216, 10], [-250, 10]], 3.6],
   ['static', 'static', [[-48, -122], [468, -122], [468, -58]]],
   ['static', 'static', [[45, -122], [45, -58]]],
   ['static', 'static', [[190, -122], [190, -58]]],
-  ['static', 'static', [[335, -122], [335, -96], [296, -62], [296, -20], [306, -20]]],
-  ['static', 'static', [[357, -122], [357, -44]]],
   ['cabin', 'cabin', [[-48, -186], [-48, -140]]],
+  ['data', 'data', [[430, 34, 18], [416, 34, 18], [416, 14, 18], [400, 14, 18]], 3],
 ];
 
-export async function scene3d({ flight, operate, manual }) {
+export async function scene3d({ flight, heat, operate, manual }) {
   const canvas = $('model'),
     stage = $('stage'),
     reduce = matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -173,20 +182,21 @@ export async function scene3d({ flight, operate, manual }) {
     g.userData.home = g.position.clone();
     return g;
   };
-  const cover = piv('Cover', -438, 0),
-    plug = piv('Drain_plug', -390, -36, -4),
-    tape = piv('Tape', -290, -40, -6),
+  const cover = piv('Cover', -312, -22),
+    plug = piv('Drain_plug', -288, -61),
+    tape = piv('Tape', -214.8, -36),
     lever = piv('Alt_lever', -48, -122, -20),
     toggle = piv('Switch_toggle', 235, -172, -7),
     plane = piv('Plane', 566, -30, -6),
-    capsules = ['asi', 'alt', 'vsi'].map((k, i) => piv('Capsule_' + k, [16, 161, 306][i], -20)),
-    needles = ['asi', 'alt', 'vsi'].map((k, i) => piv('Needle_' + k, [45, 190, 335][i], 12, -8));
+    capsules = ['asi', 'alt'].map((k, i) => piv('Capsule_' + k, [16, 161][i], -20)),
+    needles = ['asi', 'alt'].map((k, i) => piv('Needle_' + k, [45, 190][i], 12, -8)),
+    skin = [...meshes].find(([, m]) => m.role === 'skin')[0];
 
-  const lines = runs.map(([group, role, points]) => {
-    const geometry = tube(points, group === 'total' ? 6.5 : 6),
+  const lines = runs.map(([group, role, points, radius = 6]) => {
+    const geometry = tube(points, radius),
       length = geometry.parameters.path.getLength(),
       mesh = new T.Mesh(geometry, lineMaterial(length));
-    mesh.userData.role = role === 'cabin' ? 'cabin' : role;
+    mesh.userData.role = role;
     root.add(mesh);
     meshes.set(mesh, { owner: mesh, role: mesh.userData.role });
     return { group, u: mesh.material.uniforms };
@@ -194,13 +204,51 @@ export async function scene3d({ flight, operate, manual }) {
   const heater = [...meshes].filter(([, m]) => m.role === 'heater').map(([mesh]) => mesh);
   for (const mesh of heater) mesh.material.emissive.set(0xff5a14);
 
+  // The picture on the PFD: the flat drawing of the page above a plain compass.
+  const sheet = document.createElement('canvas'),
+    pen = sheet.getContext('2d'),
+    picture = new T.CanvasTexture(sheet),
+    screen = new T.Mesh(new T.PlaneGeometry(0.112, 0.082), new T.MeshBasicMaterial({ map: picture, toneMapped: false }));
+  sheet.width = 560;
+  sheet.height = 410;
+  picture.colorSpace = T.SRGBColorSpace;
+  picture.anisotropy = 4;
+  screen.position.copy(V(335, 8, 3.8));
+  screen.userData.role = 'pfd';
+  root.add(screen);
+  meshes.set(screen, { owner: screen, role: 'pfd' });
+  function paint() {
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.fillStyle = '#0b1119';
+    pen.fillRect(0, 0, 560, 410);
+    pen.drawImage($('pfd'), 18, 24, 1164, 432, 0, 0, 560, 212);
+    pen.translate(253, 318);
+    pen.strokeStyle = pen.fillStyle = '#f7fcff';
+    pen.textAlign = 'center';
+    pen.font = '500 17px Plex, monospace';
+    for (let i = 0; i < 36; i++) {
+      pen.fillRect(-1, -84, 2, i % 3 ? 7 : 12);
+      if (i % 9 === 0) pen.fillText('NESW'[i / 9], 0, -56);
+      pen.rotate(Math.PI / 18);
+    }
+    pen.beginPath();
+    pen.moveTo(0, -20);
+    pen.lineTo(0, 20);
+    pen.moveTo(-17, -3);
+    pen.lineTo(17, -3);
+    pen.moveTo(-8, 17);
+    pen.lineTo(8, 17);
+    pen.lineWidth = 3;
+    pen.stroke();
+    picture.needsUpdate = true;
+  }
+
   let kit,
     view = 'system',
     selected = null,
     showLabels = true,
     dirty = true,
-    heat = false,
-    gauge = { asi: 0, alt: 0, vsi: 0 };
+    closed = false;
   const wake = () => (dirty = true);
   const current = () => ({
     h: flight().h,
@@ -208,16 +256,21 @@ export async function scene3d({ flight, operate, manual }) {
     drain: +flight().drain,
     port: +flight().port,
     alt: +flight().alt,
-    heat: +heat,
+    heat: +heat(),
+    skin: +closed,
   });
   // Places the moving parts for a state. Also used by the kit to find the path of a grabbed part.
   function apply(s) {
     const live = kit && s.live;
     const at = (key) => (live ? kit.ease(key, s[key]) : s[key]);
     const park = (g, k, x, z) => g.position.copy(g.userData.home).add(V(x * (1 - k), z * (1 - k)));
-    park(cover, at('inlet'), -30, -66);
-    park(plug, at('drain'), 0, -36);
-    park(tape, at('port'), 0, -46);
+    park(cover, at('inlet'), -48, -34);
+    park(plug, at('drain'), -6, -42);
+    park(tape, at('port'), 46, -52);
+    const cloth = at('skin');
+    skin.visible = cloth > 0.02;
+    skin.material.transparent = cloth < 1;
+    skin.material.opacity = cloth;
     lever.rotation.z = (-Math.PI / 2) * at('alt');
     toggle.rotation.x = 1.63 * (1 - at('heat'));
     plane.position.y = (-150 + ((s.h - 1000) / 5000) * 300) / 1000;
@@ -319,13 +372,10 @@ export async function scene3d({ flight, operate, manual }) {
       label: 'Pitot heat',
       key: 'heat',
       stops: [0, 1],
-      get: () => +heat,
+      get: () => +heat(),
       pose: (v) => ({ ...current(), heat: v }),
       format: (v) => (v > 0.5 ? 'On' : 'Off'),
-      set: (v) => {
-        heat = v > 0.5;
-        wake();
-      },
+      set: (v) => operate.heat(v > 0.5),
     },
     {
       node: plane.name,
@@ -378,6 +428,12 @@ export async function scene3d({ flight, operate, manual }) {
     $('label').setAttribute('aria-pressed', showLabels);
     wake();
   };
+  function close(on) {
+    closed = on;
+    $('skin').textContent = on ? 'Cut open' : 'Close probe';
+    wake();
+  }
+  $('skin').onclick = () => close(!closed);
   window.addEventListener('keydown', (e) => e.key === 'Escape' && selected && choose(null));
   new ResizeObserver(() => {
     renderer.setSize(stage.clientWidth, stage.clientHeight, false);
@@ -390,9 +446,7 @@ export async function scene3d({ flight, operate, manual }) {
   let drawn = '';
   return {
     home: () => (choose(null), setView('system'), frame()),
-    reset() {
-      heat = false;
-    },
+    reset: () => close(false),
     // dt is in real seconds. q is the reading of the flight model.
     update(q, vsi, dt) {
       const f = flight(),
@@ -402,6 +456,8 @@ export async function scene3d({ flight, operate, manual }) {
         probe: [f.port ? f.holdS : q.outside, f.port ? HELD : BLUE, f.alt ? 0 : 1],
         static: [q.ps, f.port && !f.alt ? HELD : BLUE, 1],
         cabin: [q.outside - 1, f.alt ? BLUE : IDLE, f.alt ? 1 : 0],
+        // The cable carries numbers, so it only shows whether they arrive.
+        data: [q.adc ? 790 : 1030, q.adc ? IDLE : MINT, 0],
       };
       let moving = false;
       for (const [key, [p, colour, open]] of Object.entries(groups)) {
@@ -423,20 +479,19 @@ export async function scene3d({ flight, operate, manual }) {
           }
       }
       // Capsules grow with the pressure inside them compared with the case.
-      const size = [
-        0.85 + (0.45 * clamp(q.q, -8, 45)) / 34,
-        0.82 + (0.45 * (1013 - q.ps)) / 220,
-        1 - 0.28 * clamp(vsi / 1200, -1, 1),
-      ];
-      const turn = [-64 + 128 * clamp(q.ias / 200), -64 + 128 * clamp(q.altitude / 8000), 64 * clamp(vsi / 1500, -1, 1)];
+      const size = [0.85 + (0.45 * clamp(q.q, -8, 45)) / 34, 0.82 + (0.45 * (1013 - q.ps)) / 220];
+      const turn = [-64 + 128 * clamp(q.ias / 200), -64 + 128 * clamp(q.altitude / 8000)];
       capsules.forEach((c, i) => (c.scale.x = size[i]));
       needles.forEach((n, i) => (n.rotation.z = (-turn[i] * Math.PI) / 180));
-      for (const mesh of heater) mesh.material.emissiveIntensity = heat ? 0.9 : 0;
+      for (const mesh of heater) mesh.material.emissiveIntensity = heat() ? 0.9 : 0;
       const gdc = items.find((i) => i.el.textContent.startsWith('GDC')).el;
       gdc.textContent = q.adc ? 'GDC 74A · failed' : 'GDC 74A';
       gdc.style.color = q.adc ? '#ff8f77' : '#fff';
-      const key = JSON.stringify([current(), size, turn, q.pt, q.ps]);
-      if (key !== drawn) dirty = true;
+      const key = JSON.stringify([current(), size, turn, q.pt, q.ps, q.adc, Math.round(vsi), f.dir]);
+      if (key !== drawn) {
+        dirty = true;
+        paint();
+      }
       drawn = key;
       if (dirty || moving) {
         dirty = false;

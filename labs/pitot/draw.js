@@ -129,7 +129,7 @@ function analog(x, speed, n, invalid) {
   c.fill();
   c.restore();
 }
-export function draw(s, q) {
+export function draw(s, q, heat) {
   canvas('pfd');
   rect(0, 0, 600, 270, '#040912');
   c.save();
@@ -178,6 +178,10 @@ export function draw(s, q) {
     let p = 120 - s.vsi * 0.044;
     rect(526, p - 11, 60, 22, '#050b12');
     text(Math.round(s.vsi / 10) * 10, 556, p, 14, mint);
+  }
+  if (!heat) {
+    rect(344, 202, 78, 20, '#050b12');
+    text('PITOT OFF', 383, 212, 12, '#ffdf33');
   }
   text('IAS · KT', 56, 249, 14, gray);
   text('29.92 IN', 268, 249, 15, '#74d5ff');
