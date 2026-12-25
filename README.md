@@ -12,6 +12,8 @@ Select the chain icon to share a particular system. The link opens a fresh simul
 
 - **Labs:** the `systems` rows in `app.js` hold id, name, category, description, page, picture and search words. Their order is the order of the previous and next buttons. `groups` sets the library sections, `related` the "Works with" links.
 - **Views:** `views` lists the views a lab can open, for example `#lab/oil/pump`. A key must match the name the lab uses in its own address (usually `data-view`), otherwise the lab opens at its start view. It must not be the id of an element in the lab page, or the browser scrolls to that element. `node test-portal.cjs names` checks this.
+- **Numbers and checks:** `public/numbers.js` holds the limits, normal steps and failure steps of every lab with their sources. The head of that file explains the few lines an entry needs. The portal shows them beside an open lab (button Numbers or key N) and together on `#numbers`. `node test-portal.cjs numbers` checks the entries and both views.
+
 - **System map:** `map` holds name, colour, text and labs of the eight systems. `link` connects a label to a view. The pictures and label positions come from the real models. Run this in `labs/` after a model change; it also rewrites the `places` line in `app.js`:
 
 ```sh

@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, library, frame, links, names, phone, calm, signals. Without arguments all of them run at the same time.
+// Parts: map, library, numbers, frame, links, names, phone, calm, signals. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
@@ -86,6 +86,95 @@ const parts={
    assert.equal(await p.locator('.card').count(),20)
   }
   assert.equal(await p.textContent('#savedCount'),'1')
+ },
+ // The panel beside a lab, the page with all numbers and the data behind both.
+ async numbers({p,base}){
+  const wrong=await p.evaluate(()=>{
+   const out=[],colours=['','red','yellow','green','white','both']
+   for(const s of systems){
+    const f=sheets[s.id]
+    if(!f||!kinds.some(([k])=>f[k].length)){out.push(s.id+': nothing');continue}
+    for(const [k] of kinds)for(const [title,source,items] of f[k]){
+     const at=s.id+' '+title
+     if(!title||source?.length!==2||!/^(p\.\d|p\.[A-Z0-9]|the |software |[0-9-]+ p\.)/.test(source[1])||!items?.length)out.push(at+': title, source or content')
+     for(const i of items){
+      if(Array.isArray(i)!==Array.isArray(items[0]))out.push(at+': rows and steps mixed')
+      if(!Array.isArray(i)){if(typeof i!=='string'||!i||k==='limits')out.push(at+': step');continue}
+      const c=i[2]
+      if(typeof i[0]!=='string'||typeof i[1]!=='string')out.push(at+': row')
+      if(c&&(c.length%2!==1||c.some((v,n)=>n%2?!colours.includes(v):!Number.isFinite(v)||n>1&&v<=c[n-2])))out.push(at+': scale '+i[0])
+     }
+    }
+   }
+   return [...out,...Object.keys(sheets).filter(id=>!byId(id)).map(id=>id+': no such lab')]
+  })
+  assert.deepEqual(wrong,[])
+  // Beside the lab.
+  await p.goto(base+'#lab/oil')
+  await lab(p,'Oil System')
+  assert.equal(await p.isVisible('#sheet'),false)
+  const width=()=>p.evaluate(()=>document.querySelector('#stage iframe').getBoundingClientRect().width)
+  const full=await width()
+  await p.click('#facts')
+  assert.equal(await p.getAttribute('#facts','aria-expanded'),'true')
+  assert(full-await width()>300,'the lab makes room')
+  assert.match(await p.textContent('#sheet'),/4 to 8 qt[\s\S]*UNVERIFIED — check[\s\S]*Low oil pressure/)
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'sheetTitle')
+  assert.match(await p.getAttribute('#sheet .scale','aria-label'),/up to 25 red, 25 to 55 yellow, 55 to 95 green, 95 to 98 yellow, above 98 red/)
+  // A test covers the text without moving it. The keyboard goes on to the next cover.
+  const places=()=>p.$$eval('#sheet dd,#sheet li',all=>all.map(e=>Math.round(e.getBoundingClientRect().top)))
+  const before=await places()
+  await p.click('#sheet .quiz')
+  const n=await p.locator('#sheet .cover').count()
+  assert(n>7&&n===before.length,'everything is covered: '+n)
+  assert.deepEqual(await places(),before)
+  assert.equal(await p.getAttribute('#sheet .cover','aria-label'),'Show Quantity')
+  await p.focus('#sheet .cover')
+  await p.keyboard.press('Enter')
+  assert.equal(await p.locator('#sheet .cover').count(),n-1)
+  assert.equal(await p.textContent('#sheet dd'),'4 to 8 qt')
+  assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Show Grade')
+  await p.click('#sheet .quiz')
+  assert.equal(await p.locator('#sheet .cover').count(),0)
+  // The next lab brings its own numbers. Escape and N work from the page and from the lab.
+  await p.click('#next')
+  await lab(p,'Engine Cooling')
+  assert.match(await p.textContent('#sheet'),/Cylinder head/)
+  await p.focus('#sheetTitle')
+  await p.keyboard.press('Escape')
+  assert.equal(await p.isVisible('#sheet'),false)
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'facts')
+  await p.frames()[1].evaluate(()=>{document.body.tabIndex=-1;document.body.focus()})
+  await p.keyboard.press('n')
+  assert(await p.isVisible('#sheet'))
+  // On one page, each list once.
+  await p.click('#sheet .end a')
+  await p.waitForSelector('#all article')
+  assert.equal(await p.isVisible('#catalog'),false)
+  const titles=await p.$$eval('#all h4',all=>all.map(e=>e.textContent))
+  assert.equal(titles.filter(t=>t==='Engine stops in flight').length,1)
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await p.fill('#search','175')
+  assert.deepEqual([...new Set(await p.$$eval('#all article h3',all=>all.map(e=>e.textContent)))],['Dual Magnetos'])
+  await p.fill('#search','zzz')
+  assert.match(await p.textContent('#all'),/No matching/)
+  await p.fill('#search','')
+  await p.click('#numbers .quiz')
+  assert(await p.locator('#all .cover').count()>200)
+  await p.click('#numbers .quiz')
+  await p.click('#all a[href="#lab/fuel"]')
+  await lab(p,'Fuel & Injection')
+  assert(await p.isVisible('#sheet'),'the panel stays open from lab to lab')
+  await p.click('#return')
+  await p.waitForFunction(()=>location.hash==='#numbers'&&document.activeElement.hash==='#lab/fuel')
+  // Without its data, for example after a typing error in numbers.js, the site hides the panel and works as before.
+  await p.route('**/numbers.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
+  await p.goto(base+'?again#lab/oil')
+  await lab(p,'Oil System')
+  assert.equal(await p.isVisible('#facts'),false)
+  await p.click('#return')
+  assert.equal(await p.locator('.card').count(),20)
+  assert.equal(await p.isVisible('[data-page=numbers]'),false)
  },
  async frame({p,base}){
   await p.goto(base+'#lab/oil/pump')
@@ -218,6 +307,18 @@ const parts={
   await p.tap('#jump')
   assert(await p.isVisible('#switcher'))
   await p.tap('#choices .views a')
+  assert.equal(await wide(),0)
+  // Numbers cover the lower part of the lab and close again. The title keeps its place beside the buttons.
+  assert(await p.$$eval('.bar a,.bar button',all=>all.every(e=>e.getBoundingClientRect().right<=innerWidth)),'bar too wide')
+  await p.tap('#facts')
+  await p.waitForTimeout(400)
+  const box=await p.locator('#sheet').boundingBox()
+  assert(box.y>250&&box.width===360&&box.y+box.height<=741,JSON.stringify(box))
+  assert(await p.$$eval('#sheet button,#sheet .facts',all=>all.every(e=>e.getBoundingClientRect().right<=innerWidth)))
+  await p.tap('#sheetClose')
+  assert.equal(await p.isVisible('#sheet'),false)
+  await p.goto(p.url().split('#')[0]+'#numbers')
+  await p.waitForSelector('#all article')
   assert.equal(await wide(),0)
  },
  // The G1000 signal paths: a unit fails on the diagram, the loss reaches the displays, the exercise can be solved.

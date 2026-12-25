@@ -11,6 +11,7 @@
 <title>DA40 Systems Lab</title>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="site.css">
+<script src="numbers.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -20,6 +21,7 @@
 <nav aria-label="Primary">
 <a href="#hangar" data-page="hangar"><i data-icon="hangar"></i>Hangar</a>
 <a href="#saved" data-page="saved"><i data-icon="save"></i>Saved<span id="savedCount"></span></a>
+<a href="#numbers" data-page="numbers"><i data-icon="clip"></i>Numbers</a>
 <a href="#resources" data-page="resources"><i data-icon="book"></i>Resources</a>
 </nav>
 <div class="tools">
@@ -63,6 +65,13 @@
 </div>
 <div id="told" class="unseen" role="status"></div>
 <div id="cards"></div>
+</section>
+<section class="wrap" id="numbers" hidden>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="numbersTitle" tabindex="-1">Numbers and checks</h2>
+<p>Limits, normal steps and the steps for a failure, by system. Study aid: the current manuals and checklists decide.</p>
+<button class="btn quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button>
+<div id="all"></div>
 </section>
 <section class="wrap" id="resources" hidden>
 <div class="eyebrow">DA40-180 · Diamond Star</div>
@@ -117,14 +126,27 @@
 <button class="flat title" id="jump" title="Switch system ( / )"><span></span><i data-icon="chevron"></i></button>
 <a id="next" class="icon"><i data-icon="next"></i></a>
 <div id="related" aria-label="Connected systems"></div>
-<div class="right"><button class="icon share" aria-label="Copy link to this view" title="Copy link to this view"><i data-icon="share"></i></button>
+<div class="right"><button id="facts" class="flat" aria-expanded="false" aria-controls="sheet" title="Numbers and checks ( N )"><i data-icon="clip"></i><span>Numbers</span></button>
+<button class="icon share" aria-label="Copy link to this view" title="Copy link to this view"><i data-icon="share"></i></button>
 <button class="icon" id="fav"></button>
 <a id="download" class="icon" title="Download offline HTML" aria-label="Download offline HTML" download><i data-icon="download"></i></a>
 <button class="icon" id="full" aria-label="Fullscreen" title="Fullscreen"><i data-icon="full"></i></button>
 </div>
 </div>
+<div id="work">
+<aside id="sheet" aria-labelledby="sheetTitle" hidden>
+<div class="top"><h2 id="sheetTitle" tabindex="-1">Numbers and checks</h2><button class="icon" id="sheetClose" aria-label="Close numbers and checks" title="Close"><i data-icon="close"></i></button></div>
+<div class="body">
+<button class="quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button>
+<div id="sheetBlocks"></div>
+<p class="end">Study aid. The current manuals and checklists decide. <a href="#numbers">All systems</a></p>
+</div>
+</aside>
+<div id="view">
 <div id="stage"></div>
 <div id="loading" hidden><div></div><strong></strong><i></i><span>Loading the model</span></div>
+</div>
+</div>
 </section>
 <div id="toast" role="status" hidden></div>
 <dialog id="linkDialog"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Share this link</h2><input id="manualLink" aria-label="Link to copy" readonly></dialog>
@@ -132,7 +154,8 @@
 <h2>Using the lab</h2>
 <h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
-<h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model.</p>
+<h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it.</p>
+<h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
 <h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems.</p>
 <h3>Share with your class</h3><p>The link icon copies the lab and the view on screen. Bookmarks, history and quiz answers stay in your browser. <button class="link" id="forget">Clear my history</button></p>
 <h3>Practice instrument navigation</h3><p>Choose Instrument &amp; Navigation Lab. Drag your aircraft on the map, set a course and run the clock. Select Practice for scenario questions or Guide for source notes.</p>

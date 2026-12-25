@@ -11,6 +11,7 @@ const icons={
  panel:'M3 4h18a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm9 0v15M5 8h4v5H5zM15 8h4v5h-4zM6 16h2m8 0h2',
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  list:'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
+ clip:'M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 3h6v4H9ZM8.500 12h7m-7 4.500h4.500',
  chevron:'m6 9 6 6 6-6',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  full:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5',
  close:'M5 5l14 14M19 5 5 19',play:'M6 4v16l13-8Z',
@@ -115,7 +116,7 @@ const map=[
   link:{'Rocker cover':'engine',Magnetos:'ignition/mag',Crankcase:'engine','Oil sump':'oil'}},
  {id:'propeller',name:'Propeller',color:'#9dbcff',labs:['propeller','governor'],
   text:'The lever sets RPM. The governor sends engine oil to the hub to change the blade angle and hold that RPM.',
-  link:{Blade:'propeller/prop','Hub and spinner':'propeller/hub','Propeller lever':'governor/governor'}},
+  link:{Blade:'propeller/prop','Hub and spinner':'propeller/hub','RPM lever':'governor/governor'}},
  {id:'fuel',name:'Fuel',color:'#ffc257',labs:['fuel'],
   text:'Each wing holds one tank. Fuel flows through the selector, gascolator and pumps to the servo, which meters it for the four nozzles.',
   link:{'Right tank':'fuel/aircraft','Left tank':'fuel/aircraft',Selector:'fuel/supply',Gascolator:'fuel/supply','Electric pump':'fuel/supply','Fuel servo':'fuel/servo'}},
@@ -136,7 +137,7 @@ const map=[
   link:{'Heat exchanger':'cabin/muff','Heat valve':'cabin/valves','Canopy defrost':'cabin/valves','Fresh air inlet':'cabin/vents','Roll bar outlets':'cabin/vents'}}
 ]
 // Positions on the aircraft picture in percent, written by labs/portal/build.mjs --site.
-const places=/*map*/{"engine":{"spot":[31.66,51.33],"crop":[32.6,58,3.1],"labels":[["Rocker cover",33.82,57.52,"r"],["Magnetos",34.66,52.94,"t"],["Crankcase",31.55,55.54,"t"],["Oil sump",31.85,59.23,"b"]],"lines":[]},"propeller":{"spot":[27.36,59.4],"crop":[31,61,2.1],"labels":[["Blade",28.12,48.21,"l"],["Hub and spinner",27.91,58.95,"l"],["Propeller lever",39.89,51.33,"r"]],"lines":[["#8fb4ff","M27.92 19.08L27.28 18.91L26.65 18.83L26.05 18.86L25.48 18.99L24.95 19.21L24.47 19.52L24.03 19.92L23.65 20.4L23.32 20.96L23.06 21.59L22.85 22.28L22.7 23.02L22.62 23.8L22.59 24.63L22.63 25.48L22.74 26.35L22.9 27.24L23.12 28.12L23.39 29.01L23.72 29.88L24.1 30.73L24.52 31.54L24.99 32.33L25.49 33.06L26.03 33.75L26.59 34.37L27.18 34.93L27.79 35.42L28.41 35.83L29.03 36.16L29.66 36.41L30.27 36.56L30.88 36.62L31.46 36.59L32.02 36.46L32.55 36.23L33.03 35.91L33.47 35.49L33.86 34.99L34.19 34.4L34.46 33.73L34.67 32.99L34.81 32.18L34.87 31.32L34.87 30.42L34.79 29.47L34.63 28.51L34.41 27.53L34.12 26.56L33.76 25.6L33.34 24.66L32.87 23.76L32.35 22.91L31.78 22.12L31.18 21.4L30.55 20.76L29.9 20.2L29.24 19.73L28.58 19.36L27.92 19.08"]]},"fuel":{"spot":[55.59,58.7],"crop":[46,55,1.72],"labels":[["Right tank",35.27,44.18,"t"],["Left tank",54.7,58.09,"r"],["Selector",43.98,49.1,"t"],["Gascolator",39.28,61.1,"b"],["Electric pump",36.78,59.05,"b"],["Fuel servo",30.35,60.92,"b"]],"lines":[["#ffb84d","M49.8 27.24L49.52 27.14L49.23 27.04L48.95 26.93L48.4 26.74L47.88 26.6L47.39 26.5L46.93 26.41L46.51 26.29L46.12 26.17L45.77 26.02L45.44 25.78L45.29 25.62L45.14 25.44L45 25.27L44.87 25.11L44.65 24.89L44.43 24.72"],["#ffb84d","M43.23 24.86L42.92 24.99L42.61 25.13L42.32 25.37L42.19 25.56L42.08 25.8L41.97 26.06L41.86 26.34L41.74 26.59L41.61 26.81L41.47 26.99L41.33 27.16L41.01 27.44L40.7 27.68L40.39 27.86L40.08 27.99L39.76 28.12"],["#ffb84d","M38.72 28.57L38.38 28.7L37.99 28.63L37.89 28.43L37.87 28.21L37.86 27.98L37.72 27.82"],["#ffb84d","M35.94 28.47L35.63 28.62L35.34 28.51L35.35 28.28L35.36 27.93L35.38 27.68L35.39 27.4L35.4 27.12L35.4 26.87L35.4 26.66L35.35 26.4L35.23 26.18L34.87 26.19"],["#ffb84d","M34.89 26.38L35.23 26.49L35.36 26.79L35.38 26.97L35.38 27.17L35.36 27.39L35.31 27.61L35.22 27.82L35.08 28.05L34.9 28.29L34.68 28.54L34.44 28.78L34.19 29L33.93 29.18L33.64 29.33L33.32 29.44L32.98 29.54L32.65 29.61L32.08 29.7L31.71 29.69L31.33 29.54L31.01 29.4L30.77 29.26"],["#7debd3","M30.09 28.86L29.72 28.83L29.35 28.8L29.04 28.63L28.91 28.47L28.8 28.25L28.7 28L28.61 27.73L28.55 27.45L28.5 27.18L28.47 26.91L28.45 26.61L28.45 26.31L28.47 26.02L28.52 25.75L28.59 25.52L28.7 25.33L28.83 25.18L29.17 24.93L29.56 24.74L30.04 24.57L30.57 24.46L31.02 24.4L31.42 24.47L31.74 24.6"],["#7debd3","M31.53 24.52L31.38 24.31L31.13 24.16L30.77 24.16L30.34 24.22L30.01 24.3L29.85 24.51L29.77 24.7L29.62 24.9L29.54 25.08L29.51 25.36L29.5 25.68L29.47 25.98L29.43 26.23L29.38 26.46L29.32 26.64L29.18 26.84L28.94 26.96"],["#7debd3","M32.2 24.77L32.33 24.94L32.04 25.2L31.75 25.48L31.66 25.68L31.79 25.85L31.98 26.11L32.1 26.34L32.23 26.62L32.32 26.93L32.35 27.1L32.38 27.29L32.4 27.47L32.43 27.64L32.5 27.96L32.58 28.25L32.66 28.49L32.76 28.66L32.99 28.8L33.24 28.63"],["#7debd3","M31.83 24.41L31.65 24.23L31.45 24.06L31.18 24.23L31.09 24.41L31.03 24.64L31.01 24.95L31 25.26L30.96 25.53L30.92 25.77L30.86 25.97L30.74 26.2L30.54 26.36"],["#7debd3","M32.5 24.66L32.89 24.67L33.1 24.88L33.25 25.06L33.36 25.24L33.45 25.41L33.57 25.62L33.7 25.88L33.81 26.16L33.88 26.5L33.9 26.68L33.93 26.86L33.96 27.03L34.02 27.34L34.1 27.63L34.18 27.87L34.28 28.04L34.5 28.17L34.75 28.01"]]},"controls":{"spot":[69.31,17.92],"crop":[50,50,1.08],"labels":[["Aileron",80.71,67.67,"t"],["Flap",60.67,56.31,"t"],["Elevator",69.91,13.05,"t"],["Rudder",69.35,20.9,"r"],["Sticks",42.85,52.86,"t"],["Pedals",39.96,57.26,"l"],["Aileron",23.29,29.22,"t"]],"lines":[["#40cff6","M46.49 24.51L74.96 31.26"],["#40cff6","M46.49 24.72L25.06 14.94"],["#ff9b56","M40.74 26.92L51.01 21.74"],["#ff9b56","M51.04 20.55L67.26 13.18"],["#ff9b56","M67.91 12.52L68.7 6.63"],["#ff83af","M39.58 28.05L41.84 27.97L45.89 26.66L50.3 23.82L55.13 19.54L60.88 16.37L66.91 13.66L68.96 12.88"],["#ff83af","M34.99 26.32L37.21 26.26L42.13 25.33L47.26 22.83L53.34 19.02L59.8 16.08L66.09 13.46L67.71 12.58"]]},"electrical":{"spot":[38,56.08],"crop":[46,56,1.3],"labels":[["Alternator",29.63,60.8,"b"],["Battery",33.08,53.83,"t"],["G1000 displays",40.59,50.07,"t"],["Flap motor",44.07,53.33,"t"]],"lines":[["#ffffff","M32.65 26.01L33.54 26.32L35.4 25.64L37.25 24.49"],["#ffffff","M29.99 28.81L30.14 28.12L32.16 27.1L34.32 26.25L37.07 24.59"],["#ffffff","M38.13 25.13L39.62 27.28L42.77 26.41L46.62 24.62"],["#ffffff","M42.35 26.65L47.71 27.06L61.59 29.93L89.07 36.8"],["#ffffff","M42.35 26.65L40.73 24.61L31.35 19.64L15.58 12.68"]]},"avionics":{"spot":[39.14,45.27],"crop":[51,60,1.42],"labels":[["G1000 displays",40.59,50.07,"r"],["Pitot-static probe",68.34,69.26,"b"]],"lines":[["#ffffff","M68.34 32.98L59.91 30.47L47.04 27.66L42.51 27.07L40.65 24.84"],["#ffffff","M68.61 32.91L60.28 30.38L47.27 27.59L42.57 26.93L40.33 24.68"]]},"brakes":{"spot":[54.18,65.06],"crop":[47,60,2],"labels":[["Toe pedals",35.47,54.21,"t"],["Parking valve",39.59,57.9,"b"],["Disc brake",55.34,65.6,"r"],["Disc brake",38.3,52.71,"t"]],"lines":[["#ffffff","M36.11 26.98L35.77 26.43L36.2 26.36L38.77 27.32L39.23 27.73L39.57 28.28"],["#ffffff","M39.59 29.06L40.01 29.28L39.49 28.46L39.59 27.79"],["#ffffff","M39.96 27.63L41.02 27.85L43.6 27.66L48.53 25.82"],["#ffffff","M34.98 26.55L34.63 26L35.05 25.93L37.58 26.88L38.04 27.28L38.38 27.84"],["#ffffff","M38.41 28.6L38.83 28.83L38.47 27.95L39.22 27.65"],["#ffffff","M39.58 27.49L40.32 26.46L43.68 24.16"]]},"cabin":{"spot":[43.67,35.06],"crop":[42,50,2.05],"labels":[["Heat exchanger",33.24,62.27,"l"],["Heat valve",35.99,59.02,"l"],["Canopy defrost",37.83,44.8,"t"],["Fresh air inlet",47.03,60.12,"b"],["Roll bar outlets",44.89,33.88,"t"]],"lines":[["#ff9a4d","M35.52 29.62L35.82 29.44L35.9 29.17L35.91 28.96L35.91 28.78L35.92 28.47L35.92 28.24"],["#ff9a4d","M35.92 28.13L36.29 27.98L36.74 27.79"],["#ff9a4d","M36.93 27.72L36.92 27.49L36.91 27.27L36.9 26.96L36.87 26.58L36.83 26.1L36.78 25.54L36.71 24.86L36.7 24.29L36.73 23.79L36.81 23.36L36.95 22.99L37.08 22.7L37.2 22.46L37.32 22.29L37.53 22.08"],["#ff9a4d","M37.69 21.9L38.24 21.99L38.62 21.83L38.78 21.62L38.94 21.32L39.16 20.99L39.48 20.59L39.87 20.14L40.36 19.6L40.71 19.22L40.95 18.97"],["#ff9a4d","M37.69 21.9L37.37 21.74L37.02 21.47L36.99 21.27L37.04 21.04L37.2 20.74L37.42 20.41L37.74 20.01L38.13 19.57L38.62 19.04L38.97 18.67L39.2 18.42"],["#ff9a4d","M37.69 21.9L37.37 21.77L37.05 21.63L36.6 21.44L36.32 21.23L36.18 21L36.19 20.75L36.34 20.46L36.57 20.13L36.88 19.73L37.27 19.29L37.76 18.77L38.11 18.4L38.35 18.15"],["#ff9a4d","M36.93 27.72L37.18 27.86L37.52 27.99L37.81 27.86L37.94 27.69L38.47 27.39L39.42 26.93L40.74 26.35L42.51 25.6L43.75 25.08L44.57 24.73L44.96 24.57"],["#ff9a4d","M38.51 27.27L39.04 27.35L39.39 27.26L39.63 26.96L39.84 26.76L40.19 26.53L40.64 26.29L41.24 26L41.67 25.79L41.96 25.65"],["#ff9a4d","M44.86 24.62L45.4 24.69L45.74 24.6L45.97 24.3L46.18 24.12L46.5 23.9L46.93 23.67L47.51 23.39L47.91 23.2L48.19 23.06"],["#ff9a4d","M38.51 27.27L38.19 27.08L37.97 26.95L37.73 26.64L37.71 26.47L37.76 26.26L37.81 26.01L37.88 25.69L37.96 25.31L38.05 24.85L38.12 24.52L38.17 24.3"],["#ff9a4d","M44.86 24.62L44.55 24.45L44.18 24.19L44.07 23.87L44.11 23.68L44.16 23.44L44.21 23.13L44.27 22.78L44.34 22.35L44.39 22.04L44.42 21.84"],["#7bd0ff","M46.06 29.19L46.46 28.99L46.86 28.79L47.41 28.52L47.8 28.28L48.06 28.05L48.18 27.85L48.17 27.65L48.07 27.46L47.87 27.27L47.57 27.09L47.16 26.91L46.87 26.77L46.58 26.64"],["#7bd0ff","M46.58 26.8L46.14 26.64L45.22 26.32L43.9 25.86L42.06 25.21L40.79 24.76L39.93 24.46L39.53 24.32"],["#7bd0ff","M45.04 26.24L44.48 26.48L43.91 26.72L43.1 27.07L42.51 27.28L42.08 27.37L41.78 27.14L41.77 26.92L41.79 26.65L41.86 26.33L41.97 25.95L42.06 25.68L42.11 25.5"],["#7bd0ff","M41.06 24.83L40.5 25.07L39.93 25.3L39.11 25.63L38.52 25.83L38.09 25.91L37.79 25.68L37.77 25.46L37.79 25.2L37.85 24.89L37.97 24.52L38.05 24.25L38.1 24.08"],["#7bd0ff","M46.55 26.77L46.54 26.41L46.54 26.05L46.53 25.53L46.54 25.12L46.57 24.77L46.62 24.49L46.69 24.27L46.84 24.06L47.09 23.85L47.42 23.65L47.87 23.44L48.18 23.29L48.49 23.14"],["#7bd0ff","M46.78 24.02L46.25 24.21L45.71 24.41L44.95 24.68L44.35 24.85L43.86 24.91L43.51 24.87L43.26 24.73L43.09 24.58L42.9 24.27L42.9 24.1L42.97 23.81L43.13 23.37L43.37 22.81L43.71 22.08L43.95 21.56L44.11 21.22L44.18 21.05"],["#7bd0ff","M39.67 24.34L39.65 24L39.64 23.65L39.63 23.15L39.63 22.75L39.65 22.41L39.69 22.15L39.74 21.93L39.89 21.74L40.14 21.54L40.48 21.35L40.93 21.16L41.25 21.02L41.57 20.88"],["#7bd0ff","M39.82 21.69L39.3 21.87L38.77 22.05L38.03 22.31L37.46 22.47L37.04 22.55L36.67 22.44L36.62 22.23L36.82 22.01L37.12 21.81L37.62 21.5L38.29 21.11L39.18 20.59L39.82 20.22L40.24 19.97"],["#7bd0ff","M48.49 23.14L48.51 22.69L48.52 22.25L48.54 21.62L48.52 21.04L48.45 20.48L48.33 19.94L48.17 19.39L47.98 18.91L47.76 18.48L47.51 18.09L47.21 17.73L46.88 17.42L46.49 17.14L46.05 16.9L45.54 16.68L45.18 16.52L44.81 16.37"],["#7bd0ff","M45.76 16.65L45.98 16.82L46.2 16.99L46.51 17.23L46.81 17.44L47.15 17.65L47.49 17.84L47.88 18.02L48.15 18.16L48.42 18.29"],["#7bd0ff","M47.1 17.52L47.31 17.69L47.53 17.86L47.83 18.1L48.14 18.31L48.47 18.52L48.81 18.7L49.19 18.89L49.46 19.02L49.73 19.15"],["#7bd0ff","M41.57 20.88L41.54 20.44L41.51 20L41.46 19.38L41.46 18.83L41.5 18.32L41.57 17.86L41.69 17.42L41.84 17.06L42.01 16.76L42.21 16.52L42.45 16.32L42.74 16.2L43.11 16.15L43.54 16.17L44.06 16.25L44.44 16.31L44.81 16.37"],["#7bd0ff","M44.23 16.2L44.45 16.37L44.67 16.54L44.98 16.78L45.29 17L45.62 17.2L45.97 17.39L46.36 17.57L46.63 17.71L46.9 17.84"],["#7bd0ff","M42.96 16.3L43.18 16.47L43.4 16.64L43.71 16.88L44.02 17.09L44.36 17.29L44.71 17.48L45.1 17.66L45.37 17.79L45.64 17.92"]]}}/*end*/
+const places=/*map*/{"engine":{"spot":[31.66,51.33],"crop":[32.6,58,3.1],"labels":[["Rocker cover",33.82,57.52,"r"],["Magnetos",34.66,52.94,"t"],["Crankcase",31.55,55.54,"t"],["Oil sump",31.85,59.23,"b"]],"lines":[]},"propeller":{"spot":[27.36,59.4],"crop":[31,61,2.1],"labels":[["Blade",28.12,48.21,"l"],["Hub and spinner",27.91,58.95,"l"],["RPM lever",39.89,51.33,"r"]],"lines":[["#8fb4ff","M27.92 19.08L27.28 18.91L26.65 18.83L26.05 18.86L25.48 18.99L24.95 19.21L24.47 19.52L24.03 19.92L23.65 20.4L23.32 20.96L23.06 21.59L22.85 22.28L22.7 23.02L22.62 23.8L22.59 24.63L22.63 25.48L22.74 26.35L22.9 27.24L23.12 28.12L23.39 29.01L23.72 29.88L24.1 30.73L24.52 31.54L24.99 32.33L25.49 33.06L26.03 33.75L26.59 34.37L27.18 34.93L27.79 35.42L28.41 35.83L29.03 36.16L29.66 36.41L30.27 36.56L30.88 36.62L31.46 36.59L32.02 36.46L32.55 36.23L33.03 35.91L33.47 35.49L33.86 34.99L34.19 34.4L34.46 33.73L34.67 32.99L34.81 32.18L34.87 31.32L34.87 30.42L34.79 29.47L34.63 28.51L34.41 27.53L34.12 26.56L33.76 25.6L33.34 24.66L32.87 23.76L32.35 22.91L31.78 22.12L31.18 21.4L30.55 20.76L29.9 20.2L29.24 19.73L28.58 19.36L27.92 19.08"]]},"fuel":{"spot":[55.59,58.7],"crop":[46,55,1.72],"labels":[["Right tank",35.27,44.18,"t"],["Left tank",54.7,58.09,"r"],["Selector",43.98,49.1,"t"],["Gascolator",39.28,61.1,"b"],["Electric pump",36.78,59.05,"b"],["Fuel servo",30.35,60.92,"b"]],"lines":[["#ffb84d","M49.8 27.24L49.52 27.14L49.23 27.04L48.95 26.93L48.4 26.74L47.88 26.6L47.39 26.5L46.93 26.41L46.51 26.29L46.12 26.17L45.77 26.02L45.44 25.78L45.29 25.62L45.14 25.44L45 25.27L44.87 25.11L44.65 24.89L44.43 24.72"],["#ffb84d","M43.23 24.86L42.92 24.99L42.61 25.13L42.32 25.37L42.19 25.56L42.08 25.8L41.97 26.06L41.86 26.34L41.74 26.59L41.61 26.81L41.47 26.99L41.33 27.16L41.01 27.44L40.7 27.68L40.39 27.86L40.08 27.99L39.76 28.12"],["#ffb84d","M38.72 28.57L38.38 28.7L37.99 28.63L37.89 28.43L37.87 28.21L37.86 27.98L37.72 27.82"],["#ffb84d","M35.94 28.47L35.63 28.62L35.34 28.51L35.35 28.28L35.36 27.93L35.38 27.68L35.39 27.4L35.4 27.12L35.4 26.87L35.4 26.66L35.35 26.4L35.23 26.18L34.87 26.19"],["#ffb84d","M34.89 26.38L35.23 26.49L35.36 26.79L35.38 26.97L35.38 27.17L35.36 27.39L35.31 27.61L35.22 27.82L35.08 28.05L34.9 28.29L34.68 28.54L34.44 28.78L34.19 29L33.93 29.18L33.64 29.33L33.32 29.44L32.98 29.54L32.65 29.61L32.08 29.7L31.71 29.69L31.33 29.54L31.01 29.4L30.77 29.26"],["#7debd3","M30.09 28.86L29.72 28.83L29.35 28.8L29.04 28.63L28.91 28.47L28.8 28.25L28.7 28L28.61 27.73L28.55 27.45L28.5 27.18L28.47 26.91L28.45 26.61L28.45 26.31L28.47 26.02L28.52 25.75L28.59 25.52L28.7 25.33L28.83 25.18L29.17 24.93L29.56 24.74L30.04 24.57L30.57 24.46L31.02 24.4L31.42 24.47L31.74 24.6"],["#7debd3","M31.53 24.52L31.38 24.31L31.13 24.16L30.77 24.16L30.34 24.22L30.01 24.3L29.85 24.51L29.77 24.7L29.62 24.9L29.54 25.08L29.51 25.36L29.5 25.68L29.47 25.98L29.43 26.23L29.38 26.46L29.32 26.64L29.18 26.84L28.94 26.96"],["#7debd3","M32.2 24.77L32.33 24.94L32.04 25.2L31.75 25.48L31.66 25.68L31.79 25.85L31.98 26.11L32.1 26.34L32.23 26.62L32.32 26.93L32.35 27.1L32.38 27.29L32.4 27.47L32.43 27.64L32.5 27.96L32.58 28.25L32.66 28.49L32.76 28.66L32.99 28.8L33.24 28.63"],["#7debd3","M31.83 24.41L31.65 24.23L31.45 24.06L31.18 24.23L31.09 24.41L31.03 24.64L31.01 24.95L31 25.26L30.96 25.53L30.92 25.77L30.86 25.97L30.74 26.2L30.54 26.36"],["#7debd3","M32.5 24.66L32.89 24.67L33.1 24.88L33.25 25.06L33.36 25.24L33.45 25.41L33.57 25.62L33.7 25.88L33.81 26.16L33.88 26.5L33.9 26.68L33.93 26.86L33.96 27.03L34.02 27.34L34.1 27.63L34.18 27.87L34.28 28.04L34.5 28.17L34.75 28.01"]]},"controls":{"spot":[69.31,17.92],"crop":[50,50,1.08],"labels":[["Aileron",80.71,67.67,"t"],["Flap",60.67,56.31,"t"],["Elevator",69.91,13.05,"t"],["Rudder",69.35,20.9,"r"],["Sticks",42.85,52.86,"t"],["Pedals",39.96,57.26,"l"],["Aileron",23.29,29.22,"t"]],"lines":[["#40cff6","M46.49 24.51L74.96 31.26"],["#40cff6","M46.49 24.72L25.06 14.94"],["#ff9b56","M40.74 26.92L51.01 21.74"],["#ff9b56","M51.04 20.55L67.26 13.18"],["#ff9b56","M67.91 12.52L68.7 6.63"],["#ff83af","M39.58 28.05L41.84 27.97L45.89 26.66L50.3 23.82L55.13 19.54L60.88 16.37L66.91 13.66L68.96 12.88"],["#ff83af","M34.99 26.32L37.21 26.26L42.13 25.33L47.26 22.83L53.34 19.02L59.8 16.08L66.09 13.46L67.71 12.58"]]},"electrical":{"spot":[38,56.08],"crop":[46,56,1.3],"labels":[["Alternator",29.63,60.8,"b"],["Battery",33.08,53.83,"t"],["G1000 displays",40.59,50.07,"t"],["Flap motor",44.07,53.33,"t"]],"lines":[["#ffffff","M32.65 26.01L33.54 26.32L35.4 25.64L37.25 24.49"],["#ffffff","M29.99 28.81L30.14 28.12L32.16 27.1L34.32 26.25L37.07 24.59"],["#ffffff","M38.13 25.13L39.62 27.28L42.77 26.41L46.62 24.62"],["#ffffff","M42.35 26.65L47.71 27.06L61.59 29.93L89.07 36.8"],["#ffffff","M42.35 26.65L40.73 24.61L31.35 19.64L15.58 12.68"]]},"avionics":{"spot":[39.14,45.27],"crop":[51,60,1.42],"labels":[["G1000 displays",40.59,50.07,"r"],["Pitot-static probe",68.34,69.26,"b"]],"lines":[["#ffffff","M68.34 32.98L59.91 30.47L47.04 27.66L42.51 27.07L40.65 24.84"],["#ffffff","M68.61 32.91L60.28 30.38L47.27 27.59L42.57 26.93L40.33 24.68"]]},"brakes":{"spot":[54.18,65.06],"crop":[47,60,2],"labels":[["Toe pedals",35.47,54.21,"t"],["Parking valve",39.59,57.9,"b"],["Disc brake",55.34,65.6,"r"],["Disc brake",38.3,52.71,"t"]],"lines":[["#ffffff","M36.11 26.98L35.77 26.43L36.2 26.36L38.77 27.32L39.23 27.73L39.57 28.28"],["#ffffff","M39.59 29.06L40.01 29.28L39.49 28.46L39.59 27.79"],["#ffffff","M39.96 27.63L41.02 27.85L43.6 27.66L48.53 25.82"],["#ffffff","M34.98 26.55L34.63 26L35.05 25.93L37.58 26.88L38.04 27.28L38.38 27.84"],["#ffffff","M38.41 28.6L38.83 28.83L38.47 27.95L39.22 27.65"],["#ffffff","M39.58 27.49L40.32 26.46L43.68 24.16"]]},"cabin":{"spot":[43.67,35.06],"crop":[42,50,2.05],"labels":[["Heat exchanger",33.24,62.27,"l"],["Heat valve",35.99,59.02,"l"],["Canopy defrost",37.83,44.8,"t"],["Fresh air inlet",47.03,60.12,"b"],["Roll bar outlets",44.89,33.88,"t"]],"lines":[["#ff9a4d","M35.52 29.62L35.82 29.44L35.9 29.17L35.91 28.96L35.91 28.78L35.92 28.47L35.92 28.24"],["#ff9a4d","M35.92 28.13L36.29 27.98L36.74 27.79"],["#ff9a4d","M36.93 27.72L36.92 27.49L36.91 27.27L36.9 26.96L36.87 26.58L36.83 26.1L36.78 25.54L36.71 24.86L36.7 24.29L36.73 23.79L36.81 23.36L36.95 22.99L37.08 22.7L37.2 22.46L37.32 22.29L37.53 22.08"],["#ff9a4d","M37.69 21.9L38.24 21.99L38.62 21.83L38.78 21.62L38.94 21.32L39.16 20.99L39.48 20.59L39.87 20.14L40.36 19.6L40.71 19.22L40.95 18.97"],["#ff9a4d","M37.69 21.9L37.37 21.74L37.02 21.47L36.99 21.27L37.04 21.04L37.2 20.74L37.42 20.41L37.74 20.01L38.13 19.57L38.62 19.04L38.97 18.67L39.2 18.42"],["#ff9a4d","M37.69 21.9L37.37 21.77L37.05 21.63L36.6 21.44L36.32 21.23L36.18 21L36.19 20.75L36.34 20.46L36.57 20.13L36.88 19.73L37.27 19.29L37.76 18.77L38.11 18.4L38.35 18.15"],["#ff9a4d","M36.93 27.72L37.18 27.86L37.52 27.99L37.81 27.86L37.94 27.69L38.47 27.39L39.42 26.93L40.74 26.35L42.51 25.6L43.75 25.08L44.57 24.73L44.96 24.57"],["#ff9a4d","M38.51 27.27L39.04 27.35L39.39 27.26L39.63 26.96L39.84 26.76L40.19 26.53L40.64 26.29L41.24 26L41.67 25.79L41.96 25.65"],["#ff9a4d","M44.86 24.62L45.4 24.69L45.74 24.6L45.97 24.3L46.18 24.12L46.5 23.9L46.93 23.67L47.51 23.39L47.91 23.2L48.19 23.06"],["#ff9a4d","M38.51 27.27L38.19 27.08L37.97 26.95L37.73 26.64L37.71 26.47L37.76 26.26L37.81 26.01L37.88 25.69L37.96 25.31L38.05 24.85L38.12 24.52L38.17 24.3"],["#ff9a4d","M44.86 24.62L44.55 24.45L44.18 24.19L44.07 23.87L44.11 23.68L44.16 23.44L44.21 23.13L44.27 22.78L44.34 22.35L44.39 22.04L44.42 21.84"],["#7bd0ff","M46.06 29.19L46.46 28.99L46.86 28.79L47.41 28.52L47.8 28.28L48.06 28.05L48.18 27.85L48.17 27.65L48.07 27.46L47.87 27.27L47.57 27.09L47.16 26.91L46.87 26.77L46.58 26.64"],["#7bd0ff","M46.58 26.8L46.14 26.64L45.22 26.32L43.9 25.86L42.06 25.21L40.79 24.76L39.93 24.46L39.53 24.32"],["#7bd0ff","M45.04 26.24L44.48 26.48L43.91 26.72L43.1 27.07L42.51 27.28L42.08 27.37L41.78 27.14L41.77 26.92L41.79 26.65L41.86 26.33L41.97 25.95L42.06 25.68L42.11 25.5"],["#7bd0ff","M41.06 24.83L40.5 25.07L39.93 25.3L39.11 25.63L38.52 25.83L38.09 25.91L37.79 25.68L37.77 25.46L37.79 25.2L37.85 24.89L37.97 24.52L38.05 24.25L38.1 24.08"],["#7bd0ff","M46.55 26.77L46.54 26.41L46.54 26.05L46.53 25.53L46.54 25.12L46.57 24.77L46.62 24.49L46.69 24.27L46.84 24.06L47.09 23.85L47.42 23.65L47.87 23.44L48.18 23.29L48.49 23.14"],["#7bd0ff","M46.78 24.02L46.25 24.21L45.71 24.41L44.95 24.68L44.35 24.85L43.86 24.91L43.51 24.87L43.26 24.73L43.09 24.58L42.9 24.27L42.9 24.1L42.97 23.81L43.13 23.37L43.37 22.81L43.71 22.08L43.95 21.56L44.11 21.22L44.18 21.05"],["#7bd0ff","M39.67 24.34L39.65 24L39.64 23.65L39.63 23.15L39.63 22.75L39.65 22.41L39.69 22.15L39.74 21.93L39.89 21.74L40.14 21.54L40.48 21.35L40.93 21.16L41.25 21.02L41.57 20.88"],["#7bd0ff","M39.82 21.69L39.3 21.87L38.77 22.05L38.03 22.31L37.46 22.47L37.04 22.55L36.67 22.44L36.62 22.23L36.82 22.01L37.12 21.81L37.62 21.5L38.29 21.11L39.18 20.59L39.82 20.22L40.24 19.97"],["#7bd0ff","M48.49 23.14L48.51 22.69L48.52 22.25L48.54 21.62L48.52 21.04L48.45 20.48L48.33 19.94L48.17 19.39L47.98 18.91L47.76 18.48L47.51 18.09L47.21 17.73L46.88 17.42L46.49 17.14L46.05 16.9L45.54 16.68L45.18 16.52L44.81 16.37"],["#7bd0ff","M45.76 16.65L45.98 16.82L46.2 16.99L46.51 17.23L46.81 17.44L47.15 17.65L47.49 17.84L47.88 18.02L48.15 18.16L48.42 18.29"],["#7bd0ff","M47.1 17.52L47.31 17.69L47.53 17.86L47.83 18.1L48.14 18.31L48.47 18.52L48.81 18.7L49.19 18.89L49.46 19.02L49.73 19.15"],["#7bd0ff","M41.57 20.88L41.54 20.44L41.51 20L41.46 19.38L41.46 18.83L41.5 18.32L41.57 17.86L41.69 17.42L41.84 17.06L42.01 16.76L42.21 16.52L42.45 16.32L42.74 16.2L43.11 16.15L43.54 16.17L44.06 16.25L44.44 16.31L44.81 16.37"],["#7bd0ff","M44.23 16.2L44.45 16.37L44.67 16.54L44.98 16.78L45.29 17L45.62 17.2L45.97 17.39L46.36 17.57L46.63 17.71L46.9 17.84"],["#7bd0ff","M42.96 16.3L43.18 16.47L43.4 16.64L43.71 16.88L44.02 17.09L44.36 17.29L44.71 17.48L45.1 17.66L45.37 17.79L45.64 17.92"]]}}/*end*/
 
 const byId=id=>systems.find(s=>s.id===id)
 const html=s=>'systems/'+s.file+'.html'
@@ -378,15 +379,86 @@ $('grid').onclick=()=>layout('grid')
 $('list').onclick=()=>layout('list')
 $('search').oninput=()=>{
  if(page==='resources'){category=0;location.hash='hangar'}
- else {library();window.scrollTo(0,0)}
+ else {if(page==='numbers')allNumbers();else library();window.scrollTo(0,0)}
 }
 // The field gets narrow on small screens.
-const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':'Search systems'}
+const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':page==='numbers'?'Search numbers':'Search systems'}
 small.onchange=hint
 hint()
-$('search').onkeydown=e=>{if(e.key==='Enter')$('cards').querySelector('.main')?.click()}
+$('search').onkeydown=e=>{if(e.key==='Enter'&&page!=='numbers')$('cards').querySelector('.main')?.click()}
 $('help').onclick=()=>$('guide').showModal()
 $('forget').onclick=()=>{seen={};store('seen',seen);library();$('guide').close();say('History cleared')}
+
+// ------------------------------------------------------------------ numbers and checks
+// numbers.js holds the values and steps. The panel beside a lab shows those of one lab, the page #numbers all of them.
+// Without that file, for example after a typing error in it, the site works as before and hides both.
+const facts=window.sheets??{},kinds=[['limits','Numbers'],['checks','Normal steps'],['fails','When it fails']]
+const spoken={red:'red',yellow:'yellow',green:'green',white:'white',both:'white and green'}
+let covered=false
+function scale(s){
+ const lo=s[0],hi=s[s.length-1],x=v=>(v-lo)/(hi-lo)*100,said=[]
+ let cells='',marks='',free=0
+ for(let i=1;i<s.length;i+=2){
+  const from=s[i-1].toLocaleString('en-US'),to=s[i+1].toLocaleString('en-US')
+  cells+='<i class="'+s[i]+'" style="width:'+(x(s[i+1])-x(s[i-1]))+'%"></i>'
+  if(s[i])said.push(i===1?'up to '+to+' '+spoken[s[i]]:i+2>s.length-1?'above '+from+' '+spoken[s[i]]:from+' to '+to+' '+spoken[s[i]])
+  if(i+2<s.length){
+   // Marks keep a distance so that two close limits stay readable.
+   const at=Math.min(95,Math.max(x(s[i+1]),free))
+   marks+='<b style="left:'+at+'%">'+to+'</b>'
+   free=at+(to.length>3?17:12)
+  }
+ }
+ return '<div class="scale" role="img" aria-label="'+said.join(', ')+'"><p>'+cells+'</p>'+marks+'</div>'
+}
+// While a student tests themselves, the text keeps its place under a cover.
+const cover=(text,what)=>covered?'<button class="cover" aria-label="Show '+what+'"><span>'+text+'</span></button>':text
+const block=(kind,[title,[doc,where],items])=>'<section class="facts '+kind+'"><h4>'+title+'</h4>'+(Array.isArray(items[0])
+ ?'<dl>'+items.map(([name,value,s])=>'<div><dt>'+name+'</dt><dd>'+cover(value,name)+'</dd>'+(s?scale(s):'')+'</div>').join('')+'</dl>'
+ :'<ol>'+items.map((step,i)=>'<li>'+cover(step,'step '+(i+1))+'</li>').join('')+'</ol>')
+ +'<p class="source">'+doc+' [UNVERIFIED — check '+where+']</p></section>'
+function sheet(open){
+ const f=current&&facts[current.id]
+ open=!!(open&&f)
+ $('facts').hidden=!f
+ $('facts').setAttribute('aria-expanded',String(open))
+ $('sheet').hidden=!open
+ if(open)$('sheetBlocks').innerHTML=kinds.map(([kind,name])=>f[kind].length?'<h3 class="'+kind+'">'+name+'</h3>'+f[kind].map(b=>block(kind,b)).join(''):'').join('')
+}
+function toggleSheet(){
+ const open=$('sheet').hidden
+ sheet(open)
+ store('sheet',open?1:0)
+ if(open){$('sheet').querySelector('.body').scrollTop=0;$('sheetTitle').focus({preventScroll:true})}
+ else $('facts').focus({preventScroll:true})
+}
+// A list that several labs use appears only once on the page.
+function allNumbers(){
+ const list=words($('search').value),shown=new Set
+ $('all').innerHTML=groups.map(([name,,ids])=>{
+  const labs=ids.map(id=>{
+   const s=byId(id),all=kinds.flatMap(([kind])=>(facts[id]?.[kind]??[]).filter(b=>!shown.has(b)&&hasAll((s.name+' '+JSON.stringify(b)).toLowerCase(),list)).map(b=>{shown.add(b);return block(kind,b)}))
+   return all.length?'<article><h3><a href="#lab/'+id+'">'+s.name+icon('arrow')+'</a></h3><div class="blocks">'+all.join('')+'</div></article>':''
+  }).join('')
+  return labs&&'<h3 class="group">'+name+'</h3>'+labs
+ }).join('')||'<div class="empty"><h3>No matching number or step</h3>Try a different word.</div>'
+}
+function test(on){
+ covered=on
+ for(const b of document.querySelectorAll('.quiz'))b.setAttribute('aria-pressed',String(on))
+ if(current)sheet(!$('sheet').hidden)
+ else if(page==='numbers')allNumbers()
+}
+document.querySelectorAll('.quiz').forEach(b=>b.onclick=()=>test(!covered))
+for(const id of ['sheet','numbers'])$(id).addEventListener('click',e=>{
+ const c=e.target.closest('.cover')
+ if(!c)return
+ const all=[...$(id).querySelectorAll('.cover')],next=all[all.indexOf(c)+1]
+ c.replaceWith(c.textContent)
+ next?.focus({preventScroll:true})
+})
+$('facts').onclick=$('sheetClose').onclick=toggleSheet
+document.querySelector('[data-page=numbers]').hidden=!window.sheets
 
 // ------------------------------------------------------------------ one lab
 const neighbour=(s,step)=>systems[(systems.indexOf(s)+step+systems.length)%systems.length]
@@ -421,10 +493,13 @@ function show(s,topic){
   $(id).title=(step<0?'Previous: ':'Next: ')+o.name+(step<0?' ( [ )':' ( ] )')
   $(id).setAttribute('aria-label',$(id).title)
  }
+ sheet(read('sheet',0)&&wide.matches)
  $('related').innerHTML='<small>Works with</small>'+Object.entries(related[s.id]).map(([id,why])=>'<a href="#lab/'+id+'" title="'+why+'">'+byId(id).name+'</a>').join('')
  load(s,topic)
  window.scrollTo(0,0)
 }
+// Beside the lab there is room for the panel only on a wide screen. On a small one it covers a part of the lab.
+const wide=matchMedia('(min-width: 1100px)')
 let loadCheck
 function load(s,topic){
  const frame=document.createElement('iframe'),cover=$('loading'),start=Date.now()
@@ -458,7 +533,7 @@ function route(){
  const [path,...parts]=hash.slice(4).split('/'),topic=parts.join('/')
  const s=hash.startsWith('lab/')&&byId(path)
  if(s){show(s,validTopic(s,topic)?topic:'');return}
- const dest=['saved','resources'].includes(hash)?hash:'hangar'
+ const dest=['saved','resources'].includes(hash)||hash==='numbers'&&window.sheets?hash:'hangar'
  const left=current,restore=left&&dest===returnPage
  if(!restore){
   category=0
@@ -471,17 +546,19 @@ function route(){
  $('stage').replaceChildren()
  $('viewer').hidden=true
  $('home').hidden=false
- $('catalog').hidden=page==='resources'
- $('resources').hidden=page!=='resources'
- document.title=(page==='hangar'?'Hangar':page==='resources'?'Resources':'Saved')+' · DA40 Systems Lab'
+ $('catalog').hidden=['numbers','resources'].includes(page)
+ for(const id of ['numbers','resources'])$(id).hidden=page!==id
+ document.title=page[0].toUpperCase()+page.slice(1)+' · DA40 Systems Lab'
+ hint()
  document.querySelectorAll('[data-page]').forEach(a=>{
   if(a.dataset.page===page)a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
  })
  library()
+ if(page==='numbers')allNumbers()
  window.scrollTo(0,restore?previousScroll:0)
  // The keyboard continues at the lab that was open.
- if(left)($('cards').querySelector('.main[href="#lab/'+left.id+'"]')??$('results')).focus({preventScroll:true})
+ if(left)(page==='numbers'?$('all').querySelector('a[href="#lab/'+left.id+'"]')??$('numbersTitle'):$('cards').querySelector('.main[href="#lab/'+left.id+'"]')??$('results')).focus({preventScroll:true})
 }
 // The lab reports its lesson or view, the shell keeps the address up to date.
 window.addEventListener('message',e=>{
@@ -554,11 +631,14 @@ function shortcut(e){
   if(typing&&typing.type!=='range')return
   if(k==='/'){e.preventDefault();openSwitcher()}
   if(k==='['||k===']')location.hash='lab/'+neighbour(current,k==='['?-1:1).id
+  if(k.toLowerCase()==='n'&&facts[current.id])toggleSheet()
+  // In the lab itself, Escape belongs to the lab.
+  if(k==='Escape'&&e.view===window&&!$('sheet').hidden)toggleSheet()
   return
  }
  if(k==='/'&&e.target!==$('search')){e.preventDefault();$('search').focus();$('search').select()}
  if(k==='Escape'){
-  if(e.target===$('search')){$('search').value='';$('search').blur();library()}
+  if(e.target===$('search')){$('search').value='';$('search').blur();if(page==='numbers')allNumbers();else library()}
   else if(system){setTour(false);openSystem(null)}
  }
 }
@@ -595,11 +675,11 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current?location.hash:page==='resources'?'resources':'hangar'
+ u.hash=current?location.hash:['numbers','resources'].includes(page)?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
  try{
   await navigator.clipboard.writeText(u.href)
-  say(current?current.name+(view?' · '+view:'')+' link copied':page==='resources'?'Resources link copied':'Hangar link copied')
+  say(current?current.name+(view?' · '+view:'')+' link copied':page==='resources'?'Resources link copied':page==='numbers'?'Numbers link copied':'Hangar link copied')
  }catch{
   $('manualLink').value=u.href
   $('linkDialog').showModal()

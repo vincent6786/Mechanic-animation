@@ -177,7 +177,7 @@ const systems = {
     colour: (n) => /^(governor|Governor)/.test(n) && 0x8fb4ff,
     glow: 0.4,
     lines: () => [[0x8fb4ff, Array.from({ length: 61 }, (_, i) => V(Math.sin(i * 0.10472) * 0.96, 1.12 + Math.cos(i * 0.10472) * 0.96, 0.27))]],
-    labels: [['Blade', 'air:MT_blade_1', 'l'], ['Hub and spinner', 'air:Spinner', 'l'], ['Propeller lever', 'air:Governor_lever', 'r']],
+    labels: [['Blade', 'air:MT_blade_1', 'l'], ['Hub and spinner', 'air:Spinner', 'l'], ['RPM lever', 'air:Governor_lever', 'r']],
   },
   fuel: {
     crop: [46, 55, 1.72],
