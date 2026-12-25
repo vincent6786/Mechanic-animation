@@ -331,7 +331,7 @@ nav{gap:5px}nav a{font-size:.85rem}.btn{padding-inline:11px}.desc{padding:11px}.
 @media(max-width:1100px){.tools{gap:5px}.head{gap:16px}}
 @media(max-width:885px){.search input{width:104px}nav svg{display:none}}
 @media(max-width:710px){nav svg{display:block}.head{gap:0}.tools .share{width:30px}.search input{width:110px}}
-@media(max-width:470px){.bar{padding:0 4px;gap:1px}.bar .divider,#download{display:none}}
+@media(max-width:470px){.search input{width:60px}.bar{padding:0 4px;gap:1px}.bar .divider,#download{display:none}}
 @media(max-width:410px){.search input{width:56px}.tools{gap:2px}.tools .icon{width:32px}}
 @media(max-width:370px){.search input{width:55px}.search svg{width:14px}.logo{font-size:.9rem}.logo img{width:22px}.tools .icon{width:30px}}
 @media(max-width:350px){nav svg{display:none}}

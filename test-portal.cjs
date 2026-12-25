@@ -157,7 +157,7 @@ const parts={
   const wide=()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
   assert.equal(await wide(),0)
   // Nothing in the header leaves the screen, and markers keep the distance a finger needs.
-  for(const width of [390,360]){
+  for(const width of [412,390,360]){
    await p.setViewportSize({width,height:740})
    await p.waitForTimeout(300)
    assert(await p.$$eval('header a,header button,header label',all=>all.every(e=>e.getBoundingClientRect().right<=innerWidth-8)),width+': header too wide')
