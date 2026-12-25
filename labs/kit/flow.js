@@ -1,7 +1,7 @@
 // Moving fluid, air and spray. Replaces the marker beads in the models with animated tubes and droplets.
 //
 //   const flow = new Streams(root, program, (kind, key) => style);   before the viewer lists its objects
-//   flow.update(clock, (kind, key) => strength 0..1);                before each render
+//   flow.update(clock, (kind, key) => strength 0..1);                before each render, below 0 it runs backward
 //   flow.tint(key, fromColour, toColour);                            optional: colour change along a path
 //   flow.warp(key, id, (point) => point);                            optional: bends a path, when id changes
 //
@@ -120,6 +120,7 @@ function streamMaterial(style, length, gap, radius) {
     kitPhase: { value: 0 },
     kitLevel: { value: 1 },
     kitGap: { value: gap },
+    kitWay: { value: 1 },
     kitLength: { value: length },
     kitNose: { value: (1.5 * radius * 1000) / gap },
     kitAir: { value: kinds[style.type] },
@@ -147,7 +148,7 @@ function streamMaterial(style, length, gap, radius) {
         '#include <common>',
         `#include <common>
 varying float vAlong, vShift;
-uniform float kitPhase, kitLevel, kitGap, kitLength, kitAir, kitNose;
+uniform float kitPhase, kitLevel, kitGap, kitLength, kitAir, kitNose, kitWay;
 uniform vec3 kitFrom, kitTo, kitCore;`,
       )
       .replace(
@@ -158,7 +159,7 @@ uniform vec3 kitFrom, kitTo, kitCore;`,
   vec3 kc = mix( kitFrom, kitTo, smoothstep( 0.0, 1.0, kf ) );
   float body, glow, run, ends, tip;
   if ( kitAir > 0.5 ) {
-    float ky = fract( vAlong / kitGap - kitPhase + vShift );
+    float ky = fract( kitWay * vAlong / kitGap - kitPhase + vShift );
     run = smoothstep( 0.05, 0.8, ky ) * ( 1.0 - smoothstep( 0.82, 1.0, ky ) );
     ends = smoothstep( 0.0, 0.16, kf ) * ( 1.0 - smoothstep( 0.8, 1.0, kf ) );
     body = pow( kr, 1.5 ) * ( 0.13 + 0.8 * run );
@@ -166,7 +167,7 @@ uniform vec3 kitFrom, kitTo, kitCore;`,
     tip = run * run * 0.4;
   } else {
     // The middle of a pipe runs ahead of the walls, so each bright run gets a rounded nose.
-    float ky = fract( vAlong / kitGap - kitPhase + kitNose * ( 1.0 - kr ) * 0.9 );
+    float ky = fract( kitWay * vAlong / kitGap - kitPhase + kitNose * ( 1.0 - kr ) * 0.9 );
     run = pow( smoothstep( 0.0, 0.93, ky ), 1.7 ) * ( 1.0 - smoothstep( 0.93, 0.965, ky ) );
     ends = smoothstep( 0.0, 0.03, kf ) * ( 1.0 - smoothstep( 0.97, 1.0, kf ) );
     body = 0.9;
@@ -354,7 +355,9 @@ export class Streams {
     // A jump on the timeline moves the fluid a little instead of spinning it through every missed cycle.
     const step = dt > 0 && dt < 0.5 ? dt : dt ? 0.03 : 0;
     for (const s of this.list) {
-      const level = Math.max(0, Math.min(1, strength(s.kind, s.key) ?? 1));
+      const value = strength(s.kind, s.key) ?? 1,
+        level = Math.min(1, Math.abs(value));
+      if (s.u.kitWay && level > 0) s.u.kitWay.value = value < 0 ? -1 : 1;
       s.phase += (step / s.period) * s.runs * s.speed * (0.3 + 0.7 * level);
       (s.u.kitPhase ?? s.u.phase).value = s.phase % 1000;
       (s.u.kitLevel ?? s.u.level).value = level;

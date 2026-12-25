@@ -66,6 +66,7 @@ Fields for `attach()`:
 - A switch uses `stops: [0, 1]`. A click goes to the next stop, a drag goes to the nearest. Set the value in the viewer only for a stop, and draw the glide with `kit.ease(key, value)` in the motion code.
 - A crank uses `range: () => [clock - 4, clock + 4]` with `steps: 96`, and puts `at` on the rim, not on the axis.
 - `push: true` is for press and hold.
+- A control stick uses `plane: true` with pairs of values: `range: [[-1, 1], [-1, 1]]`, `get: () => [roll, pitch]`.
 - `set` must leave the guided demo (`manual()`), store the value and refresh the panel, so the panel control and the part always agree.
 
 ## Fluids
@@ -76,8 +77,10 @@ Marker nodes in the model carry `userData.drive = 'flow'` and `userData.path`. `
 const amber = { type: 'liquid', color: 0xffa02c, core: 0xfff3cf, grow: 0.7 };
 const breeze = { type: 'air', color: 0x2fb4ff, core: 0xe4f7ff, grow: 0.2, lines: 5, reach: 21 };
 flow = new Streams(root, program, (kind, key) => (kind === 'air' ? breeze : amber)); // before root.traverse
-flow.update(clock, (kind, key) => strength); // before kit.render(), strength 0..1, 0 hides the fluid
+flow.update(clock, (kind, key) => strength); // before kit.render(). 0 hides the fluid, 1 is full, -1 runs backward
 ```
+
+`Pockets` fills the tooth gaps of a gear pump, see `oil/web/viewer.js`.
 
 Colours mean the same in every lab: amber supply, mint metered or return, blue air, orange hot. `flow.tint()` changes the colour along a path, for example hot to cool.
 

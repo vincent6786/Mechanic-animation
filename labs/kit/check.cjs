@@ -57,7 +57,7 @@ async function check(browser, file, port) {
         if (!at) continue;
         handles++;
         if (at === 'covered') { note.push(`${v}: handle ${i} covered`); continue; }
-        const see = () => page.evaluate(() => { const t = document.querySelector('.kit-tip'); return [t.hidden ? '' : t.innerText, ...[...document.querySelectorAll('input[type=range],[aria-pressed],[aria-checked],output,#state')].map((e) => (e.value ?? '') + e.getAttribute('aria-pressed') + e.getAttribute('aria-checked') + (e.children.length ? '' : e.textContent))].join('|') + document.querySelectorAll('.kit-grip')[0]?.style.transform; });
+        const see = () => page.evaluate(() => { const t = document.querySelector('.kit-tip'); return [t.hidden ? '' : t.innerText, ...[...document.querySelectorAll('input[type=range],[aria-pressed],[aria-checked],output,#state')].map((e) => (e.value ?? '') + e.getAttribute('aria-pressed') + e.getAttribute('aria-checked') + (e.children.length ? '' : e.textContent))].join('|') + [...document.querySelectorAll('.kit-grip')].map((e) => e.style.transform).join(); });
         await page.mouse.move(...at);
         await pause(80);
         const label = ((await text('.kit-tip')) ?? '?').split(' · ')[0];

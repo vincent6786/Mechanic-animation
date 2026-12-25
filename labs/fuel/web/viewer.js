@@ -380,6 +380,7 @@ function grips() {
     label,
     steps: 96,
     range: () => [clock - 4, clock + 4],
+    format: (v) => Math.round((((v * 180) % 720) + 720) % 720) + '°',
     get: () => clock,
     pose: (v) => ({ ...state, clock: v }),
     set: (v) => {

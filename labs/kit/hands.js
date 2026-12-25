@@ -25,6 +25,10 @@
 //     format: (v) => '40%',              optional text for the pointer label
 //     off: () => false,                  optional: true hides the handle
 //   }
+//
+// A control stick moves two ways at once. Give it plane: true, use pairs for the value, and a range for each:
+//   { node: 'Stick', plane: true, range: [[-1, 1], [-1, 1]], get: () => [roll, pitch],
+//     pose: ([r, p]) => ({ ...state, roll: r, pitch: p }), set: ([r, p], done) => {...} }
 import * as T from 'three';
 
 const local = new T.Vector3(),
@@ -130,6 +134,42 @@ export class Hands {
     return { path, length };
   }
 
+  // How the grabbed point moves on screen for a small change of each value of a plane handle.
+  slopes(h, node, point) {
+    const now = h.get(),
+      at = (v) => {
+        this.apply(h.pose(v));
+        node.updateWorldMatrix(true, false);
+        return this.project(world.copy(point).applyMatrix4(node.matrixWorld));
+      },
+      rows = [0, 1].map((i) => {
+        const [lo, hi] = h.range[i],
+          d = (hi - lo) * 0.08,
+          a = [...now],
+          b = [...now];
+        a[i] = Math.max(lo, now[i] - d);
+        b[i] = Math.min(hi, now[i] + d);
+        const p = at(a),
+          q = at(b),
+          k = b[i] - a[i] || 1;
+        return [(q[0] - p[0]) / k, (q[1] - p[1]) / k];
+      });
+    this.apply(this.current());
+    node.updateWorldMatrix(true, false);
+    const [[a, b], [c, d]] = rows,
+      det = a * d - b * c;
+    // Edge-on, one of the two movements is not visible. Then use plain left-right and up-down travel.
+    if (Math.abs(det) < 0.12 * Math.hypot(a, b) * Math.hypot(c, d) || Math.hypot(a, b) < 12 || Math.hypot(c, d) < 12) {
+      const [u, v] = h.range.map(([lo, hi]) => (hi - lo) / 190);
+      return (x, y) => [x * u, -y * v];
+    }
+    return (x, y) => [(d * x - c * y) / det, (a * y - b * x) / det];
+  }
+  slide(a, x, y) {
+    const step = a.slopes(x - a.x, y - a.y);
+    return a.h.range.map(([lo, hi], i) => Math.min(hi, Math.max(lo, a.from[i] + step[i])));
+  }
+
   // -------------------------------------------------------------------------------------- pointer
   down(e) {
     this.leave(true);
@@ -156,9 +196,10 @@ export class Hands {
       node = mesh;
       point = hit ? mesh.worldToLocal(hit.point.clone()) : new T.Vector3();
     } else point = node.worldToLocal(this.anchor(h).clone());
-    const range = typeof h.range === 'function' ? h.range() : h.range,
-      { path, length } = this.trace(h, range, node, point);
-    this.active = { h, range, path, length, from: h.get(), x, y, moved: false, id: e.pointerId, value: h.get() };
+    const range = typeof h.range === 'function' ? h.range() : h.range;
+    this.active = { h, range, from: h.get(), x, y, moved: false, id: e.pointerId, value: h.get() };
+    if (h.plane) this.active.slopes = this.slopes(h, node, point);
+    else Object.assign(this.active, this.trace(h, range, node, point));
     this.stage.setPointerCapture?.(e.pointerId);
     this.stage.classList.add('kit-dragging');
     h.grip.classList.add('held');
@@ -174,7 +215,7 @@ export class Hands {
         [x, y] = this.xy(e);
       if (!a.moved && Math.hypot(x - a.x, y - a.y) < 4) return;
       a.moved = true;
-      if (!a.h.push) this.write(this.solve(a, x, y), false);
+      if (!a.h.push) this.write(a.h.plane ? this.slide(a, x, y) : this.solve(a, x, y), false);
       this.show(a.h.label, a.h, x, y);
       return;
     }
