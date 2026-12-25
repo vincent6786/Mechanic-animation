@@ -5,6 +5,9 @@
 //   LOOK=full … uses the full picture (slow without a graphics processor), N=3 … pages at the same time
 //   TOUCH=1 …   uses fingers on a phone screen (390 x 844) and also checks that nothing scrolls sideways
 //
+// A machine without a graphics processor draws a few pictures per second, so a press can land beside a running
+// part. Only a press that reached the marker is judged. After three misses the lab is paused and tried again.
+//
 // A page passes when no script error occurs, a part shows its name under the pointer, a selected part opens
 // its card, every visible handle changes something and goes the way the hand goes, and the part finder opens
 // and closes.
@@ -15,6 +18,8 @@ const { chromium } = require('playwright'),
 const dist = path.join(__dirname, '..', 'dist'),
   look = process.env.LOOK || 'lite',
   touch = !!process.env.TOUCH;
+// Labs without view tabs: the addresses that show their handles.
+const stages = { 'DA40-Starting.html': ['#relay', '#engage'] };
 let pages = process.argv.slice(2);
 if (!pages.length)
   pages = fs.readdirSync(dist).filter((f) => f.endsWith('.html') && fs.readFileSync(path.join(dist, f), 'utf8').includes('kit-grips'));
@@ -30,11 +35,27 @@ async function check(browser, file, port) {
   const page = await browser.newPage(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } }),
     errors = new Set(),
     fail = [],
-    note = [];
+    note = [],
+    slow = [];
   page.on('pageerror', (e) => errors.add(e.message.slice(0, 200)));
   page.on('console', (m) => m.type() === 'error' && errors.add(m.text().slice(0, 200)));
+  // Notes where each press lands and where the markers are at that moment.
+  await page.addInitScript(() =>
+    addEventListener('pointerdown', (e) => {
+      const middle = (r) => [r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY];
+      window.offMarker = [...document.querySelectorAll('.kit-grip')].map((g) => (g.hidden ? Infinity : Math.hypot(...middle(g.getBoundingClientRect()))));
+    }, true));
   const text = (s) => page.evaluate((s) => { const e = document.querySelector(s); return e && !e.hidden && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, s);
-  const pause = (ms) => page.waitForTimeout(ms);
+  const pause = (ms) => page.waitForTimeout(ms),
+    // Two pictures later the movement of the hand is on screen, however slow the machine draws.
+    drawn = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 20)))));
+  // Uses the lab's own play button. Returns true when that changed something.
+  const motion = (on) => page.evaluate((on) => {
+    const b = document.querySelector('#play'), runs = b && /pause/i.test([b.getAttribute('aria-label'), b.title, b.textContent].join());
+    if (!b || runs === on) return false;
+    b.click();
+    return true;
+  }, on);
   // One pointer for both cases: a mouse, or a finger that sends real touch events.
   const finger = touch && (await page.context().newCDPSession(page)),
     send = (type, at) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] }),
@@ -47,9 +68,12 @@ async function check(browser, file, port) {
     await page.waitForFunction(() => { const l = document.getElementById('loader') || document.getElementById('loading'); return !l || l.hidden || !l.getClientRects().length; }, null, { timeout: 60000 });
     const views = await page.$$eval('nav [data-view]', (e) => e.map((x) => x.dataset.view));
     let named = 0, moved = 0, handles = 0;
-    for (const v of views.length ? views : [null]) {
-      if (v) await page.click(`nav [data-view="${v}"]`);
-      await pause(500);
+    for (const v of views.length ? views : (stages[file] ?? [null])) {
+      if (v?.startsWith('#')) await page.evaluate((v) => { location.hash = v; }, v);
+      else if (v) await page.click(`nav [data-view="${v}"]`);
+      // A new view moves the camera for 0.6 seconds.
+      await pause(700);
+      await drawn();
       const box = await (await page.$('#stage, #viewport, main canvas')).boundingBox();
       // Walk the pointer over the middle of the picture until a part answers.
       let hit = null;
@@ -65,7 +89,8 @@ async function check(browser, file, port) {
       if (wide > 0) fail.push(`${v}: ${wide} px too wide`);
       const n = await page.$$eval('.kit-grip', (e) => e.length);
       for (let i = 0; i < n; i++) {
-        const at = await page.evaluate((i) => { const g = document.querySelectorAll('.kit-grip')[i]; if (!g || g.hidden) return null; const r = g.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; const top = document.elementFromPoint(x, y); return top === g ? [x, y] : 'covered'; }, i);
+        const place = () => page.evaluate((i) => { const g = document.querySelectorAll('.kit-grip')[i]; if (!g || g.hidden) return null; const r = g.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2; const top = document.elementFromPoint(x, y); return top === g ? [x, y] : 'covered'; }, i);
+        let at = await place();
         if (!at) continue;
         handles++;
         if (at === 'covered') { note.push(`${v}: handle ${i} covered`); continue; }
@@ -75,28 +100,58 @@ async function check(browser, file, port) {
         let label = ((await text('.kit-tip')) ?? '?').split(' · ')[0];
         const seen = new Set([await see()]),
           top = await page.evaluate(() => scrollY);
-        await down(at);
-        await pause(60);
+        // A running part carries its marker along. Press again where the marker is now until the handle is held.
+        let held = false, refused = false, misses = 0, paused = false;
+        for (let k = 0; k < 9 && !held && !refused; k++) {
+          if (k) {
+            const next = await place();
+            if (!Array.isArray(next)) { await pause(120); continue; }
+            at = next;
+            if (!touch) await page.mouse.move(...at);
+          }
+          await down(at);
+          await drawn();
+          const [now, off] = await page.evaluate((i) => [document.querySelectorAll('.kit-grip')[i].classList.contains('held'), window.offMarker?.[i] ?? Infinity], i);
+          held = now;
+          if (held) break;
+          await lift();
+          refused = off < 14;
+          // A press beside the marker selects the part there. Its card hides the markers.
+          await pause(60);
+          if (await text('#pick')) await page.keyboard.press('Escape');
+          if (++misses === 3 && (paused = await motion(false))) await drawn();
+        }
+        if (!held) { fail.push(`${v}: handle ${i} (${label}) ${refused ? 'does not answer a press on its marker' : 'cannot be held'}`); continue; }
+        if (paused) slow.push(`${v} ${i}`);
+        if (!touch) label = ((await text('.kit-tip')) ?? label).split(' · ')[0];
         // Compares the way of the hand with the way of the marker on the part: +1 same way, -1 against the hand.
-        const spot = () => page.evaluate((i) => (document.querySelectorAll('.kit-grip')[i].style.transform.match(/-?[\d.]+/g) ?? [0, 0]).map(Number), i);
-        let hand = [0, 0], part = await spot(), along = 0, way = 0;
+        const spot = () => page.evaluate((i) => { const g = document.querySelectorAll('.kit-grip')[i], r = g.getBoundingClientRect(); return g.hidden ? null : [r.x + r.width / 2, r.y + r.height / 2]; }, i);
+        let hand = [0, 0], part = await spot(), along = 0, way = 0, seenWay = 0;
+        // Only the marker is measured. When the hand holds another point of the same part, or the marker leaves
+        // the picture, it says nothing.
+        let onMarker = part && Math.hypot(part[0] - at[0], part[1] - at[1]) < 14;
         for (const to of [[26, -22], [48, 30], [-40, 44], [-30, -46]]) {
           await drag([at[0] + to[0], at[1] + to[1]]);
-          await pause(70);
+          await drawn();
           if (touch) label = ((await text('.kit-tip')) ?? label).split(' · ')[0];
           seen.add(await see());
-          const now = await spot(), [hx, hy, px, py] = [to[0] - hand[0], to[1] - hand[1], now[0] - part[0], now[1] - part[1]];
+          const now = await spot();
+          if (!now || !part) { onMarker = false; continue; }
+          const [hx, hy, px, py] = [to[0] - hand[0], to[1] - hand[1], now[0] - part[0], now[1] - part[1]];
           along += hx * px + hy * py;
           way += Math.hypot(hx, hy) * Math.hypot(px, py);
+          seenWay += Math.hypot(px, py);
           [hand, part] = [to, now];
         }
-        if (way > 150 && along / way < -0.15) fail.push(`${v}: "${label}" moves against the hand (${(along / way).toFixed(2)})`);
+        // Less than 4 pixels in total: the part moves toward the viewer, so no direction can be seen.
+        if (onMarker && seenWay > 4 && along / way < -0.15) fail.push(`${v}: "${label}" moves against the hand (${(along / way).toFixed(2)})`);
         await lift();
         await pause(120);
         if ((await page.evaluate(() => scrollY)) !== top) fail.push(`${v}: "${label}" scrolls the page`);
         seen.add(await see());
         if (seen.size > 1) moved++;
         else fail.push(`${v}: "${label}" does not react`);
+        if (paused) await motion(true);
       }
     }
     if (!named && !touch) fail.push('no part answers the pointer');
@@ -137,6 +192,7 @@ async function check(browser, file, port) {
       const on = await page.$eval(`nav [data-view="${views[1]}"]`, (e) => e.getAttribute('aria-pressed') ?? e.getAttribute('aria-current') ?? e.getAttribute('aria-selected') ?? e.className);
       if (!/true|page|active|on/.test(on)) fail.push('key 2 does not open the second view');
     }
+    if (slow.length) note.push('held after a pause, because this machine draws too slowly to hit it running: ' + slow.join(', '));
     if (errors.size) fail.push(...[...errors].slice(0, 4));
     console.log(`${fail.length ? 'FAIL' : 'pass'}  ${file.padEnd(28)} ${views.length} views, names in ${named}, ${moved}/${handles} handles react${note.length ? '\n        note ' + note.join('; ') : ''}${fail.length ? '\n        ' + fail.join('\n        ') : ''}`);
   } catch (e) {

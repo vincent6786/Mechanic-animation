@@ -147,13 +147,13 @@ dialog {
   height: 5px;
   margin-right: 5px;
   vertical-align: middle;
-  background: #ffa21e;
+  background: #2fc974;
 }
 .key span:nth-child(2):before {
   background: #3b9bff;
 }
 .key span:nth-child(3):before {
-  background: #c77dff;
+  background: #ffa21e;
 }
 .corner {
   position: absolute;
@@ -244,7 +244,7 @@ canvas {
   font-size: 12px;
 }
 .numbers div:first-child {
-  color: #ffc15e;
+  color: #86ecb0;
 }
 .numbers div:nth-child(2) {
   color: var(--blue);
@@ -311,6 +311,19 @@ p {
   border-top: 1px solid var(--border);
   padding-top: 10px;
   margin-top: 12px;
+}
+#steps {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+#steps p {
+  font-size: 13px;
+}
+.do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 #clock {
   font-size: 10px;

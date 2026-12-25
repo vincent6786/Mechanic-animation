@@ -17,6 +17,7 @@
       <nav aria-label="Model views">
         <button data-view="system" aria-pressed="true">System</button
         ><button data-view="probe" aria-pressed="false">Probe</button
+        ><button data-view="traps" aria-pressed="false">Water traps</button
         ><button data-view="instruments" aria-pressed="false">Instruments</button>
       </nav>
       <button id="help">Study guide</button><button id="reset">Reset</button>
@@ -26,9 +27,10 @@
         <div id="stage">
           <canvas id="model" aria-label="3D pitot-static system"></canvas>
           <div id="labels"></div>
-          <div class="key"><span>Total</span><span>Static</span><span>Trapped</span></div>
+          <div class="key"><span>Pitot</span><span>Static</span><span>Trapped</span></div>
           <div class="corner">
-            <button id="skin">Close probe</button><button id="label" aria-pressed="true">Labels</button>
+            <button id="skin">Close probe</button><button id="water" aria-pressed="false" hidden>Add water</button
+            ><button id="label" aria-pressed="true">Labels</button>
           </div>
           <div id="hint">Drag to orbit · Scroll to zoom · Select a part</div>
           <div class="toolbar"><button id="home" title="Recenter view (H)">Recenter</button></div>
@@ -93,6 +95,21 @@
           <h2 id="title"></h2>
           <p id="lesson"></p>
           <div id="errors"></div>
+          <div id="steps" hidden>
+            <small>WHAT TO DO IN FLIGHT</small>
+            <div id="stepStatic">
+              <p>
+                Suspect a blocked static source. The flight manual asks for three steps [UNVERIFIED — check p.
+                4B-11]:
+              </p>
+              <div class="do"><button id="doAlt">Alternate static OPEN</button><button id="doHeat">Pitot heat ON</button></div>
+              <p>Then close the emergency windows. An open window changes the cabin pressure.</p>
+            </div>
+            <p id="stepAdc">
+              Fly with the standby airspeed indicator and the standby altimeter. They need no electricity to
+              measure. Then use the G1000 checklist for the failed data.
+            </p>
+          </div>
         </section>
       </div>
     </main>
@@ -101,13 +118,14 @@
       ><small>DA40-180 / TRAINING MODEL</small>
       <h2>Which pressure is trapped?</h2>
       <p>
-        Amber lines carry total pressure and blue lines carry static pressure. A brighter line has a higher
-        pressure. A moving run shows that the pressure is changing. A violet line holds trapped pressure.
+        Green hoses carry total pressure from the pitot opening. Blue hoses carry static pressure. The colours are
+        those of the aircraft. A brighter hose has a higher pressure. Moving marks show that the pressure is
+        changing. An amber hose holds trapped pressure.
       </p>
       <p>
-        On the model, click the red blockages, the alternate static valve and the pitot heat switch. Drag the
-        small aircraft to climb or descend. <b>Close probe</b> shows the probe from outside, as on a walk-around.
-        The numbers are pressures delivered to the instruments in hPa.
+        On the model, click the red blockages, the alternate static valve, the pitot heat switch and its breaker.
+        Drag the small aircraft to climb or descend. <b>Close probe</b> shows the probe from outside, as on a
+        walk-around. The numbers are pressures delivered to the instruments in hPa.
       </p>
       <p>
         Fly comparison starts a fresh run at 3,000 ft and 100 kt. It climbs 300 ft, accelerates in level
@@ -116,9 +134,24 @@
       <h3>What the DA40-180 has</h3>
       <p>
         One heated probe under the left wing takes both pressures. Total pressure enters at its leading edge.
-        Static pressure comes from one hole in its lower edge and one in its rear edge. The two lines feed the
+        Static pressure comes from one hole in its lower edge and one in its rear edge. The hoses feed the
         standby airspeed indicator, the standby altimeter and the GDC 74A air data computer. The PFD shows the
         values of the computer. Vertical speed is shown only on the PFD.
+      </p>
+      <p>
+        Each hose has a water trap at its lowest part, below the pilot’s seat. Two T-pieces split the hose into
+        two runs. Water collects in the lower run and the pressure still passes through the upper run.
+      </p>
+      <h3>Pitot heat</h3>
+      <p>
+        <b>PITOT OFF</b> means that the switch is off. <b>PITOT FAIL</b> means that the heater does not work
+        although it should, for example because its breaker is open. A thermal switch keeps the probe from getting
+        too hot. After a long time on the ground it can also bring up the caution.
+      </p>
+      <h3>Alternate static valve</h3>
+      <p>
+        It is optional and sits below the instrument panel on the pilot’s side. With the valve closed, its lever
+        lies along the aircraft. When you open it, close the emergency window and the cockpit vent.
       </p>
       <h3>Separate system</h3>
       <p>
@@ -146,9 +179,10 @@
         may exceed the simplified scales.
       </p>
       <p>
-        The places of the openings, the filters, the heater and the alternate valve follow the flight manual
-        description, section 7.12 [UNVERIFIED — check p. 7-47]. The outline of the probe, its inside, the drain
-        hole and all sizes are simplified. Exact plumbing, cabin pressure, markings, alert logic and equipment
+        The openings, the filters and the instruments follow the flight manual, section 7.12 [UNVERIFIED — check p.
+        7-47]. The hose colours, the water traps, the breaker and the alternate valve follow the maintenance
+        manual [UNVERIFIED — check AMM 34-10]. The outline of the probe, its inside, the drain hole, the routing
+        and all sizes are simplified. Cabin pressure, markings, alert logic and equipment
         vary. The red X represents loss of air data, not every possible display response. The
         horizon is contextual. No pitot heating, icing dynamics or aircraft procedures are simulated. Use the
         applicable AFM and school checklist for flight.

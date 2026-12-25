@@ -74,7 +74,11 @@ export function attach(o) {
     handles: o.handles ?? [],
     apply: o.apply,
     current: o.current,
-    onhold: o.hold,
+    // The camera stops where it is, so that the part under the hand is the only thing that moves.
+    onhold: (h) => {
+      desk.run = null;
+      o.hold?.(h);
+    },
   });
   const desk = new Desk({
     ...shared,

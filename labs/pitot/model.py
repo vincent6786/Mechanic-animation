@@ -1,7 +1,7 @@
 """Teaching layout of the DA40-180 pitot-static system, seen from the left side. Aft is to the right.
-The places of the three openings, the filters and the instruments follow the flight manual description
-(AFM 7.12). The outline of the probe, all sizes and the routing are illustrative. The viewer draws the pressure
-lines, so it can light them.
+The three openings and the filters follow the flight manual (7.12). The hoses with their T-pieces and water traps,
+the alternate static valve, the switch and the breaker follow the maintenance manual (34-10). The outline of the
+probe, all sizes and the routing are illustrative. The viewer draws the hoses, so it can light them.
 """
 
 import bpy, sys
@@ -177,7 +177,7 @@ shape = [q - corner for q in bend(4.5) + bend(10.5)[::-1]]
 p.solid((0, 0, 0), "y", [(q.y, q.x) for q in shape], 22, "Ice", 0)
 p.finish((corner.x, 0, corner.y))
 
-# One filter in each line. On the aircraft they can be reached at the wing root.
+# One filter in each hose. On the aircraft they can be reached at the wing root.
 p = part("Line_filters", "filter")
 for x, z in ((-92, 134), (-30, 152)):
     p.tube((x, 0, z), "z", 12, 26, "Porcelain", 28, bevel=2)
@@ -185,11 +185,30 @@ for x, z in ((-92, 134), (-30, 152)):
         p.tube((x, 0, z + end), "z", 13.5, 6, "Nickel", 28, bevel=1.5)
 p.finish()
 
+# Plastic T-pieces join the flexible hoses. Two of them in each hose make a lower run that collects water.
+p = part("T_pieces", "tee")
+for x, z, along, to in (
+    (-10, -40, "x", (0, -1)),
+    (36, -40, "x", (0, -1)),
+    (56, -20, "z", (1, 0)),
+    (-62, -122, "x", (0, -1)),
+    (-10, -122, "x", (0, -1)),
+    (60, -122, "x", (0, -1)),
+    (165, -122, "x", (0, 1)),
+    (310, -122, "x", (0, 1)),
+):
+    p.tube((x, 0, z), along, 9.5, 24, "Graphite", 24, bevel=1)
+    p.tube((x + to[0] * 9, 0, z + to[1] * 9), "x" if to[0] else "z", 9.5, 10, "Graphite", 24, bevel=1)
+    ends = [(1, 0), (-1, 0)] if along == "x" else [(0, 1), (0, -1)]
+    for ux, uz in ends + [to]:
+        p.tube((x + ux * 13, 0, z + uz * 13), "x" if ux else "z", 10.6, 4, "Dial", 24, bevel=1)
+p.finish()
+
 # Instrument panel with the two mechanical standby instruments, cut open, and the PFD.
 p = part("Panel", "panel")
-p.block((190, 46, 2), (470, 10, 172), "Panel", 18, 3, "y")
+p.block((310, 46, 2), (470, 10, 172), "Panel", 18, 3, "y")
 p.finish()
-for key, cx in (("asi", 45), ("alt", 190)):
+for key, cx in (("asi", 165), ("alt", 310)):
     p = part("Case_" + key, key)
     p.tube((cx, 26, 0), "y", 62, 24, "Cast alloy", 56, inner=56, bevel=2)
     p.tube((cx, 39, 0), "y", 60, 6, "Graphite", 56)
@@ -214,48 +233,61 @@ for key, cx in (("asi", 45), ("alt", 190)):
     p.finish((cx, -8, 12))
 # The viewer puts the live picture on the screen.
 p = part("Pfd", "pfd")
-p.block((335, 16, 2), (142, 20, 108), "Graphite", 9, 2, "y")
-p.block((335, 5.5, 8), (112, 3, 82), "Black", 2, 0, "y")
+p.block((455, 16, 2), (142, 20, 108), "Graphite", 9, 2, "y")
+p.block((455, 5.5, 8), (112, 3, 82), "Black", 2, 0, "y")
 for i in range(12):
-    p.block((335 - 52.25 + 9.5 * i, 4, -44), (7, 5, 5), "Steel", 1, 0.6, "y")
-for x in (270.5, 399.5):
+    p.block((455 - 52.25 + 9.5 * i, 4, -44), (7, 5, 5), "Steel", 1, 0.6, "y")
+for x in (390.5, 519.5):
     for z, r in ((36, 4.4), (12, 3.2), (-14, 5), (-38, 4.4)):
         p.tube((x, 1, z), "y", r, 12, "Steel", 20, bevel=1)
 p.finish()
 
 p = part("Air_data_computer", "adc")
-p.block((468, 12, 0), (84, 62, 118), "Graphite", 8, 3, "y")
+p.block((588, 12, 0), (84, 62, 118), "Graphite", 8, 3, "y")
 for z in range(-44, 50, 12):
-    p.block((468, 12, z), (90, 56, 3), "Steel", 1)
-p.block((468, -20, 0), (68, 5, 44), "Black", 4)
+    p.block((588, 12, z), (90, 56, 3), "Steel", 1)
+p.block((588, -20, 0), (68, 5, 44), "Black", 4)
 p.finish()
 
-# Alternate static valve under the panel, with its opening to the cabin.
+# Alternate static valve on its own branch below the panel. Closed, its lever lies along the aircraft. Open, it lies
+# along the branch and lets cabin air in at the lower end.
 p = part("Alt_valve", "valve")
-p.block((-48, 6, -122), (44, 30, 44), "Forged steel", 8, 3, "y")
-p.tube((-48, -10, -122), "y", 19, 8, "Nickel", 24, bevel=2)
+p.tube((60, 0, -160), "z", 11, 42, "Nickel", 28, bevel=2)
+p.tube((60, 0, -160), "z", 16, 18, "Nickel", 6, bevel=2)
+p.tube((60, -12, -160), "y", 8, 14, "Steel", 20, bevel=1)
 p.finish()
 p = part("Alt_lever", "valve")
-p.bar((0, 0, 0), (34, 0, 0), 5, "Ice", 12)
-p.tube((34, 0, 0), "y", 10, 12, "Ice", 20, bevel=3)
-p.tube((0, 0, 0), "y", 8, 10, "Chromium", 20, bevel=1)
-p.finish((-48, -20, -122))
+p.block((22, 0, 0), (52, 5, 12), "Ice", 4, 1.5)
+p.tube((0, 0, 0), "y", 9, 8, "Chromium", 20, bevel=1)
+p.finish((60, -21, -160))
 p = part("Cabin_port", "cabin")
-p.tube((-48, 0, -189), "z", 12, 10, "Nickel", 20, inner=6, bevel=1)
+p.tube((60, 0, -188), "z", 14, 14, "Nickel", 28, inner=7.5, bevel=1.5)
 p.finish()
 
+# Pitot heat: a rocker switch and, in the same wire, a breaker that can be pulled.
 p = part("Switch_plate", "switch")
-p.block((235, 6, -172), (96, 12, 58), "Panel", 8, 3, "y")
-p.tube((235, -3, -172), "y", 13, 8, "Nickel", 24, bevel=1)
+p.block((362, 6, -176), (52, 12, 62), "Panel", 6, 2, "y")
+for x in (-14.5, 14.5):
+    p.block((362 + x, -1, -176), (3, 6, 48), "Graphite", 1, 0.8, "y")
+for z in (-24, 24):
+    p.block((362, -1, -176 + z), (32, 6, 3), "Graphite", 1, 0.8, "y")
 p.finish()
-p = part("Switch_toggle", "switch")
-p.bar((0, 0, 0), (0, -16, 17), 5, "Chromium", 12)
-p.tube((0, -18, 19), "y", 8, 9, "Chromium", 16, bevel=3)
-p.finish((235, -7, -172))
+p = part("Switch_rocker", "switch")
+p.solid((0, 0, 0), "x", [(-3, -20), (5, -21), (5, 21), (-3, 20), (-6, 0)], 24, "Porcelain", 1.5)
+p.finish((362, -2, -176))
+p = part("Breaker", "breaker")
+p.block((262, 4, -206), (40, 26, 24), "Graphite", 4, 2, "y")
+p.tube((262, 4, -192), "z", 10.5, 5, "Nickel", 24, bevel=1)
+p.finish()
+p = part("Breaker_button", "breaker")
+p.tube((0, 0, 5), "z", 7.5, 12, "Black", 24, bevel=1.5)
+p.tube((0, 0, -7), "z", 6.5, 12, "Dial", 24)
+p.finish((262, 4, -190))
 p = part("Heater_wire", "wire")
+p.hose([(338, 10, -186), (318, 14, -204), (296, 8, -208), (280, 6, -208)], 3, "Graphite", 8)
 p.hose(
-    [(188, 8, -172), (60, 30, -182), (-90, 36, -178), (-138, 38, -120), (-140, 38, 60), (-150, 36, 178)]
-    + [(-190, 30, 205), (-270, 20, 200), (-306, 10, 184), (-312, 8, 168)],
+    [(244, 6, -208), (190, 20, -214), (60, 40, -222), (-70, 40, -218), (-130, 40, -190), (-140, 40, -120), (-140, 38, 60)]
+    + [(-150, 36, 178), (-190, 30, 205), (-270, 20, 200), (-306, 10, 184), (-312, 8, 168)],
     3,
     "Graphite",
     8,
@@ -264,16 +296,16 @@ p.finish()
 
 # Altitude scale with a small aircraft that can be dragged.
 p = part("Altitude_rail", "rail")
-p.bar((566, 14, -168), (566, 14, 168), 4, "Steel", 12)
+p.bar((680, 14, -168), (680, 14, 168), 4, "Steel", 12)
 for i in range(6):
-    p.block((566, 14, -150 + 60 * i), (30, 4, 3), "Dial", 1)
+    p.block((680, 14, -150 + 60 * i), (30, 4, 3), "Dial", 1)
 p.finish()
 p = part("Plane", "plane")
 body = [(-34, 1), (-30, 7), (-18, 10), (2, 11), (30, 4), (42, 3), (42, 1), (30, -1), (2, -9), (-22, -9), (-34, -3)]
 p.solid((0, 0, 0), "y", [(z, x) for x, z in body], 14, "Porcelain", 3)
 p.block((-6, -12, -2), (24, 30, 4), "Porcelain", 2)
 p.solid((0, 0, 0), "y", [(z, x) for x, z in [(28, 2), (38, 24), (46, 24), (42, 2)]], 4, "Ice")
-p.finish((566, -6, -30))
+p.finish((680, -6, -30))
 
 out = here.parent / "build"
 out.mkdir(exist_ok=True)

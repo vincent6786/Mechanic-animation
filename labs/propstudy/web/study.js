@@ -36,7 +36,7 @@ const questions = [
     'RPM starts to rise. Flyweights move out and lift the pilot valve. Pump oil enters the hub through the crankshaft. The piston and yoke turn the blades coarser. Increased load brings RPM back down within the governing range.',
   ],
   [
-    'Why might both snapshots show 21° while the oil arrows point opposite ways?',
+    'Why might both snapshots show 21° while the oil flows in opposite directions?',
     'Pitch is a position. Oil flow changes that position. At the same angle, RPM above target calls for more pitch while RPM below target calls for less. Compare the two off-speed snapshots at the same target.',
   ],
   [

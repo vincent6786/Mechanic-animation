@@ -44,7 +44,7 @@ const systems=[
  ['electrical','Electrical System','Electrical','Battery, alternator, buses and failures','Electrical','','G1000 PFD MFD failure generator voltage essential bus main bus avionics bus circuit breaker relay master switch emergency battery standby'],
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.png','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
- ['pitot','Pitot-Static System','Avionics','Pressure lines, blockages and instrument faults','Pitot-Static','','ADC altimeter airspeed VSI blockage climb descent standby instruments static port alternate static probe heat drain'],
+ ['pitot','Pitot-Static System','Avionics','Pressure lines, blockages and instrument faults','Pitot-Static','','ADC altimeter airspeed VSI blockage climb descent standby instruments static port alternate static probe heat drain water trap hose filter breaker PITOT OFF PITOT FAIL'],
  ['aircraft','DA40-180 Airframe','Airframe','Explore the complete aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail door seats spar ribs undercarriage'],
  ['controls','Flight Controls','Airframe','Ailerons, elevator, rudder, flaps and trim','Flight-Controls','','primary secondary flaps linkages stick push rod bellcrank cable pedals trim wheel'],
  ['brakes','Brake System','Airframe','Toe brakes, calipers and parking brake','Brakes','','wheel hydraulics pedal master cylinder caliper disc piston parking valve taxi differential'],
@@ -59,6 +59,7 @@ const systems=[
 // Views a lab can open at, as in #lab/oil/pump.
 const views={
  engine:{assembled:'Assembled',cutaway:'Cutaway',mechanism:'Mechanism'},
+ starting:{relay:'Relay',engage:'Engage',crank:'Crank',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
  induction:{system:'Intake',valve:'Alternate air',servo:'Throttle',engine:'Engine',port:'Cylinder'},
  fuel:{aircraft:'Tanks',supply:'Pumps',servo:'Servo',lines:'Divider',port:'Intake'},
  ignition:{engine:'Engine',mag:'Magneto',switch:'P-leads',bore:'Combustion'},
@@ -70,7 +71,7 @@ const views={
  electrical:{system:'Buses',panel:'G1000',loads:'Equipment',standby:'Standby'},
  g1000:{both:'Cockpit',primary:'PFD',multi:'MFD'},
  architecture:{heading:'Heading loss',gps:'GPS loss',airdata:'GPS and air data',eis:'Engine data loss',pfdoff:'PFD dark',mfdoff:'MFD dark',sensor:'One engine value lost',quiz:'What failed?'},
- pitot:{system:'System',probe:'Probe',instruments:'Instruments'},
+ pitot:{system:'System',probe:'Probe',traps:'Water traps',instruments:'Instruments'},
  aircraft:{exterior:'Exterior',cutaway:'Cutaway',cockpit:'Cockpit',engine:'Engine',gear:'Gear'},
  controls:{aircraft:'Aircraft',path:'Control path',cockpit:'Cockpit',linkage:'Linkage',surface:'Surface'},
  brakes:{system:'Circuit',master:'Pedal',disc:'Caliper',taxi:'Taxi',park:'Parking'},
@@ -395,8 +396,14 @@ function note(s,view){
 }
 function show(s,topic){
  const frame=$('stage').querySelector('iframe')
- // Another view of the open lab needs no reload.
- if(current===s&&frame&&topic){try{const at=frame.contentWindow.location;at.replace(at.href.split('#')[0]+'#'+topic);return}catch{}}
+ // Another view of the open lab needs no reload. When the lab was opened at this same address and has moved on
+ // since, the short way over an empty address makes it open the view again.
+ if(current===s&&frame&&topic){try{
+  const at=frame.contentWindow.location,plain=at.href.split('#')[0]
+  if(at.hash==='#'+topic)at.replace(plain+'#')
+  at.replace(plain+'#'+topic)
+  return
+ }catch{}}
  if(!current){previousScroll=scrollY;returnPage=page}
  current=s
  setTour(false)

@@ -149,10 +149,15 @@ async function start() {
   resize();
   new ResizeObserver(resize).observe(stage);
   $('loader').hidden = true;
+  openAt();
+  window.addEventListener('hashchange', openAt);
   loop(performance.now());
 }
 const stops = [0, 4, 6, 8, 11, 14],
   names = ['Prime', 'Relay', 'Engage', 'Crank', 'First fire', 'Running'];
+// Names for links, as in DA40-Starting.html#relay. The page around the lab is told what was selected.
+const stageLinks = ['prime', 'relay', 'engage', 'crank', 'catch', 'run'],
+  caseLinks = ['cold', 'warm', 'flooded', 'nospark', 'nopower'];
 let t = 0,
   mode = 0,
   playing = !reduce,
@@ -278,6 +283,24 @@ function seek(value, run = false) {
   dirty = true;
   last = performance.now();
 }
+function tell(view) {
+  if (parent !== window) parent.postMessage({ view }, location.origin === 'null' ? '*' : location.origin);
+}
+function openStage(i) {
+  seek(stops[i] + [1, 1, 1.15, 1, 0.24, 1][i]);
+}
+function openCase(i, run) {
+  mode = i;
+  $('camera').value = 'auto';
+  seek(0, run);
+}
+function openAt() {
+  const name = location.hash.slice(1);
+  if (stageLinks.includes(name)) {
+    openCase(0, false);
+    openStage(stageLinks.indexOf(name));
+  } else if (caseLinks.includes(name)) openCase(caseLinks.indexOf(name), !reduce);
+}
 function index() {
   return stops.filter((x) => x <= t).length - 1;
 }
@@ -288,12 +311,18 @@ function bind() {
   all('#cases button').forEach(
     (b, i) =>
       (b.onclick = () => {
-        mode = i;
-        $('camera').value = 'auto';
-        seek(0, true);
+        openCase(i, true);
+        tell(i ? caseLinks[i] : '');
       }),
   );
-  all('#steps button').forEach((b, i) => (b.onclick = () => seek(stops[i] + [1, 1, 1.15, 1, 0.24, 1][i])));
+  all('#steps button').forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        openStage(i);
+        // The first stage of a cold start is what the lab opens with. Another example is named instead of its stage.
+        tell(mode ? caseLinks[mode] : i ? stageLinks[i] : '');
+      }),
+  );
   $('data').innerHTML = ['Fuel pump', 'Mixture', 'Starter', 'Spark', 'Crankshaft', 'Oil pressure']
     .map((x) => '<div>' + x + '<b></b></div>')
     .join('');

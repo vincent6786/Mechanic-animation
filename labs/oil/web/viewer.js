@@ -349,7 +349,7 @@ function lesson() {
       ];
     return [
       'How the cooler transfers heat',
-      'Oil flows left to right inside flat channels. Air crosses between them, picking up heat through the metal. Blue arrows warm to orange.',
+      'Oil flows left to right inside flat channels. Air crosses between them, picking up heat through the metal. The air streams turn from blue to orange as they warm.',
     ];
   }
   if (demo && t >= 25)

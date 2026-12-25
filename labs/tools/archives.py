@@ -1,8 +1,8 @@
 """Pack the model downloads of the site: the Blender scene and the compressed GLB of each lab.
 
 Run in labs/ after the models are built (build/*.blend) and optimised:
-    python3 tools/archives.py            every lab
-    python3 tools/archives.py Oil Fuel   some of them
+    python3 tools/archives.py            every lab whose model changed
+    python3 tools/archives.py Oil Fuel   these labs, changed or not
 The cabin and cooling archives come from ../build-thermal.py.
 """
 from pathlib import Path
@@ -18,6 +18,10 @@ for archive in sorted((here.parent / 'public' / 'models').glob('*.zip')):
     if name in ('DA40-Cabin', 'DA40-Cooling') or wanted and name.removeprefix('DA40-') not in wanted:
         continue
     blend, glb = here / 'build' / (name + '.blend'), glbs['engine' if name == 'IO-360-M1A' else name]
+    if not wanted:
+        with zipfile.ZipFile(archive) as old:
+            if old.read(name + '.glb') == glb.read_bytes():
+                continue
     assert blend.stat().st_mtime < glb.stat().st_mtime + 86400, f'{name}: optimise the model first'
     with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for source, target in ((blend, name + '.blend'), (glb, name + '.glb')):

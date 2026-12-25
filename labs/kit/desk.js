@@ -2,7 +2,7 @@
 import * as T from 'three';
 
 export const css = /* css */ `
-.kit-tip{position:absolute;left:0;top:0;z-index:6;pointer-events:none;display:flex;gap:9px;align-items:baseline;max-width:min(300px,80%);padding:7px 11px;border-radius:8px;background:#0a1621ed;border:1px solid #4a6a80;color:#f3f8fb;font:600 12.5px Inter,sans-serif;letter-spacing:-.1px;white-space:nowrap;box-shadow:0 8px 22px #02081066}
+.kit-tip{position:absolute;left:0;top:0;z-index:6;pointer-events:none;display:flex;flex-wrap:wrap;gap:3px 9px;align-items:baseline;width:max-content;max-width:min(400px,calc(100% - 16px));box-sizing:border-box;padding:7px 11px;border-radius:8px;background:#0a1621ed;border:1px solid #4a6a80;color:#f3f8fb;font:600 12.5px Inter,sans-serif;letter-spacing:-.1px;white-space:nowrap;box-shadow:0 8px 22px #02081066}
 .kit-tip span{color:#8fe9d8;font:500 11px Plex,ui-monospace,monospace}
 .kit-grips{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
 .kit-grip{all:unset;position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;box-sizing:border-box}

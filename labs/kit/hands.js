@@ -177,7 +177,18 @@ export class Hands {
     this.leave(true);
     if (!this.enabled || e.button !== 0 || !e.isPrimary || e.target !== this.canvas) return;
     const [x, y] = this.xy(e),
-      mesh = this.look.pick(x, y),
+      // The marker of a running part is hard to hit, so a press close to it counts. On a slow device the marker
+      // jumps further from one picture to the next, so the distance grows with the jump.
+      running = performance.now() - this.drawn < 700,
+      near = (h) => Math.hypot(h.spot[0] - x, h.spot[1] - y) < 32 + Math.min(60, h.pace),
+      caught = running && this.handles.find((h) => h.pace > 0.6 && !h.grip.hidden && near(h));
+    if (caught) {
+      this.press = null;
+      e.stopPropagation();
+      e.preventDefault();
+      return this.start(e, caught, null);
+    }
+    const mesh = this.look.pick(x, y),
       h = this.handleOf(mesh);
     this.press = { x: e.clientX, y: e.clientY, mesh, id: e.pointerId };
     if (!h) return;
@@ -208,6 +219,8 @@ export class Hands {
     this.onhold?.(h);
     this.show(h.label, h, x, y);
     if (h.push) this.write(range[1], false);
+    // A running shaft stops in the hand when its marker is held.
+    else if (!mesh && typeof h.range === 'function') h.set(this.active.from, false);
   }
   move(e) {
     if (this.active) {
@@ -351,8 +364,8 @@ export class Hands {
     }
     this.tip.hidden = false;
     const w = this.canvas.clientWidth,
-      tw = this.tip.offsetWidth;
-    this.tip.style.transform = `translate(${Math.round(Math.min(w - tw - 8, Math.max(8, x + 16)))}px, ${Math.round(y < 64 ? y + 22 : y - 46)}px)`;
+      { offsetWidth: tw, offsetHeight: th } = this.tip;
+    this.tip.style.transform = `translate(${Math.round(Math.min(w - tw - 8, Math.max(8, x + 16)))}px, ${Math.round(y < th + 32 ? y + 22 : y - th - 14)}px)`;
   }
   leave(keep) {
     if (!keep) this.last = null;
@@ -365,11 +378,23 @@ export class Hands {
 
   // Places the round markers. Call after each render.
   update(show) {
+    // While the camera moves, every marker moves. Only parts that run by themselves have a pace.
+    const eye = [...this.camera.matrixWorld.elements, ...this.camera.projectionMatrix.elements].join(),
+      still = eye === this.eye;
+    this.eye = eye;
+    this.drawn = performance.now();
     for (const h of this.handles) {
       const on = show && this.enabled && (h.target || h.at) && this.usable(h);
       h.grip.hidden = !on;
-      if (!on) continue;
+      if (!on) {
+        h.spot = null;
+        h.pace = 0;
+        continue;
+      }
       const [x, y] = this.project(this.anchor(h));
+      // Distance since the last picture, to tell running parts from still ones.
+      h.pace = still && h.spot ? Math.hypot(x - h.spot[0], y - h.spot[1]) : 0;
+      h.spot = [x, y];
       const out = x < 8 || y < 8 || x > this.canvas.clientWidth - 8 || y > this.canvas.clientHeight - 8;
       h.grip.hidden = out;
       if (!out) h.grip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;

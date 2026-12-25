@@ -278,7 +278,7 @@ function lesson() {
   if (key === 'START')
     return [
       'START turns the starter',
-      'Both magnetos spark while the engine cranks. The SlickSTART booster helps. Release, and the key springs back to BOTH.',
+      'The engine cranks and the magnetos spark. A SlickSTART booster makes the spark stronger. Release, and the key springs back to BOTH.',
     ];
   if (key === 'OFF')
     return [

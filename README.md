@@ -11,7 +11,7 @@ Select the chain icon to share a particular system. The link opens a fresh simul
 `public/index.html`, `public/app.js` and `public/site.css` can be edited directly, also in the GitHub web editor. No build step.
 
 - **Labs:** the `systems` rows in `app.js` hold id, name, category, description, page, picture and search words. Their order is the order of the previous and next buttons. `groups` sets the library sections, `related` the "Works with" links.
-- **Views:** `views` lists the views a lab can open, for example `#lab/oil/pump`. A key must match the tab key inside the lab (`data-view`), otherwise the lab opens at its start view.
+- **Views:** `views` lists the views a lab can open, for example `#lab/oil/pump`. A key must match the name the lab uses in its own address (usually `data-view`), otherwise the lab opens at its start view. It must not be the id of an element in the lab page, or the browser scrolls to that element. `node test-portal.cjs names` checks this.
 - **System map:** `map` holds name, colour, text and labs of the eight systems. `link` connects a label to a view. The pictures and label positions come from the real models. Run this in `labs/` after a model change; it also rewrites the `places` line in `app.js`:
 
 ```sh
@@ -20,7 +20,7 @@ NODE_PATH=$(npm root -g) node portal/build.mjs --site
 
 - **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the built labs in `labs/dist/`.
 
-`NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. It needs Playwright with Chromium.
+`NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. Name a part to run only that part, for example `node test-portal.cjs links names`. It needs Playwright with Chromium.
 
 ## Resources
 
@@ -28,7 +28,7 @@ The [Resources tab](https://mechanic-animation-da40-180.vercel.app/#resources) l
 
 ## Thermal modules
 
-Run `python3 build-thermal.py` with Blender 4.3 available to regenerate both offline viewers and model archives. The input `public/systems/DA40-180.html` is read-only. Both thermal viewers use its existing Three.js renderer, cockpit, Lycoming engine, animation, responsive layout and controls. If that input changes, check the bootstrap bindings in the builder. The new meshes are generated from `thermal-model.py`. The Blender coordinates use metres with the nose near y = 0, aft toward negative y, right along positive x and up along positive z.
+Run `python3 build-thermal.py` with Blender 4.3 available to regenerate both offline viewers and model archives. Both pages are the aircraft page with another lesson. The builder takes `labs/dist/DA40-180.html` when it exists and `public/systems/DA40-180.html` otherwise, and puts `thermal.html` at its `<!--lesson-->` line. The aircraft viewer then calls `window.thermalLesson` and passes its renderer, cockpit, engine and controls. Rebuild both pages after the aircraft page changes. `--out <directory>` writes them somewhere else. The new meshes are generated from `thermal-model.py`. The Blender coordinates use metres with the nose near y = 0, aft toward negative y, right along positive x and up along positive z.
 
 For a viewer-only rebuild, extract the model ZIPs to a working directory, copy Thermal-complete.glb to thermal.glb in that directory and run `python3 build-thermal.py <directory>`. Run `node test-thermal.cjs` and `python3 check.py`. Check both viewers in a WebGL 2 browser, including offline downloads. The linked modules carry settings through session storage on the classroom site. Browsers without hardware acceleration use a CPU triangle renderer with the same meshes, controls and cameras. A separate schematic is also available. Use --viewer-only after the export directory to skip repackaging the model ZIPs.
 
@@ -58,7 +58,7 @@ The CG plot uses flight limits from the supplied DA40 FCTM Rev. 10, 1 Dec 2025, 
 
 ### Development
 
-Edit `aero.html` and `aero-cases.js` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, the existing airframe viewer’s Three.js and meshoptimizer bundle, the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
+Edit `aero.html` and `aero-cases.js` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, Three.js and the lab kit bundled by `labs/tools/flightkit.mjs` (run `npm ci` in `labs/` once), the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
 
 Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use the Node package `@napi-rs/canvas` with `AERO_PROOF` set to an existing temporary output directory. Set `SMALL=1` for compact render sizes. The viewer documents its models, assumptions and sources through the information button. All nine lessons illustrate principles. No DA40 performance data or spin procedures are supplied.
 

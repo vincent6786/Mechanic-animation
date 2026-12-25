@@ -160,6 +160,23 @@ const parts={
   await p.goto(base+'#lab/cooling/plan')
   await inside.locator('#diagram svg').first().waitFor()
   await inside.locator('#loader').waitFor({state:'hidden'})
+  // The same link again, after another tab was opened inside the lab.
+  await p.goto(base+'#lab/oil/pump')
+  await lab(p,'Oil')
+  await inside.locator('nav [data-view=core]').click()
+  await p.waitForFunction(()=>location.hash==='#lab/oil/core')
+  await p.evaluate(()=>{location.hash='#lab/oil/pump'})
+  await inside.locator('nav [data-view=pump][aria-pressed=true]').waitFor()
+  // The starting lab has stages and examples in place of tabs. An example stays in the address, a cold start needs none.
+  await p.goto(base+'#lab/starting/flooded')
+  await lab(p,'Engine Starting')
+  const step=i=>inside.locator('#steps button').nth(i).click(),reads=h=>p.waitForFunction(h=>location.hash===h,h)
+  await step(1)
+  await reads('#lab/starting/flooded')
+  await inside.locator('#cases button').first().click()
+  await reads('#lab/starting')
+  await step(2)
+  await reads('#lab/starting/engage')
  },
  // Each lab opens at a view named by a link. No element may carry the name of a view as its id:
  // the browser would scroll there and hide the top of the lab.

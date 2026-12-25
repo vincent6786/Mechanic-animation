@@ -64,7 +64,7 @@ Fields for `attach()`:
 
 - `pose(v)` must move the grabbed node when passed to `apply()`. The kit traces that movement to translate the pointer into a value, so a part always follows the hand, whatever sign the value has. When the whole travel is shorter than 26 pixels, the hand goes further than the part, in the same direction.
 - A switch uses `stops: [0, 1]`. A click goes to the next stop, a drag goes to the nearest. Set the value in the viewer only for a stop, and draw the glide with `kit.ease(key, value)` in the motion code.
-- A crank uses `range: () => [clock - 4, clock + 4]` with `steps: 96`, and puts `at` on the rim, not on the axis.
+- A crank uses `range: () => [clock - 4, clock + 4]` with `steps: 96`, and puts `at` on the rim, not on the axis. A running shaft stops when its marker is held. While it runs, a press within 32 pixels of the marker counts, and more on a slow device where the marker jumps further between two pictures.
 - `push: true` is for press and hold.
 - A control stick uses `plane: true` with pairs of values: `range: [[-1, 1], [-1, 1]]`, `get: () => [roll, pitch]`.
 - `set` must leave the guided demo (`manual()`), store the value and refresh the panel, so the panel control and the part always agree.

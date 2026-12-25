@@ -14,7 +14,7 @@ let s = new Flight(),
   last = 0,
   height = 3000,
   dragged = 0,
-  heat = false,
+  power = { heat: false, out: false },
   view;
 function refresh() {
   const q = s.read(),
@@ -25,6 +25,7 @@ function refresh() {
   buttons('cases').forEach((el, i) => active(el, i === m));
   buttons('phase').forEach((el, i) => active(el, s.dir === 1 - i));
   active($('alt'), s.alt);
+  put('alt', 'Alternate static ' + (s.alt ? 'open' : 'closed'));
   for (const [id, v] of [
     ['height', s.h],
     ['speed', s.v],
@@ -55,7 +56,7 @@ function refresh() {
           ? 'Electrical fault'
           : 'Pressure lines clear',
   );
-  put('feed', m === 5 ? 'ADC OFFLINE' : s.alt ? 'CABIN STATIC' : 'GDC 74A');
+  put('feed', m === 5 ? 'ADC OFFLINE' : s.alt ? 'CABIN AIR' : 'GDC 74A');
   put(
     'tag',
     (s.dir === 0 ? 'LEVEL' : s.dir > 0 ? 'CLIMB' : 'DESCENT') +
@@ -103,6 +104,13 @@ function refresh() {
   }
   if (q.q < -0.0001)
     lesson += ' Total pressure is below sensed static. The speed scale has reached its lower limit.';
+  // What the flight manual asks for. Steps that this page can show are buttons.
+  const blocked = q.blocked || s.alt;
+  $('steps').hidden = !blocked && m !== 5;
+  $('stepStatic').hidden = !blocked;
+  $('stepAdc').hidden = m !== 5;
+  active($('doHeat'), power.heat && !power.out);
+  active($('doAlt'), s.alt);
   put('title', title);
   put('lesson', lesson);
   const err = (x) => (Math.round(x) > 0 ? '+' + Math.round(x) : String(Math.round(x)));
@@ -114,7 +122,7 @@ function refresh() {
       err(q.altitude - s.h) +
       ' ft',
   );
-  draw(s, q, heat);
+  draw(s, q, power.out ? 'PITOT FAIL' : power.heat ? '' : 'PITOT OFF');
 }
 function manual() {
   tour = false;
@@ -135,8 +143,8 @@ const operate = {
   alt(on) {
     if (on !== s.alt) alternate();
   },
-  heat(on) {
-    heat = on;
+  power(change) {
+    Object.assign(power, change);
     dirty = true;
   },
   height(h) {
@@ -176,12 +184,14 @@ for (const [id, key] of [
     }
   };
 $('alt').onclick = alternate;
+$('doAlt').onclick = () => operate.alt(true);
+$('doHeat').onclick = () => operate.power({ heat: true, out: false });
 $('reset').onclick = () => {
   manual();
   s = new Flight();
   paused = false;
   $('rate').value = 5;
-  heat = false;
+  power = { heat: false, out: false };
   view?.reset();
   view?.home();
 };
@@ -242,7 +252,7 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault();
   $('pause').click();
 });
-scene3d({ flight: () => s, heat: () => heat, operate, manual: () => ((tour = false), (dirty = true)) })
+scene3d({ flight: () => s, power: () => power, operate, manual: () => ((tour = false), (dirty = true)) })
   .then((v) => (view = v))
   .catch((e) => {
     put('loader', '3D view needs WebGL 2');
