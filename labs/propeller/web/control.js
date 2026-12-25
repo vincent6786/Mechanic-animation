@@ -24,11 +24,11 @@ export function advance(state, seconds) {
     state.actual += (free - state.actual) * (1 - Math.exp(-dt / 0.275));
     const delta = state.actual - state.target;
     state.signal = clamp(delta / 120, -1, 1);
-    state.pitch = clamp(state.pitch + dt * 3 * state.signal, 10.5, 30);
+    state.pitch = clamp(state.pitch + dt * 3 * state.signal, 11, 30);
     state.stop =
-      state.pitch <= 10.5 && delta < -0.5 ? 'fine' : state.pitch >= 30 && delta > 0.5 ? 'coarse' : '';
+      state.pitch <= 11 && delta < -0.5 ? 'fine' : state.pitch >= 30 && delta > 0.5 ? 'coarse' : '';
     if (!state.stop && Math.abs(delta) < 0.35 && Math.abs(free - state.target) < 0.35) {
-      state.pitch = clamp(18 + (2300 + 350 * state.power - state.target) / 40, 10.5, 30);
+      state.pitch = clamp(18 + (2300 + 350 * state.power - state.target) / 40, 11, 30);
       state.actual = state.target;
       state.signal = 0;
     }

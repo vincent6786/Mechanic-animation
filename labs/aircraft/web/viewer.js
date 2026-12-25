@@ -429,7 +429,7 @@ function format(key, n) {
     case 'yaw':
       return center('L ' + deg(n * 24), 'R ' + deg(n * 26));
     case 'pitch':
-      return center('Down ' + deg(n * 16), 'Up ' + deg(n * 23));
+      return center('Down ' + deg(n * 17), 'Up ' + deg(n * 18));
     case 'trim':
       return center('DN ' + pct, 'UP ' + pct);
     case 'flaps':

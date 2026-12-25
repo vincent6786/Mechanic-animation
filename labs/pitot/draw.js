@@ -39,6 +39,16 @@ function tape(x, w, n, inc, px, left, fail, invalid) {
   c.rect(x, 12, w, 216);
   c.clip();
   rect(x, 12, w, 216, '#061422be');
+  if (left && !fail && !invalid)
+    for (const [lo, hi, col, thick] of [
+      [20, 53, '#ff4343', 6],
+      [53, 58, '#ffcf00', 6],
+      [58, 129, '#40dc62', 6],
+      [129, 178, '#ffcf00', 6],
+      [178, 400, '#ff4343', 6],
+      [58, 91, '#fff', 3],
+    ])
+      rect(x + w - thick, 120 + ((n - hi) * px) / inc, thick, ((hi - lo) * px) / inc, col);
   if (!fail && !invalid)
     for (let j = Math.floor(n / inc) - 16; j <= Math.floor(n / inc) + 16; j++) {
       if (j < 0) continue;

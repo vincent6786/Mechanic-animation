@@ -42,9 +42,9 @@ def clamp(v, lo=0, hi=1):
     return min(hi, max(lo, v))
 
 
-# DA40_PROFILE=classroom reproduces the values baked into the prebuilt classroom
-# explorer and flight-controls pages. The default matches the sources as published.
-CLASSROOM = os.environ.get("DA40_PROFILE") == "classroom"
+# The classroom values (school aircraft) are the default. DA40_PROFILE=published
+# restores the travels and blade tip of the first public model.
+CLASSROOM = os.environ.get("DA40_PROFILE", "classroom") == "classroom"
 ELEV_UP, ELEV_DOWN = (18, 17) if CLASSROOM else (23, 16)
 BLADE_TIP = 915 if CLASSROOM else 938
 GOVERNOR_FINE, GOVERNOR_RANGE = (11.5, 19) if CLASSROOM else (15, 24)

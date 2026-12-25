@@ -4,7 +4,7 @@ import { Vector3, Box3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { rig, SECONDS, FPS, atFrame } from '../web/motion.js';
-const [UP, DOWN] = process.env.DA40_PROFILE === 'classroom' ? [18, 17] : [23, 16];
+const [UP, DOWN] = process.env.DA40_PROFILE === 'published' ? [23, 16] : [18, 17];
 const input = await readFile('aircraft/assets/DA40-180.glb');
 const gltf = await new GLTFLoader()
   .setMeshoptDecoder(MeshoptDecoder)

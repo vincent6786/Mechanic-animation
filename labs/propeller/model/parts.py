@@ -268,11 +268,11 @@ def blade_ring(radius):
         (318, 81, 18, 23, 3),
         (411, 82, 13, 16, 1),
         (533, 78, 10, 8, -1),
-        (675, 68, 8, 0, -6),
+        (686.25, 68, 8, 0, -6),
         (796, 54, 6, -5, -9),
         (871, 45, 5, -8, -13),
         (892, 27, 4, -9, -15),
-        (900, 3, 2, -10, -18),
+        (915, 3, 2, -10, -18),
     ]
     for lo, hi in zip(stations, stations[1:]):
         if radius <= hi[0]:
@@ -304,7 +304,7 @@ def foil(p, lo, hi, mat):
                 m = "Bright edge" if 27 <= k <= 32 and mat == "Blade" else mat
                 p.face((last[k - 1], last[k], ids[k], ids[k - 1]), m, True)
         last = ids
-    if hi in (320, 900):
+    if hi in (320, 915):
         p.face(ids, mat)
 
 
@@ -418,7 +418,7 @@ def propeller():
             (320, 799, "Blade"),
             (799, 819, "Stripe"),
             (819, 852, "Blade"),
-            (852, 900, "Coral"),
+            (852, 915, "Coral"),
         ]:
             foil(p, a, b, m)
         obj(p, parent=o)

@@ -200,7 +200,7 @@ function profile() {
   const box = $('profile');
   box.hidden = !(view === 4 || view === 0) || !labels;
   if (box.hidden) return;
-  const pitch = state[1] * (state[1] > 0 ? -23 : -16);
+  const pitch = state[1] * (state[1] > 0 ? -18 : -17);
   const a = [
     state[0] * (state[0] > 0 ? -20 : -13),
     pitch,
