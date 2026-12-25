@@ -1,7 +1,7 @@
 // Pictures and positions for the system map on the home page.  node portal/build.mjs [name …]
 //   blender -b --factory-startup -P ../thermal-model.py -- build/portal     first, for the cabin ducts
-//   NODE_PATH=$(npm root -g) node portal/build.mjs                          → build/portal/*.webp, map.json
-// Copy the pictures to ../public/images/map/ and the contents of map.json to `map` in ../public/app.js.
+//   NODE_PATH=$(npm root -g) node portal/build.mjs --site                   → build/portal/*.webp, map.json
+// --site also copies the pictures to ../public/images/map/ and the positions to `places` in ../public/app.js.
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -36,8 +36,16 @@ const browser = await chromium.launch(),
 page.on('pageerror', (e) => console.error(e.message));
 await page.goto(`http://127.0.0.1:${server.address().port}/`);
 await page.waitForFunction('window.ready || window.failed', null, { timeout: 90000 });
-const names = process.argv.slice(2).length ? process.argv.slice(2) : ['aircraft', ...(await page.evaluate('window.systems'))];
-await writeFile(out + '/map.json', JSON.stringify(await page.evaluate('window.map()')));
+const site = process.argv.includes('--site'),
+  chosen = process.argv.slice(2).filter((a) => a !== '--site');
+const names = chosen.length ? chosen : ['aircraft', ...(await page.evaluate('window.systems'))];
+const places = JSON.stringify(await page.evaluate('window.map()'));
+await writeFile(out + '/map.json', places);
+if (site) {
+  const app = await readFile('../public/app.js', 'utf8');
+  if (!/\/\*map\*\/.*\/\*end\*\//.test(app)) throw Error('no positions block in ../public/app.js');
+  await writeFile('../public/app.js', app.replace(/\/\*map\*\/.*\/\*end\*\//, () => `/*map*/${places}/*end*/`));
+}
 for (const name of names) {
   // The whole aircraft is wide. Close-ups are taller so that they also fill a phone.
   const size = name === 'aircraft' ? [wide, Math.round(wide / 2.1)] : [Math.round(wide * 0.78), Math.round(wide * 0.56)];
@@ -46,6 +54,7 @@ for (const name of names) {
     .webp({ quality: 78, alphaQuality: 72, effort: 6 })
     .toBuffer();
   await writeFile(`${out}/${name}.webp`, data);
+  if (site) await writeFile(`../public/images/map/${name}.webp`, data);
   console.log(name, size.join('×'), data.length);
 }
 await browser.close();

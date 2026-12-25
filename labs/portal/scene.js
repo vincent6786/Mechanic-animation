@@ -4,7 +4,6 @@
 // the positions of labels and moving lines.
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { finish, studio } from '../kit/look.js';
 import fuelMotion from '../fuel/assets/motion.json';
@@ -76,12 +75,6 @@ const tube = (points, r, color, glow = 0.35) => {
   const m = new T.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.2, emissive: color, emissiveIntensity: glow });
   return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, false, 'centripetal'), 200, r, 12), m);
 };
-const block = (at, size, color, r = 0.012) => {
-  const m = new T.Mesh(new RoundedBoxGeometry(...size, 3, r), new T.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.15 }));
-  m.position.copy(at);
-  return m;
-};
-
 const drum = (at, r, long, color) => {
   const m = new T.Mesh(
     new T.CylinderGeometry(r, r, long, 36).rotateX(Math.PI / 2),
@@ -174,7 +167,7 @@ const axis = [
 // crop: centre in percent of the picture and zoom. lines: [colour, points]. labels: [text, point, side].
 const systems = {
   engine: {
-    crop: [33, 60, 2.5],
+    crop: [32.6, 58, 3.1],
     parts: () => layer('air', 1, 2, 3, 4),
     labels: [['Rocker cover', 'air:Rocker_cover_2', 'r'], ['Magnetos', 'air:Magneto_L', 't'], ['Crankcase', 'air:Split_crankcase', 't'], ['Oil sump', 'air:Wet_sump', 'b']],
   },
@@ -192,8 +185,8 @@ const systems = {
     colour: (n) => /_cells/.test(n) && AMBER,
     glow: 0.3,
     lines: () => [
-      ...['Left_pickup', 'Selected_feed', 'Filtered_supply', 'Pump_inlet', 'Unmetered', 'Metered_feed'].map((k) => [AMBER, fuelPath(k)]),
-      ...[1, 2, 3, 4].map((i) => [0x7debd3, fuelPath('Line_' + i)]),
+      ...['Left_pickup', 'Selected_feed', 'Filtered_supply', 'Pump_inlet', 'Unmetered'].map((k) => [AMBER, fuelPath(k)]),
+      ...['Metered_feed', 'Line_1', 'Line_2', 'Line_3', 'Line_4'].map((k) => [0x7debd3, fuelPath(k)]),
     ],
     labels: [['Right tank', 'fuel:Right_cells', 't'], ['Left tank', 'fuel:Left_cells', 'r'], ['Selector', 'fuel:Selector_handle', 't'], ['Gascolator', 'fuel:Gascolator', 'b'], ['Electric pump', 'fuel:Electric_boost', 'b'], ['Fuel servo', 'fuel:Fuel_servo', 'b']],
   },
@@ -217,16 +210,17 @@ const systems = {
   },
   electrical: {
     crop: [46, 56, 1.3],
-    parts: () => named('air', (n) => /^(Starter_motor|Flight_display|Map_display|Instrument_panel|Flap_motor|Upturned_tip)/.test(n)),
+    parts: () => [
+      ...named('air', (n) => /^(Starter_motor|Flight_display|Map_display|Instrument_panel|Flap_motor|Upturned_tip)/.test(n)),
+      ...named('cabin', (n) => n === 'batteryAir'),
+    ],
     glow: 0.12,
     extra: () => [
-      block(V(0.33, 1.02, 1.12), [0.13, 0.17, 0.2], 0x2f6fb5),
-      block(V(0.33, 1.115, 1.12), [0.134, 0.03, 0.204], 0x16222d),
       drum(V(0.17, 0.85, 0.55), 0.072, 0.13, 0xc9d4da),
       ...Object.entries(routes).filter(([k]) => !/total|steady/.test(k)).map(([k, p]) => tube(p, 0.011, k === 'battery' || k === 'starter' ? BLUE : 0x71e3cf, 0.8)),
     ],
     lines: () => [[0xffffff, routes.battery], [0xffffff, routes.alternator], [0xffffff, routes.flaps], [0xffffff, routes.lightL], [0xffffff, routes.lightR]],
-    labels: [['Alternator', V(0.17, 0.85, 0.55), 'b'], ['Battery', V(0.33, 1.05, 1.12), 't'], ['G1000 displays', 'air:Flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't'], ['Position light', V(-5.9, 1.12, 2.62), 't']],
+    labels: [['Alternator', V(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't'], ['Position light', V(-5.9, 1.12, 2.62), 't']],
   },
   avionics: {
     crop: [51, 60, 1.42],
@@ -234,7 +228,7 @@ const systems = {
     glow: 0.1,
     extra: () => [tube(routes.total, 0.012, AMBER, 0.8), tube(routes.steady, 0.012, BLUE, 0.8)],
     lines: () => [[0xffffff, routes.total], [0xffffff, routes.steady]],
-    labels: [['PFD', 'air:Flight_display', 't'], ['MFD', 'air:Map_display', 'l'], ['Pitot-static probe', V(-3.3, 0.7, 2.7), 'b']],
+    labels: [['G1000 displays', 'air:Flight_display', 'r'], ['Pitot-static probe', V(-3.3, 0.7, 2.7), 'b']],
   },
   brakes: {
     crop: [47, 60, 2],
@@ -249,7 +243,7 @@ const systems = {
     parts: () => [...named('cabin', () => true), ...named('air', (n) => /^Seat|^Cabin_floor/.test(n))],
     glow: 0.04,
     lines: () => [
-      ...airflow(['heated', 'admit', 'glass', 'floor']).map((p) => [0xff9a4d, p]),
+      ...airflow(['heated', 'admit', 'glass', 'floor']).filter((p, i) => i > 1 && i !== 5 && i !== 7).map((p) => [0xff9a4d, p]),
       ...airflow(['vent']).map((p) => [0x7bd0ff, p]),
     ],
     labels: [['Heat exchanger', V(0, 0.7, 0.9), 'l'], ['Heat valve', V(-0.117, 0.816, 1.2), 'l'], ['Canopy defrost', V(0, 1.45, 1.62), 't'], ['Fresh air inlet', V(-0.82, 0.625, 2.2), 'b'], ['Roll bar outlets', V(0, 1.76, 2.75), 't']],
