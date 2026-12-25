@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import { motion, sample, assess, cases, rpm, live, order } from '../web/control.js';
+import { motion, sample, assess, cases, rpm, live, order, keys, front } from '../web/control.js';
 import { anchors, layout, links, parts } from '../web/parts.js';
 
 const program = JSON.parse(await readFile('ignition/assets/motion.json', 'utf8'));
@@ -66,12 +66,12 @@ const visible = (kind, side) =>
     (o) => o.userData.drive === kind && (!side || o.userData.bank === side) && o.scale.x > 0.1,
   );
 for (const fault of Object.keys(cases))
-  for (const key of ['L', 'BOTH', 'R']) {
+  for (const key of keys) {
     const st = { fault, key, when: 0, prev: 'BOTH' };
     for (const [idx, number] of order.entries()) {
-      apply(st, 0.5 * idx + 0.03);
+      apply(st, 0.5 * idx + 0.1);
       for (const bank of ['L', 'R']) {
-        const on = key === bank || key === 'BOTH' || (fault === 'open' && bank === 'R');
+        const on = key === bank || key === 'BOTH' || key === 'START' || (fault === 'open' && bank === 'R');
         assert.equal(live(st, bank), on);
         assert.deepEqual(
           visible('flash', bank).map((o) => o.userData.index),
@@ -80,12 +80,18 @@ for (const fault of Object.keys(cases))
         assert.equal(visible('grounded', bank).length, on ? 0 : 1);
       }
     }
-    apply(st, 0.72);
-    assert.equal(visible('far').length > 0, key !== 'BOTH' && !(fault === 'open' && key === 'L'));
+    apply({ ...st, still: true }, 0.1);
+    assert.equal(visible('flash').length + visible('arc').length + visible('post').length, 0);
   }
+// OFF runs the engine down, and it does not run again without the starter.
+const run = { fault: 'normal', when: 0, from: 2000, age: 2 };
+assert.equal(rpm({ ...run, key: 'OFF' }, 0), 0);
+assert.equal(rpm({ ...run, key: 'BOTH', stopped: true, from: 0 }, 0), 0);
+assert.equal(rpm({ ...run, key: 'BOTH' }, 0), 2000);
+assert.ok(front(0.02) < 0 && front(0.5) > 125);
 console.log(
   tracks.length +
-    ' animated parts match for all 673 samples. Verified plug order, grounding, flame travel, 12 switch cases and RPM limits.',
+    ' animated parts match for all 673 samples. Verified plug order, five switch positions, grounding and RPM.',
 );
 for (const time of [10, 14, 17, 21]) {
   const before = sample(program, time - 0.01);

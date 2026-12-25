@@ -33,7 +33,6 @@ for (let i = 0; i <= 768; i++) {
   const st = sample(program, t);
   apply(st, t);
   for (const { obj, property, interp } of tracks) {
-    if (['wave', 'early', 'shock', 'spot'].includes(obj.userData.drive)) continue;
     const a = interp.evaluate(Math.fround(t));
     const b = obj[property].toArray();
     const gap = (sign) => Math.hypot(...b.map((v, k) => v - sign * a[k]));

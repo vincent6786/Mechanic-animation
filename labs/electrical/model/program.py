@@ -17,6 +17,17 @@ def states(s):
     ess = src != 3
     main = ess and not iso
     return dict(
+        pfd=ess,
+        gia1=ess,
+        mfd=main,
+        gia2=main and av,
+        gma=main and av,
+        ext=False,
+        cb_pfd=0,
+        cb_gia1=0,
+        cb_mfd=0,
+        cb_gia2=0,
+        cb_gma=0,
         bat=ess,
         alt=src == 1,
         tie=main,
@@ -24,14 +35,10 @@ def states(s):
         main=main,
         av=main and av,
         composite=ess and not main,
-        normal=main,
         alarm=src == 2,
         emer=emg,
         standby=ess or emg,
         feed=ess and not emg,
-        isolated=iso,
-        altFeed=src == 1,
-        shipFeed=ess and src != 1,
     )
 
 
@@ -49,13 +56,8 @@ def transform(o, t, s, q):
         return dict(ry=-0.93 * (1 - s[1]))
     if k == "emSwitch":
         return dict(ry=-0.93 * (1 - s[3]))
-    if k == "dot":
-        key = o["route"]
-        sign = -1 if s[0] == 1 and key in ("bat", "tie") else 1
-        u = (sign * t * o["rate"] + o["offset"]) % 1
-        return dict(
-            shift=u * o["dx"],
-            z=o["base"][2] * 1000 + u * o["dz"],
-            scale=max(0.0001, min(1, u * 10, (1 - u) * 10) * q[key]),
-        )
+    if k == "engineRotor":
+        return dict(ry=4.8 * max(0, t - 3) * 45 / 57)
+    if k.startswith("cb_"):
+        return dict(z=o["base"][2] * 1000)
     return dict(scale=1 if q[k] else 0.0001)

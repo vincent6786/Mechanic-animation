@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { attach, finish, isSoftware, studio } from '../../kit/index.js';
+import { Run, cableRuns } from './runs.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import binary from '../assets/DA40-Engine-Lab.glb';
 import program from '../assets/motion.json';
@@ -17,23 +18,21 @@ const canvas = $('model'),
   scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.003, 60);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, orbit, root, apply, software;
+let renderer, orbit, root, apply, software, kit;
+let selected = null,
+  pausedToRead = false,
+  cables = [],
+  flowed = 0;
 let w = 0,
   h = 0,
   view = 'engine',
   dirty = true;
 const objects = [],
   marks = [],
-  meshes = new Map(),
-  ray = new T.Raycaster();
+  meshes = new Map();
 const mkey = (o) => o.userData.role;
 function lights() {
-  const env = new RoomEnvironment(),
-    gen = new T.PMREMGenerator(renderer);
-  scene.environment = gen.fromScene(env, 0.023).texture;
-  scene.environmentIntensity = 0.61;
-  gen.dispose();
-  env.dispose();
+  studio(renderer, scene);
   function sun(color, p, x, y, z) {
     const o = new T.DirectionalLight(color, p);
     o.position.set(x, y, z);
@@ -81,7 +80,6 @@ function resize() {
 function visible(o) {
   const layer = parseInt(o.userData.layer);
   if (view === 'starter' && layer === 1) return mkey(o) === 'crank';
-  if (['wave', 'early', 'shock', 'spot'].includes(o.userData.drive)) return false;
   return views[view][5].includes(layer);
 }
 async function start() {
@@ -91,9 +89,7 @@ async function start() {
     alpha: true,
     powerPreference: 'high-performance',
   });
-  const gl = renderer.getContext(),
-    ext = gl.getExtension('WEBGL_debug_renderer_info');
-  software = ext && /swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  software = isSoftware(renderer);
   renderer.setPixelRatio(software ? 1 : Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -105,13 +101,15 @@ async function start() {
   root = g.scene;
   scene.add(root);
   apply = motion(root, program);
+  cables = cableRuns(root);
   root.traverse((o) => {
+    if (cables.some((c) => c.run === o)) return;
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;
     let owner = o;
     while (owner && !owner.userData.layer) owner = owner.parent;
     if (!owner) return;
-    o.material = o.material.clone();
+    o.material = finish(o.material.clone());
     o.castShadow = o.receiveShadow = true;
     meshes.set(o, { owner, glow: o.material.emissive.clone(), power: o.material.emissiveIntensity });
   });
@@ -122,8 +120,32 @@ async function start() {
   orbit.enableDamping = !software && !reduce;
   orbit.dampingFactor = 0.14;
   orbit.addEventListener('change', () => (dirty = true));
-  bind();
   setup();
+  kit = attach({
+    canvas,
+    stage,
+    renderer,
+    scene,
+    camera,
+    orbit,
+    root,
+    software,
+    reduce,
+    meshes,
+    parts,
+    role: mkey,
+    wake: () => (dirty = true),
+    view: () => view,
+    labels: () => true,
+    selected: () => selected,
+    current: () => ({ t }),
+    apply: (s) => pose(s),
+    choose,
+    frame,
+    hold: () => seek(t),
+    handles: grips(),
+  });
+  bind();
   resize();
   new ResizeObserver(resize).observe(stage);
   $('loader').hidden = true;
@@ -136,7 +158,7 @@ let t = 0,
   playing = !reduce,
   last = 0,
   current = '',
-  paths = [],
+  fuel = [],
   glows = [];
 function setup() {
   for (const [i, d, y, f] of [
@@ -162,14 +184,11 @@ function setup() {
       false,
       'catmullrom',
     );
-    for (let j = 0; j < 5; j++) {
-      const m = new T.Mesh(
-        new T.SphereGeometry(0.008, 12, 10),
-        new T.MeshBasicMaterial({ color: 0x66edff, toneMapped: false }),
-      );
-      paths.push([m, path, j]);
-      scene.add(m);
-    }
+    // Fuel from the divider to the intake port of this cylinder.
+    const line = new Run(path, 0.0055);
+    line.set(false, 0xffa02c);
+    scene.add(line);
+    fuel.push(line);
     const m = new T.Mesh(
       new T.SphereGeometry(1, 24, 16),
       new T.MeshBasicMaterial({
@@ -185,6 +204,73 @@ function setup() {
     scene.add(m);
     glows.push([m, f, i, d]);
   }
+}
+// The mechanism time that goes with the animation time.
+function mechanism(t) {
+  if (t < 4) return 2;
+  if (t < 6) return 2.4 + (t - 4) * 0.8;
+  if (t < 11) return t - 2;
+  return t < 12 ? 9 + 0.25 * (t - 11) : 9.25 + Math.min(1.35, t - 12);
+}
+// Moves the model for the kit while it finds the path of a grabbed part. key overrides the switch.
+function pose({ t: at, key }) {
+  const clock = mechanism(at),
+    s = sample(program, clock, mode === 4 ? 1 : 0);
+  if (key !== undefined) s.key = key;
+  apply(s, clock);
+}
+const turned = () => +!!sample(program, mechanism(t), mode === 4 ? 1 : 0).key;
+function choose(role) {
+  if (role && !parts[role]) return;
+  if (role && !selected) {
+    pausedToRead = playing;
+    playing = false;
+  }
+  if (!role && selected && pausedToRead) playing = true;
+  selected = role;
+  $('pick').hidden = !role;
+  if (role) {
+    $('partTitle').textContent = parts[role][0];
+    $('partText').textContent = parts[role][1];
+  }
+  const shown = kit?.focus(role);
+  if (!shown)
+    for (const [mesh, { owner }] of meshes)
+      if (role && mkey(owner) === role) mesh.material.emissive.set(0x0db8d6);
+  last = performance.now();
+  dirty = true;
+}
+function grips() {
+  return [
+    {
+      views: ['starter'],
+      node: 'Key',
+      at: [0, 7, 28],
+      label: 'Ignition key',
+      stops: [0, 1],
+      format: (v) => (v > 0.5 ? 'START' : 'Released'),
+      get: turned,
+      pose: (v) => ({ t, key: v > 0.5 }),
+      // START begins the sequence at the relay. Letting the key go jumps to the release.
+      set: (v, done) => {
+        if (!done || v === turned()) return;
+        if (v) seek(4, true);
+        else seek(12.2, true);
+      },
+    },
+    {
+      views: ['starter', 'mesh'],
+      node: 'Starter_pinion',
+      at: [0, 8, 13],
+      label: 'Starter pinion',
+      range: [6, 7.6],
+      off: () => mode === 4,
+      format: (v) => (v > 7.3 ? 'In mesh' : v < 6.3 ? 'Clear' : 'Sliding'),
+      get: () => clamp(t, 6, 7.6),
+      pose: (v) => ({ t: v }),
+      set: (v) => seek(v),
+    },
+  ];
 }
 function seek(value, run = false) {
   t = clamp(value, 0, 22);
@@ -219,7 +305,12 @@ function bind() {
     dirty = true;
     current = '';
   };
-  $('home').onclick = frame;
+  $('home').onclick = () => {
+    choose(null);
+    kit.home();
+  };
+  $('dismiss').onclick = () => choose(null);
+  window.addEventListener('keydown', (e) => e.key === 'Escape' && choose(null));
   $('info').onclick = () => {
     $('guide').showModal();
     seek(t);
@@ -261,12 +352,15 @@ function draw() {
                     : 'cut';
   view = $('camera').value === 'auto' ? auto : $('camera').value;
   if (current !== view) {
+    const moved = kit && current !== '';
+    if (moved) kit.cut();
     current = view;
     for (const o of objects) o.visible = visible(o);
     frame();
+    if (moved) kit.arrive();
   }
-  const clock = t < 4 ? 2 : t < 6 ? 2.4 + (t - 4) * 0.8 : t < 11 ? t - 2 : t < 12 ? 9 + 0.25 * (t - 11) : 9.25 + Math.min(1.35, t - 12);
-  const s = sample(program, clock, dead ? 1 : 0);
+  const clock = mechanism(t),
+    s = sample(program, clock, dead ? 1 : 0);
   if (caught) s.theta = 360 + (t - 11) * 235;
   if (!ok && t >= 11)
     Object.assign(s, {
@@ -278,10 +372,12 @@ function draw() {
       mesh: dead ? 0 : clamp(1 - (t - 11) * 2),
     });
   apply(s, !ok && t >= 11 ? 8.99 : clock);
-  for (const [m, p, j] of paths) {
-    m.visible = view === 'engine' && (prime || caught);
-    if (m.visible) p.getPoint((t * 1.15 + j * 0.2) % 1, m.position);
+  for (const line of fuel) {
+    line.visible = view === 'engine' && (prime || caught);
+    line.advance((t - flowed) * 2);
   }
+  for (const cable of cables) cable.update(s, t - flowed);
+  flowed = t;
   const active = all('#firing b');
   for (const [m, f, i, d] of glows) {
     const phase = (s.theta + 720 - f) % 720,
@@ -302,6 +398,7 @@ function draw() {
           : ['solenoid', 'pinion'].includes(role)
             ? s.mesh > 0
             : fire;
+    if (selected) continue;
     m.material.emissive.copy(glow);
     m.material.emissiveIntensity = power;
     if (bright) {
@@ -315,7 +412,7 @@ function draw() {
     [
       mode === 1 ? 'Warm engine · shorter prime' : 'Fuel reaches the intake ports',
       mode === 1
-        ? 'This warm-engine example uses a shorter priming pulse. The blue dots stop before the starter turns.'
+        ? 'This warm-engine example uses a shorter priming pulse. The fuel runs stop before the starter turns.'
         : 'The electric pump supplies pressure. Fuel passes through the divider and injector lines to the intake ports before the crank moves.',
     ],
     [
@@ -389,9 +486,9 @@ function draw() {
   set(
     'hint',
     {
-      engine: 'Blue dots show fuel delivery  ·  Drag to orbit',
-      mesh: 'Gold pinion  ·  Steel ring gear',
-      starter: 'Blue control circuit  ·  Red battery feed',
+      engine: 'Amber runs show fuel delivery  ·  Drag to orbit',
+      mesh: 'Drag the gold pinion to slide it',
+      starter: 'Turn the key to START  ·  Blue control, red feed',
       cut: 'Amber pulses mark power strokes',
       train: 'Amber pulses mark power strokes',
     }[view],
@@ -421,7 +518,7 @@ function draw() {
   set('play', playing ? 'Pause' : t >= 22 ? 'Replay' : 'Play');
   $('time').value = t;
   set('read', t.toFixed(1) + ' s');
-  renderer.render(scene, camera);
+  kit.render();
 }
 function loop(now) {
   if (playing && !document.hidden) {

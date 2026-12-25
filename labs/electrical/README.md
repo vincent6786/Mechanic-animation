@@ -7,7 +7,7 @@ The load list follows AFMS 190-00303-02 Rev 9, pp. 20–23. Optional equipment a
 ## Try the failure
 
 1. Open **G1000** and choose **Normal**. Select the PFD or MFD to see its power path.
-2. Choose **Fail ALT**. The alternator load drops to 0 A. Both displays still have power. On **Buses** the blue dots represent the ship battery supplying Essential and crossing the closed tie to Main.
+2. Choose **Fail ALT**. The alternator load drops to 0 A. Both displays still have power. On **Buses** the blue runs represent the ship battery supplying Essential and crossing the closed tie to Main.
 3. Select **ESS BUS**. The tie opens. Main and its downstream avionics bus lose power. On **G1000** the PFD shows engine data in composite format and the MFD goes dark.
 4. Open **Equipment** and select a row to see its current feed. Compare the first and second radios. Green lights mean a circuit has power available. They do not indicate that the equipment is operating.
 5. Compare **Depleted** and **Emergency** in **Standby**. This is a hypothetical jump in time. The emergency pack can feed the standby attitude gyro and floodlight independently. Neither G1000 display uses that pack.
@@ -22,6 +22,8 @@ The load list follows AFMS 190-00303-02 Rev 9, pp. 20–23. Optional equipment a
 | Emergency | Off | Off | Off | Both dark, separate standby supply available |
 
 Select **Trace power** for six teaching steps. Drag to orbit, scroll or pinch to zoom, and select a part for its description. Selecting a preset restores its switch positions. Manual switches let you experiment with a different combination. Moving the timeline restores the guided tour.
+
+On **Buses** each branch has a circuit breaker that can be pulled. The external power receptacle can be connected with the engine stopped.
 
 ## Scope and references
 
@@ -44,7 +46,7 @@ npm run electrical:build
 With Blender 4.3.2 available on the command path, **npm run electrical:rebuild** regenerates the assets, checks the reopened project, validates the GLB, optimizes it with meshoptimizer and builds the offline HTML. Tests compare the exported transforms with the browser model at 769 samples for each track. They cover the six presets and 28 allowed switch combinations.
 
 - **build/DA40-Electrical.blend** opens in Circuit. Select G1000, Loads, Standby or Guided tour for the other scenes.
-- **build/DA40-Electrical.glb** contains the four assemblies side by side with one 32-second animation. Blender and GLB use simplified instrument meshes and moving dots.
+- **build/DA40-Electrical.glb** contains the four assemblies side by side with one 32-second animation. Blender and GLB use simplified instrument meshes. The page draws the current on the wires.
 - **electrical/web/screens.js** adds detailed illustrative displays in the HTML and movie. The browser also adds live line colors, overlays and part inspection.
 
 To capture the film after building, install Python Playwright, Chromium and FFmpeg, then run these commands.

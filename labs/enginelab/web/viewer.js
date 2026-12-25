@@ -31,8 +31,12 @@ let demo = true,
   clock = 0,
   state = sample(program, 0),
   pausedToRead = false;
-import { chamber, graph } from './combustion.js';
-let paint,
+import { charge, graph } from './combustion.js';
+import { cableRuns } from './runs.js';
+import { Arc, Flame } from '../../ignition/web/fire.js';
+let flame,
+  cables = [],
+  flowed = 0,
   problem = 0,
   cylinder = 1;
 const objects = [],
@@ -85,10 +89,48 @@ function resize() {
   renderer.setSize(w, h, false);
   frame();
 }
+// The charge, the flame and the plug sparks in the end view.
+const arcs = [];
+function effects() {
+  flame = new Flame([
+    [-125, 0],
+    [125, 0],
+    [0, 113],
+  ]);
+  flame.position.z = 0.0105;
+  flame.userData = { layer: '44', role: 'burn' };
+  root.getObjectByName('Bore_section').add(flame);
+  objects.push(flame);
+  meshes.set(flame, { owner: flame, glow: new T.Color(0), power: 0 });
+  for (const node of [...objects]) {
+    if (node.userData.drive !== 'arc') continue;
+    node.traverse((o) => {
+      if (!o.isMesh) return;
+      // The node may be the mesh itself, so hide the material and keep the node as the carrier.
+      o.material.visible = false;
+      meshes.delete(o);
+    });
+    const d = node.userData.bank === 'L' ? -1 : 1,
+      arc = new Arc(V(0, 0, 0), V(0.011 * d, 0, 0), {
+        width: 0.009,
+        jag: 0.02,
+        glow: 0.062,
+        front: true,
+      });
+    node.add(arc);
+    arcs.push({ arc, n: d < 0 ? 0 : 17 });
+  }
+}
+function paint() {
+  const look = charge(state);
+  flame.draw(look);
+  // Detonation shakes the charge.
+  flame.position.x = look.wave >= 0 ? Math.sin(state.angle * 5.1) * 0.0025 * Math.exp(-look.wave * 2) : 0;
+  for (const { arc, n } of arcs) arc.strike(Math.floor(state.angle * 2) + n);
+}
 function visible(o) {
   const layer = parseInt(o.userData.layer);
   if (view === 'starter' && layer === 1) return mkey(o) === 'crank';
-  if (['wave', 'early', 'shock', 'spot'].includes(o.userData.drive)) return false;
   return views[view][5].includes(layer);
 }
 
@@ -331,7 +373,7 @@ function display() {
         ? 'No crank. The supply is absent in this case.'
         : problem === 2
           ? 'Crank, no start. Ignition is absent in this case.'
-          : 'Blue shows the switch circuit. Red shows the power feed. Dots mark energized paths.',
+          : 'Blue shows the switch circuit. Red shows the power feed. Bright runs mark live wires.',
     );
     why = 'Select Pinion for the gear close-up. Use Step to inspect engagement before the motor starts.';
   } else if (fire) {
@@ -680,7 +722,9 @@ function step(now) {
     if (orbit.enableDamping) orbit.update();
     if (dirty) {
       apply(state, clock);
-      if (view === 'fire') paint(state);
+      if (view === 'fire') paint();
+      for (const cable of cables) cable.update(state, clock - flowed);
+      flowed = clock;
       kit.render();
       updateLabels();
       display();
@@ -708,8 +752,9 @@ async function start() {
   root = g.scene;
   scene.add(root);
   apply = motion(root, program);
-  paint = chamber(root);
+  cables = cableRuns(root);
   root.traverse((o) => {
+    if (cables.some((c) => c.run === o)) return;
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;
     let owner = o;
@@ -719,6 +764,7 @@ async function start() {
     o.castShadow = o.receiveShadow = true;
     meshes.set(o, { owner, glow: o.material.emissive.clone(), power: o.material.emissiveIntensity });
   });
+  effects();
   lights();
   orbit = new OrbitControls(camera, canvas);
   orbit.minZoom = 0.3;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import { motion, sample, rates, phase, presets } from '../web/control.js';
+import { motion, sample, rates, phase, presets, branches, closed } from '../web/control.js';
 import { anchors, layout, links, parts } from '../web/parts.js';
 
 const program = JSON.parse(await readFile('electrical/assets/motion.json', 'utf8'));
@@ -60,6 +60,19 @@ for (const src of [0, 1, 2, 3])
         assert.equal(q.alarm, src === 2);
         cases++;
       }
+// A pulled breaker cuts only its own branch.
+const all = { src: 1, av: 1, iso: 0, emg: 0, ...closed };
+for (const key of branches) {
+  const q = rates({ ...all, ['cb_' + key]: 1 });
+  for (const other of branches) assert.equal(!!q[other], other !== key, key + ' breaker, ' + other);
+  assert.ok(q.ess && q.main && q.av);
+}
+// External power feeds the buses with the engine stopped, and is ignored with it running.
+assert.ok(rates({ ...all, src: 3, ext: 1 }).ess);
+assert.ok(!rates({ ...all, src: 3, ext: 1 }).bat);
+assert.ok(!rates({ ...all, src: 2, ext: 1 }).ext);
+assert.ok(!rates({ ...all, src: 0, iso: 1, ext: 1 }).main);
+for (const run of program.runs) assert.ok(run.route in rates(all), run.route);
 for (const [sec, v] of [
   [1, 'system'],
   [9, 'panel'],

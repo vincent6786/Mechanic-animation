@@ -65,8 +65,9 @@ def animate():
         export_cameras=False,
         export_lights=False,
     )
-    data = dict(duration=DURATION, fps=FPS, steps=[setting(i / FPS) for i in range(FPS * DURATION + 1)])
-    (assets / "motion.json").write_text(json.dumps(data) + "\n")
+    steps = [setting(i / FPS) for i in range(FPS * DURATION + 1)]
+    data = dict(duration=DURATION, fps=FPS, steps=steps, routes=ROUTES)
+    (assets / "motion.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 
 animate()

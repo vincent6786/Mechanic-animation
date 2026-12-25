@@ -1,5 +1,5 @@
 export const views = {
-  system: ['Power distribution', [0, 0, 0], [0.07, 0.13, 1], 1.36, 0.68, [81]],
+  system: ['Power distribution', [0, 0, 0], [0.07, 0.13, 1], 1.36, 0.76, [81]],
   panel: ['G1000 · flight deck', [0, 0, -1.6], [0, 0.01, 1], 1.4, 0.54, [82]],
   loads: ['Equipment by bus', [0, 0, -3.2], [0, 0.02, 1], 1.36, 0.64, [83]],
   standby: ['Emergency supply', [0, 0, -4.8], [0.1, 0.15, 1], 1.13, 0.53, [84]],
@@ -13,6 +13,21 @@ export const parts = {
     'Belt-driven alternator · 28 V, 70 A',
     'The regulator controls alternator output. The pulley can keep turning after an electrical failure. The displayed 0 A refers to alternator output.',
   ],
+  external: [
+    'External power receptacle',
+    'A ground source plugs in here and supplies the buses. In this model it is used with the engine stopped.',
+  ],
+  belt: [
+    'Alternator belt',
+    'The engine drives the alternator with this belt. A broken or slipping belt stops the output.',
+  ],
+  cb_pfd: ['PFD breaker', 'Pull it and only the PFD loses power. The Essential bus stays live.'],
+  cb_gia1: ['GIA 1 breaker', 'Pull it and only the first integrated avionics unit loses power.'],
+  cb_mfd: ['MFD breaker', 'Pull it and only the MFD loses power. The PFD then shows composite format.'],
+  cb_gia2: ['GIA 2 breaker', 'Pull it and only the second integrated avionics unit loses power.'],
+  cb_gma: ['AUDIO breaker', 'Pull it and only the GMA 1347 audio panel loses power.'],
+  gia1: ['GIA 1', 'First integrated avionics unit with GPS 1, NAV 1 and COM 1. Fed by Essential.'],
+  gia2: ['GIA 2', 'Second integrated avionics unit with GPS 2, NAV 2 and COM 2. Fed by the Avionics bus.'],
   tie: [
     'Essential bus tie',
     'The two buses normally connect. Selecting ESS BUS in the failure example opens the tie so that the battery supplies only Essential. Breakers and bypass diode are simplified.',
@@ -118,13 +133,16 @@ for (const [key, rows] of Object.entries(groups)) rows.forEach((v, i) => (parts[
 const p = 'Panel_mount',
   a = 'Standby_mount';
 export const anchors = {
-  battery: ['Ship battery', null, [-529, -70, 163]],
-  alternator: ['Alternator', null, [-532, -149, -78]],
-  tie: ['Bus tie', null, [-164, -36, 41]],
-  avRelay: ['AV relay', null, [-44, -37, -265]],
-  ess: ['Essential', null, [255, -32, 165]],
-  main: ['Main', null, [255, -31, -78]],
-  av: ['Avionics', null, [292, -33, -265]],
+  external: ['External power', null, [-545, -20, 300]],
+  battery: ['Ship battery', null, [-600, -75, 95]],
+  alternator: ['Alternator', null, [-520, -100, -110]],
+  belt: ['Belt', null, [-572, -90, -228]],
+  tie: ['Bus tie', null, [-250, -40, 20]],
+  cb: ['Breaker', null, [305, -40, 196]],
+  avRelay: ['AV relay', null, [-135, -37, -265]],
+  ess: ['Essential', null, [0, -30, 115]],
+  main: ['Main', null, [0, -30, -90]],
+  av: ['Avionics', null, [60, -30, -250]],
   pfd: ['PFD', p, [-540, -57, 160]],
   mfd: ['MFD', p, [540, -57, 160]],
   audio: ['Audio panel', p, [0, -73, -117]],
@@ -134,22 +152,22 @@ export const anchors = {
   third: ['Avionics', 'Loads_mount', [580, -60, 232]],
   fans: ['Cooling', 'Loads_mount', [137, -60, 39]],
   reserve: ['Emergency pack', a, [-438, -67, -121]],
-  feed: ['Normal feed', a, [-423, -34, 127]],
+  feed: ['Normal feed', a, [-500, -34, 160]],
   emSwitch: ['Horizon switch', a, [-205, -48, -122]],
   gyro: ['Standby gyro', a, [386, -107, 0]],
   flood: ['Floodlight', a, [378, -82, 166]],
 };
-export const links = { first: 'ess', second: 'main', third: 'av', fans: 'main2' };
+export const links = { first: 'ess', second: 'main', third: 'av', fans: 'main2', cb: 'cb_pfd' };
 const row = (l, r) =>
-  [l, r].flatMap((a, i) => a.map((k, j) => [k, i ? 1 : -1, 0.11 + (0.78 * j) / (a.length - 1)]));
+  [l, r].flatMap((a, i) => a.map((k, j) => [k, i ? 1 : -1, 0.11 + (0.78 * j) / Math.max(1, a.length - 1)]));
 export const layout = {
-  system: row(['battery', 'tie', 'alternator', 'avRelay'], ['ess', 'main', 'av']),
+  system: row(['external', 'battery', 'alternator', 'belt'], ['cb']),
   panel: row(['pfd', 'audio'], ['mfd', 'deck']),
   loads: [],
   standby: row(['feed', 'emSwitch', 'reserve'], ['flood', 'gyro']),
 };
 export const small = {
-  system: ['battery', 'alternator', 'ess', 'av'],
+  system: ['external', 'alternator', 'cb'],
   panel: ['pfd', 'audio', 'mfd', 'deck'],
   loads: [],
   standby: ['feed', 'reserve', 'flood', 'gyro'],

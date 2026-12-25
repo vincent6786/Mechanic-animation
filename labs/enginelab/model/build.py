@@ -24,7 +24,6 @@ setup()
 engine()
 starter()
 chamber()
-hotspot()
 steps = generate()
 for group, loc in ORIGINS.items():
     base = empty(NAMES[group], group, "mount", loc)

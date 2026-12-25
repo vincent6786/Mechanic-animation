@@ -5,7 +5,8 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Electrical.glb';
 import program from '../assets/motion.json';
-import { motion, sample, clamp, phase, rates, presets } from './control.js';
+import { motion, sample, clamp, phase, rates, presets, branches, closed, extAllowed, colour, way } from './control.js';
+import { Run } from '../../enginelab/web/runs.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -31,10 +32,13 @@ let demo = true,
   clock = 0,
   state = sample(program, 0),
   pausedToRead = false;
-import { screens, relabel } from './screens.js';
+import { screens } from './screens.js';
 let updatePanels,
-  angle = 0;
-const coloured = [];
+  angle = 0,
+  flowed = 0;
+const coloured = [],
+  runs = [],
+  copper = [];
 const objects = [],
   marks = [],
   meshes = new Map();
@@ -89,16 +93,41 @@ function visible(o) {
   const layer = parseInt(o.userData.layer);
   return views[view][5].includes(layer);
 }
+// The current on each wire of the model.
+function wires() {
+  const mounts = { 81: 'Circuit_mount', 84: 'Standby_mount' };
+  for (const { route, layer, points } of program.runs) {
+    const run = new Run(
+      points.map(([x, y, z]) => V(x, z, -y).multiplyScalar(0.001)),
+      0.0075,
+    );
+    run.userData = { layer, route };
+    root.getObjectByName(mounts[layer]).add(run);
+    objects.push(run);
+    runs.push(run);
+  }
+}
 function supply(role) {
   const q = rates(state);
   const bus =
-    { pfd: 'ess', mfd: 'main', avRelay: 'av', gyro: 'standby', flood: 'standby' }[role] ||
-    role.replace(/[0-9]+$/, '');
+    {
+      pfd: 'ess',
+      gia1: 'ess',
+      mfd: 'main',
+      gia2: 'av',
+      audio: 'av',
+      avRelay: 'av',
+      gyro: 'standby',
+      flood: 'standby',
+    }[role] ||
+    role.replace(/^cb_(.*)/, (m, k) => (k === 'mfd' ? 'main' : k.startsWith('g') && k !== 'gia1' ? 'av' : 'ess')).replace(/[0-9]+$/, '');
+  const branch = { pfd: 'pfd', gia1: 'gia1', mfd: 'mfd', gia2: 'gia2', audio: 'gma' }[role];
+  if (branch && state['cb_' + branch]) return 'Breaker pulled · No power';
   const name = { ess: 'Essential', main: 'Main', av: 'Avionics', standby: 'Standby' }[bus];
   if (!name) return '';
   if (!q[bus]) return name + ' · No power';
   if (bus === 'standby' && q.emer) return 'Emergency pack → Standby';
-  const root = q.alt ? 'Alternator → Main' : 'Battery → Essential';
+  const root = q.alt ? 'Alternator → Main' : (q.ext ? 'External power' : 'Battery') + ' → Essential';
   return (
     root +
     (bus === 'ess' || bus === 'standby'
@@ -277,10 +306,24 @@ function trace(i) {
   highlight();
   display();
 }
+const pulledNames = { pfd: 'PFD', gia1: 'GIA 1', mfd: 'MFD', gia2: 'GIA 2', gma: 'GMA 1347' };
 function lesson() {
   if (stepIndex >= 0) return routeStep().slice(1);
   const { src, av, iso, emg } = state,
-    q = rates(state);
+    q = rates(state),
+    out = branches.filter((k) => state['cb_' + k]).map((k) => pulledNames[k]);
+  if (out.length && view !== 'standby')
+    return [
+      out.join(', ') + (out.length > 1 ? ' breakers pulled' : ' breaker pulled'),
+      q.composite
+        ? 'Only that branch loses power. With the MFD dark, the PFD shows composite format.'
+        : 'Only the pulled branch loses power. The bus and its other branches stay live. Push to restore.',
+    ];
+  if (q.ext && view !== 'standby')
+    return [
+      'External power connected',
+      'The ground source supplies the buses with the engine stopped. The alternator gives no output.',
+    ];
   if (view === 'standby') {
     if (emg)
       return [
@@ -356,7 +399,7 @@ function lesson() {
   return [
     'Alternator failed · tie still closed',
     demo && t >= 13
-      ? 'The alternator output has stopped. Blue markers now run from the battery through the tie to Main and Avionics.'
+      ? 'The alternator output has stopped. Blue current now runs from the battery through the tie to Main.'
       : 'The pulley still spins but output drops to zero. The battery takes over through the closed tie. Both screens stay on.',
   ];
 }
@@ -372,27 +415,40 @@ function display() {
       : (demo ? 'GUIDED TOUR' : 'MANUAL') + '  /  ' + views[view][0].toUpperCase();
   $('alt').textContent = ['Stopped', 'Online', 'Failed · 0 A', 'Offline'][src];
   $('alt').style.color = src === 2 ? '#ff8479' : q.alt ? 'var(--mint)' : '#b4c5d4';
-  $('bat').textContent = src === 3 ? 'Depleted' : src === 1 ? 'Charging' : 'Discharging';
+  $('bat').textContent = q.ext ? 'Standing by' : src === 3 ? 'Depleted' : src === 1 ? 'Charging' : 'Discharging';
   for (const k of ['ess', 'main', 'av']) {
     const b = $(k + 'B');
     b.textContent = q[k] ? 'ON' : 'OFF';
-    b.style.color = q[k] ? (q.alt ? 'var(--mint)' : 'var(--blue)') : '#8999a9';
+    b.style.color = q[k] ? (q.ext ? 'var(--ext)' : q.alt ? 'var(--mint)' : 'var(--blue)') : '#8999a9';
   }
+  on($('ext'), q.ext);
+  $('ext').querySelector('b').textContent = q.ext ? 'ON' : 'OFF';
+  $('ext').disabled = !extAllowed(src);
+  $('ext').title = extAllowed(src) ? 'Connect or remove the ground source' : 'For use with the engine stopped';
+  all('[data-cb]').forEach((b) => {
+    const out = !!state['cb_' + b.dataset.cb];
+    on(b, out);
+    b.title = out ? 'Pulled. Push to restore' : 'In. Pull to cut this branch';
+  });
   for (const k of ['av', 'iso', 'emg']) {
     on($(k), !!state[k]);
     $(k).querySelector('b').textContent = state[k] ? 'ON' : 'OFF';
   }
   $('iso').disabled = src === 1;
   $('iso').title = src === 1 ? 'Choose Fail ALT to explore isolation' : 'Open or close the bus tie';
-  $('why').textContent =
-    src === 1
+  $('why').textContent = q.ext
+    ? 'Choose a preset to remove external power.'
+    : src === 1
       ? 'Try Fail ALT with both displays on. Then select ESS BUS.'
       : src === 3
         ? 'The emergency pack cannot power the PFD or MFD.'
         : iso
           ? 'Essential stays live. Main and Avionics lose their supply.'
           : 'ESS BUS off means the tie is closed. Essential already has power.';
-  all('[data-case]').forEach((b) => on(b, presets[+b.dataset.case].join() === [src, av, iso, emg].join()));
+  const plain = Object.keys(closed).every((k) => !state[k]);
+  all('[data-case]').forEach((b) =>
+    on(b, plain && presets[+b.dataset.case].join() === [src, av, iso, emg].join()),
+  );
   $('time').value = t;
   $('time').style.setProperty('--n', (100 * t) / 32 + '%');
   $('clock').innerHTML = demo ? t.toFixed(1).padStart(4, '0') + ' s<span> / 32 s</span>' : 'Live';
@@ -455,7 +511,38 @@ function grips() {
       display();
     },
   });
+  const change = (patch) => {
+    manual();
+    Object.assign(state, patch);
+    display();
+  };
   return [
+    ...branches.map((k) => ({
+      views: ['system'],
+      node: 'cb_' + k + '_cap',
+      at: [0, -20, -31],
+      roles: ['cb_' + k],
+      key: 'cb_' + k,
+      label: pulledNames[k] + ' breaker',
+      stops: [0, 1],
+      format: (v) => (v > 0.5 ? 'Pulled' : 'In'),
+      get: () => state['cb_' + k],
+      pose: (v) => ({ ...state, ['cb_' + k]: v }),
+      set: (v) => change({ ['cb_' + k]: v }),
+    })),
+    {
+      views: ['system'],
+      node: 'Ext_socket',
+      at: [-539, -20, 285],
+      roles: ['external'],
+      label: 'External power receptacle',
+      stops: [0, 1],
+      format: (v) => (v > 0.5 ? 'Connected' : 'Not connected'),
+      off: () => !extAllowed(state.src),
+      get: () => (rates(state).ext ? 1 : 0),
+      pose: () => state,
+      set: (v, done) => done && change({ ext: v }),
+    },
     flip(['system'], 'Tie_contact', [0, -17, -74], 'iso', 'Bus tie, opened by the ESS BUS switch', ['Closed', 'Open'], ['tie']),
     flip(['system'], 'avRelay_blade', [84, -8, 0], 'av', 'Avionics relay', ['Open', 'Closed'], ['avRelay']),
     flip(['standby'], 'emSwitch_blade', [84, -8, 0], 'emg', 'Horizon emergency switch', ['Off', 'On'], ['emSwitch']),
@@ -500,11 +587,19 @@ function bind() {
       (b.onclick = () => {
         manual();
         const [src, av, iso, emg] = presets[+b.dataset.case];
-        state = { src, av, iso, emg };
+        state = { src, av, iso, emg, ...closed };
         display();
       }),
   );
-  for (const k of ['av', 'iso', 'emg'])
+  all('[data-cb]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        manual();
+        state['cb_' + b.dataset.cb] ^= 1;
+        display();
+      }),
+  );
+  for (const k of ['av', 'iso', 'emg', 'ext'])
     $(k).onclick = () => {
       manual();
       state[k] = 1 - state[k];
@@ -587,23 +682,29 @@ function step(now) {
     if (dirty) {
       if (demo) angle = 4.8 * Math.max(0, t - 3);
       apply(state, clock, angle, kit.ease);
-      const q = rates(state);
-      updatePanels(state, q);
+      const q = rates(state),
+        fading = updatePanels(state, q);
       for (const { mesh, owner } of coloured) {
-        const k = owner.userData.route;
-        if (owner.userData.drive === 'dot') continue;
-        const isLive = q[k];
-        const emergency = k === 'emer' || (k === 'standby' && q.emer);
-        mesh.material.color.set(!isLive ? 0x3a495b : emergency ? 0xf58412 : q.alt ? 0x04b877 : 0x0d95f4);
+        const k = owner.userData.route,
+          isLive = q[k];
+        mesh.material.color.set(isLive ? colour(k, q) : 0x1b222c);
         if (!selected && stepIndex < 0) {
           mesh.material.emissive.copy(mesh.material.color);
-          mesh.material.emissiveIntensity = isLive ? 0.42 : 0.06;
+          mesh.material.emissiveIntensity = isLive ? 0.55 : 0;
         }
       }
+      // A dead bus bar loses its shine.
+      for (const { mesh, bus, base } of copper) mesh.material.color.copy(base).multiplyScalar(q[bus] ? 1 : 0.22);
+      for (const run of runs) {
+        const k = run.userData.route;
+        run.set(q[k], colour(k, q), way(k, q));
+        run.advance(clock - flowed);
+      }
+      flowed = clock;
       kit.render();
       updateLabels();
       display();
-      dirty = false;
+      dirty = fading;
     }
   }
   requestAnimationFrame(step);
@@ -627,9 +728,10 @@ async function start() {
   root = g.scene;
   scene.add(root);
   apply = motion(root, program);
-  relabel(root);
+  wires();
   updatePanels = screens(root);
   root.traverse((o) => {
+    if (runs.includes(o)) return;
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;
     let owner = o;
@@ -640,7 +742,10 @@ async function start() {
       o.material.color.set(0x09b86a);
       o.material.emissive.set(0x07c56e);
     }
-    if (owner.userData.route) coloured.push({ mesh: o, owner, base: o.material.color.clone() });
+    if (owner.userData.route) coloured.push({ mesh: o, owner });
+    const bus = owner.userData.role;
+    if (['ess', 'main', 'av'].includes(bus) && o.material.name === 'Bronze')
+      copper.push({ mesh: o, bus, base: o.material.color.clone() });
     o.castShadow = o.receiveShadow = true;
     meshes.set(o, { owner, glow: o.material.emissive.clone(), power: o.material.emissiveIntensity });
   });

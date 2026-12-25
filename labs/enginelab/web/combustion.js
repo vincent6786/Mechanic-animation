@@ -1,122 +1,4 @@
-import * as T from 'three';
 import { clamp } from './control.js';
-export function chamber(root) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 640;
-  const ctx = canvas.getContext('2d'),
-    texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  const face = new T.Mesh(
-    new T.PlaneGeometry(0.32, 0.32),
-    new T.MeshStandardMaterial({
-      color: 0,
-      emissive: 0xffffff,
-      emissiveMap: texture,
-      map: texture,
-      toneMapped: false,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  face.name = 'Charge';
-  face.userData = { layer: '44', role: 'burn' };
-  face.position.set(0, 0, 0.017);
-  root.getObjectByName('Bore_section').add(face);
-  const arc = (x, y, r) => {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-  };
-  function glow(x, y, r, colors) {
-    let g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    for (let [p, c] of colors) g.addColorStop(p, c);
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-  }
-  return ({ angle: a, mode: b }) => {
-    ctx.setTransform(2, 0, 0, 2, 320, 320);
-    ctx.clearRect(-160, -160, 320, 320);
-    ctx.save();
-    arc(0, 0, 154);
-    ctx.clip();
-    glow(0, 0, 160, [
-      [0, '#144e74'],
-      [1, '#0d2840'],
-    ]);
-    for (let j = 1; j <= 230; j++) {
-      const r = 152 * Math.sqrt(j / 230),
-        v = j * 2.399 + 0.0009 * a;
-      ctx.fillStyle = 'rgba(104,206,255,0.44)';
-      arc(r * Math.cos(v), r * Math.sin(v), 0.6 + (j % 3) * 0.28);
-      ctx.fill();
-    }
-    function flame(x, y, r, hot = false) {
-      if (r <= 0) return;
-      ctx.save();
-      ctx.globalAlpha = clamp((111 - a) / 37);
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      (hot
-        ? ['#922537', '#f33617', '#ff7342', '#fff9af']
-        : ['#8e310f', '#e46610', '#ffb43f', '#fff7bb']
-      ).forEach((c, j) => g.addColorStop([0, 0.65, 0.955, 1][j], c));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      for (let i = 0; i <= 180; i++) {
-        const phi = (i * Math.PI) / 90,
-          d =
-            r +
-            Math.min(r / 12, 2.1) * (Math.sin(16 * phi + 0.12 * a) + 0.55 * Math.cos(27 * phi - 0.22 * a));
-        ctx.lineTo(x + Math.cos(phi) * d, y + Math.sin(phi) * d);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#fffad3';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-    }
-    if (b !== 4) {
-      const r = 4.35 * (a + 25);
-      if (b === 3) flame(-125, 0, r);
-      else
-        for (let d of [-1, 1]) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(d < 0 ? -160 : 0, -160, 160, 320);
-          ctx.clip();
-          flame(125 * d, 0, r);
-          ctx.restore();
-        }
-    }
-    if (b === 2) {
-      flame(0, -113, 3.6 * (a + 55), true);
-      glow(0, -113, 26, [
-        [0, 'white'],
-        [0.22, '#ffff83'],
-        [0.48, '#ff5e00'],
-        [1, '#ff220000'],
-      ]);
-    }
-    if (b === 1 && a >= 6) {
-      flame(0, -113, Math.min(116, (a - 6) * 20 + 10), true);
-      if (a < 44) {
-        ctx.globalAlpha = clamp((44 - a) / 18);
-        for (let i = 0; i < 5; i++) {
-          let r = ((a - 6) * 10 + i * 48) % 240;
-          arc(0, -113, r);
-          ctx.lineWidth = 2.7;
-          ctx.strokeStyle = '#fff7c9';
-          ctx.stroke();
-          arc(0, -113, r + 4);
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = '#c51a11';
-          ctx.stroke();
-        }
-      }
-    }
-    ctx.restore();
-    texture.needsUpdate = true;
-  };
-}
 export function graph(svg, b, a) {
   const x = (d) => 13 + (d + 75) * 1.63;
   function y(d, mode) {
@@ -160,4 +42,22 @@ export function graph(svg, b, a) {
   }
   svg.lastChild.setAttribute('transform', 'translate(' + x(a) + ' 0)');
   svg.lastChild.lastChild.setAttribute('cy', y(a, b));
+}
+// What the charge does at crank angle a. b: 0 normal, 1 detonation, 2 preignition, 3 single plug, 4 misfire.
+export function charge({ angle: a, mode: b }) {
+  const spark = 4.35 * (a + 25),
+    knock = b === 1 && a >= 6;
+  return {
+    reach: [
+      b === 4 ? -1 : spark,
+      b === 3 || b === 4 ? -1 : spark,
+      // Preignition grows from the hot spot before the spark. End gas burns all at once in detonation.
+      b === 2 ? 3.6 * (a + 55) : knock ? 128 : -1,
+    ],
+    fade: clamp((111 - a) / 37),
+    time: a / 36,
+    spot: b === 2 ? 0.85 + 0.15 * Math.sin(a * 0.45) : 0,
+    flash: knock ? Math.exp(-Math.max(0, a - 10) / 14) : 0,
+    wave: knock && a < 62 ? (a - 6) / 36 : -1,
+  };
 }

@@ -78,7 +78,7 @@ def animate():
         export_cameras=False,
         export_lights=False,
     )
-    data = dict(steps=steps, fps=FPS, duration=DURATION)
+    data = dict(steps=steps, fps=FPS, duration=DURATION, runs=RUNS)
     (assets / "motion.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 
@@ -158,7 +158,7 @@ for idx, (name, groups, target, direction, width) in enumerate(views):
     for m in s.timeline_markers:
         shot.timeline_markers.new(m.name, frame=m.frame)
     shot.frame_set(1 + int(FPS * [6, 22, 19, 30][idx]))
-    shot["Scope"] = "Educational exploded layout. Current markers and motion are illustrative."
+    shot["Scope"] = "Educational exploded layout. Motion is illustrative. The page draws the current."
 
 # The master scene renders the whole route through scene strips with source offsets.
 s.name = "Guided tour"

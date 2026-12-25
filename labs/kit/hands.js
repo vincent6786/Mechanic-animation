@@ -33,6 +33,8 @@ import * as T from 'three';
 
 const local = new T.Vector3(),
   world = new T.Vector3();
+// A finger rolls while it taps. Movement below this many pixels still counts as a tap.
+const slack = (e) => (e.pointerType === 'touch' ? 11 : 4);
 
 export class Hands {
   constructor(o) {
@@ -213,7 +215,7 @@ export class Hands {
       e.stopPropagation();
       const a = this.active,
         [x, y] = this.xy(e);
-      if (!a.moved && Math.hypot(x - a.x, y - a.y) < 4) return;
+      if (!a.moved && Math.hypot(x - a.x, y - a.y) < slack(e)) return;
       a.moved = true;
       if (!a.h.push) this.write(a.h.plane ? this.slide(a, x, y) : this.solve(a, x, y), false);
       this.show(a.h.label, a.h, x, y);
@@ -232,8 +234,15 @@ export class Hands {
   solve(a, x, y) {
     const { path, length } = a,
       [lo, hi] = a.range;
-    // Travel toward or away from the viewer cannot be followed on screen. Use up and down instead.
-    if (length < 26) return Math.min(hi, Math.max(lo, a.from + ((hi - lo) * (a.y - y)) / 170));
+    // Very short travel cannot be followed on screen. Then the hand goes further than the part, in the same
+    // direction, or up and down when the part moves toward the viewer.
+    if (length < 26) {
+      const ex = path.at(-1)[1] - path[0][1],
+        ey = path.at(-1)[2] - path[0][2],
+        far = Math.hypot(ex, ey),
+        along = far < 2 ? a.y - y : ((x - a.x) * ex + (y - a.y) * ey) / far;
+      return Math.min(hi, Math.max(lo, a.from + ((hi - lo) * along) / 170));
+    }
     let best = Infinity,
       value = a.value;
     for (let i = 1; i < path.length; i++) {
@@ -285,7 +294,7 @@ export class Hands {
     const p = this.press;
     this.press = null;
     if (!p || p.id !== e.pointerId || !this.enabled) return;
-    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 5) return;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > slack(e) + 1) return;
     const info = p.mesh ? this.info(p.mesh) : null;
     if (this.answer) this.answer(info, p.mesh);
     else this.choose(info?.role ?? null);

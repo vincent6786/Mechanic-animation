@@ -62,7 +62,7 @@ Fields for `attach()`:
 }
 ```
 
-- `pose(v)` must move the grabbed node when passed to `apply()`. The kit traces that movement to translate the pointer into a value.
+- `pose(v)` must move the grabbed node when passed to `apply()`. The kit traces that movement to translate the pointer into a value, so a part always follows the hand, whatever sign the value has. When the whole travel is shorter than 26 pixels, the hand goes further than the part, in the same direction.
 - A switch uses `stops: [0, 1]`. A click goes to the next stop, a drag goes to the nearest. Set the value in the viewer only for a stop, and draw the glide with `kit.ease(key, value)` in the motion code.
 - A crank uses `range: () => [clock - 4, clock + 4]` with `steps: 96`, and puts `at` on the rim, not on the axis.
 - `push: true` is for press and hold.
@@ -94,7 +94,12 @@ cd labs
 export NODE_PATH=$(npm root -g)
 node kit/check.cjs                 # every built page that uses the kit
 node kit/check.cjs DA40-Oil.html   # one page
+TOUCH=1 node kit/check.cjs         # the same with fingers on a phone screen
 ```
+
+The check drags every handle and fails when a handle changes nothing or when its part moves against the hand.
+
+A view name in a link must not be the id of an element in the page, or the browser scrolls to that element. `test-portal.cjs names` in the repository root checks this for every lab.
 
 Add `?look=full` to a page address to see the full picture on a machine without a graphics processor (slow), or `?look=lite` for the plain one. Test both: selection and handles must work without the full picture too.
 

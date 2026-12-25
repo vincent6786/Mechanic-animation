@@ -12,6 +12,8 @@ CAM = "45  Lighting"
 ORIGINS = {MAG: (0, -1120, 0), SW: (-1130, 0, 0), FIRE: (1130, 0, 0)}
 NAMES = {MAG: "Mag_section", SW: "Switch_section", FIRE: "Bore_section"}
 DRIVEN = []
+# Control points of the high-voltage leads, in mm. The page runs a pulse along them.
+ROUTES = {}
 ZERO = (0, 0, 0)
 ORDER = [1, 3, 2, 4]
 SIDES = [("L", -1, "Blue"), ("R", 1, "Gold")]
@@ -141,6 +143,7 @@ def engine():
                     (s * 245, y - 52, -178),
                     (s * 282, y, -142),
                 ]
+            ROUTES["Harness_" + side + str(num)] = [[round(v, 1) for v in q] for q in route]
             p.hose(route, 8.4, ma, 12, 7)
             for z, r, t, m in [
                 (86, 16, 21, "Steel"),
@@ -228,7 +231,8 @@ def internal():
         True,
     )
     p.tube((0, -36, 0), "y", 14, 15, "Graphite", 8, bevel=1)
-    make(p, (8, 0, -38), "rotor")
+    # The cam leads by 45 degrees, so the lobe lifts the point as the spark leaves.
+    make(p, (8, 0, -38), "rotor", index=1)
     p = Part("Moving_contact", MAG, "points")
     p.block((75, 0, 0), (164, 15, 12), "Rim", 5, 2, "y")
     p.block((83, 0, -13), (15, 16, 20), "Graphite", 5, 2, "y")
@@ -286,18 +290,23 @@ def internal():
 def switch():
     p = Part("Key_bezel", SW, "key")
     for r, y, t, m in [
-        (122, 4, 37, "Body"),
-        (116, -18, 14, "Nickel"),
-        (107, -28, 10, "Panel"),
+        (141, 4, 37, "Body"),
+        (135, -18, 14, "Nickel"),
+        (127, -28, 10, "Panel"),
         (61, -35, 13, "Steel"),
         (52, -42, 8, "Graphite"),
     ]:
         p.tube((0, y, 73), "y", r, t, m, 64, bevel=3)
-    for i, (labeltext, a) in enumerate([("R", -58), ("L", 0), ("BOTH", 58)]):
+    # The five positions in turning order.
+    for labeltext, a in [("OFF", -90), ("R", -45), ("L", 0), ("BOTH", 45), ("START", 90)]:
         v = radians(a)
-        word("Position_" + labeltext, labeltext, SW, "key", 87 * sin(v), -35, 73 + 87 * cos(v), 17)
-        p.tube((69 * sin(v), -34, 73 + 69 * cos(v)), "y", 3, 3, "Bone", 14)
-    p.bolt((0, -42, -11), "y", 9, "Rim", -1)
+        size = 16 if len(labeltext) > 1 else 20
+        r = 101 if abs(a) == 90 else 99
+        # word() shifts long words to the left. Undo that so each name sits over its dot.
+        x = r * sin(v) + len(labeltext) * size * 0.29
+        word("Position_" + labeltext, labeltext, SW, "key", x, -35, 73 + r * cos(v), size)
+        p.tube((69 * sin(v), -34, 73 + 69 * cos(v)), "y", 3.4, 3, "Bone", 14)
+    p.bolt((0, -42, -35), "y", 9, "Rim", -1)
     make(p)
     p = Part("Key_pointer", SW, "key")
     p.tube(ZERO, "y", 39, 33, "Nickel", 44, bevel=4)
@@ -357,7 +366,7 @@ def switch():
 
 
 def chamber():
-    # End view down the bore. Each band is clipped to the circular chamber with a narrow leading edge.
+    # End view down the bore. The page draws the charge and the flame on this face.
     p = Part("Cylinder_head", FIRE, "chamber")
     p.tube((0, 27, 0), "y", 217, 51, "Body", 96, bevel=5)
     for r, w, y, m in [
@@ -368,8 +377,6 @@ def chamber():
     ]:
         ring(p, 0, y, 0, r, w, 19, m)
     p.tube((0, 0, 0), "y", 156, 12, "Panel", 96, bevel=4)
-    for r in [148, 116, 80, 42]:
-        ring(p, 0, -7, 0, r, 1.5, 3, "Steel")
     screw_ring(p, 0, -11, 0, 191, 12)
     make(p)
     for side, d, ma in SIDES:
@@ -400,48 +407,3 @@ def chamber():
         p = Part("Collar_" + side, FIRE, "plug" + side)
         p.tube(ZERO, "x", 28, 9, "Live" + side, 28, inner=16, bevel=1)
         make(p, (324 * d, -31, 0), "enabled", side)
-        # Circular wavefronts spreading across a projected charge.
-        for k in range(16):
-            bands = [
-                Part("Front_" + side + "_" + str(k) + suffix, FIRE, "burn") for suffix in ("_Near", "_Far")
-            ]
-            for j in range(64):
-
-                def at(i, r):
-                    a = TAU * i / 64
-                    return Vector((d * (125 - r * cos(a)), 0, r * sin(a)))
-
-                poly = [
-                    at(j, k * 18 + 0.01),
-                    at(j, (k + 1) * 18),
-                    at(j + 1, (k + 1) * 18),
-                    at(j + 1, k * 18 + 0.01),
-                ]
-                # Clip the wavefront tiles against the bore wall.
-                clipped = []
-                for a, b in zip(poly, poly[1:] + poly[:1]):
-                    if a.length < 154:
-                        clipped.append(a)
-                    if (a.length < 154) != (b.length < 154):
-                        lo, hi = (a, b) if a.length < 154 else (b, a)
-                        for _ in range(9):
-                            m = (lo + hi) * 0.5
-                            if m.length < 154:
-                                lo = m
-                            else:
-                                hi = m
-                        clipped.append(lo)
-                # When both plugs fire, the two fronts meet and stop at the median plane.
-                for p, sign in zip(bands, (d, -d)):
-                    half = []
-                    for a, b in zip(clipped, clipped[1:] + clipped[:1]):
-                        if sign * a.x >= 0:
-                            half.append(a)
-                        if a.x * b.x < 0:
-                            half.append(a.lerp(b, -a.x / (b.x - a.x)))
-                    if len(half) >= 3:
-                        indices = p.loop(half)
-                        p.face(indices if d < 0 else indices[::-1], "Fire")
-            for p, kind in zip(bands, ("wave", "far")):
-                if p.verts:
-                    make(p, (0, -10, 0), kind, side, k)

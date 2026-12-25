@@ -45,7 +45,7 @@
    </div>
    <section id="status">
     <div class="explain"><small id="event"></small><h2 id="state"></h2><p id="caption"></p></div>
-    <div class="legend"><span>Ship battery</span><span>Emergency pack</span><span>Alternator</span></div>
+    <div class="legend"><span>Ship battery</span><span>Emergency pack</span><span>Alternator</span><span>External power</span></div>
    </section>
  </section>
  <aside>
@@ -54,9 +54,12 @@
  <button data-case="0">Battery only</button><button data-case="1">Normal</button><button data-case="2">Fail ALT</button><button data-case="3">ESS only</button><button data-case="4">Depleted</button><button data-case="5">Emergency</button></div>
  <section class="reading"><div><small>ALTERNATOR</small><b id="alt"></b></div><div><small>SHIP BATTERY</small><b id="bat"></b></div></section>
  <section class="switches"><small>SWITCHES</small>
+ <button id="ext"><span>External power</span><b></b></button>
  <button id="av"><span>Avionics master</span><b></b></button>
  <button id="iso"><span>ESS BUS</span><b></b></button>
  <button id="emg"><span>Horizon emergency</span><b></b></button></section>
+ <section class="breakers"><small>BREAKERS · LIT = PULLED</small>
+ <div><button data-cb="pfd">PFD</button><button data-cb="gia1">GIA 1</button><button data-cb="mfd">MFD</button><button data-cb="gia2">GIA 2</button><button data-cb="gma">GMA</button></div></section>
  <section class="power"><small>BUS POWER</small>
  <div><span>Essential</span><b id="essB"></b></div>
  <div><span>Main</span><b id="mainB"></b></div>
@@ -78,7 +81,9 @@
 <dialog id="guide">
  <button id="close" aria-label="Close guide">×</button>
  <small>DA40-180 · G1000</small><h2>Follow the power</h2>
-<p>Start at Normal. The dots show the direction of supply. Green shows alternator power, blue shows the ship battery, and amber shows the independent emergency pack. Dim lines are inactive. The switch labeled ESS BUS controls isolation. Essential is powered in normal operation too.</p>
+<p>Start at Normal. The bright runs on the wires show the direction of supply. Green shows alternator power, blue shows the ship battery, and amber shows the independent emergency pack. Violet shows external power. Dark wires carry nothing. The switch labeled ESS BUS controls isolation. Essential is powered in normal operation too.</p>
+<h3>Breakers and external power</h3>
+<p>Each of the five branches on Buses has a breaker. Click it to pull or push it. A pulled breaker cuts only its own branch. Click the external power receptacle with the engine stopped to connect a ground source.</p>
 <h3>Separate failure from isolation</h3>
 <p>Choose G1000 and Fail ALT. The modeled battery still supplies all connected buses. Select ESS BUS to isolate the battery and Essential from Main. Compare the PFD, MFD and equipment lamps. The simplified PFD adds engine data in composite mode.</p>
 <p>Depleted jumps to a hypothetical loss of usable ship power. The separate Horizon emergency switch supplies the standby gyro and floodlight. No G1000 screens run from that pack.</p>

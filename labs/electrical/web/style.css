@@ -2312,3 +2312,40 @@ aside {
   max-height: 85%;
   overflow: auto;
 }
+
+/* External power and the branch breakers */
+:root {
+  --ext: #b98cff;
+}
+.legend span:nth-child(4):before {
+  background: var(--ext);
+}
+.breakers small {
+  display: block;
+  margin-bottom: 6px;
+}
+.breakers div {
+  display: flex;
+  gap: 4px;
+}
+.breakers button {
+  flex: 1;
+  min-height: 30px;
+  padding: 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #101f2d;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.breakers button[aria-pressed='true'] {
+  background: #402e34;
+  border-color: #ff9979;
+  color: #ffb4a0;
+}
+.switches button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

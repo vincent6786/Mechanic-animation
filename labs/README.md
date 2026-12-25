@@ -44,6 +44,19 @@ The build uses the checked-in models, bundles four viewers and writes **dist/DA4
 
 Explore the airframe, inspect the cockpit and trace control inputs to the moving parts. The Three.js viewer uses the same keyframes as the Blender project. The original standalone engine viewer is included below.
 
+## Operate the parts in the picture
+
+The 3D labs share these controls. Their code is the [lab kit](kit/README.md).
+
+| To do this | Use |
+| --- | --- |
+| Read about a part | Point at it to see its name. Click it for the description, then choose **Zoom to part** |
+| Operate a part | Drag a part with a round marker. A switch also answers a click |
+| Practise the part names | Press **F**. The lab names a part and you click it |
+| Change the view | Press **1** to **9**, or open the view by link, for example `DA40-Oil.html#pump` |
+| Turn the view | Drag the background and scroll or pinch to zoom. **H** returns to the start |
+| Show or hide the labels | Press **L** |
+
 ## IO-360-M1A starter and combustion lab
 
 Open **dist/DA40-Engine-Lab.html** after building. Select **Starter** to follow the battery and relay, then **Pinion** to see the teeth engage. Compare **Preignition** and **Detonation** with **Key moment** or pause and switch cases at the same crank angle. The [engine lab guide](enginelab/README.md) covers the controls, build steps, references and simplifications.

@@ -1,6 +1,7 @@
 """DA40-180, legacy G1000. Exploded functional model. Drawing units in mm."""
 
 from common import *
+from math import acos, atan2
 
 SYS = "81  Distribution"
 PANEL = "82  Flight deck"
@@ -11,6 +12,11 @@ ORIGINS = {SYS: (0, 0, 0), PANEL: (0, 1600, 0), LOAD: (0, 3200, 0), AUX: (0, 480
 NAMES = {k: v + "_mount" for k, v in zip(ORIGINS, ["Circuit", "Panel", "Loads", "Standby"])}
 DRIVEN = []
 ZERO = (0, 0, 0)
+# Live wires as polylines in mm, in the direction of normal supply. The page draws the current on them.
+RUNS = []
+# The five branches with their own circuit breaker.
+BRANCHES = [("pfd", "PFD", 165), ("gia1", "GIA 1", 65), ("mfd", "MFD", -90), ("gia2", "GIA 2", -200), ("gma", "GMA 1347", -290)]
+BUS_OF = dict(pfd="ess", gia1="ess", mfd="main", gia2="av", gma="av")
 
 
 def setup():
@@ -69,69 +75,74 @@ def led(g, key, pos, drive, r=9, mat="Green"):
     finish(p, pos, drive)
 
 
-def wire(g, key, route, x1, z1, x2, z2, y=-17, n=2, r=6):
+def wire(g, key, route, points, y=-17, r=6):
     p = Part(key + "_wire", g, key)
-    p.bar((x1, y, z1), (x2, y, z2), r, "Blue", 16)
-    finish(p, route=route)
-    for i in range(n):
-        p = Part(key + "_current", g, key)
-        ball(p, ZERO, [r * 1.61] * 3, "Ivory", 10)
-        o = finish(p, (x1, y - 3, z1), "dot", route)
-        o["offset"] = i / n
-        o["dx"] = x2 - x1
-        o["dz"] = z2 - z1
-        o["rate"] = 148 / max(80, ((x2 - x1) ** 2 + (z2 - z1) ** 2) ** 0.5)
+    for (x1, z1), (x2, z2) in zip(points, points[1:]):
+        p.bar((x1, y, z1), (x2, y, z2), r, "Dark", 12)
+    for x, z in points[1:-1]:
+        ball(p, (x, y, z), (r, r, r), "Dark")
+    for x, z in (points[0], points[-1]):
+        p.tube((x, y, z), "y", r + 4, 15, "Brass", 16, bevel=1)
+    finish(p)
+    RUNS.append(dict(route=route, layer=g[:2], points=[[x, y, z] for x, z in points]))
 
 
 def relay(g, key, x, z, drive):
+    """Coil on an iron yoke below, moving contact above, seen from the front."""
     p = Part(key + "_relay", g, key)
-    block(p, x, z + 17, 122, 88, "Frame", 1, 21, 12)
-    block(p, x, z + 17, 110, 77, "Dark", -11, 5, 9)
+    block(p, x, z - 12, 128, 116, "Casing", 4, 16, 10)
+    p.tube((x, -20, z - 42), "x", 13, 92, "Forged steel", 20, bevel=1)
+    for j in range(17):
+        p.tube((x - 32 + j * 4, -20, z - 42), "x", 23, 3.4, "Bronze", 24, bevel=0.8)
     for s in [-1, 1]:
+        p.tube((x + s * 38, -20, z - 42), "x", 27, 6, "Graphite", 24, bevel=1)
+        block(p, x + s * 51, z - 22, 9, 52, "Forged steel", -20, 16, 2)
         p.tube((x + s * 42, -23, z), "y", 13, 22, "Bronze", 24, bevel=2)
         p.bolt((x + s * 42, -36, z), "y", 7, "Nickel", -1)
     finish(p)
     p = Part(key + "_blade", g, key)
     p.bar((0, 0, 0), (84, 0, 0), 7, "Brass", 16)
+    block(p, 42, -9, 14, 12, "Forged steel", 0, 10, 2)
     for a in [0, 84]:
         p.tube((a, -2, 0), "y", 10, 12, "Bronze", 24, bevel=2)
     finish(p, (x - 42, -41, z), drive)
 
 
 def battery(g, key, x, z, small=False):
-    k = 0.81 if small else 1
+    """Lead-acid battery with the front cut open: cells, plates and two posts."""
+    k = 0.78 if small else 1
     p = Part(key + "_case", g, key)
-    block(p, 0, 0, 221 * k, 141 * k, "Casing", 0, 132 * k, 14)
-    block(p, 0, 62 * k, 231 * k, 26 * k, "Frame", 0, 146 * k, 6)
-    block(p, 0, -65 * k, 228 * k, 13 * k, "Frame", 0, 142 * k, 4)
+    block(p, x, z, 224 * k, 140 * k, "Casing", 30 * k, 76 * k, 10)
+    block(p, x, z - 66 * k, 232 * k, 14 * k, "Frame", 0, 140 * k, 4)
     for s in [-1, 1]:
-        block(p, s * 86 * k, -4 * k, 16 * k, 150 * k, "Steel", 0, 153 * k, 4)
-        p.tube(
-            (s * 73 * k, 0, 86 * k),
-            "z",
-            19 * k,
-            28 * k,
-            "Red edge" if s > 0 else "Graphite",
-            24,
-            bevel=2,
-        )
-        p.bolt((s * 73 * k, 0, 99 * k), "z", 10 * k, "Brass")
-        block(p, s * 73 * k, 61 * k, 11 * k, 2.4 * k, "Ink", -74 * k, 2, 1)
+        block(p, x + s * 110 * k, z - 4 * k, 9 * k, 134 * k, "Frame", -8 * k, 76 * k, 2)
+    block(p, x, z + 56 * k, 230 * k, 24 * k, "Frame", 0, 138 * k, 6)
+    for i in range(6):
+        cx = x + (i - 2.5) * 35 * k
+        block(p, cx, z - 10 * k, 31 * k, 98 * k, "Glass", -6 * k, 6 * k, 2)
+        for j in range(5):
+            block(
+                p, cx + (j - 2) * 5.6 * k, z - 15 * k, 3 * k, 82 * k,
+                "Forged steel" if j % 2 else "Aluminum", -13 * k, 9 * k, 0.5,
+            )
+        block(p, cx, z + 32 * k, 24 * k, 6 * k, "Bronze", -15 * k, 8 * k, 1)
+        p.tube((cx, -30 * k, z + 72 * k), "z", 10 * k, 10 * k, "Graphite", 20, bevel=2)
+    for s in [-1, 1]:
+        p.tube((x + s * 88 * k, -48 * k, z + 79 * k), "z", 17 * k, 22 * k, "Red edge" if s > 0 else "Graphite", 24, bevel=2)
+        p.tube((x + s * 88 * k, -48 * k, z + 94 * k), "z", 9 * k, 14 * k, "Nickel", 16, bevel=1)
+        block(p, x + s * 88 * k, z + 56 * k, 13 * k, 3 * k, "Ink", -71 * k, 2, 1)
         if s > 0:
-            block(p, s * 73 * k, 61 * k, 2.4 * k, 11 * k, "Ink", -74 * k, 2, 1)
-    block(p, 0, 0, 132 * k, 74 * k, "Dark", -67 * k, 4, 6)
-    block(p, 0, 31 * k, 130 * k, 7 * k, "Orange" if small else "Blue", -70 * k, 3, 2)
-    finish(p, (x, 0, z))
-    txt(g, key, "EMER" if small else "24 V", x, z + 5 * k, 32 * k, "Ink", -72 * k)
-    txt(g, key, "PACK" if small else "BATTERY", x, z - 20 * k, 15 * k, "Edge", -72 * k)
+            block(p, x + s * 88 * k, z + 56 * k, 3 * k, 13 * k, "Ink", -71 * k, 2, 1)
+    finish(p)
+    txt(g, key, "EMER PACK" if small else "24 V BATTERY", x, z + 54 * k, 17 * k, "Ink", -73 * k)
     p = Part(key + "_terminal", g, key)
     p.hose(
         [
-            (x + 73 * k, 0, z + 102 * k),
-            (x + 97 * k, 0, z + 109 * k),
-            (x + 133 * k, 0, z + 93 * k),
-            (x + 137 * k, -17, z + 28 * k),
-            (x + 147 * k, -17, z),
+            (x + 88 * k, -48 * k, z + 100 * k),
+            (x + 112 * k, -40 * k, z + 106 * k),
+            (x + 134 * k, -30, z + 80 * k),
+            (x + 134 * k, -20, z + 16 * k),
+            (x + 140 * k, -17, z),
         ],
         7,
         "Red edge",
@@ -139,93 +150,159 @@ def battery(g, key, x, z, small=False):
     finish(p)
 
 
-def system():
-    battery(SYS, "battery", -532, 165)
+def alternator(x, z, ex, ez):
+    """Belt-driven alternator with cooling slots and fan. The engine pulley is at ex, ez."""
     p = Part("Generator", SYS, "alternator")
-    p.tube(ZERO, "y", 116, 136, "Steel", 64, bevel=5)
-    for i in range(24):
-        a = i * TAU / 24
-        p.bar((111 * cos(a), -77, 111 * sin(a)), (111 * cos(a), 70, 111 * sin(a)), 8, "Edge", 12)
-        p.bar((86 * cos(a), -79, 86 * sin(a)), (56 * cos(a), -79, 56 * sin(a)), 8, "Bronze", 12)
-    for y in [-70, 52]:
-        p.tube((0, y, 0), "y", 126, 18, "Aluminum", 64, inner=91, bevel=3)
-    p.tube((0, -87, 0), "y", 97, 15, "Forged steel", 48, inner=86)
-    for i in range(6):
-        a = TAU * i / 6
-        p.bolt((108 * cos(a), -79, 108 * sin(a)), "y", 9, "Nickel", -1)
-        p.bar((90 * cos(a), -91, 90 * sin(a)), (30 * cos(a), -91, 30 * sin(a)), 7, "Edge")
-    p.tube((127, 0, 0), "x", 17, 37, "Brass", 6)
-    finish(p, (-532, 0, -78))
+    p.tube((x, 20, z), "y", 92, 112, "Aluminum", 56, bevel=12)
+    for i in range(18):
+        a = i * TAU / 18
+        p.bar((x + 91 * cos(a), -16, z + 91 * sin(a)), (x + 91 * cos(a), 56, z + 91 * sin(a)), 5.5, "Dark", 8)
+    p.tube((x, -38, z), "y", 80, 8, "Graphite", 48, bevel=1)
+    for a in [pi / 2, -pi / 6, 7 * pi / 6]:
+        p.tube((x + 101 * cos(a), -10, z + 101 * sin(a)), "y", 16, 40, "Aluminum", 20, inner=7, bevel=2)
+    p.tube((x + 98, -5, z), "x", 14, 30, "Brass", 6)
+    finish(p)
+    # Fan and pulley turn together.
     p = Part("Drive_pulley", SYS, "alternator")
-    p.tube(ZERO, "y", 55, 42, "Steel", 48, bevel=4)
-    for y in [-18, 12]:
-        p.tube((0, y, 0), "y", 62, 5, "Nickel", 48, bevel=1)
-    p.bolt((0, -25, 0), "y", 20, "Brass", -1)
-    for i in range(8):
-        a = i * TAU / 8
-        p.tube((38 * cos(a), -22, 38 * sin(a)), "y", 9, 4, "Graphite", 16)
-    block(p, 0, 49, 7, 21, "Ivory", -25, 4, 1)
-    finish(p, (-532, -122, -78), "rotor")
-    for k, z, lamp in [("ess", 165, "ESSENTIAL"), ("main", -78, "MAIN"), ("av", -265, "AVIONICS")]:
-        x = 145 if k != "av" else 210
-        width = 380 if k != "av" else 250
-        p = Part("Busbar_" + k, SYS, k)
-        block(p, x, z, width + 20, 72, "Casing", 0, 38, 12)
-        block(p, x, z, width, 51, "Track", -22, 12, 7)
-        for a in [-1, 1]:
-            p.bolt((x + a * (width / 2 - 20), -29, z), "y", 10, "Brass", -1)
-        finish(p)
-        p = Part("Rail_" + k, SYS, k)
-        block(p, x, z, width - 80, 44, "Blue", -29, 3, 5)
-        finish(p, route=k)
-        blockp = Part("Badge_" + k, SYS, k)
-        block(blockp, x, z, width - 91, 35, "Dark", -32, 3, 3)
-        finish(blockp)
-        txt(SYS, k, lamp, x, z, 23, "Ink", -35)
-        wire(SYS, k, k, 336, z, 463, z)
-        p = Part("Load_" + k, SYS, k)
-        block(p, 542, z, 176, 100, "Frame", 0, 82, 11)
-        block(p, 542, z, 160, 86, "Dark", -42, 6, 8)
-        finish(p)
-        txt(SYS, k, {"ess": "PFD", "main": "MFD", "av": "GIA 2"}[k], 552, z + 8, 26, "Ink", -49)
-        txt(
-            SYS,
-            k,
-            {"ess": "COM 1 + ADC", "main": "FANS", "av": "COM 2 + AFCS"}[k],
-            542,
-            z - 20,
-            14,
-            "Edge",
-            -49,
-        )
-        led(SYS, k, (491, -51, z + 9), k, 9)
-    wire(SYS, "battery", "bat", -385, 165, -164, 165, n=3)
-    wire(SYS, "ess", "ess", -164, 165, -49, 165, n=1)
-    wire(SYS, "alternator", "alt", -394, -78, -164, -78, n=3)
-    wire(SYS, "main", "main", -164, -78, -49, -78, n=1)
+    for i in range(11):
+        a = i * TAU / 11
+        p.bar((30 * cos(a), 6, 30 * sin(a)), (75 * cos(a + 0.34), 0, 75 * sin(a + 0.34)), 6, "Nickel", 8)
+    p.tube((0, 6, 0), "y", 34, 12, "Steel", 32, bevel=2)
+    for y in [-30, -12]:
+        p.tube((0, y, 0), "y", 48, 6, "Nickel", 40, bevel=1.5)
+    p.tube((0, -21, 0), "y", 39, 14, "Steel", 40)
+    p.bolt((0, -35, 0), "y", 16, "Brass", -1)
+    block(p, 0, 34, 6, 18, "Ivory", -34, 3, 1)
+    finish(p, (x, -62, z), "rotor")
+    p = Part("Engine_pulley", SYS, "alternator")
+    for y in [-9, 9]:
+        p.tube((0, y, 0), "y", 62, 6, "Forged steel", 48, inner=46, bevel=1.5)
+    p.tube((0, 0, 0), "y", 53, 14, "Steel", 48, inner=44)
+    for i in range(5):
+        a = i * TAU / 5
+        p.bar((0, 0, 0), (48 * cos(a), 0, 48 * sin(a)), 7, "Steel", 10)
+    p.tube((0, -4, 0), "y", 18, 30, "Nickel", 24, bevel=2)
+    finish(p, (ex, -83, ez), "engineRotor")
+    p = Part("Belt", SYS, "belt")
+    # Two arcs and the two straight runs between them.
+    dx, dz = x - ex, z - ez
+    d, base = (dx * dx + dz * dz) ** 0.5, atan2(dz, dx)
+    r1, r2 = 57, 45
+    off = acos((r1 - r2) / d)
+    loop = [(ex + r1 * cos(a), ez + r1 * sin(a)) for a in samples(base + off, base + TAU - off, 22)]
+    loop += [(x + r2 * cos(a), z + r2 * sin(a)) for a in samples(base - off, base + off, 14)]
+    for (x1, z1), (x2, z2) in zip(loop, loop[1:] + loop[:1]):
+        p.bar((x1, -83, z1), (x2, -83, z2), 7, "Hose", 10)
+        ball(p, (x2, -83, z2), (7, 7, 7), "Hose")
+    finish(p)
+
+
+def breaker(key, x, z):
+    """Push-pull breaker seen from the side. A white band shows when it is out."""
+    p = Part("cb_" + key + "_body", SYS, "cb_" + key)
+    block(p, x, z - 4, 62, 36, "Casing", -12, 34, 6)
+    p.tube((x, -26, z + 18), "z", 14, 10, "Nickel", 6, bevel=1)
+    for s in [-1, 1]:
+        p.tube((x + s * 30, -17, z), "x", 9, 10, "Brass", 16, bevel=1)
+    finish(p)
+    p = Part("cb_" + key + "_cap", SYS, "cb_" + key)
+    p.tube((0, 0, -13), "z", 7, 26, "Nickel", 16)
+    p.tube((0, 0, -4), "z", 9.5, 9, "Ivory", 20)
+    p.tube((0, 0, 8), "z", 16, 17, "Graphite", 28, bevel=4)
+    finish(p, (x, -26, z + 27), "cb_" + key)
+
+
+def receptacle(x, z):
+    p = Part("Ext_socket", SYS, "external")
+    block(p, x, z, 130, 84, "Aluminum", 8, 22, 14)
+    p.tube((x + 6, -10, z), "y", 33, 22, "Dark", 40, inner=26, bevel=2)
+    for dx, r in [(-10, 8), (13, 8)]:
+        p.tube((x + 6 + dx, -12, z), "y", r, 18, "Brass", 20, bevel=2)
+    p.tube((x + 6, -12, z - 18), "y", 4, 16, "Brass", 12)
+    for dx in [-51, 51]:
+        for dz in [-28, 28]:
+            p.bolt((x + dx, -4, z + dz), "y", 5, "Steel", -1)
+    finish(p)
+    # The ground cart plug, shown only while connected.
+    p = Part("Ext_plug", SYS, "external")
+    p.tube((x + 6, -44, z), "y", 30, 52, "Vermilion", 36, bevel=6)
+    p.tube((x + 6, -74, z), "y", 18, 14, "Graphite", 24, bevel=3)
+    p.hose([(x + 6, -76, z), (x - 26, -90, z - 4), (x - 62, -66, z - 26), (x - 112, -40, z - 34)], 11, "Hose", 12, 8)
+    finish(p, ZERO, "ext")
+    txt(SYS, "external", "EXT PWR", x, z - 60, 17, "Edge", -10)
+
+
+def busbar(k, name, z, x1, z_low=None, z_high=None):
+    p = Part("Busbar_" + k, SYS, k)
+    block(p, (x1 + 150) / 2, z, 150 - x1 + 18, 34, "Bronze", -14, 14, 4)
+    if z_low is not None:
+        block(p, 150, (z_low + z_high) / 2, 24, z_high - z_low + 24, "Bronze", -14, 14, 4)
+    for x in [x1 + 10, 150]:
+        p.bolt((x, -24, z), "y", 9, "Nickel", -1)
+    for zz in [z_low, z_high] if z_low is not None else []:
+        p.bolt((150, -24, zz), "y", 8, "Nickel", -1)
+    for x in [x1 + 34, 112]:
+        p.tube((x, 8, z), "y", 12, 30, "Ceramic", 16, bevel=2)
+    finish(p)
+    # A strip on the bar glows while the bus has power.
+    p = Part("Rail_" + k, SYS, k)
+    block(p, (x1 + 150) / 2, z, 150 - x1 - 30, 9, "Blue", -23, 3, 3)
+    finish(p, route=k)
+    txt(SYS, k, name, (x1 + 138) / 2, z + 34, 22, "Ink", -30)
+
+
+def system():
+    battery(SYS, "battery", -545, 110)
+    alternator(-480, -135, -612, -268)
+    receptacle(-545, 285)
+    busbar("ess", "ESSENTIAL", 115, -105, 65, 165)
+    busbar("main", "MAIN", -90, -105)
+    busbar("av", "AVIONICS", -250, 15, -290, -200)
+    wire(SYS, "battery", "bat", [(-405, 110), (-330, 110)])
+    wire(SYS, "battery", "src", [(-330, 110), (-250, 110)])
+    wire(SYS, "ess", "ess", [(-250, 110), (-105, 115)])
+    wire(SYS, "external", "ext", [(-480, 285), (-330, 285), (-330, 110)])
+    wire(SYS, "alternator", "alt", [(-367, -140), (-330, -140), (-330, -90), (-250, -90)])
+    wire(SYS, "main", "main", [(-250, -90), (-105, -90)])
     # Vertical tie, upper supply to lower main. A raised link shows isolation.
-    wire(SYS, "tie", "tie", -164, 165, -164, 81, n=1)
-    wire(SYS, "tie", "tie", -164, -3, -164, -78, n=1)
+    wire(SYS, "tie", "tie", [(-250, 110), (-250, 52)])
+    wire(SYS, "tie", "tie", [(-250, -32), (-250, -90)])
     p = Part("Bus_link", SYS, "tie")
-    block(p, -164, 39, 113, 130, "Frame", -5, 25, 10)
-    block(p, -164, 39, 96, 116, "Dark", -20, 6, 8)
-    for z in [81, -3]:
-        p.tube((-164, -31, z), "y", 13, 16, "Brass", 22)
+    block(p, -250, 10, 100, 122, "Casing", -2, 20, 10)
+    for z in [52, -32]:
+        p.tube((-250, -31, z), "y", 13, 16, "Brass", 22)
+    # Coil and iron core that open the contact.
+    p.tube((-283, -22, 10), "z", 7, 74, "Forged steel", 16)
+    for j in range(13):
+        p.tube((-283, -22, -14 + j * 4), "z", 13, 3.4, "Bronze", 20, bevel=0.8)
     finish(p)
     p = Part("Tie_contact", SYS, "tie")
-    p.bar(ZERO, (0, 0, -84), 8, "Bronze")
+    p.bar(ZERO, (0, 0, -84), 8, "Brass")
     p.bolt((0, -5, 0), "y", 10, "Brass", -1)
-    finish(p, (-164, -46, 81), "tieSwitch")
-    txt(SYS, "tie", "TIE", -263, 38, 23, "Edge", -38)
-    wire(SYS, "avRelay", "main", -164, -78, -164, -265, n=2)
-    wire(SYS, "avRelay", "main", -164, -265, -86, -265, n=1)
-    wire(SYS, "avRelay", "av", -2, -265, 84, -265, n=1)
-    relay(SYS, "avRelay", -44, -265, "avSwitch")
-    txt(SYS, "avRelay", "AV MASTER", -44, -170, 17, "Edge", -14)
-    for z in [165, -78]:
+    finish(p, (-250, -46, 52), "tieSwitch")
+    txt(SYS, "tie", "TIE", -172, 10, 22, "Edge", -20)
+    wire(SYS, "avRelay", "main", [(-250, -90), (-250, -250), (-177, -250)])
+    wire(SYS, "avRelay", "av", [(-93, -250), (15, -250)])
+    relay(SYS, "avRelay", -135, -250, "avSwitch")
+    txt(SYS, "avRelay", "AV MASTER", -135, -186, 16, "Edge", -20)
+    for z in [110, -90]:
         p = Part("Junction", SYS, "tie")
-        p.tube((-164, -22, z), "y", 13, 18, "Brass", 24, bevel=2)
+        p.tube((-250, -22, z), "y", 14, 18, "Brass", 24, bevel=2)
         finish(p)
+    for key, name, z in BRANCHES:
+        bus = BUS_OF[key]
+        wire(SYS, bus, bus, [(150, z), (262, z)])
+        wire(SYS, "cb_" + key, key, [(318, z), (425, z)])
+        breaker(key, 290, z)
+        role = "audio" if key == "gma" else key
+        p = Part("Load_" + key, SYS, role)
+        block(p, 522, z, 194, 74, "Frame", 0, 64, 9)
+        block(p, 522, z, 180, 62, "Dark", -33, 5, 6)
+        for dz in [-18, 0, 18]:
+            block(p, 614, z + dz, 12, 9, "Steel", 0, 50, 2)
+        finish(p)
+        txt(SYS, role, name, 534, z, 25 if key != "gma" else 21, "Ink", -39)
+        led(SYS, role, (448, -41, z), key, 9)
 
 
 def panel():
@@ -236,7 +313,7 @@ def panel():
         for z in [-207, 207]:
             p.bolt((x, 2, z), "y", 8, "Nickel", -1)
     finish(p)
-    for x, k, feed in [(-348, "pfd", "ess"), (348, "mfd", "main")]:
+    for x, k in [(-348, "pfd"), (348, "mfd")]:
         p = Part(k + "_bezel", PANEL, k)
         block(p, 0, 0, 582, 400, "Dark", -5, 64, 24)
         block(p, 0, 0, 570, 388, "Frame", -35, 17, 21)
@@ -261,7 +338,7 @@ def panel():
                 p.bolt((a, -49, z), "y", 5, "Nickel", -1)
         finish(p, (x, 0, 0))
         txt(PANEL, k, "PRIMARY FLIGHT" if k == "pfd" else "MULTIFUNCTION", x, 175, 16, "Edge", -54)
-        led(PANEL, k, (x - 200, -56, 175), feed, 5)
+        led(PANEL, k, (x - 200, -56, 175), k, 5)
         for a, t in [(-248, "NAV"), (248, "COM")]:
             txt(PANEL, k, t, x + a, 167, 11, "Ink", -55)
         # Native fallbacks. The interactive version adds a high-resolution display layer.
@@ -291,14 +368,14 @@ def panel():
             p.bar((-52, -11, -115), (101, -11, 122), 2, "Magenta")
             block(p, 32, 0, 7, 34, "Ink", -15, 2, 1)
             block(p, 32, 0, 32, 5, "Ink", -15, 2, 1)
-        finish(p, (x, -56, 0), feed)
+        finish(p, (x, -56, 0), k)
         p = Part(k + "_engine_strip", PANEL, k)
         block(p, 0, 0, 79, 308, "Dark", 0, 3, 2)
         for j in range(5):
             block(p, 0, 111 - 53 * j, 62, 7, "Frame", -4, 2, 1)
             block(p, 0, 111 - 53 * j, 40, 6, "Green", -6, 2, 1)
             block(p, 7, 111 - 53 * j, 3, 19, "Ink", -8, 2, 1)
-        finish(p, (x - 175, -77, 0), "composite" if k == "pfd" else "main")
+        finish(p, (x - 175, -77, 0), "composite" if k == "pfd" else "mfd")
     p = Part("Audio_panel", PANEL, "audio")
     block(p, 0, 0, 105, 396, "Dark", -20, 83, 11)
     for j in range(10):
@@ -315,6 +392,9 @@ def panel():
 
     # In the native model the annunciation is a red warning strip.
     txt(PANEL, "deck", "DA40-180     /     DC ELECTRICAL", 0, -217, 15, "Edge", -25)
+
+
+LAMPS = dict(ess0="pfd", ess3="gia1", main0="mfd", av0="gia2", av1="gma")
 
 
 def loads():
@@ -351,7 +431,7 @@ def loads():
             "av",
             "AVIONICS",
             431,
-            ["GPS  /  NAV  /  COM 2", "AUTOPILOT *", "DATALINK *", "DME *", "ADF *"],
+            ["GPS  /  NAV  /  COM 2", "AUDIO  ·  GMA 1347", "DATALINK *", "DME *", "ADF *"],
         ),
     ]
     for key, title, x, names in rows:
@@ -374,7 +454,7 @@ def loads():
             p.tube((x - 146, -74, z), "y", 14, 12, "Graphite", 24, bevel=2)
             finish(p)
             txt(LOAD, k, name, x + 4, z, 21.5, "Ink", -58)
-            led(LOAD, k, (x + 148, -61, z), key, 9)
+            led(LOAD, k, (x + 148, -61, z), LAMPS.get(k, key), 9)
         if key == "av":
             txt(LOAD, key, "* IF INSTALLED", x, -212, 18, "Edge", -50)
 
@@ -386,17 +466,13 @@ def standby():
     finish(p)
     txt(AUX, "ess", "ESSENTIAL", -438, 127, 24, "Ink", -33)
     led(AUX, "ess", (-518, -36, 127), "ess", 7)
-    wire(AUX, "feed", "feed", -340, 127, -103, 127)
-    wire(AUX, "feed", "feed", -103, 127, -103, 5, n=1)
-    wire(AUX, "reserve", "emer", -319, -121, -247, -121, n=1)
-    wire(AUX, "reserve", "emer", -163, -121, -103, -121, n=1)
-    wire(AUX, "reserve", "emer", -103, -121, -103, 5, n=1)
+    wire(AUX, "feed", "feed", [(-340, 127), (-103, 127), (-103, 5)])
+    wire(AUX, "reserve", "emer", [(-327, -121), (-247, -121)])
+    wire(AUX, "reserve", "emer", [(-163, -121), (-103, -121), (-103, 5)])
     relay(AUX, "emSwitch", -205, -121, "emSwitch")
     txt(AUX, "emSwitch", "EMER", -211, -190, 21)
-    wire(AUX, "standby", "standby", -103, 5, 125, 5)
-    wire(AUX, "standby", "standby", 125, 5, 125, 166, n=1)
-    wire(AUX, "standby", "standby", 125, 166, 233, 166, n=1)
-    wire(AUX, "standby", "standby", 125, 5, 233, 5, n=1)
+    wire(AUX, "standby", "standby", [(-103, 5), (233, 5)])
+    wire(AUX, "standby", "standby", [(125, 5), (125, 166), (233, 166)])
     p = Part("Gyro_casing", AUX, "gyro")
     block(p, 359, 0, 267, 264, "Casing", 0, 139, 29)
     for x in [-107, 107]:

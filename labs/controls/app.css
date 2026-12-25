@@ -271,7 +271,7 @@ p {
   border-color: var(--col);
   background: #21354a;
 }
-#path {
+#chain {
   color: var(--accent);
 }
 #lines,

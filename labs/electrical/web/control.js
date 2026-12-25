@@ -1,7 +1,11 @@
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(x, b));
+// Branches with their own circuit breaker.
+export const branches = ['pfd', 'gia1', 'mfd', 'gia2', 'gma'];
+// All breakers in and no external power.
+export const closed = { ext: 0, cb_pfd: 0, cb_gia1: 0, cb_mfd: 0, cb_gia2: 0, cb_gma: 0 };
 export function sample(program, t) {
   const [src, av, iso, emg] = program.steps[Math.floor(clamp(t, 0, 32) * 24 + 1e-6)];
-  return { src, av, iso, emg };
+  return { src, av, iso, emg, ...closed };
 }
 export const presets = [
   [0, 0, 0, 0],
@@ -24,27 +28,45 @@ export function phase(t) {
             ? 'panel'
             : 'standby';
 }
-export function rates({ src, av, iso, emg }) {
-  const ess = src !== 3,
-    main = ess && !iso;
+// External power is used with the engine stopped.
+export const extAllowed = (src) => src === 0 || src === 3;
+export function rates(s) {
+  const { src, av, iso, emg } = s,
+    ext = !!s.ext && extAllowed(src),
+    ess = src !== 3 || ext,
+    main = ess && !iso,
+    avionics = main && !!av,
+    pfd = ess && !s.cb_pfd,
+    mfd = main && !s.cb_mfd;
   return {
-    bat: ess,
+    ext,
+    bat: src !== 3 && !ext,
+    src: ess,
     alt: src === 1,
     tie: main,
     ess,
     main,
-    av: main && av,
-    composite: ess && !main,
-    normal: main,
+    av: avionics,
+    pfd,
+    gia1: ess && !s.cb_gia1,
+    mfd,
+    gia2: avionics && !s.cb_gia2,
+    gma: avionics && !s.cb_gma,
+    composite: pfd && !mfd,
     alarm: src === 2,
-    emer: emg,
-    standby: ess || emg,
+    emer: !!emg,
+    standby: ess || !!emg,
     feed: ess && !emg,
-    isolated: iso,
-    altFeed: src === 1,
-    shipFeed: ess && src !== 1,
   };
 }
+// The colour of the source that feeds a wire.
+export function colour(route, q) {
+  if (route === 'emer' || ((route === 'standby' || route === 'feed') && q.emer)) return 0xffa01e;
+  if (q.ext) return 0xb98cff;
+  return q.alt ? 0x22e0a0 : 0x2ba8ff;
+}
+// Current runs from the alternator into the battery while it is on line.
+export const way = (route, q) => (q.alt && ['bat', 'src', 'tie'].includes(route) ? -1 : 1);
 // soft(key, value) smooths a switch on screen. Without it the part goes straight to its position.
 export function motion(root) {
   const moving = [];
@@ -54,19 +76,14 @@ export function motion(root) {
   return function apply(s, t, angle = 4.8 * Math.max(0, t - 3), soft = (k, v) => v) {
     const q = rates(s);
     for (const o of moving) {
-      const { drive: k, base, rate, offset, dx, dz, route } = o.userData;
+      const { drive: k, base } = o.userData;
       if (k === 'rotor') o.rotation.set(0, 0, -angle);
+      else if (k === 'engineRotor') o.rotation.set(0, 0, (-angle * 45) / 57);
       else if (k === 'tieSwitch') o.rotation.set(0, 0, 0.93 * soft('iso', s.iso));
       else if (k === 'avSwitch') o.rotation.set(0, 0, 0.93 * (1 - soft('av', s.av)));
       else if (k === 'emSwitch') o.rotation.set(0, 0, 0.93 * (1 - soft('emg', s.emg)));
-      else if (k === 'dot') {
-        const sign = s.src === 1 && ['bat', 'tie'].includes(route) ? -1 : 1;
-        let u = sign * t * rate + offset;
-        u -= Math.floor(u);
-        o.position.x = base[0] + u * dx * 0.001;
-        o.position.y = base[2] + u * dz * 0.001;
-        o.scale.setScalar(Math.max(0.0001, Math.min(1, u * 10, (1 - u) * 10) * (q[route] ? 1 : 0)));
-      } else o.scale.setScalar(q[k] ? 1 : 0.0001);
+      else if (k.startsWith('cb_')) o.position.y = base[2] + 0.026 * soft(k, s[k]);
+      else o.scale.setScalar(q[k] ? 1 : 0.0001);
     }
   };
 }

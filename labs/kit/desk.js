@@ -6,7 +6,7 @@ export const css = /* css */ `
 .kit-tip span{color:#8fe9d8;font:500 11px Plex,ui-monospace,monospace}
 .kit-grips{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
 .kit-grip{all:unset;position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;box-sizing:border-box}
-.kit-grip[hidden]{display:none}
+[class^="kit-"][hidden]{display:none!important}
 .kit-grip:before{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid #fff;background:#71e3cf55;box-shadow:0 0 0 1px #08131dcc,0 2px 9px #0008;transition:inset .16s,background .16s}
 .kit-grip:after{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid #71e3cf;animation:kit-ping 2.6s ease-out infinite}
 .kit-grip:hover:before,.kit-grip.held:before{inset:5px;background:#71e3cfaa}

@@ -19,11 +19,11 @@ export const parts = {
   ],
   leadL: [
     'Left harness',
-    'Blue identifies the four leads from the left magneto. The animation uses an illustrative crossed harness. Two leads terminate at upper plugs and two at lower plugs.',
+    'Blue identifies the four leads from the left magneto. A bright pulse shows the lead that is firing. The crossed harness is illustrative: two upper and two lower plugs.',
   ],
   leadR: [
     'Right harness',
-    'The amber leads connect the right magneto to a separate plug in each of the same four cylinders.',
+    'The amber leads connect the right magneto to a separate plug in each of the same four cylinders. A bright pulse shows the firing lead.',
   ],
   rotor: [
     'Permanent magnet',
@@ -63,15 +63,15 @@ export const parts = {
   ],
   key: [
     'Ignition switch',
-    'BOTH leaves both primary grounding paths open. L grounds the right magneto. R grounds the left. Only run-up positions are shown.',
+    'OFF, R, L, BOTH, START. OFF grounds both magnetos. R grounds the left. L grounds the right. START turns the starter and springs back to BOTH.',
   ],
   groundL: [
     'Left P-lead',
-    'Selecting R closes the left grounding path. The left magneto continues to rotate with the engine but stops delivering sparks.',
+    'OFF and R close the left grounding path. The left magneto still turns with the engine but gives no spark.',
   ],
   groundR: [
     'Right P-lead',
-    'Selecting L normally closes this path. The no-drop example illustrates an open right grounding circuit.',
+    'OFF and L normally close this path. The no-drop example shows an open right grounding circuit.',
   ],
   plugL: [
     'Left-fed plug',
@@ -83,7 +83,7 @@ export const parts = {
   ],
   chamber: [
     'Cylinder 1',
-    'View down the bore. Orange bands illustrate flame propagation. Travel, timing and visible spark duration are exaggerated.',
+    'View down the bore. Blue is unburned charge. Bright edges are flame fronts. Travel, timing and spark duration are exaggerated.',
   ],
   burn: [
     'Flame front',
@@ -123,8 +123,8 @@ export const anchors = {
   contactR: ['Ground contact', 'Contact_R', [-88, 0, 0]],
   plugL: ['Left-fed plug', 'Bore_section', [-269, -54, 0]],
   plugR: ['Right-fed plug', 'Bore_section', [269, -54, 0]],
-  gapL: ['Spark gap', 'Bore_section', [-125, -36, 0]],
-  gapR: ['Spark gap', 'Bore_section', [125, -36, 0]],
+  gapL: ['Spark gap', 'Bore_section', [-125, -36, -26]],
+  gapR: ['Spark gap', 'Bore_section', [125, -36, -26]],
   chamber: ['Cylinder 1', 'Bore_section', [0, -13, 151]],
 };
 export const links = {

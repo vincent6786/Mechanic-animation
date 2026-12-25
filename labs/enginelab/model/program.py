@@ -92,13 +92,5 @@ def transform(o, t, q, lookup):
             z=z,
             scale=1 if [q["relay"], q["relay"], q["key"], q["key"], q["motor"]][i] else 0.00001,
         )
-    draw = {
-        "wave": a >= -25 + 4 * i and a < 89,
-        "early": (b == 2 and a >= -55 + 4 * i or b == 1 and a >= 6 + 1.3 * i) and a < 82,
-        "spot": b == 2 and a < 30 or b == 1 and 6 <= a < 23,
-        "arc": -25 <= a < -16,
-        "enabled": -25 <= a < -16,
-    }
-    if k == "shock":
-        return dict(scale=(0.08 + ((a - 6 + i * 7) % 21) / 21) if b == 1 and 6 <= a < 39 else 0.00001)
+    draw = {"arc": -25 <= a < -16, "enabled": -25 <= a < -16}
     return dict(scale=1 if draw[k] else 0.00001)

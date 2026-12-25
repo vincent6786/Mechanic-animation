@@ -73,7 +73,7 @@ def screw_ring(p, x, y, z, r, n=8):
 
 
 def chamber():
-    # End view down the bore. Each band is clipped to the circular chamber with a narrow leading edge.
+    # End view down the bore. The page draws the charge and the flame on this face.
     p = Part("Cylinder_head", FIRE, "chamber")
     p.tube((0, 27, 0), "y", 217, 51, "Body", 96, bevel=5)
     for r, w, y, m in [
@@ -84,8 +84,6 @@ def chamber():
     ]:
         ring(p, 0, y, 0, r, w, 19, m)
     p.tube((0, 0, 0), "y", 156, 12, "Panel", 96, bevel=4)
-    for r in [148, 116, 80, 42]:
-        ring(p, 0, -7, 0, r, 1.5, 3, "Steel")
     screw_ring(p, 0, -11, 0, 191, 12)
     make(p)
     for side, d, ma in SIDES:
@@ -119,49 +117,6 @@ def chamber():
         p = Part("Collar_" + side, FIRE, "plug" + side)
         p.tube(ZERO, "x", 28, 9, "Live" + side, 28, inner=16, bevel=1)
         make(p, (324 * d, -31, 0), "enabled", side)
-        fronts(side, d * 125, 0, "wave", "Fire", -11)
-
-
-def fronts(side, x, z, kind, mat, y):
-    for k in range(16):
-        p = Part("Front_" + side + "_" + str(k), FIRE, "burn" if kind == "wave" else "hot")
-
-        def at(i, r):
-            a = TAU * i / 80
-            return Vector((x + r * cos(a), 0, z + r * sin(a)))
-
-        for j in range(80):
-            r = k * 18 + 0.001
-            poly = [at(j, r), at(j, r + 18), at(j + 1, r + 18), at(j + 1, r)]
-            clipped = []
-            for a, b in zip(poly, poly[1:] + poly[:1]):
-                if a.length < 154:
-                    clipped.append(a)
-                if (a.length < 154) != (b.length < 154):
-                    lo, hi = (a, b) if a.length < 154 else (b, a)
-                    for _ in range(10):
-                        m = (lo + hi) * 0.5
-                        if m.length < 154:
-                            lo = m
-                        else:
-                            hi = m
-                    clipped.append(lo)
-            if len(clipped) >= 3:
-                p.face(p.loop(clipped), mat)
-        if p.verts:
-            make(p, (0, y - 0.1 * (side == "L"), 0), kind, side, k)
-
-
-def hotspot():
-    fronts("H", 0, 113, "early", "North", -13)
-    p = Part("Glowing_deposit", FIRE, "hot")
-    ball(p, ZERO, (11, 6, 11), "LiveR")
-    ball(p, (0, -4, 0), (6, 5, 6), "Arc")
-    make(p, (0, -21, 113), "spot")
-    for k in range(3):
-        p = Part("Pressure_ring_" + str(k), FIRE, "knock")
-        ring(p, 0, 0, 0, 100, 4, 2, "Arc")
-        make(p, (0, -22, 45), "shock", "", k)
 
 
 def engine():

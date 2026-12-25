@@ -32,7 +32,7 @@ The no-drop example shows one possible cause. The AFM also identifies incorrect 
 
 ## Scope
 
-This educational model represents two conventional magnetos on an IO-360-M1A. The harness routes are representative. Parts have been spread out to show their functions. The chamber is a projected end view. The flame bands, brightness, RPM response and timing are illustrative. The distributor rotates once for every two crankshaft revolutions. The presentation clock uses two seconds per four-stroke cycle independent of the displayed RPM. The switch view covers only the three run-up positions. Starting, shutdown, electronic ignition variants and maintenance procedures are outside its scope.
+This educational model represents two conventional magnetos on an IO-360-M1A. The harness routes are representative. Parts have been spread out to show their functions. The chamber is a projected end view. The flame fronts, brightness, RPM response and timing are illustrative. The distributor rotates once for every two crankshaft revolutions. The presentation clock uses two seconds per four-stroke cycle independent of the displayed RPM. The key switch has five positions: OFF, R, L, BOTH and START. The starter motor, shutdown procedures, electronic ignition variants and maintenance are outside its scope.
 
 ## Build and verify
 
@@ -46,7 +46,7 @@ npm run ignition:build
 
 With Blender 4.3.2 on the command path, use `npm run ignition:rebuild` to regenerate the scene, check the saved Blender project, validate the GLB, optimize the browser asset, compare the animation tracks with the JavaScript controls and bundle the offline viewer.
 
-- **build/DA40-Ignition.blend** opens on **Magneto**. Use the scene selector for **Engine**, **Switch**, **Combustion** or **Guided tour**. Each assembly has a camera. The master sequence has seven cuts. Frames 241, 337, 409 and 505 mark the four switch changes.
+- **build/DA40-Ignition.blend** opens on **Magneto**. Use the scene selector for **Engine**, **Switch**, **Combustion** or **Guided tour**. Each assembly has a camera. The master sequence has seven cuts. Frames 241, 337, 409 and 505 mark the four switch changes. Sparks and flame are drawn by the page, not by Blender.
 - **build/DA40-Ignition.glb** contains one 28-second animation with four assemblies arranged side by side in space. The browser isolates each assembly and supplies captions, labels and the tachometer. The separate compressed GLB in **ignition/assets** requires a meshopt decoder.
 - **model/assembly.py** builds the geometry and materials using the shared engine helpers. **model/program.py** drives the guided animation. **web/control.js** adds manual selection and example readings.
 

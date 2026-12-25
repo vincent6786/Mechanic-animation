@@ -8,7 +8,7 @@ node controls/test.mjs
 node controls/build.mjs
 ```
 
-Open dist/DA40-Flight-Controls.html offline in a WebGL 2 browser. Select a control and compare Aircraft, Control path, Cockpit, Linkage and Surface. Drag the stick for combined roll and pitch. The five manual controls remain independent. Use Play tour for the short guided animation. The stick pad is available on larger screens. Mobile users can combine inputs using the sliders.
+Open dist/DA40-Flight-Controls.html offline in a WebGL 2 browser. Select a control and compare Aircraft, Control path, Cockpit, Linkage and Surface. Drag the sticks, pedals, trim wheel, flap selector or a surface in the picture, or use the panel. The other parts of the same path follow. Drag the stick for combined roll and pitch. Moving a control starts a run along its rods or cables, which shows the order in which the parts pass the movement on. The five manual controls remain independent. Use Play tour for the short guided animation. The stick pad is available on larger screens. Mobile users can combine inputs using the sliders.
 
 To regenerate the asset, use Blender 4.3 from the repository root. The generator uses the shared aircraft/model and blender geometry modules.
 

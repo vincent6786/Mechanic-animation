@@ -46,7 +46,6 @@ function draw(c, isPfd, s, q) {
     text(q.alt ? 'ON LINE' : '0 A', 82, 514, q.alt ? 28 : 38, q.alt ? mint : '#ff795e');
   }
   box(0, 0, W, H, dark);
-  if (!q.ess || (!isPfd && !q.main)) return;
   if (isPfd) {
     const x = q.composite ? 515 : 430;
     box(0, 43, W, 225, '#1264b5');
@@ -142,10 +141,13 @@ function draw(c, isPfd, s, q) {
     engines();
   }
   box(0, 0, W, 44, dark);
-  text('NAV 1', 71, 31, 25, mint);
-  text(q.av ? 'NAV 2' : 'NAV 2  OFF', 234, 31, 22, q.av ? white : '#ffce75');
-  text('COM 1', 595, 31, 25, mint);
-  text(q.av ? 'COM 2' : 'COM 2  OFF', 759, 31, 22, q.av ? white : '#ffce75');
+  // Radio names show which integrated avionics unit has power.
+  const radio = (name, on, x, colour) =>
+    text(on ? name : name + '  OFF', x, 31, on ? 25 : 22, on ? colour : '#ffce75');
+  radio('NAV 1', q.gia1, 71, mint);
+  radio('NAV 2', q.gia2, 234, white);
+  radio('COM 1', q.gia1, 595, mint);
+  radio('COM 2', q.gia2, 759, white);
   box(0, 572, W, 44, dark);
   text(
     isPfd
@@ -186,55 +188,30 @@ export function screens(root) {
     root.getObjectByName('Panel_mount').add(plane);
     planes.push([canvas.getContext('2d'), plane, k, map]);
   }
-  let prev = '';
+  let prev = '',
+    before = null;
+  // A display that loses power fades within half a second. One that gets power lights up.
+  // Returns true while a display is still changing.
   return (s, q) => {
-    const code = JSON.stringify(s);
-    if (code === prev) return;
-    prev = code;
-    for (const [c, plane, k, map] of planes) {
-      draw(c, k === 'pfd', s, q);
-      map.needsUpdate = true;
+    const code = JSON.stringify(s),
+      now = performance.now(),
+      step = before === null ? 1 : Math.min(0.1, (now - before) / 1000) / 0.4;
+    before = now;
+    let busy = false;
+    for (const panel of planes) {
+      const [c, plane, k, map] = panel,
+        power = q[k] ? 1 : 0;
+      // The last picture stays on the glass while it fades.
+      if (code !== prev && power) {
+        draw(c, k === 'pfd', s, q);
+        map.needsUpdate = true;
+      }
+      panel[4] = panel[4] === undefined ? power : panel[4] + Math.max(-step, Math.min(step, power - panel[4]));
+      plane.material.emissiveIntensity = panel[4] ** 1.6;
+      if (panel[4] !== power) busy = true;
     }
+    prev = code;
+    if (!busy) before = null;
+    return busy;
   };
-}
-// Bus-view legends are baked into the GLB. Swap the ones that name equipment this aircraft does not have.
-export function relabel(root) {
-  for (const [name, body, size, color] of [
-    ['av_legend002', 'COM 2', 14, '#a9bccb'],
-    ['av1_legend', 'AUDIO  \u00b7  GMA 1347', 21.5, '#ffffff'],
-  ]) {
-    const old = root.getObjectByName(name),
-      canvas = document.createElement('canvas'),
-      c = canvas.getContext('2d'),
-      font = 'bold 64px Arial';
-    c.font = font;
-    canvas.width = Math.ceil(c.measureText(body).width) + 8;
-    canvas.height = 80;
-    c.font = font;
-    c.fillStyle = color;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(body, canvas.width / 2, 42);
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 4;
-    const k = (size * 0.001) / 64;
-    const plane = new T.Mesh(
-      new T.PlaneGeometry(canvas.width * k, canvas.height * k),
-      new T.MeshStandardMaterial({
-        color: 0x000000,
-        emissive: 0xffffff,
-        emissiveMap: map,
-        map,
-        transparent: true,
-        roughness: 1,
-        toneMapped: false,
-      }),
-    );
-    new T.Box3().setFromObject(old).getCenter(plane.position);
-    old.parent.worldToLocal(plane.position);
-    plane.userData = old.userData;
-    old.parent.add(plane);
-    old.removeFromParent();
-  }
 }

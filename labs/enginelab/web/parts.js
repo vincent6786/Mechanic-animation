@@ -92,7 +92,7 @@ export const parts = {
   ],
   wire: [
     'Starter wiring',
-    'Blue marks the control circuit. Red marks the heavy feed. Moving dots highlight the energized path.',
+    'Blue marks the control circuit. Red marks the heavy feed. Bright runs show which wires carry power.',
   ],
   key: [
     'Ignition switch',

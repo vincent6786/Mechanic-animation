@@ -6,7 +6,8 @@
 //   TOUCH=1 …   uses fingers on a phone screen (390 x 844) and also checks that nothing scrolls sideways
 //
 // A page passes when no script error occurs, a part shows its name under the pointer, a selected part opens
-// its card, every visible handle changes something, and the part finder opens and closes.
+// its card, every visible handle changes something and goes the way the hand goes, and the part finder opens
+// and closes.
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path'),
@@ -75,12 +76,21 @@ async function check(browser, file, port) {
         const seen = new Set([await see()]),
           top = await page.evaluate(() => scrollY);
         await down(at);
-        for (const [dx, dy] of [[26, -22], [48, 30], [-40, 44], [-30, -46]]) {
-          await drag([at[0] + dx, at[1] + dy]);
+        await pause(60);
+        // Compares the way of the hand with the way of the marker on the part: +1 same way, -1 against the hand.
+        const spot = () => page.evaluate((i) => (document.querySelectorAll('.kit-grip')[i].style.transform.match(/-?[\d.]+/g) ?? [0, 0]).map(Number), i);
+        let hand = [0, 0], part = await spot(), along = 0, way = 0;
+        for (const to of [[26, -22], [48, 30], [-40, 44], [-30, -46]]) {
+          await drag([at[0] + to[0], at[1] + to[1]]);
           await pause(70);
           if (touch) label = ((await text('.kit-tip')) ?? label).split(' · ')[0];
           seen.add(await see());
+          const now = await spot(), [hx, hy, px, py] = [to[0] - hand[0], to[1] - hand[1], now[0] - part[0], now[1] - part[1]];
+          along += hx * px + hy * py;
+          way += Math.hypot(hx, hy) * Math.hypot(px, py);
+          [hand, part] = [to, now];
         }
+        if (way > 150 && along / way < -0.15) fail.push(`${v}: "${label}" moves against the hand (${(along / way).toFixed(2)})`);
         await lift();
         await pause(120);
         if ((await page.evaluate(() => scrollY)) !== top) fail.push(`${v}: "${label}" scrolls the page`);

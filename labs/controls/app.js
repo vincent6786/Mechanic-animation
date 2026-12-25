@@ -115,7 +115,7 @@ function arrange(reframe = true) {
   all('#chapters button').forEach((b, i) => on(b, i === axis));
   all('[data-axis]').forEach((b) => b.closest('.axis').classList.toggle('active', +b.dataset.axis === axis));
   $('scene').textContent = names[axis].toUpperCase() + ' / ' + views[view].toUpperCase();
-  $('path').textContent = path[axis];
+  $('chain').textContent = path[axis];
   $('detail').textContent = details[axis];
   if (reframe) frame();
   dirty = true;
@@ -385,11 +385,11 @@ function grips() {
     node,
     label,
     range: [-1, 1],
-    get: () => state[i] * (more?.sign ?? 1),
-    pose: (v) => state.with(i, v * (more?.sign ?? 1)),
-    format: (v) => say(v * (more?.sign ?? 1), plus, minus),
+    get: () => state[i],
+    pose: (v) => state.with(i, v),
+    format: (v) => say(v, plus, minus),
     set: (v, done) => {
-      store(i, v * (more?.sign ?? 1));
+      store(i, v);
       if (done) more?.spring ? release([i]) : (held = false);
     },
     ...more,
@@ -421,7 +421,6 @@ function grips() {
   });
   const pedal = (node, label, role) =>
     one(2, node, label, 'Right rudder', 'Left rudder', { views: ['path', 'cockpit'], roles: [role], at: markOn(node, (b, m) => V(m.x, m.y, m.z)) });
-  // Seen from the side or far away, a surface hardly moves on screen. Dragging up then raises it.
   const surface = (i, node, label, plus, minus, role, more) =>
     one(i, node, label, plus, minus, { roles: [role], at: markOn(node, aft), ...more });
   return [
@@ -445,32 +444,16 @@ function grips() {
       format: (v) => detentNames[detents.indexOf(kit.hands.near({ stops: detents }, v))],
       set: (v) => store(5, v),
     },
-    surface(0, 'Aileron_L', 'Left aileron', 'Right roll', 'Left roll', 'aileronL', { sign: -1, spring: true }),
+    surface(0, 'Aileron_L', 'Left aileron', 'Right roll', 'Left roll', 'aileronL', { spring: true }),
     surface(0, 'Aileron_R', 'Right aileron', 'Right roll', 'Left roll', 'aileronR', { spring: true }),
-    surface(4, 'Trim_tab', 'Trim tab', 'Nose up', 'Nose down', 'tab', { sign: -1 }),
+    surface(4, 'Trim_tab', 'Trim tab', 'Nose up', 'Nose down', 'tab'),
     surface(1, 'Elevator', 'Elevator', 'Stick aft', 'Stick forward', 'elevator', {
       spring: true,
       at: markOn('Elevator', (b, m) => V(0.7, m.y, b.max.z - 0.02)),
     }),
-    // From the side the rudder swings toward the viewer. Dragging right or up means right rudder.
-    {
-      node: 'Rudder',
-      label: 'Rudder',
-      roles: ['rudder'],
+    surface(2, 'Rudder', 'Rudder', 'Right rudder', 'Left rudder', 'rudder', {
       at: markOn('Rudder', (b, m) => V(m.x, m.y, b.max.z - 0.03)),
-      plane: true,
-      range: [
-        [-1, 1],
-        [-1, 1],
-      ],
-      get: () => [state[2], 0],
-      pose: ([a, b]) => state.with(2, clamp(a + b)),
-      format: ([a, b]) => say(clamp(a + b), 'Right rudder', 'Left rudder'),
-      set: ([a, b], done) => {
-        store(2, clamp(a + b));
-        if (done) held = false;
-      },
-    },
+    }),
   ];
 }
 function bind() {

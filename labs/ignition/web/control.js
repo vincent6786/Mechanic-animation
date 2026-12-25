@@ -8,6 +8,8 @@ export const cases = {
 };
 export const limits = { drop: 175, difference: 50, baseline: 2000 };
 export const order = [1, 3, 2, 4];
+// The five switch positions in turning order.
+export const keys = ['OFF', 'R', 'L', 'BOTH', 'START'];
 export function assess({ L, R }) {
   const diff = Math.abs(L - R);
   return {
@@ -29,17 +31,25 @@ export function sample(program, t, fault = 'normal') {
   const prev = when === 14 ? 'R' : when === 21 ? 'L' : 'BOTH';
   return { fault, key, prev, when };
 }
+// Both ground paths are open on BOTH and START. OFF closes both.
 export function live(state, side) {
-  return state.key === 'BOTH' || state.key === side || (side === 'R' && state.fault === 'open');
+  const { key } = state;
+  return key === 'BOTH' || key === 'START' || key === side || (side === 'R' && state.fault === 'open');
 }
+const smooth = (u) => u * u * (3 - 2 * u);
 export function rpm(state, clock) {
   const example = cases[state.fault];
   const previous = state.from ?? limits.baseline - (example[state.prev] || 0);
+  const age = state.age ?? clock - state.when;
+  // Without spark the engine runs down. It stays still until the starter turns it.
+  if (state.key === 'OFF' || state.stopped) return Math.round(previous * (1 - smooth(clamp(age / 1.4))));
+  if (state.key === 'START') return 0;
   const settled = limits.baseline - (example[state.key] || 0);
-  const u = clamp((clock - state.when) / 0.75);
   const rough = state.fault === 'rough' && state.key === 'L' ? 9 * Math.sin(clock * 21) : 0;
-  return Math.round(previous + (settled + rough - previous) * u * u * (3 - 2 * u));
+  return Math.round(previous + (settled + rough - previous) * smooth(clamp(age / 0.75)));
 }
+// Radius of a flame front in mm, seen from the end of the bore. Below 0 there is no front yet.
+export const front = (clock) => ((clock % 2) - 0.04) * 330;
 // soft(key, value) smooths a switch on screen. Without it the part goes straight to its position.
 export function motion(root) {
   const drivers = [];
@@ -55,16 +65,16 @@ export function motion(root) {
       let show;
       switch (drive) {
         case 'rotor':
-          o.rotation.set(0, 0, 2 * Math.PI * t);
+          o.rotation.set(0, 0, 2 * Math.PI * t + (index * Math.PI) / 4);
           continue;
         case 'dist':
           o.rotation.set(0, 0, -Math.PI * t);
           continue;
         case 'points':
-          o.rotation.set(0, 0, 0.086 * Math.max(0, Math.cos(4 * Math.PI * t)));
+          o.rotation.set(0, 0, 0.086 * Math.max(0, Math.sin(4 * Math.PI * t)));
           continue;
         case 'key':
-          o.rotation.set(0, 0, ((1 - soft('key', st.turn ?? { R: 0, L: 1, BOTH: 2 }[st.key])) * 58 * Math.PI) / 180);
+          o.rotation.set(0, 0, ((2 - soft('key', st.turn ?? keys.indexOf(st.key))) * Math.PI) / 4);
           continue;
         case 'contact':
           o.rotation.set(0, 0, (bank === 'R' ? -1 : 1) * (active ? 0.49 : 0));
@@ -76,21 +86,13 @@ export function motion(root) {
           show = !active;
           break;
         case 'post':
-          show = live(st, st.inspect || 'L') && order[idx] === index && age % 0.5 < 0.16;
+          show = !st.still && live(st, st.inspect || 'L') && order[idx] === index && age % 0.5 < 0.12;
           break;
         case 'flash':
-          show = active && order[idx] === index && age % 0.5 < 0.16;
+          show = !st.still && active && order[idx] === index && age % 0.5 >= 0.08 && age % 0.5 < 0.18;
           break;
         case 'arc':
-          show = active && age < 0.18;
-          break;
-        case 'far':
-        case 'wave':
-          show =
-            active &&
-            (drive === 'wave' || !live(st, bank === 'L' ? 'R' : 'L')) &&
-            age >= 0.04 + index * 0.054 &&
-            age < 0.18 + index * 0.054;
+          show = !st.still && active && age < 0.18;
           break;
         default:
           throw Error('Unknown motion ' + drive);
