@@ -25,6 +25,7 @@ export function phase(t) {
             ? 'port'
             : 'servo';
 }
+// soft(key, value) smooths a switch on screen. Without it the part goes straight to its position.
 export function motion(root, program) {
   const markers = [],
     parts = [];
@@ -33,7 +34,7 @@ export function motion(root, program) {
     if (drive === 'flow') markers.push([o, program.paths[path]]);
     else if (drive) parts.push(o);
   });
-  return function apply(st, t) {
+  return function apply(st, t, soft = (k, v) => v) {
     const { tank, pump, throttle, mixture } = st;
     const { air, flow } = rates(st);
     const angle = ((4 + 82 * throttle) * Math.PI) / 180;
@@ -47,7 +48,8 @@ export function motion(root, program) {
       const { drive, base } = o.userData;
       switch (drive) {
         case 'selector':
-          o.rotation.set(0, tank < 0 ? Math.PI : tank ? 0 : -Math.PI / 2, 0);
+          // Left, off and right are a quarter turn apart.
+          o.rotation.set(0, ((soft('tank', tank) - 1) * Math.PI) / 2, 0);
           break;
         case 'boost':
           o.scale.setScalar(pump ? 1 : 0.001);

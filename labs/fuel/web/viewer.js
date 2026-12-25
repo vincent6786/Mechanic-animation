@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
+import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Fuel.glb';
 import program from '../assets/motion.json';
 import { motion, sample, rates, clamp, phase } from './control.js';
@@ -17,14 +17,13 @@ const canvas = $('model'),
   scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.003, 60);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, orbit, root, apply, software;
+let kit, renderer, orbit, root, apply, software;
 let w = 0,
   h = 0,
   view = 'aircraft',
   labels = true,
   wide = false,
   selected = null,
-  down = null,
   dirty = true,
   last = 0;
 let demo = true,
@@ -36,16 +35,10 @@ let demo = true,
 const coloured = new Map();
 const objects = [],
   marks = [],
-  meshes = new Map(),
-  ray = new T.Raycaster();
+  meshes = new Map();
 const mkey = (o) => o.userData.role;
 function lights() {
-  const env = new RoomEnvironment(),
-    gen = new T.PMREMGenerator(renderer);
-  scene.environment = gen.fromScene(env, 0.023).texture;
-  scene.environmentIntensity = 0.61;
-  gen.dispose();
-  env.dispose();
+  studio(renderer, scene);
   function sun(color, p, x, y, z) {
     const o = new T.DirectionalLight(color, p);
     o.position.set(x, y, z);
@@ -121,8 +114,9 @@ function choose(role) {
     $('partTitle').textContent = parts[role][0];
     $('partText').textContent = parts[role][1];
   }
+  const shown = kit?.focus(role);
   for (const [mesh, info] of meshes) {
-    const lit = role && mkey(info.owner) === role;
+    const lit = !shown && role && mkey(info.owner) === role;
     mesh.material.emissive.copy(info.glow);
     mesh.material.emissiveIntensity = lit ? 0.54 : info.power;
     if (lit) mesh.material.emissive.set(0x0db8d6);
@@ -201,6 +195,8 @@ function updateLabels() {
   }
 }
 function setView(id) {
+  const moved = kit && view !== id;
+  if (moved) kit.cut();
   view = id;
   $('wide').hidden = view !== 'aircraft';
   on($('wide'), wide);
@@ -210,6 +206,7 @@ function setView(id) {
   buildLabels();
   choose(null);
   frame();
+  if (moved) kit.arrive();
 }
 function slider(el, n) {
   el.value = n;
@@ -357,6 +354,69 @@ function zoom(k) {
   camera.updateProjectionMatrix();
   dirty = true;
 }
+const percent = (v) => Math.round(v * 100) + '%';
+// Parts that can be operated in the 3D view. The fields are explained in kit/hands.js.
+function grips() {
+  // Turning a shaft by hand stops the run and moves the model clock.
+  const turn = (views, node, label, at) => ({
+    views,
+    node,
+    at,
+    label,
+    steps: 96,
+    range: () => [clock - 4, clock + 4],
+    get: () => clock,
+    pose: (v) => ({ ...state, clock: v }),
+    set: (v) => {
+      if (demo || playing) manual();
+      playing = false;
+      clock = v;
+      dirty = true;
+      playIcon();
+      display();
+    },
+  });
+  const slide = (views, node, key, label, at) => ({
+    views,
+    node,
+    at,
+    label,
+    format: percent,
+    get: () => state[key],
+    pose: (v) => ({ ...state, [key]: v }),
+    set: (v) => edit(key, v),
+  });
+  return [
+    {
+      views: ['supply'],
+      node: 'Selector_handle',
+      at: [80, 0, 30],
+      key: 'tank',
+      label: 'Fuel selector',
+      range: [-1, 1],
+      stops: [-1, 0, 1],
+      format: (v) => (v < -0.4 ? 'Left' : v > 0.4 ? 'Right' : 'Off'),
+      get: () => state.tank,
+      pose: (v) => ({ ...state, tank: v }),
+      set: (v) => edit('tank', v),
+    },
+    {
+      views: ['supply'],
+      roles: ['boost'],
+      at: [0, -1417, 740],
+      label: 'Electric fuel pump',
+      stops: [0, 1],
+      format: (v) => (v > 0.5 ? 'On' : 'Off'),
+      get: () => +!!state.pump,
+      pose: () => state,
+      set: (v, done) => done && edit('pump', v > 0.5),
+    },
+    slide(['servo'], 'Throttle_plate', 'throttle', 'Throttle plate', [0, -60, 56]),
+    slide(['servo'], 'Idle_plate', 'throttle', 'Idle valve, linked to the throttle', [0, -70, -58]),
+    slide(['servo'], 'Mixture_plate', 'mixture', 'Mixture plate', [0, -56, 50]),
+    turn(['port'], 'Crank_throw', 'Crankshaft', [-81, -34, 0]),
+  ];
+}
 function bind() {
   all('[data-view]').forEach(
     (b) =>
@@ -408,7 +468,7 @@ function bind() {
   };
   $('home').onclick = () => {
     choose(null);
-    frame();
+    kit.home();
   };
   $('out').onclick = () => zoom(0.8);
   $('in').onclick = () => zoom(1.25);
@@ -432,26 +492,6 @@ function bind() {
       $('play').click();
     }
   });
-  canvas.addEventListener(
-    'pointerdown',
-    (e) => (down = e.button === 0 && e.isPrimary ? [e.clientX, e.clientY] : null),
-  );
-  canvas.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-    const r = canvas.getBoundingClientRect();
-    ray.setFromCamera(
-      { x: (2 * (e.clientX - r.left)) / w - 1, y: 1 - (2 * (e.clientY - r.top)) / h },
-      camera,
-    );
-    const clickable = [];
-    root.traverseVisible((o) => {
-      if (o.isMesh && meshes.has(o) && !['flow', 'airframe'].includes(meshes.get(o).owner.userData.role))
-        clickable.push(o);
-    });
-    const hit = ray.intersectObjects(clickable, false)[0];
-    choose(hit ? mkey(meshes.get(hit.object).owner) : null);
-    down = null;
-  });
   new ResizeObserver(resize).observe(stage);
 }
 function step(now) {
@@ -469,13 +509,13 @@ function step(now) {
     }
     if (orbit.enableDamping) orbit.update();
     if (dirty) {
-      apply(state, clock);
+      apply(state, clock, kit.ease);
       for (const [mesh, info] of coloured) {
         const active = info.side === state.tank;
         mesh.material.color.set(active ? 0xd4751d : 0x10616b);
         mesh.material.emissive.set(active ? 0x3d1c05 : 0x00171b);
       }
-      renderer.render(scene, camera);
+      kit.render();
       updateLabels();
       display();
       dirty = false;
@@ -490,9 +530,7 @@ async function start() {
     alpha: true,
     powerPreference: 'high-performance',
   });
-  const gl = renderer.getContext(),
-    ext = gl.getExtension('WEBGL_debug_renderer_info');
-  software = ext && /swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  software = isSoftware(renderer);
   renderer.setPixelRatio(software ? 1 : Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -510,7 +548,7 @@ async function start() {
     let owner = o;
     while (owner && !owner.userData.layer) owner = owner.parent;
     if (!owner) return;
-    o.material = o.material.clone();
+    o.material = finish(o.material.clone());
     const role = owner.userData.role;
     if (['left', 'right'].includes(role) && ['Tank', 'Fuel'].includes(o.material.name))
       coloured.set(o, { side: role === 'left' ? -1 : 1 });
@@ -552,6 +590,32 @@ async function start() {
   orbit.enableDamping = !software && !reduce;
   orbit.dampingFactor = 0.14;
   orbit.addEventListener('change', () => (dirty = true));
+  kit = attach({
+    canvas,
+    stage,
+    renderer,
+    scene,
+    camera,
+    orbit,
+    root,
+    software,
+    reduce,
+    meshes,
+    parts,
+    anchors,
+    links,
+    role: mkey,
+    wake: () => (dirty = true),
+    view: () => view,
+    labels: () => labels,
+    selected: () => selected,
+    current: () => state,
+    apply: (s) => apply(s, s.clock ?? clock),
+    choose,
+    frame,
+    hold: manual,
+    handles: grips(),
+  });
   bind();
   resize();
   setView(view);

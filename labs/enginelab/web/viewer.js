@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
+import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Engine-Lab.glb';
 import program from '../assets/motion.json';
 import { motion, sample, clamp, phase } from './control.js';
@@ -17,13 +17,12 @@ const canvas = $('model'),
   scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.003, 60);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, orbit, root, apply, software;
+let kit, renderer, orbit, root, apply, software;
 let w = 0,
   h = 0,
   view = 'engine',
   labels = true,
   selected = null,
-  down = null,
   dirty = true,
   last = 0;
 let demo = true,
@@ -38,16 +37,10 @@ let paint,
   cylinder = 1;
 const objects = [],
   marks = [],
-  meshes = new Map(),
-  ray = new T.Raycaster();
+  meshes = new Map();
 const mkey = (o) => o.userData.role;
 function lights() {
-  const env = new RoomEnvironment(),
-    gen = new T.PMREMGenerator(renderer);
-  scene.environment = gen.fromScene(env, 0.023).texture;
-  scene.environmentIntensity = 0.61;
-  gen.dispose();
-  env.dispose();
+  studio(renderer, scene);
   function sun(color, p, x, y, z) {
     const o = new T.DirectionalLight(color, p);
     o.position.set(x, y, z);
@@ -115,8 +108,9 @@ function choose(role) {
 
     $('partText').textContent = parts[role][1];
   }
+  const shown = kit?.focus(role);
   for (const [mesh, info] of meshes) {
-    const lit = role && mkey(info.owner) === role;
+    const lit = !shown && role && mkey(info.owner) === role;
     mesh.material.emissive.copy(info.glow);
     mesh.material.emissiveIntensity = lit ? 0.54 : info.power;
     if (lit && !mesh.material.emissiveMap) mesh.material.emissive.set(0x0db8d6);
@@ -198,6 +192,8 @@ function updateLabels() {
   }
 }
 function setView(id) {
+  const moved = kit && view !== id;
+  if (moved) kit.cut();
   view = id;
 
   $('viewname').textContent = views[id][0].toUpperCase();
@@ -207,6 +203,7 @@ function setView(id) {
   choose(null);
 
   frame();
+  if (moved) kit.arrive();
 }
 const isStart = () => view === 'starter' || view === 'mesh';
 const limit = () => (problem ? 8.95 : 10.6);
@@ -495,6 +492,52 @@ function zoom(k) {
   camera.updateProjectionMatrix();
   dirty = true;
 }
+// Parts that can be operated in the 3D view. The fields are explained in kit/hands.js.
+function grips() {
+  const crank = (views, node, label, at) => ({
+    views,
+    node,
+    at,
+    label,
+    steps: 96,
+    range: () => [state.theta - 720, state.theta + 720],
+    format: (v) => Math.round(((v % 720) + 720) % 720) + '°',
+    get: () => state.theta,
+    pose: (v) => ({ ...state, theta: v }),
+    set: (v) => {
+      scrubTo(((v % 720) + 720) % 720);
+      display();
+    },
+  });
+  return [
+    crank(['cut', 'train'], 'Crankshaft', 'Crankshaft', [55, 151, 0]),
+    crank(['engine'], 'Starter_ring_and_prop_flange', 'Propeller flange', [0, 334, 146]),
+    {
+      views: ['starter'],
+      node: 'Key',
+      at: [0, 7, 28],
+      label: 'Key switch, START',
+      stops: [0, 1],
+      pose: (v) => ({ ...state, key: v > 0.5 }),
+      format: () => 'Start sequence',
+      get: () => +!!state.key,
+      set: (v, done) => done && startCase(problem),
+    },
+    {
+      views: ['mesh'],
+      node: 'Starter_pinion',
+      at: [0, 8, 13],
+      label: 'Starter pinion',
+      range: [2.4, 3.6],
+      get: () => clamp(clock, 2.4, 3.6),
+      pose: (v) => ({ ...sample(program, v, problem), clock: v }),
+      set: (v) => {
+        scrubTo(v);
+        display();
+      },
+    },
+  ];
+}
 function bind() {
   all('[data-seek]').forEach((el) => {
     el.style.left = (+el.dataset.seek / 32) * 100 + '%';
@@ -583,7 +626,7 @@ function bind() {
   };
   $('home').onclick = () => {
     choose(null);
-    frame();
+    kit.home();
   };
   $('out').onclick = () => zoom(0.8);
   $('in').onclick = () => zoom(1.25);
@@ -606,25 +649,6 @@ function bind() {
       e.preventDefault();
       $('play').click();
     }
-  });
-  canvas.addEventListener(
-    'pointerdown',
-    (e) => (down = e.button === 0 && e.isPrimary ? [e.clientX, e.clientY] : null),
-  );
-  canvas.addEventListener('pointerup', (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
-    const r = canvas.getBoundingClientRect();
-    ray.setFromCamera(
-      { x: (2 * (e.clientX - r.left)) / w - 1, y: 1 - (2 * (e.clientY - r.top)) / h },
-      camera,
-    );
-    const clickable = [];
-    root.traverseVisible((o) => {
-      if (o.isMesh && meshes.has(o) && o.matrixWorld.getMaxScaleOnAxis() > 0.001) clickable.push(o);
-    });
-    const hit = ray.intersectObjects(clickable, false)[0];
-    choose(hit ? mkey(meshes.get(hit.object).owner) : null);
-    down = null;
   });
   new ResizeObserver(resize).observe(stage);
 }
@@ -657,7 +681,7 @@ function step(now) {
     if (dirty) {
       apply(state, clock);
       if (view === 'fire') paint(state);
-      renderer.render(scene, camera);
+      kit.render();
       updateLabels();
       display();
       dirty = false;
@@ -672,9 +696,7 @@ async function start() {
     alpha: true,
     powerPreference: 'high-performance',
   });
-  const gl = renderer.getContext(),
-    ext = gl.getExtension('WEBGL_debug_renderer_info');
-  software = ext && /swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+  software = isSoftware(renderer);
   renderer.setPixelRatio(software ? 1 : Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -693,7 +715,7 @@ async function start() {
     let owner = o;
     while (owner && !owner.userData.layer) owner = owner.parent;
     if (!owner) return;
-    o.material = o.material.clone();
+    o.material = finish(o.material.clone());
     o.castShadow = o.receiveShadow = true;
     meshes.set(o, { owner, glow: o.material.emissive.clone(), power: o.material.emissiveIntensity });
   });
@@ -704,6 +726,32 @@ async function start() {
   orbit.enableDamping = !software && !reduce;
   orbit.dampingFactor = 0.14;
   orbit.addEventListener('change', () => (dirty = true));
+  kit = attach({
+    canvas,
+    stage,
+    renderer,
+    scene,
+    camera,
+    orbit,
+    root,
+    software,
+    reduce,
+    meshes,
+    parts,
+    anchors,
+    links,
+    role: mkey,
+    wake: () => (dirty = true),
+    view: () => view,
+    labels: () => labels,
+    selected: () => selected,
+    current: () => state,
+    apply: (s) => apply(s, s.clock ?? clock),
+    choose,
+    frame,
+    hold: () => manual(playing),
+    handles: grips(),
+  });
   bind();
   resize();
   setView(view);

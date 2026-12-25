@@ -45,19 +45,20 @@ export function rates({ src, av, iso, emg }) {
     shipFeed: ess && src !== 1,
   };
 }
+// soft(key, value) smooths a switch on screen. Without it the part goes straight to its position.
 export function motion(root) {
   const moving = [];
   root.traverse((o) => {
     if (o.userData.drive) moving.push(o);
   });
-  return function apply(s, t, angle = 4.8 * Math.max(0, t - 3)) {
+  return function apply(s, t, angle = 4.8 * Math.max(0, t - 3), soft = (k, v) => v) {
     const q = rates(s);
     for (const o of moving) {
       const { drive: k, base, rate, offset, dx, dz, route } = o.userData;
       if (k === 'rotor') o.rotation.set(0, 0, -angle);
-      else if (k === 'tieSwitch') o.rotation.set(0, 0, 0.93 * s.iso);
-      else if (k === 'avSwitch') o.rotation.set(0, 0, 0.93 * (1 - s.av));
-      else if (k === 'emSwitch') o.rotation.set(0, 0, 0.93 * (1 - s.emg));
+      else if (k === 'tieSwitch') o.rotation.set(0, 0, 0.93 * soft('iso', s.iso));
+      else if (k === 'avSwitch') o.rotation.set(0, 0, 0.93 * (1 - soft('av', s.av)));
+      else if (k === 'emSwitch') o.rotation.set(0, 0, 0.93 * (1 - soft('emg', s.emg)));
       else if (k === 'dot') {
         const sign = s.src === 1 && ['bat', 'tie'].includes(route) ? -1 : 1;
         let u = sign * t * rate + offset;

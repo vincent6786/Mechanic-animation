@@ -40,12 +40,13 @@ export function rpm(state, clock) {
   const rough = state.fault === 'rough' && state.key === 'L' ? 9 * Math.sin(clock * 21) : 0;
   return Math.round(previous + (settled + rough - previous) * u * u * (3 - 2 * u));
 }
+// soft(key, value) smooths a switch on screen. Without it the part goes straight to its position.
 export function motion(root) {
   const drivers = [];
   root.traverse((o) => {
     if (o.userData.drive) drivers.push(o);
   });
-  return function apply(st, t) {
+  return function apply(st, t, soft = (k, v) => v) {
     const age = t % 2,
       idx = Math.floor(age * 2);
     for (const o of drivers) {
@@ -63,7 +64,7 @@ export function motion(root) {
           o.rotation.set(0, 0, 0.086 * Math.max(0, Math.cos(4 * Math.PI * t)));
           continue;
         case 'key':
-          o.rotation.set(0, 0, (-{ L: 0, R: -58, BOTH: 58 }[st.key] * Math.PI) / 180);
+          o.rotation.set(0, 0, ((1 - soft('key', st.turn ?? { R: 0, L: 1, BOTH: 2 }[st.key])) * 58 * Math.PI) / 180);
           continue;
         case 'contact':
           o.rotation.set(0, 0, (bank === 'R' ? -1 : 1) * (active ? 0.49 : 0));
