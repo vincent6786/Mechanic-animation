@@ -40,13 +40,7 @@ for scene in ["Engine", "Mechanism", "Section"]:
     o = at(scene, 12)
     assert isclose(o["Camshaft"].rotation_euler.y, -o["Crankshaft"].rotation_euler.y / 2, abs_tol=0.0001)
     assert o["Piston_1"].location.x > 0
-for t, spot, arc, wave in [
-    (18, False, False, False),
-    (18.5, False, True, False),
-    (24.5, True, False, True),
-    (28, True, False, False),
-]:
-    o = at("Chamber", t)
-    for obj, active in [("Glowing_deposit", spot), ("Plug_arc_L", arc), ("Pressure_ring_0", wave)]:
-        assert (o[obj].scale.x > 0.01) == active, (obj, t)
+# The page itself draws the charge, the flame and the glowing deposit.
+for t, arc in [(18, False), (18.5, True), (24.5, False), (28, False)]:
+    assert (at("Chamber", t)["Plug_arc_L"].scale.x > 0.01) == arc, t
 print("Blender scenes, starter, shaft, cam and combustion checks passed.")

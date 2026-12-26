@@ -44,11 +44,12 @@ for sec, pfd, mfd, strip, alarm in [
         ("Alt_flag", alarm),
     ]:
         assert (panel[key].scale.x > 0.5) == bool(v), (sec, key, v)
+LAMPS = {"ess": 6, "main": 7, "av": 3}  # users with a lamp on each bus
 for sec, ess, main, av in [(1, 1, 1, 0), (8, 1, 1, 1), (12, 1, 1, 1), (19, 1, 0, 0), (30, 0, 0, 0)]:
     row = at("Loads", sec)
     for key, v in [("ess", ess), ("main", main), ("av", av)]:
         signals = [o for o in row.values() if o.get("drive") == key]
-        assert len(signals) >= 6 and all((o.scale.x > 0.5) == bool(v) for o in signals)
+        assert len(signals) == LAMPS[key] and all((o.scale.x > 0.5) == bool(v) for o in signals)
 assert at("Circuit", 14)["Tie_contact"].rotation_euler.y == 0
 assert at("Circuit", 17)["Tie_contact"].rotation_euler.y < -0.9
 for sec, active in [(12, True), (28, False), (30, True)]:

@@ -34,7 +34,7 @@ for scene in scenes:
     if scene.name == "Engine":
         for t, side in [(0, "LR"), (10, "R"), (14, "LR"), (18, "L"), (22, "LR")]:
             for i, cyl in enumerate([1, 3, 2, 4]):
-                scene.frame_set(t * 24 + 1 + i * 12)
+                scene.frame_set(t * 24 + 4 + i * 12)  # 0.1 s later the pulse has reached the plug
                 for mag in "LR":
                     assert lit("Flash_" + mag + str(cyl)) == (mag in side)
     if scene.name == "Magneto":
@@ -42,6 +42,7 @@ for scene in scenes:
         assert lit("Output_1")
         assert isclose(part("Rotating_magnet").rotation_euler.y, -8 * pi, abs_tol=1e-4)
         assert isclose(part("Distributor_gear").rotation_euler.y, 4 * pi, abs_tol=1e-4)
+        scene.frame_set(100)  # the points start to open with the spark and are widest 0.12 s later
         assert part("Moving_contact").rotation_euler.y < -0.08
         scene.frame_set(103)
         assert abs(part("Moving_contact").rotation_euler.y) < 1e-5

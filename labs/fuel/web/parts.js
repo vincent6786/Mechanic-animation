@@ -53,7 +53,7 @@ export const parts = {
   ],
   drain: [
     'Drain valve',
-    'Open it before flight to take a fuel sample. Water is heavier than fuel, so it comes out first.',
+    'Open it before flight to take a fuel sample. Water is heavier than fuel, so it comes out first and stays at the bottom of the glass. Drain again until the sample is clean. In real life 100LL is light blue and water is clear. Here amber is fuel and blue is water.',
   ],
   vent: [
     'Tank vents',
@@ -65,7 +65,7 @@ export const parts = {
   ],
   tankdrain: [
     'Tank drain',
-    'It drains the low point beside the finger screen. Take a sample before flight. There are three drains: each wing and the gascolator.',
+    'It drains the low point beside the finger screen. Take a sample before flight and look for water and dirt. There are three drains: each wing and the gascolator.',
   ],
   meter: [
     'Fuel flow sensor',

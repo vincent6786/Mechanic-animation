@@ -41,7 +41,7 @@ const amber = { type: 'liquid', color: 0xffa51f, core: 0xfff2c8, grow: 0.8, peri
   mist = { type: 'spray', color: 0x48e8c0, core: 0xffffff, count: 150, drop: 0.42, spread: 3.2, period: 0.55 },
   haze = { type: 'spray', color: 0x9af2da, core: 0xffffff, count: 340, drop: 0.46, spread: 6, period: 5 },
   charge = { type: 'spray', color: 0x7fdcff, core: 0xffffff, count: 120, drop: 0.36, spread: 3, period: 1 },
-  water = { type: 'spray', color: 0x6fc4ff, core: 0xffffff, count: 26, drop: 0.95, spread: 1.6, period: 0.7 },
+  water = { type: 'spray', color: 0x6fc4ff, core: 0xffffff, count: 60, drop: 1.7, spread: 1.1, period: 0.6 },
   tankFuel = { ...water, color: 0xffa51f, core: 0xfff2c8 },
   // Air through a bench tank vent: a narrow bundle, small enough for the valve.
   sip = { type: 'air', color: 0x2f9dff, core: 0xe4f3ff, grow: 0.75, lines: 5, reach: 9, period: 1 };
@@ -57,6 +57,11 @@ const seeThrough = { 'Bench glass': 0.2, 'Bench fuel': 0.75, 'Bench bowl fuel': 
 let dry = 0,
   seen = 0;
 const drainUntil = {};
+// A glass below each bench drain takes the sample: height of its foot below the drain, height and radius.
+const glassOf = { drain: [0.137, 0.07, 0.03], drainL: [0.091, 0.05, 0.022], drainR: [0.091, 0.05, 0.022] };
+const samples = {};
+let bowlWater = 1, // what is left of the water in the gascolator bowl
+  bowl;
 const style = (kind, key) => {
   if (key.startsWith('Bench_drain')) return /drain[LR]/.test(key) ? tankFuel : water;
   if (key.startsWith('Bench_vent')) return sip;
@@ -340,7 +345,7 @@ function lesson() {
 function display() {
   const { tank, pump, throttle, mixture } = state;
   const { air, flow } = rates(state);
-  const [title, caption] = lesson();
+  const [title, caption] = (view === 'supply' && sampleText()) || lesson();
   $('state').textContent = title;
   $('caption').textContent = caption;
   $('event').textContent =
@@ -405,10 +410,88 @@ function edit(k, v) {
 function turnValve(v) {
   edit('tank', v === 220 ? -1 : v === 140 ? 1 : 0);
 }
-// A drain stays open for a moment and then closes by itself.
+// A drain stays open until its glass is full and then closes by itself.
 function openDrain(key, open) {
   edit(key, open);
-  drainUntil[key] = open ? performance.now() + 2600 : 0;
+  drainUntil[key] = open ? performance.now() + 3400 : 0;
+  if (open) Object.assign(samples[key], { water: 0, fuel: 0 });
+}
+function addGlasses() {
+  const material = (name) => {
+    let found;
+    root.traverse((o) => o.isMesh && o.material.name === name && (found = o.material));
+    return found;
+  };
+  const o = root.getObjectByName('Bench_gascolator_water');
+  bowl = { o, base: new T.Box3().setFromObject(o).min.y, y: o.position.y, scale: o.scale.y };
+  for (const [key, [drop, height, radius]] of Object.entries(glassOf)) {
+    const tap = root.getObjectByName({ drain: 'Bench_drain', drainL: 'Bench_tankdrain_L', drainR: 'Bench_tankdrain_R' }[key]),
+      group = new T.Group(),
+      glass = new T.Group();
+    const add = (geometry, name) => {
+      const o = new T.Mesh(geometry, material(name));
+      glass.add(o);
+      return o;
+    };
+    // Columns of liquid with a height of 1, standing on the bottom. pour() scales them.
+    const column = (name) => add(new T.CylinderGeometry(radius * 0.93, radius * 0.93, 1, 32).translate(0, 0.5, 0), name);
+    add(new T.CylinderGeometry(radius, radius, height, 32, 1, true).translate(0, height / 2, 0), 'Bench glass');
+    add(new T.TorusGeometry(radius, radius * 0.05, 8, 40).rotateX(Math.PI / 2).translate(0, height, 0), 'Nickel');
+    add(new T.CylinderGeometry(radius * 1.12, radius * 1.12, radius * 0.16, 32).translate(0, -radius * 0.08, 0), 'Nickel');
+    samples[key] = { glass, height, water: 0, fuel: 0, until: 0, parts: [column('Water'), column('Bench tank fuel')] };
+    group.name = 'Bench_sample_' + key;
+    group.userData = { layer: tap.userData.layer, role: tap.userData.role };
+    group.position.copy(tap.getWorldPosition(new T.Vector3()));
+    group.position.y -= drop;
+    glass.visible = false;
+    group.add(glass);
+    root.add(group);
+  }
+}
+// What the glass shows, as long as it is on the bench.
+function sampleText() {
+  const key = drains.find((k) => samples[k]?.glass.visible);
+  if (!key) return null;
+  if (samples[key].water > 0.04)
+    return ['Water in the sample', 'Water is heavier than fuel, so it lies at the bottom of the glass. Drain again until the sample is clean.'];
+  if (!samples[key].fuel) return ['No fuel at this drain', 'The tank or the line above the drain is empty.'];
+  return ['Clean sample', 'Only fuel, no water and no dirt. Take a sample at all three drains: left tank, right tank and gascolator.'];
+}
+// Fills the glasses. Water is heavier than fuel: it leaves the bowl first and stays at the bottom of the glass.
+function pour(real, now) {
+  let busy = false;
+  for (const key of drains) {
+    const s = samples[key],
+      open = benchFlow(key) > 0;
+    if (open) {
+      const wetSample = key === 'drain' && bowlWater > 0,
+        more = Math.min(reduce ? 1 : real / 2.6, 0.82 - s.water - s.fuel);
+      s[wetSample ? 'water' : 'fuel'] += more;
+      if (wetSample) bowlWater = Math.max(0, bowlWater - more / 0.3);
+      s.until = now + 4500;
+      flow.byKey.get('Bench_' + key + '_0').u.color.value.set(wetSample ? water.color : tankFuel.color);
+      flow.byKey.get('Bench_' + key + '_1').u.color.value.set(wetSample ? water.color : tankFuel.color);
+    }
+    const shown = open || now < s.until;
+    busy ||= open || shown !== s.glass.visible;
+    s.glass.visible = shown;
+    if (!shown) continue;
+    const [low, high] = s.parts;
+    for (const [o, from, size] of [
+      [low, 0, s.water],
+      [high, s.water, s.fuel],
+    ]) {
+      o.visible = size > 0.005;
+      o.scale.y = Math.max(size, 0.001) * s.height;
+      o.position.y = from * s.height;
+    }
+  }
+  // The rest in the bowl sinks with each sample.
+  const { o, base, y, scale } = bowl;
+  o.visible = bowlWater > 0.02;
+  o.scale.y = scale * Math.max(bowlWater, 0.02);
+  o.position.y = base - bowlWater * (base - y);
+  return busy;
 }
 function zoom(k) {
   camera.zoom = clamp(camera.zoom * k, 0.3, 10);
@@ -555,6 +638,8 @@ function bind() {
   };
   $('reset').onclick = () => {
     wide = false;
+    bowlWater = 1;
+    for (const key of drains) samples[key].until = 0;
     seek(0, false);
     setView('aircraft');
   };
@@ -599,7 +684,7 @@ function benchFlow(name) {
   // An empty tank gives nothing at its drain.
   if (name.startsWith('drainL')) return state.drainL && !state.emptyL ? 1 : 0;
   if (name.startsWith('drainR')) return state.drainR && !state.emptyR ? 1 : 0;
-  if (name.startsWith('drain')) return state.drain ? 1 : 0;
+  if (name.startsWith('drain')) return state.drain && (bowlWater > 0 || wet(1)) ? 1 : 0;
   if (name.startsWith('vent')) {
     const side = name.endsWith('L') ? -1 : 1;
     return feeds(state, side) ? rates(state).flow : 0;
@@ -664,6 +749,7 @@ function step(now) {
         drainUntil[key] = 0;
         dirty = true;
       }
+    if (pour(real, now)) dirty = true;
     if (dirty) {
       apply(state, clock, kit.ease);
       for (const [mesh, info] of coloured) {
@@ -712,6 +798,7 @@ async function start() {
   apply = motion(root, program);
   root.traverse((o) => o.userData.path && layerOf.set(o.userData.path, o.userData.layer));
   flow = new Streams(root, program, style);
+  addGlasses();
   root.traverse((o) => {
     if (o.userData.layer) objects.push(o);
     if (!o.isMesh) return;
