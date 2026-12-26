@@ -94,9 +94,14 @@ const parts={
    for(const s of systems){
     const f=sheets[s.id]
     if(!f||!kinds.some(([k])=>f[k].length)){out.push(s.id+': nothing');continue}
-    for(const [k] of kinds)for(const [title,source,items] of f[k]){
+    for(const [k] of kinds)for(const [title,source,items,memory] of f[k]){
      const at=s.id+' '+title
-     if(!title||source?.length!==2||!/^(p\.\d|p\.[A-Z0-9]|the |software |[0-9-]+ p\.)/.test(source[1])||!items?.length)out.push(at+': title, source or content')
+     if(!title||source?.length!==2||!/^(p\.\d|p\.[A-Z0-9]|p\.iv|the |software |[0-9-]+ p\.)/.test(source[1])||!(items?.rows??items)?.length)out.push(at+': title, source or content')
+     if(memory&&(k!=='fails'||!(memory<=items.length)))out.push(at+': memory items')
+     if(items.rows){
+      if(items.rows.some(r=>r.length!==items.head.length||r.slice(1).some(v=>!Number.isFinite(v))))out.push(at+': table')
+      continue
+     }
      for(const i of items){
       if(Array.isArray(i)!==Array.isArray(items[0]))out.push(at+': rows and steps mixed')
       if(!Array.isArray(i)){if(typeof i!=='string'||!i||k==='limits')out.push(at+': step');continue}
@@ -118,7 +123,7 @@ const parts={
   await p.click('#facts')
   assert.equal(await p.getAttribute('#facts','aria-expanded'),'true')
   assert(full-await width()>300,'the lab makes room')
-  assert.match(await p.textContent('#sheet'),/4 to 8 qt[\s\S]*UNVERIFIED — check[\s\S]*Low oil pressure/)
+  assert.match(await p.textContent('#sheet'),/at least 4 qt[\s\S]*UNVERIFIED — check[\s\S]*Low oil pressure/)
   assert.equal(await p.evaluate(()=>document.activeElement.id),'sheetTitle')
   assert.match(await p.getAttribute('#sheet .scale','aria-label'),/up to 25 red, 25 to 55 yellow, 55 to 95 green, 95 to 98 yellow, above 98 red/)
   // A test covers the text without moving it. The keyboard goes on to the next cover.
@@ -128,12 +133,12 @@ const parts={
   const n=await p.locator('#sheet .cover').count()
   assert(n>7&&n===before.length,'everything is covered: '+n)
   assert.deepEqual(await places(),before)
-  assert.equal(await p.getAttribute('#sheet .cover','aria-label'),'Show Quantity')
+  assert.equal(await p.getAttribute('#sheet .cover','aria-label'),'Show VFR flight')
   await p.focus('#sheet .cover')
   await p.keyboard.press('Enter')
   assert.equal(await p.locator('#sheet .cover').count(),n-1)
-  assert.equal(await p.textContent('#sheet dd'),'4 to 8 qt')
-  assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Show Grade')
+  assert.equal(await p.textContent('#sheet dd'),'at least 4 qt')
+  assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Show IFR flight')
   await p.click('#sheet .quiz')
   assert.equal(await p.locator('#sheet .cover').count(),0)
   // The next lab brings its own numbers. Escape and N work from the page and from the lab.
@@ -152,7 +157,7 @@ const parts={
   await p.waitForSelector('#all article')
   assert.equal(await p.isVisible('#catalog'),false)
   const titles=await p.$$eval('#all h4',all=>all.map(e=>e.textContent))
-  assert.equal(titles.filter(t=>t==='Engine stops in flight').length,1)
+  assert.equal(titles.filter(t=>t.startsWith('Engine stops, propeller turns')).length,1)
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await p.fill('#search','175')
   assert.deepEqual([...new Set(await p.$$eval('#all article h3',all=>all.map(e=>e.textContent)))],['Dual Magnetos'])
@@ -162,6 +167,28 @@ const parts={
   await p.click('#numbers .quiz')
   assert(await p.locator('#all .cover').count()>200)
   await p.click('#numbers .quiz')
+  // Speeds by mass stand in a table that the test covers cell by cell.
+  await p.click('[data-part=limits]')
+  assert.equal(await p.locator('#all .fails').count(),0)
+  assert.equal(await p.textContent('#all table tbody tr:last-child td:last-child'),'74')
+  // The memory items: 15 lists in the order of the index, each with its dashed line. The address opens them directly.
+  await p.goto(base+'?memory#numbers/memory')
+  await p.waitForSelector('#all hr')
+  const lists=await p.$$eval('#all .facts',all=>all.map(e=>[+e.querySelector('.source').textContent.match(/check p\.(\d+)/)[1],e.querySelectorAll('hr').length]))
+  assert.deepEqual(lists.map(([page])=>page),[6,7,8,18,21,22,23,24,25,26,27,30,31,34,40])
+  assert(lists.every(([,lines])=>lines===1))
+  assert.equal(await p.getAttribute('[data-part=memory]','aria-pressed'),'true')
+  await p.click('#numbers .quiz')
+  assert.equal(await p.getAttribute('#all .facts ol+hr+ol .cover','aria-label'),'Show step 4')
+  await p.click('#numbers .quiz')
+  await p.click('[data-part=fails]')
+  assert.equal(await p.evaluate(()=>location.hash),'#numbers/fails')
+  await p.click('#all a[href="#lab/oil"]')
+  await lab(p,'Oil System')
+  await p.click('#return')
+  await p.waitForFunction(()=>document.querySelector('[data-part=fails]')?.getAttribute('aria-pressed')==='true')
+  await p.click('nav [data-page=numbers]')
+  await p.waitForFunction(()=>location.hash==='#numbers'&&document.querySelector('[data-part=all]').getAttribute('aria-pressed')==='true')
   await p.click('#all a[href="#lab/fuel"]')
   await lab(p,'Fuel & Injection')
   assert(await p.isVisible('#sheet'),'the panel stays open from lab to lab')

@@ -70,7 +70,8 @@
 <div class="eyebrow">DA40-180 · G1000</div>
 <h2 id="numbersTitle" tabindex="-1">Numbers and checks</h2>
 <p>Limits, normal steps and the steps for a failure, by system. Study aid: the current manuals and checklists decide.</p>
-<button class="btn quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button>
+<div class="tasks"><button class="btn quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button><div class="filters" id="parts" aria-label="What to show"></div></div>
+<p id="partText" hidden>The steps above the dashed line are done from memory, before you read the checklist. The lists stand in the order of the school’s index.</p>
 <div id="all"></div>
 </section>
 <section class="wrap" id="resources" hidden>
@@ -154,7 +155,7 @@
 <h2>Using the lab</h2>
 <h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
-<h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it.</p>
+<h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
 <h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems.</p>
 <h3>Share with your class</h3><p>The link icon copies the lab and the view on screen. Bookmarks, history and quiz answers stay in your browser. <button class="link" id="forget">Clear my history</button></p>

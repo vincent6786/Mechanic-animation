@@ -393,6 +393,9 @@ $('forget').onclick=()=>{seen={};store('seen',seen);library();$('guide').close()
 // numbers.js holds the values and steps. The panel beside a lab shows those of one lab, the page #numbers all of them.
 // Without that file, for example after a typing error in it, the site works as before and hides both.
 const facts=window.sheets??{},kinds=[['limits','Numbers'],['checks','Normal steps'],['fails','When it fails']]
+const numberParts=[['all','All'],...kinds,['memory','Memory items']]
+let part='all'
+const partHash=()=>'numbers'+(part==='all'?'':'/'+part)
 const spoken={red:'red',yellow:'yellow',green:'green',white:'white',both:'white and green'}
 let covered=false
 function scale(s){
@@ -413,9 +416,16 @@ function scale(s){
 }
 // While a student tests themselves, the text keeps its place under a cover.
 const cover=(text,what)=>covered?'<button class="cover" aria-label="Show '+what+'"><span>'+text+'</span></button>':text
-const block=(kind,[title,[doc,where],items])=>'<section class="facts '+kind+'"><h4>'+title+'</h4>'+(Array.isArray(items[0])
+const list=(steps,from=0)=>'<ol style="--from:'+from+'">'+steps.map((step,i)=>'<li>'+cover(step,'step '+(from+i+1))+'</li>').join('')+'</ol>'
+const table=({head:[corner,...columns],rows})=>'<table><thead><tr><td>'+corner+'</td>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'
+ +rows.map(([name,...values])=>'<tr><th scope="row">'+name+'</th>'+values.map((v,i)=>'<td>'+cover(v,name+', '+columns[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+// As in the school's procedures, a dashed line ends the memory items. The other steps are read from the checklist.
+const block=(kind,[title,[doc,where],items,memory])=>'<section class="facts '+kind+'"><h4>'+title+(memory?' <small>Memory items</small>':'')+'</h4>'+(items.rows
+ ?table(items)
+ :Array.isArray(items[0])
  ?'<dl>'+items.map(([name,value,s])=>'<div><dt>'+name+'</dt><dd>'+cover(value,name)+'</dd>'+(s?scale(s):'')+'</div>').join('')+'</dl>'
- :'<ol>'+items.map((step,i)=>'<li>'+cover(step,'step '+(i+1))+'</li>').join('')+'</ol>')
+ :memory?list(items.slice(0,memory))+'<hr>'+(items.length>memory?list(items.slice(memory),memory):'')
+ :list(items))
  +'<p class="source">'+doc+' [UNVERIFIED — check '+where+']</p></section>'
 function sheet(open){
  const f=current&&facts[current.id]
@@ -432,16 +442,26 @@ function toggleSheet(){
  if(open){$('sheet').querySelector('.body').scrollTop=0;$('sheetTitle').focus({preventScroll:true})}
  else $('facts').focus({preventScroll:true})
 }
-// A list that several labs use appears only once on the page.
+// A list that several labs use appears only once on the page. Memory items stand in the order of the school's index.
 function allNumbers(){
- const list=words($('search').value),shown=new Set
- $('all').innerHTML=groups.map(([name,,ids])=>{
+ const term=words($('search').value),shown=new Set
+ const pick=(id,kind)=>(facts[id]?.[kind]??[]).filter(b=>!shown.has(b)&&(part!=='memory'||b[3])&&hasAll((byId(id).name+' '+JSON.stringify(b)).toLowerCase(),term)).map(b=>{shown.add(b);return [kind,b]})
+ const only=kinds.filter(([kind])=>['all','memory',kind].includes(part)),at=([,b])=>+b[1][1].match(/\d+/)
+ $('parts').innerHTML=numberParts.map(([id,name])=>'<button data-part="'+id+'" aria-pressed="'+(part===id)+'">'+name+'</button>').join('')
+ $('partText').hidden=part!=='memory'
+ $('all').className=part
+ const on=$('parts').querySelector('[aria-pressed=true]')
+ $('parts').scrollLeft=on.offsetLeft-$('parts').offsetLeft-16
+ const all=part==='memory'
+  ?'<div class="blocks">'+systems.flatMap(s=>only.flatMap(([kind])=>pick(s.id,kind))).sort((a,b)=>at(a)-at(b)).map(b=>block(...b)).join('')+'</div>'
+  :groups.map(([name,,ids])=>{
   const labs=ids.map(id=>{
-   const s=byId(id),all=kinds.flatMap(([kind])=>(facts[id]?.[kind]??[]).filter(b=>!shown.has(b)&&hasAll((s.name+' '+JSON.stringify(b)).toLowerCase(),list)).map(b=>{shown.add(b);return block(kind,b)}))
+   const s=byId(id),all=only.flatMap(([kind])=>pick(id,kind)).map(b=>block(...b))
    return all.length?'<article><h3><a href="#lab/'+id+'">'+s.name+icon('arrow')+'</a></h3><div class="blocks">'+all.join('')+'</div></article>':''
   }).join('')
   return labs&&'<h3 class="group">'+name+'</h3>'+labs
- }).join('')||'<div class="empty"><h3>No matching number or step</h3>Try a different word.</div>'
+ }).join('')
+ $('all').innerHTML=shown.size?all:'<div class="empty"><h3>No matching number or step</h3>Try a different word.</div>'
 }
 function test(on){
  covered=on
@@ -450,6 +470,14 @@ function test(on){
  else if(page==='numbers')allNumbers()
 }
 document.querySelectorAll('.quiz').forEach(b=>b.onclick=()=>test(!covered))
+$('parts').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ part=b.dataset.part
+ history.replaceState(null,'','#'+partHash())
+ allNumbers()
+ $('parts').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+}
 for(const id of ['sheet','numbers'])$(id).addEventListener('click',e=>{
  const c=e.target.closest('.cover')
  if(!c)return
@@ -533,11 +561,13 @@ function route(){
  const [path,...parts]=hash.slice(4).split('/'),topic=parts.join('/')
  const s=hash.startsWith('lab/')&&byId(path)
  if(s){show(s,validTopic(s,topic)?topic:'');return}
- const dest=['saved','resources'].includes(hash)||hash==='numbers'&&window.sheets?hash:'hangar'
+ const numbers=window.sheets&&hash.match(/^numbers(?:\/(\w+))?$/)
+ const dest=numbers?'numbers':['saved','resources'].includes(hash)?hash:'hangar'
  const left=current,restore=left&&dest===returnPage
  if(!restore){
   category=0
   if(page!=='resources'||dest!=='hangar')$('search').value=''
+  part=numberParts.some(([id])=>id===numbers?.[1])?numbers[1]:'all'
  }
  if(document.fullscreenElement===$('viewer'))document.exitFullscreen().catch(()=>{})
  current=null
@@ -601,7 +631,7 @@ $('switcher').addEventListener('keydown',e=>{
  if(i+step<0)$('find').focus()
  else all[Math.min(all.length-1,i+step)].focus()
 })
-$('return').onclick=()=>{location.hash=returnPage}
+$('return').onclick=()=>{location.hash=returnPage==='numbers'?partHash():returnPage}
 $('jump').onclick=openSwitcher
 $('choices').onclick=e=>{if(e.target.closest('a'))$('switcher').close()}
 $('full').hidden=!document.fullscreenEnabled
@@ -619,7 +649,7 @@ document.querySelectorAll('dialog').forEach(d=>{
  }
 })
 document.querySelectorAll('nav a,.logo').forEach(a=>a.onclick=()=>{
- if(a.hash===location.hash){category=0;$('search').value='';openSystem(null);library();window.scrollTo(0,0)}
+ if(a.hash===location.hash){category=0;$('search').value='';openSystem(null);library();if(page==='numbers')allNumbers();window.scrollTo(0,0)}
 })
 function shortcut(e){
  // The key may come from the page or from the open lab, which has dialogs of its own.
@@ -675,7 +705,7 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current?location.hash:['numbers','resources'].includes(page)?page:'hangar'
+ u.hash=current||page==='numbers'?location.hash:page==='resources'?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
  try{
   await navigator.clipboard.writeText(u.href)

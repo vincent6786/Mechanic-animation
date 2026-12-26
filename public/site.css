@@ -232,7 +232,14 @@ iframe{width:100%;height:100%;border:0}
 .facts dl>div{display:grid;grid-template-columns:auto 1fr;gap:0 16px;padding:6px 0;border-top:1px solid #1b2937;font-size:.89rem;line-height:1.4}
 .facts dt{color:var(--secondary)}
 .facts dd{margin:0;text-align:right;font-weight:560;font-variant-numeric:tabular-nums}
-.facts ol{margin:0;padding:0;list-style:none;counter-reset:step;font-size:.9rem;line-height:1.42}
+.facts ol{margin:0;padding:0;list-style:none;counter-reset:step var(--from,0);font-size:.9rem;line-height:1.42}
+.facts h4 small{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:5px;background:#43302f;color:#ffb8ac;font:500 .68rem/1.35 var(--mono);letter-spacing:.02em;vertical-align:1px;white-space:nowrap}
+.facts hr{margin:8px 0;border:0;height:2px;background:repeating-linear-gradient(90deg,#ff9d8f 0 13px,transparent 13px 21px)}
+.facts table{width:100%;border-collapse:collapse;font-size:.89rem;font-variant-numeric:tabular-nums}
+.facts tr{border-top:1px solid #1b2937}
+.facts :is(th,td){padding:6px 0 6px 8px;text-align:right;font-weight:560;line-height:1.35}
+.facts tr>:first-child{padding-left:0;text-align:left;font-weight:400;color:var(--secondary)}
+.facts thead :is(th,td){font-size:.76rem;font-weight:500;color:#93a6ba;border:0}
 .facts li{counter-increment:step;position:relative;padding:4px 0 4px 31px;min-height:29px}
 .facts li:before{content:counter(step);position:absolute;left:0;top:4px;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font:500 .72rem var(--mono);color:var(--cyan);border:1px solid #31506a}
 .facts.fails li:before{color:#ffac9f;border-color:#74403c}
@@ -249,6 +256,10 @@ iframe{width:100%;height:100%;border:0}
 div:has(>dd>.cover) .scale{visibility:hidden}
 #numbers>p{max-width:62ch;margin-bottom:18px}
 #numbers .btn{height:40px}
+#numbers .tasks{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+#parts{margin:0;overflow:auto;scrollbar-width:none}
+#numbers>#partText{margin:16px 0 18px}
+#all.memory h4 small{display:none}
 #all .group{margin:34px 0 4px}
 #all article h3 a{display:inline-flex;align-items:center;gap:9px;font-size:1.06rem;padding:15px 0 9px}
 #all article h3 svg{width:17px;height:17px;color:var(--cyan);transition:translate .18s}
