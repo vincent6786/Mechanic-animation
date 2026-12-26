@@ -8,28 +8,28 @@ const cases={
    ['Same CG because weight is unchanged','CG shifts to 102.1 in, beyond the aft limit','CG shifts forward to 101.5 in'],1,
    'The bag adds 30 × 24 = 720 lb·in of moment. Divide by 2,400 lb to get 0.30 in of aft movement. The new CG is 0.10 in past the 102.0 in limit.',
    'Stop before flight. Revise the loading and check the actual stations, baggage limits, takeoff and landing conditions using the aircraft records.',
-   'DA40 FCTM §§1.6–1.7 · FAA Weight & Balance Handbook, Ch. 1'],
+   'DA40 FCTM [UNVERIFIED — check §§1.6–1.7] · FAA Weight & Balance Handbook, Ch. 1'],
   ['Two flights, same CG', [0,95,2100,0], [0,95,2400,0],
    'Two sample load sheets both show a 95.0 in CG. One weighs 2,100 lb, the other 2,400 lb. Compare them on the plot.',
    'Does the heavier one still meet the flight CG limits?',
    ['Yes, the same arm always works','No, the aft limit moved forward','No, the forward limit moved aft'],2,
    'The forward boundary stays at 94.5 in through 2,161 lb, then slopes aft. At 2,400 lb it is about 96.03 in. The heavier example is roughly 1.03 in too far forward.',
    'A familiar CG arm alone cannot clear a flight. Plot the arm and weight together. Resolve this loading discrepancy before departure.',
-   'DA40 FCTM §§1.6–1.7, pp. 11–12'],
+   'DA40 FCTM §§1.6–1.7 [UNVERIFIED — check p.11–12]'],
   ['Rotation and flare', 1, 3,
    'At 2,400 lb, compare a forward CG at 96.5 in with a proposed loading at 95.0 in. Think about raising the nose as speed decreases in the flare.',
    'Which control margin is most at risk with the proposed load?',
    ['Nose-up elevator authority','Rudder authority in cruise','Nose-down elevator authority'],0,
    'The wing lift acts farther behind the CG. Balancing the greater nose-down moment usually takes more tail downforce. At low speed even full nose-up elevator may be insufficient.',
    'The proposed load is outside the envelope. Correct it on the ground. Extra trim cannot make this an approved loading.',
-   'DA40 FCTM §1.7 · FAA Weight & Balance Handbook, Fig. 1-3'],
+   'DA40 FCTM [UNVERIFIED — check §1.7] · FAA Weight & Balance Handbook, Fig. 1-3'],
   ['Same weight, different feel', 1, 2,
    'Two in-limit loadings weigh 2,400 lb. The CG moves from 96.5 to 101.5 in. Compare the same small increase in angle of attack after a gust.',
    'What changes with the more aft CG?',
    ['Greater restoring moment and heavier controls','Less restoring moment and lighter pitch forces','No difference until a limit is crossed'],1,
    'The CG is closer to the neutral point, so the restoring moment is weaker. Select Pitch response. A flatter line means less nose-down response to the same positive AOA disturbance.',
    'Expect greater pitch sensitivity and less natural help lowering the nose after a disturbance. Compare small pitch corrections and trim changes with your instructor.',
-   'FAA Pilot’s Handbook, Ch. 5 · DA40 FCTM §1.7'],
+   'FAA Pilot’s Handbook, Ch. 5 · DA40 FCTM [UNVERIFIED — check §1.7]'],
   ['Cruise and stall margin', [1,96.5,2400,0], [2,101.5,2400,0],
    'Compare trimmed flight at the same speed, weight and configuration. Both CG positions are inside the limits. Move aft and watch the gold tail arrow.',
    'What tradeoff would you expect?',
@@ -91,14 +91,14 @@ const cases={
    ['A rapid roll and yaw to the left','A guaranteed wings-level stall','The skid protects the inside wing'],0,
    'In this example the left wing is more deeply stalled. It loses more lift and gains drag, reinforcing the yaw and roll. The animation is one possible outcome.',
    'The FCTM calls for a go-around on an overshoot. Forcing alignment with inside rudder and back pressure risks loss of control close to the ground.',
-   'DA40 FCTM §§1.8, 5.4.4, pp. 120–121'],
+   'DA40 FCTM §§1.8, 5.4.4 [UNVERIFIED — check p.120–121]'],
   ['Two stalled wings',1,[1,17,65],
    'In the first snapshot both wings stall symmetrically. The second keeps the same mean AOA and adds a right yaw bias.',
    'Why can the second case develop autorotation?',
    ['The higher wing is always fully stalled','Stall plus yaw creates unequal wing forces','Any symmetric stall must spin'],1,
    'Different local angles give the two wings different lift and drag. The more deeply stalled wing drops and moves back. This can sustain rotation while the airplane descends.',
    'Separate the clues in your debrief. Which indicated high AOA and which indicated yaw? Review recognition and the approved procedures with your instructor. This is awareness only.',
-   'DA40 FCTM §1.8 · FAA Airplane Flying Handbook, Ch. 5']
+   'DA40 FCTM [UNVERIFIED — check §1.8] · FAA Airplane Flying Handbook, Ch. 5']
  ],
  ground:[
   ['Floating past the aim point',2,3,
@@ -123,14 +123,14 @@ const cases={
    ['Right, because it descends','Left, because its aileron goes down','Both equally'],1,
    'The left aileron deflects down, increasing lift and drag on the rising left wing. That drag yaws the nose left. Coordinated right rudder offsets the tendency here.',
    'Look outside for the nose swinging opposite the intended roll, then cross-check the ball. The balance point in this model is illustrative.',
-   'FAA Pilot’s Handbook, Ch. 6 · DA40 FCTM §5.1'],
+   'FAA Pilot’s Handbook, Ch. 6 · DA40 FCTM [UNVERIFIED — check §5.1]'],
   ['Rolling out of a right turn',0,2,
    'Compare the roll input entering a right turn with the opposite roll input used to level the wings. Both snapshots omit rudder.',
    'Which way is adverse yaw during the left roll input?',
    ['Right','Left','Always toward the low wing'],0,
    'During the roll to the left the right aileron goes down. Extra right-wing drag yaws the nose right. The model shows the roll input, not a continuous turn history.',
    'Coordinate the rollout as well as the entry. Reassess control pressure as the ailerons return toward neutral instead of holding the entry correction.',
-   'FAA Pilot’s Handbook, Ch. 6 · DA40 FCTM §5.1']
+   'FAA Pilot’s Handbook, Ch. 6 · DA40 FCTM [UNVERIFIED — check §5.1]']
  ],
  slip:[
   ['Left crosswind on final',2,1,
@@ -139,14 +139,30 @@ const cases={
    ['Heading alone is parallel to the runway','The airplane has zero slip angle','The nose stays aligned and drift stops'],2,
    'The upwind wing is low. The lateral component of air velocity offsets the wind while opposite rudder holds alignment. Ground track and heading can match despite a nonzero slip angle.',
    'Check alignment and lateral movement separately using the runway edges. The displayed bank angle is an illustration. Use the school technique and applicable limits.',
-   'DA40 FCTM §4.8.4 · FAA Airplane Flying Handbook, Ch. 9'],
+   'DA40 FCTM [UNVERIFIED — check §4.8.4] · FAA Airplane Flying Handbook, Ch. 9'],
   ['High on approach',[0,0,0],0,
    'In calm air a forward slip is demonstrated on a straight ground track. The left wing lowers and the nose turns right of the flight path.',
    'What changes in the forward slip?',
    ['Drag falls as bank increases','Drag increases while track stays straight','The ground track must follow the nose'],1,
    'The airplane presents more area to the airflow. More drag allows a steeper descent at a given airspeed. Opposite rudder offsets the heading while the ground track stays on the runway line.',
    'Compare the nose with the actual path over the ground. Discuss configuration restrictions, approach stability and when to go around with your instructor.',
-   'DA40 FCTM §4.8.7 · FAA Airplane Flying Handbook, Ch. 9']
+   'DA40 FCTM [UNVERIFIED — check §4.8.7] · FAA Airplane Flying Handbook, Ch. 9']
+ ],
+ side:[
+  ['A gust from the side',[0,0,1,1],0,
+   'In level flight a gust makes the airplane slide to the right. The relative wind now comes from the right. You hold the controls still.',
+   'What does the airplane tend to do by itself?',
+   ['Roll right and turn the nose left','Roll left and turn the nose right','Stay level and turn the nose left'],1,
+   'The right wing meets the air at a higher angle and makes more lift, so the airplane rolls left. The side force on the fin turns the nose right, into the wind.',
+   'Name the two effects apart. Dihedral effect acts in roll. Weathercock effect acts in yaw. Both start from the same sideslip.',
+   'FAA Pilot’s Handbook, Ch. 5 · Lateral and directional stability'],
+  ['Without dihedral',1,[1,-10,0,1],
+   'The airplane slides to the left. Compare the model with and without the dihedral effect. The fin stays on.',
+   'What remains when dihedral is off?',
+   ['It still rolls right, and the nose holds','The nose turns right, away from the wind','The nose turns left, into the wind'],2,
+   'The fin still meets the side flow and turns the nose left, into the wind. Without dihedral this model has no roll response. The two effects come from different parts.',
+   'The balance matters. Strong roll stability with a weak fin gives Dutch roll. A strong fin with weak roll stability gives a slow spiral.',
+   'FAA Pilot’s Handbook, Ch. 5 · Lateral and directional stability']
  ],
  load:[
   ['Holding altitude at 45°',0,1,
@@ -155,14 +171,14 @@ const cases={
    ['1.41 g and about 59.5 kt','1.00 g and 50 kt','2.00 g and about 70.7 kt'],0,
    'Only the vertical part of lift supports weight. Load factor is 1 ÷ cos 45° ≈ 1.41. Stall speed rises by the square root of the load factor, about 19%.',
    'Expect increased seat pressure if the turn is sustained. In the debrief, connect pitch pressure and altitude control to how quickly the stall margin changed.',
-   'DA40 FCTM §§5.1, 5.4.3 · FAA Pilot’s Handbook, Ch. 5'],
+   'DA40 FCTM [UNVERIFIED — check §§5.1, 5.4.3] · FAA Pilot’s Handbook, Ch. 5'],
   ['Tightening a slow turn',[0,0,1.2,50],3,
    'A hypothetical airplane is flying at 60 kt with a 50 kt one-g stall speed. The pilot now demands a coordinated level turn at 55° of bank.',
    'Can the wing sustain that demand at 60 kt?',
    ['Yes, there is a 10 kt margin','No, the required stall speed is about 66 kt','Yes, bank alone sets the load'],1,
    'The level turn would need about 1.74 g. The wing reaches critical AOA before it can provide that lift. The plotted demand exceeds the available margin.',
    'Bank alone does not set load in a descending or unloaded turn. Discuss why pulling harder to hold altitude can provoke an accelerated stall at a familiar speed.',
-   'DA40 FCTM §5.4.3 · FAA Pilot’s Handbook, Ch. 5']
+   'DA40 FCTM [UNVERIFIED — check §5.4.3] · FAA Pilot’s Handbook, Ch. 5']
  ],
  power:[
   ['Slow flight and sink',2,[3,1.02,.88,1],
@@ -251,6 +267,8 @@ function applyCase(useAfter,restoreCamera=false){
  after=useAfter
  const state=snapshot(cases[id][caseNo][useAfter?2:1])
  variant=state[0];val=state.slice(1);clock=0
+ // A case prescribes the transition point. It keeps following only if it lies on the teaching line.
+ follow=id!=='flow'||val[1]===transitionFor(val[0])
  refresh()
  if(restoreCamera||id==='spin')camera(lessons[i][5])
  $('before').setAttribute('aria-pressed',String(!after))
@@ -304,7 +322,7 @@ function setupCases(){
 const phases=[
  ['Preflight & loading','Can you explain why this loading is acceptable or needs to change?',['cg/1','cg/2','cg/3']],
  ['Takeoff & climb','Which changes would you see on the horizon or feel at the controls?',['prop/2','ground/2','prop/1','prop/3','prop/4']],
- ['Cruise & airwork','Which variable changed? Trace its effect on lift, drag or pitch.',['cg/4','cg/5','flow/1','yaw/1','yaw/2','load/1','power/1','spin/2']],
+ ['Cruise & airwork','Which variable changed? Trace its effect on lift, drag or pitch.',['cg/4','cg/5','flow/1','yaw/1','yaw/2','side/1','side/2','load/1','power/1','spin/2']],
  ['Glide planning','Are you optimizing distance or time? What is held constant?',['power/2','power/3']],
  ['Return & landing','What would make you discontinue this approach?',['flow/2','load/2','spin/1','slip/2','slip/1','ground/1']]
 ]

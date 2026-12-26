@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DA40-180 · Flight controls</title>
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>DIAMOND &nbsp; / &nbsp; DA40-180</small>
+        <h1>Flight controls</h1>
+      </div>
+      <nav id="views">
+        <button data-view="aircraft">Aircraft</button><button data-view="path">Control path</button
+        ><button data-view="cockpit">Cockpit</button><button data-view="linkage">Linkage</button
+        ><button data-view="surface">Surface</button>
+      </nav>
+      <button id="help">Guide</button>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas id="model"></canvas><svg id="lines"></svg>
+        <div id="labels"></div>
+        <div id="profile" hidden></div>
+        <div id="loader">Loading mechanisms…</div>
+        <div class="top">
+          <small id="scene"></small><button id="label">Labels</button>
+        </div>
+        <div id="hint">Drag to orbit · Scroll to zoom · Select a colored part</div>
+        <div class="toolbar">
+          <button id="out" title="Zoom out" aria-label="Zoom out">−</button
+          ><button id="in" title="Zoom in" aria-label="Zoom in">+</button
+          ><button id="home" title="Recenter view (H)">Recenter</button>
+        </div>
+        <div id="pick" hidden>
+          <button id="dismiss" aria-label="Close part detail">×</button><strong id="partTitle"></strong>
+          <p id="partText"></p>
+        </div>
+      </section>
+      <aside>
+        <div class="row"><small>PRIMARY CONTROLS</small><button id="reset">Neutral</button></div>
+        <div id="stickbox">
+          <div id="stick" aria-label="Drag control stick"><i></i></div>
+          <div>
+            <small>CONTROL STICK</small>
+            <p>Drag the dot to combine roll and pitch.</p>
+            <button id="center">Center stick</button>
+          </div>
+        </div>
+        <div id="axes"></div>
+        <small>SECONDARY CONTROLS</small>
+        <div class="axis" id="flap">
+          <div class="row"><button data-axis="3">Flaps</button><b id="status"></b></div>
+          <div id="switch">
+            <button><i></i>UP</button><button><i></i>T/O</button><button><i></i>LDG</button>
+          </div>
+        </div>
+        <div id="trim"></div>
+      </aside>
+      <article>
+        <small id="chain"></small>
+        <h2 id="title"></h2>
+        <p id="detail"></p>
+      </article>
+    </main>
+    <footer>
+      <button id="play">Play tour</button>
+      <div id="chapters"></div>
+      <input id="time" type="range" min="0" max="25" step="any" value="0" aria-label="Tour time" /><select
+        id="rate"
+        aria-label="Playback speed"
+      >
+        <option value=".25">0.25×</option>
+        <option value=".5">0.5×</option>
+        <option value="1" selected>1×</option>
+      </select>
+    </footer>
+    <dialog id="guide">
+      <button style="float: right" onclick="this.parentElement.close()">Close</button
+      ><small>DA40-180 / SYSTEMS STUDY</small>
+      <h2>From input to surface</h2>
+      <p>
+        Choose a control by its name or color, then change views. Control path shows the route. Cockpit shows
+        the input. Linkage shows a bellcrank up close. Surface shows the hinge and trailing edge.
+      </p>
+      <p>
+        Operate the stick, pedals, trim wheel, flap selector or a control surface on the model. A light runs
+        along the rods or cables that carry the load. The stick springs back when you let go.
+      </p>
+      <p>
+        The panel pad and sliders hold their position, so you can study combined inputs. Double-click a slider
+        to center it. Neutral resets all inputs.
+      </p>
+      <h3>Three experiments</h3>
+      <p>
+        1. Select Ailerons and Surface. Roll right, then left. Compare upward and downward travel. Select
+        Flaps to see two surfaces moving together instead.
+      </p>
+      <p>
+        2. Apply right pedal and left stick. Inspect the two separate paths. The rudder cables connect to the
+        rudder, not to the freely castering nosewheel.
+      </p>
+      <p>
+        3. Set nose-up trim while holding the stick centered. The tab deflects down relative to the elevator.
+        Add back stick and watch the tab ride with the elevator. The tab changes aerodynamic force in flight.
+        This model holds the pilot’s commanded stick position.
+      </p>
+      <h3>Flaps</h3>
+      <p>
+        The electric actuator is under the left passenger seat. Five micro switches stop it at UP, T/O and LDG.
+        A torsion tube joins the flaps, so they always move together. If the travel goes too far, the flap
+        circuit breaker trips. Maximum speeds: T/O 108 KIAS, LDG 91 KIAS. School procedures
+        <code>[UNVERIFIED — check p.94]</code>. Before taxiing, run the flaps UP, T/O, LDG, T/O and compare the light with the flaps
+        <code>[UNVERIFIED — check p.83]</code>. If they fail in flight, look at the flaps, stay in the white arc and try all three positions
+        <code>[UNVERIFIED — check p.54]</code>.
+      </p>
+      <h3>Pitch trim</h3>
+      <p>Wheel forward trims nose down. Wheel aft trims nose up.</p>
+      <h3>Scope and references</h3>
+      <p>
+        Representative DA40-180 mechanical controls and manual elevator trim. The colored paths, component
+        positions, cable routing, linkage travel, motion speeds and selector timing are illustrative. The two flap lights in
+        transit represent the adjacent settings. No actual aircraft dynamics, force feedback, autopilot
+        servos, electric trim or maintenance adjustments are simulated. Use the applicable AFM and school
+        guidance for flight.
+      </p>
+      <p>
+        <a href="https://partners.diamondaircraft.com/s/technical-publications" target="_blank" rel="noopener"
+           title="Diamond Technical Publications → Aircraft Publications → DA40-180">DA40-180 AFM · Flight controls · Diamond portal ↗</a><br /><a
+          href="https://partners.diamondaircraft.com/s/technical-publications"
+          target="_blank"
+          rel="noopener"
+           title="Diamond Technical Publications → Aircraft Publications → DA40-180">DA40-180 AMM · Chapter 27 Flight controls · Diamond portal ↗</a>
+      </p>
+    </dialog>
+    <script>
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>

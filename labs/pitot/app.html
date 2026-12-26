@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DA40 • Pitot-static lab</title>
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>DA40-180 &nbsp; / &nbsp; AIR DATA</small>
+        <h1>Pitot-static lab</h1>
+      </div>
+      <nav aria-label="Model views">
+        <button data-view="system" aria-pressed="true">System</button
+        ><button data-view="probe" aria-pressed="false">Probe</button
+        ><button data-view="traps" aria-pressed="false">Water traps</button
+        ><button data-view="instruments" aria-pressed="false">Instruments</button>
+      </nav>
+      <button id="help">Study guide</button><button id="reset">Reset</button>
+    </header>
+    <main>
+      <section class="box display">
+        <div id="stage">
+          <canvas id="model" aria-label="3D pitot-static system"></canvas>
+          <div id="labels"></div>
+          <div class="key"><span>Pitot</span><span>Static</span><span>Trapped</span></div>
+          <div class="corner">
+            <button id="skin">Close probe</button><button id="water" aria-pressed="false" hidden>Add water</button
+            ><button id="label" aria-pressed="true">Labels</button>
+          </div>
+          <div id="hint">Drag to orbit · Scroll to zoom · Select a part</div>
+          <div class="toolbar"><button id="home" title="Recenter view (H)">Recenter</button></div>
+          <div id="pick" hidden>
+            <button id="dismiss" aria-label="Close part detail">×</button><strong id="partTitle"></strong>
+            <p id="partText"></p>
+          </div>
+          <div id="loader">Loading 3D system…</div>
+        </div>
+        <div class="numbers">
+          <div>Total · Pt<b id="pt"></b></div>
+          <div>Static · Ps<b id="ps"></b></div>
+          <div>Pt − Ps<b id="diff"></b></div>
+        </div>
+      </section>
+      <div class="column">
+        <section class="box">
+          <div class="row">
+            <small>G1000 &nbsp; / &nbsp; PRIMARY FLIGHT DISPLAY</small><span id="feed"></span>
+          </div>
+          <canvas id="pfd" width="1200" height="540"></canvas>
+          <div class="row">
+            <small>STANDBY &nbsp; / &nbsp; MECHANICAL</small><span>Shared pressure lines</span>
+          </div>
+          <canvas id="dials" width="1200" height="396"></canvas>
+        </section>
+      </div>
+      <div class="column">
+        <section class="box">
+          <small>SELECT A CONDITION</small>
+          <div id="cases">
+            <button>Normal</button><button>Inlet only</button><button>Pitot sealed</button
+            ><button>Static blocked</button><button>Both sealed</button><button>ADC failure</button>
+          </div>
+          <div class="row"><span id="lock"></span><button id="alt">Alternate static</button></div>
+        </section>
+        <section class="box">
+          <div class="row">
+            <small>ACTUAL FLIGHT</small
+            ><select id="rate" aria-label="Time scale">
+              <option value="1">1× time</option>
+              <option selected value="5">5× time</option>
+              <option value="10">10× time</option>
+            </select>
+          </div>
+          <div id="phase"><button>Climb</button><button>Level</button><button>Descend</button></div>
+          <label
+            >Altitude <input id="height" type="range" min="1000" max="6000" step="1" /><b id="h"></b
+          ></label>
+          <label>Baseline IAS <input id="speed" type="range" min="55" max="145" /><b id="v"></b></label>
+          <label
+            >Vertical rate <input id="vs" type="range" min="200" max="1200" step="100" /><b id="f"></b
+          ></label>
+          <div class="row">
+            <button id="pause">Pause</button><button id="tour">Fly comparison</button><span id="clock"></span>
+          </div>
+        </section>
+      </div>
+      <div class="column">
+        <section class="box lesson">
+          <small id="tag"></small>
+          <h2 id="title"></h2>
+          <p id="lesson"></p>
+          <div id="errors"></div>
+          <div id="steps" hidden>
+            <small>WHAT TO DO IN FLIGHT</small>
+            <div id="stepStatic">
+              <p>
+                Suspect a blocked static source. The flight manual asks for three steps 
+                [UNVERIFIED — check p.4B-11]:
+              </p>
+              <div class="do"><button id="doAlt">Alternate static OPEN</button><button id="doHeat">Pitot heat ON</button></div>
+              <p>Then close the emergency windows. An open window changes the cabin pressure.</p>
+            </div>
+            <p id="stepAdc">
+              Fly with the standby airspeed indicator and the standby altimeter. They need no electricity to
+              measure. Then use the G1000 checklist for the failed data.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog id="guide">
+      <button onclick="this.parentElement.close()" style="float: right">Close</button
+      ><small>DA40-180 / TRAINING MODEL</small>
+      <h2>Which pressure is trapped?</h2>
+      <p>
+        Green hoses carry total pressure from the pitot opening. Blue hoses carry static pressure. The colours are
+        those of the aircraft. A brighter hose has a higher pressure. Moving marks show that the pressure is
+        changing. An amber hose holds trapped pressure.
+      </p>
+      <p>
+        On the model, click the red blockages, the alternate static valve, the pitot heat switch and its breaker.
+        Drag the small aircraft to climb or descend. <b>Close probe</b> shows the probe from outside, as on a
+        walk-around. The numbers are pressures delivered to the instruments in hPa.
+      </p>
+      <p>
+        Fly comparison starts a fresh run at 3,000 ft and 100 kt. It climbs 300 ft, accelerates in level
+        flight, descends through 3,000 ft and levels at 2,700 ft.
+      </p>
+      <h3>What the DA40-180 has</h3>
+      <p>
+        One heated probe under the left wing takes both pressures. Total pressure enters at its leading edge.
+        Static pressure comes from one hole in its lower edge and one in its rear edge. The hoses feed the
+        standby airspeed indicator, the standby altimeter and the GDC 74A air data computer. The PFD shows the
+        values of the computer. Vertical speed is shown only on the PFD.
+      </p>
+      <p>
+        Each hose has a water trap at its lowest part, below the pilot’s seat. Two T-pieces split the hose into
+        two runs. Water collects in the lower run and the pressure still passes through the upper run.
+      </p>
+      <h3>Speed markings</h3>
+      <p>
+        The tape of the PFD warns of the stall: red up to 53 KIAS, yellow up to 58. White runs from 58 to 91 and green
+        from 58 to 129. G1000 supplement 190-00492-11 [UNVERIFIED — check p.2-1 to 2-7]. The standby indicator has no
+        stall bands: white from 49 to 91, green from 52 to 129. Flight manual [UNVERIFIED — check p.2-4]. On both, yellow
+        runs from 129 to 178 and red starts at 178.
+      </p>
+      <h3>Pitot heat</h3>
+      <p>
+        <b>PITOT OFF</b> means that the switch is off. <b>PITOT FAIL</b> means that the heater does not work
+        although it should, for example because its breaker is open. A thermal switch keeps the probe from getting
+        too hot. After a long time on the ground it can also bring up the caution. The school tests the heat before
+        taxiing: ON, and PITOT FAIL must not show. Then OFF, and PITOT OFF shows. School procedures
+        [UNVERIFIED — check p.83].
+      </p>
+      <h3>Alternate static valve</h3>
+      <p>
+        It is optional and sits below the instrument panel on the pilot’s side. With the valve closed, its lever
+        lies along the aircraft. When you open it, close the emergency window and the cockpit vent.
+      </p>
+      <h3>Separate system</h3>
+      <p>
+        The stall warning takes suction from a hole in the left wing leading edge. It is not part of the
+        pitot-static system. At the walk-around you suck on the hole to test the horn. School procedures
+        [UNVERIFIED — check p.72].
+      </p>
+      <h3>Compare the indications</h3>
+      <p>
+        <b>Inlet only</b> assumes an open drain venting to ambient pressure. <b>Pitot sealed</b> traps total
+        pressure. <b>Static blocked</b> traps static pressure. <b>Both sealed</b> traps both. Switching faults
+        sets a fresh reference. Select Normal to reconnect both lines.
+      </p>
+      <p>
+        Alternate static models an optional cabin source with an assumed 1 hPa pressure deficit. Selecting it
+        bypasses a blocked static source. Returning to a still-blocked line holds the last connected pressure.
+        It cannot restore a blocked pitot line. An isolated ADC fault leaves the standby instruments
+        connected.
+      </p>
+      <h3>Model limits</h3>
+      <p>
+        Standard atmosphere, 29.92 inHg, ideal low-speed pressure difference and instantaneous pressure
+        changes. Baseline IAS is the reading a healthy instrument would show. Vertical speed uses the rate of
+        indicated altitude, with a short smoothing delay. Direct altitude slider changes are position jumps. Negative
+        differentials have no valid speed and the mechanical pointer rests at its lower stop. Extreme readings
+        may exceed the simplified scales.
+      </p>
+      <p>
+        The openings, the filters and the instruments follow the flight manual, section 7.12 
+        [UNVERIFIED — check p.7-47]. The hose colours, the water traps, the breaker and the alternate valve follow the maintenance
+        manual [UNVERIFIED — check AMM 34-10]. The outline of the probe, its inside, the drain hole, the routing
+        and all sizes are simplified. Cabin pressure, markings, alert logic and equipment
+        vary. The red X represents loss of air data, not every possible display response. The
+        horizon is contextual. No pitot heating, icing dynamics or aircraft procedures are simulated. Use the
+        applicable AFM and school checklist for flight.
+      </p>
+      <p>
+        <a
+          href="https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/phak/10_phak_ch8.pdf"
+          target="_blank"
+          >FAA handbook · Flight instruments</a
+        ><br /><a href="https://partners.diamondaircraft.com/s/technical-publications" target="_blank"
+           rel="noopener" title="Diamond Technical Publications → Aircraft Publications → DA40-180">DA40-180 AMM · 34-10 Pitot-static system · Diamond portal ↗</a><br /><a
+          href="https://static.garmin.com/pumac/G1000%3ADiamondPhase6_G1000SystemMaintenanceManual%2CDA40andDA40F.pdf"
+          target="_blank"
+          >Garmin · DA40 system maintenance manual</a
+        >
+      </p>
+    </dialog>
+    <script>
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>

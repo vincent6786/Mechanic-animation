@@ -1,0 +1,23 @@
+<div id=workbench>
+<nav id=panels aria-label="Practice modes"><button data-tab=flight class=active>Flight instruments</button><button data-tab=standby>Standby</button><button data-tab=motor>Engine</button><button data-tab=radios>Radios &amp; XPDR</button><button data-tab=study>Case review</button><button data-tab=inspect>3D systems</button><button id=restore title="Restore instruments, controls and scenario">↺ Reset all</button></nav>
+<div id=flight class=area>
+ <div id=flightSliders class=controls></div>
+ <div class=quick><span>Flight presets</span><div class=row id=poses></div></div>
+</div>
+<div id=standby class=area hidden>
+ <div id=gauges></div>
+ <p id=compassLine></p>
+ <div id=baroLine><p id=baroText aria-live=polite></p><button id=baroTask>Practice: new pressure</button></div>
+ <p class=src>Flight manual Rev. 10, p.7-47 [UNVERIFIED — check p.7-47], marks p.2-4 [UNVERIFIED — check p.2-4]</p>
+</div>
+<div id=motor class=area hidden>
+ <div id=engineSliders class=controls></div>
+ <div class=quick><span id=peakText>Leaning assist</span><div class=row><button id=leanKey>LEAN</button><button id=sweep>Run sweep</button><button id=rich>Reset mixture</button></div></div>
+</div>
+<div id=radios class=area hidden>
+ <div id=radioControls></div>
+ <div class=quick><span>Transponder · simulated</span><div class=row><button id=xpBtn>XPDR</button><button id=identBtn>IDENT</button><button id=vfrBtn>VFR</button></div><div id=digits></div></div>
+</div>
+<div id=inspect hidden class=area><div id=models></div><p>Open a cutaway to inspect a component. Each has its own timeline. The cockpit pauses and retains your settings.</p></div>
+<p id=tip aria-live=polite></p>
+</div>

@@ -6,7 +6,7 @@ const canvas=process.env.NAV_PAINT||process.env.NAV_THUMB?require('@napi-rs/canv
 const ids={},create=id=>ids[id]={
  id,style:{},dataset:{},classList:{toggle(){}},children:[],open:false,clientWidth:510,clientHeight:id==='aux'?164:445,offsetLeft:0,
  parentNode:{querySelectorAll(){return[]}},setAttribute(k,v){this[k]=v},
- getContext(){return this.ctx},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},
+ getContext(){return this.ctx},getBoundingClientRect:()=>({left:0,top:0,width:720,height:660}),setPointerCapture(){},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},
  set innerHTML(t){this.html=t;for(const m of t.matchAll(/ id="([A-Za-z0-9_]+)"/g))create(m[1]);this.children=[...t.matchAll(/<button/g)].map(()=>({offsetLeft:0,clientWidth:85,setAttribute(){}}))},
  get innerHTML(){return this.html||''}
 }
@@ -36,6 +36,34 @@ function checks(){
   b=nav(initial('vor',{brg2:'gps',x:3,y:4})).brg[1];assert.equal(b.ident,'FIX A');near(b.dist,5)
   assert(!nav(initial('vor',{brg2:'gps',fault:'pos'})).brg[1].data)
   assert.equal(nav(initial('vor',{brg1:'off'})).brg[0],null)
+ }
+ // Drags on the PFD and zoom on the plan. The fake display is 720 by 660, so client and drawing coordinates agree.
+ function byHand(){
+  const m=$('monitor'),at=(x,y,more)=>({clientX:x,clientY:y,pointerId:1,pointerType:'mouse',button:0,preventDefault(){},...more})
+  const around=(a,r)=>[360+r*sin(a),475-r*cos(a)]
+  const pull=(from,to,more)=>{m.onpointerdown(at(...from,more));m.onpointermove(at(...from,more));m.onpointermove(at(...to,more));m.onlostpointercapture()}
+  location.hash='#vor/1';route();pfdHits=[]
+  Object.assign(s,{hdg:0,bug:60,source:1,crs:200,alt:3000,sel:4000,tas:100,vs:0,bank:0,ap:false})
+  pull(around(300,120),around(330,120));near(s.hdg,330);near(s.bug,60);near(s.crs,200)
+  pull(around(delta(s.bug-s.hdg),150),around(delta(s.bug-s.hdg)+25,150));near(s.bug,85)
+  pull(around(delta(s.crs-s.hdg),100),around(delta(s.crs-s.hdg)-40,100));near(s.crs,160);near(s.hdg,330)
+  pull([610,200],[610,252]);near(s.alt,3100);pull([100,200],[100,252]);near(s.tas,110)
+  pull([680,185],[680,140]);near(s.vs,1000);s.vs=0
+  pull([300,150],[350,200]);near(s.bank,10);near(s.vs,600)
+  pull([600,72],[600,58]);near(s.sel,4100)
+  m.onwheel(at(600,72,{deltaY:-100}));near(s.sel,4200);m.onwheel(at(610,240,{deltaY:100}));near(s.alt,3090)
+  // Touch leaves the horizon to page scrolling. With the autopilot on, only bugs, course and tapes move.
+  const b=s.bank;pull([300,150],[380,150],{pointerType:'touch'});near(s.bank,b)
+  const h=s.hdg;s.ap=true;pull(around(300,120),around(330,120));near(s.hdg,h);assert.equal(gripAt(300,150),undefined);s.ap=false
+  // GPS drives the course unless OBS is on.
+  s.source=0;s.obs=false;assert.notEqual(gripAt(...around(delta(course(s)-s.hdg),100)),'course');s.obs=true;assert.equal(gripAt(...around(delta(course(s)-s.hdg),100)),'course');s.obs=false
+  s.hsiArc=true;assert.equal(gripAt(360,400),'hdg');s.hsiArc=false
+  assert.equal($('tip').hidden,true)
+  const p=$('map'),z=view.zoom;p.onwheel(at(200,200,{deltaY:-200}));assert(view.zoom>z*1.2)
+  mapInfo={center:[0,0],sc:20,world:(x,y)=>[x/20,-y/20]};area.map={w:720,h:660}
+  p.onpointerdown(at(200,200,{pointerId:1}));p.onpointerdown(at(300,200,{pointerId:2}));const z2=view.zoom,x=s.x
+  p.onpointermove(at(400,200,{pointerId:2}));near(view.zoom,Math.min(9,z2*2),.01);near(s.x,x)
+  p.onlostpointercapture({pointerId:1});p.onlostpointercapture({pointerId:2})
  }
  function waas(){
  // Text drawn on the PFD for a GPS setup.
@@ -409,9 +437,37 @@ function checks(){
   assert((cos(nav(a).magnetic)-cos(h))*sign>0)
   a.lat=-30;assert((cos(nav(a).magnetic)-cos(h))*sign<0)
  }
+ // The magenta lines for airspeed, altitude and heading in 6 seconds.
+ function trends(){
+  const drawn=a=>{
+   const lines=[],heads=[];let pts=[]
+   const g=new Proxy({createLinearGradient:()=>({addColorStop(){}}),beginPath(){pts=[]},moveTo(...p){pts.push(p)},lineTo(...p){pts.push(p)},
+    stroke(){if(g.strokeStyle===pink)lines.push([g.lineWidth,pts])},fill(){if(g.fillStyle===pink&&pts.length===3)heads.push(pts)}},{get:(o,k)=>o[k]||(()=>{})})
+   pfd(g,a,nav(a))
+   return {turn:lines.find(([w])=>w===5)?.[1],tapes:lines.filter(([w])=>w===4).map(([,p])=>p),heads:heads.length}
+  }
+  for(const hsiArc of [false,true]){
+   const a=initial('vor',{hsiArc,vs:0,bank:0}),centre=hsiArc?555:475
+   let d=drawn(a);assert(!d.turn&&!d.tapes.length&&!d.heads)
+   // Standard rate ends at the outer mark, in both directions. The heading then really changes by 18° in 6 seconds.
+   for(const side of [-1,1]){
+    Object.assign(a,{hdg:90,bank:side*Math.atan(3*rad*a.tas*.514444/9.80665)/rad});d=drawn(a)
+    const [x,y]=d.turn.at(-1);near(Math.atan2(x-360,centre-y)/rad,side*18,.05);assert(!d.heads)
+    a.ap=false;sim(a,6);near(delta(a.hdg-90),side*18,.05)
+   }
+   // Steeper: the line stops at 24° with an arrowhead.
+   a.bank=45;d=drawn(a);const [x,y]=d.turn.at(-1);near(Math.atan2(x-360,centre-y)/rad,24,.05);assert.equal(d.heads,1)
+   a.bank=0;a.vs=-600;d=drawn(a);assert.equal(d.tapes.length,1);near(d.tapes[0][1][1]-185,31.2);assert(!d.turn)
+  }
+  // The airspeed line follows a real change of speed only.
+  const a=initial('compass',{accel:1});sim(a,1);near(a.trend,12);near(drawn(a).tapes[0][1][1],185-12*5.2)
+  a.accel=0;sim(a,1);assert.equal(a.trend,0);assert(!drawn(a).tapes.length)
+ }
+ trends()
  controlsAndKeys()
  g1000()
  mapAndArc()
+ byHand()
  const get=j=>initial('afcs',afcsLesson[5][j][1])
  a=get(0);sim(a,10);near(a.hdg,0);afcs(a,'AP');sim(a,30);near(a.hdg,35,.5)
  afcs(a,'DISC');assert(!a.ap&&a.fd)

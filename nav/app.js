@@ -506,7 +506,7 @@ function start(k,n=0,nextMode='set',notify=true){
  $('intro').textContent=l[2];$('chapter').textContent=l[3]
  $('cases').innerHTML=l[5].map(([name],j)=>'<option value="'+j+'">'+(j+1)+' / '+l[5].length+'   ·   '+name+'</option>').join('')
  $('cases').value=which
- $('read').innerHTML='<h2>How it works</h2><p>'+l[4]+'</p><h3 id="caseTitleRead">'+l[5][which][0]+'</h3><p>'+l[5][which][5]+'</p><p class="small">'+l[3]+'</p>'
+ $('read').innerHTML='<h2>How it works</h2><p>'+l[4]+'</p><h3 id="caseTitleRead">'+l[5][which][0]+'</h3><p>'+l[5][which][5]+'</p><p class="small">'+l[3]+' [UNVERIFIED — check these pages]</p>'
  Array.from($('tabs').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===idx)))
  const tab=$('tabs').children[idx]
  $('tabs').scrollLeft=tab.offsetLeft-$('tabs').offsetLeft-($('tabs').clientWidth-tab.clientWidth)/2
@@ -533,7 +533,7 @@ function index(){
 }
 function guide(){
  const l=lessons[idx]
- dialog('How to use the lab','<h3>'+l[1]+'</h3><p>'+l[4]+'</p><p class="small">'+l[3]+'</p>'+guideText)
+ dialog('How to use the lab','<h3>'+l[1]+'</h3><p>'+l[4]+'</p><p class="small">'+l[3]+' [UNVERIFIED — check these pages]</p>'+guideText)
 }
 const noDME='This DA40 has no DME; the bearing window shows GPS distance to the station.'
 function tune(section){
@@ -617,6 +617,68 @@ function move(e){
  if(s.topic==='hold'){s.arrival=atan(-s.x,-s.y);s.hdg=s.arrival}
  monitor(s,nav(s));refresh()
 }
+// Parts of the PFD that work by hand. Coordinates are those of the drawing, 720 by 660.
+const grips={
+ hdg:['Heading',1],bug:['Heading bug',1],course:['Course',1],sel:['Selected altitude',100,0,18000],
+ alt:['Altitude',10,0,18000],tas:['Airspeed',1,65,170],vs:['Vertical speed',50,-3000,1500],bank:['Bank',1,-30,30]
+}
+let held=null,wheelTurn=0
+const roseAt=()=>s.hsiArc?{x:360,y:555,r:235}:{x:360,y:475,r:158}
+const turnAt=(x,y)=>{const c=roseAt();return atan(x-c.x,c.y-y)}
+function gripAt(x,y){
+ if(pfdHits.some(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h))return
+ const c=roseAt(),r=Math.hypot(x-c.x,y-c.y),near=(a,tol)=>Math.abs(delta(turnAt(x,y)+s.hdg-a))<tol
+ if(r<c.r+14&&r>26&&y>318){
+  if(r>c.r-36&&near(s.bug,11))return 'bug'
+  // GPS sets its own course unless OBS is on.
+  if((s.source||s.obs)&&r<c.r-34&&near(course(s),13))return 'course'
+  return s.ap?null:'hdg'
+ }
+ if(x>=551&&x<650&&y>=60&&y<292)return y<87||x<590&&Math.abs(y-185-(s.alt-s.sel)*.52)<15?'sel':'alt'
+ if(x>=62&&x<146&&y>=87&&y<292)return 'tas'
+ if(s.ap)return
+ if(x>=654&&y>=87&&y<292)return 'vs'
+ if(x>165&&x<520&&y>86&&y<282)return 'bank'
+}
+function gripText(k){
+ const v=valueOfKey(k),units={sel:' FT',alt:' FT',tas:' KT',vs:' FPM'}
+ return k==='bank'?'Bank '+Math.round(Math.abs(s.bank))+'°'+(s.bank?s.bank<0?' left':' right':'')+' · '+Math.round(s.vs)+' FPM':grips[k][0]+' '+(units[k]?Math.round(v)+units[k]:hd(v))
+}
+function setGrip(k,v){
+ const [,step,min,max]=grips[k]
+ v=Math.round(v/step)*step
+ write(k,max===undefined?wrap(v):clamp(v,min,max))
+}
+function pfdPoint(e){
+ const box=$('monitor').getBoundingClientRect()
+ return [(e.clientX-box.left)*720/box.width,(e.clientY-box.top)*660/box.height]
+}
+function tip(k,e){
+ $('tip').hidden=!k
+ $('monitor').style.cursor=!k?'':held?'grabbing':['sel','alt','tas','vs'].includes(k)?'ns-resize':'grab'
+ if(!k)return
+ const box=$('glass').getBoundingClientRect()
+ $('tip').textContent=gripText(k)
+ $('tip').style.left=clamp(e.clientX-box.left,86,box.width-86)+'px'
+ $('tip').style.top=Math.max(34,e.clientY-box.top-24)+'px'
+}
+function dragGrip(e){
+ const [x,y]=pfdPoint(e),h=held,k=h.k
+ if(['hdg','bug','course'].includes(k)){
+  const a=turnAt(x,y),d=delta(a-h.a)
+  h.a=a
+  // The rose follows the finger, so the heading under the lubber line moves the other way.
+  h.v+=k==='hdg'?-d:d
+  setGrip(k,h.v)
+ }
+ if(k==='alt')setGrip(k,h.v+(y-h.y)/.52)
+ if(k==='sel')setGrip(k,h.v-(y-h.y)*(h.y<87?100/14:1/.52))
+ if(k==='tas')setGrip(k,h.v+(y-h.y)/5.2)
+ if(k==='vs')setGrip(k,h.v-(y-h.y)/.045)
+ // Like the stick: sideways banks, pulling down climbs.
+ if(k==='bank'){setGrip('bank',h.v+(x-h.x)*.2);setGrip('vs',h.vs+(y-h.y)*12)}
+ tip(k,e)
+}
 function advance(seconds){
  while(seconds>1e-6&&!s.stop){const dt=Math.min(.1,seconds);step(s,dt);seconds-=dt}
  if(s.stop)run=false
@@ -666,24 +728,60 @@ function init(){
  $('toInputs').onclick=()=>$('side').scrollIntoView({block:'start'})
  $('backPanel').onclick=()=>window.scrollTo(0,0)
  const map=$('map')
+ // One finger moves the aircraft, two fingers or the wheel zoom.
+ const touches=new Map(),spread=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+ const zoomTo=z=>{view.zoom=clamp(z,.32,9);draw=true}
+ let pinch=null
  map.onpointerdown=e=>{
   if(!mapInfo||!area.map)return
-  map.setPointerCapture(e.pointerId);stopMove();drag=mapInfo
+  map.setPointerCapture(e.pointerId);touches.set(e.pointerId,e)
+  if(touches.size===2){drag=view.freeze=view.freezeScale=null;pinch={d:spread(),z:view.zoom};return}
+  if(touches.size>2)return
+  stopMove();drag=mapInfo
   view.freeze=drag.center;view.freezeScale=drag.sc;move(e)
  }
- map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))move(e)}
- map.onlostpointercapture=()=>{drag=null;view.freeze=view.freezeScale=null;draw=true}
+ map.onpointermove=e=>{
+  if(!touches.has(e.pointerId))return
+  touches.set(e.pointerId,e)
+  if(pinch&&touches.size>1)zoomTo(pinch.z*spread()/pinch.d)
+  else if(!pinch)move(e)
+ }
+ map.onlostpointercapture=e=>{touches.delete(e.pointerId);if(!touches.size)pinch=null;drag=null;view.freeze=view.freezeScale=null;draw=true}
+ map.onwheel=e=>{e.preventDefault();zoomTo(view.zoom*Math.exp(-e.deltaY*.0016))}
+ // Drag the PFD itself: rose, heading bug, course arrow, tapes, vertical speed, horizon.
+ const pane=$('monitor')
+ pane.onpointerdown=e=>{
+  const [x,y]=pfdPoint(e),k=gripAt(x,y)
+  // On a phone the horizon stays free for scrolling the page.
+  if(!k||k==='bank'&&e.pointerType==='touch'||e.button)return
+  held={k,x,y,a:turnAt(x,y),v:valueOfKey(k),vs:s.vs}
+  pane.setPointerCapture(e.pointerId);tip(k,e)
+ }
+ pane.onpointermove=e=>{if(held)dragGrip(e);else if(e.pointerType==='mouse')tip(gripAt(...pfdPoint(e)),e)}
+ pane.onlostpointercapture=()=>{held=null;tip()}
+ pane.onpointerleave=()=>{if(!held)tip()}
+ pane.ontouchstart=e=>{const k=gripAt(...pfdPoint(e.touches[0]));if(k&&k!=='bank'&&e.cancelable)e.preventDefault()}
+ pane.onwheel=e=>{
+  const k=gripAt(...pfdPoint(e))
+  if(!k||k==='bank')return
+  e.preventDefault()
+  wheelTurn+=Math.abs(e.deltaY)<50?e.deltaY/30:Math.sign(e.deltaY)
+  const n=Math.trunc(wheelTurn)
+  if(!n)return
+  wheelTurn-=n
+  setGrip(k,valueOfKey(k)-n*grips[k][1]);tip(k,e)
+ }
  for(let k of ['tune','directTo'])$(k).onclick=()=>actionClick(k)
  softIds.forEach((id,i)=>$(id).onclick=()=>softPress(i))
  // FMS knobs and keys. Holding − or + repeats, then steps ten times faster.
- let held=0,repeats=0
- const release=()=>{clearTimeout(held);held=0}
+ let timer=0,repeats=0
+ const release=()=>{clearTimeout(timer);timer=0}
  $('fms').onpointerdown=e=>{
   const k=e.target.closest('[data-fms]')?.dataset.fms
   release();repeats=0
   if(k!=='dec'&&k!=='inc')return
-  const again=()=>{fmsKey(k,++repeats>12?10:1);held=setTimeout(again,90)}
-  held=setTimeout(again,450)
+  const again=()=>{fmsKey(k,++repeats>12?10:1);timer=setTimeout(again,90)}
+  timer=setTimeout(again,450)
  }
  $('fms').onpointerup=$('fms').onpointercancel=$('fms').onpointerleave=release
  $('fms').onclick=e=>{

@@ -45,7 +45,8 @@ aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;pa
 #presets button{border-color:#344a61;color:#d5e4f3;background:#172738;padding:4px 9px;min-height:31px;flex:auto}
 #presets button[aria-pressed=true]{background:#1a3d44;color:var(--mint);border-color:#356960}
 #presets button:hover{border-color:var(--sky)}#controls{display:grid;gap:17px;margin-top:21px}
-.control .row{font-size:13px;font-weight:500}output{color:var(--sky);font-size:13px;letter-spacing:0}
+.control .row{font-size:13px;font-weight:500}.control:has([type=checkbox]) output{margin-left:auto}.follow{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+.control input[type=checkbox]{appearance:none;width:34px;height:20px;margin:0;flex:none;border-radius:10px;background:#34495d;position:relative;cursor:pointer}.control input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#f0f7ff}.control input[type=checkbox]:checked{background:#2f8f8a}.control input[type=checkbox]:checked::after{left:17px}output{color:var(--sky);font-size:13px;letter-spacing:0}
 input[type=range]{appearance:none;display:block;width:100%;height:22px;margin:3px 0 0;background:none;cursor:pointer;--track:linear-gradient(to right,var(--sky) var(--v),#34495d var(--v))}
 input::-webkit-slider-runnable-track{height:4px;background:var(--track);border-radius:6px}
 input::-moz-range-track{height:4px;background:var(--track);border-radius:6px}
@@ -55,7 +56,8 @@ input::-moz-range-thumb{background:#f0f7ff;border-radius:50%;width:13px;height:1
 #readout h3{font-size:14px;letter-spacing:-.01em;color:var(--mint);margin-bottom:7px}
 #scope{color:#97afc6;font-size:11.5px;margin-top:11px}#scope strong{color:var(--gold)}#sources{color:#9bbbd4;padding:0;font-size:11px;text-align:left;margin-top:10px;justify-content:start}
 dialog{max-width:min(600px,94vw);max-height:88dvh;border:1px solid #385269;background:#101f30;color:inherit;border-radius:16px;padding:22px}dialog::backdrop{background:#040c16bb}dialog h2{font-size:20px}dialog p{margin:9px 0}dialog h3{font-size:15px;margin:19px 0 6px}dialog a{font-size:13px}dialog li{margin:7px 0}
-@media(max-width:1100px){.tabs button{font-size:12px;padding:0 8px}.tabs span{display:none}.bar{padding:0 9px;gap:3px}.metrics{padding:13px;gap:18px 9px}.foot{display:none}.layers button{min-width:0;padding:0 7px}}
+@media(max-width:1100px){.tabs button{font-size:12px;padding:0 6px}.tabs span{display:none}.bar{padding:0 9px;gap:3px}.metrics{padding:13px;gap:18px 9px}.foot{display:none}.layers button{min-width:0;padding:0 7px}}
+@media(min-width:1101px) and (max-width:1440px){.tabs span{display:none}}
 @media(max-width:940px){#strip:not(.large){grid-template-columns:1fr;grid-template-rows:1fr auto}.metrics{grid-template-columns:repeat(4,minmax(0,1fr));border:0;border-top:1px solid var(--line);padding:11px 14px}.metric{gap:4px}.metric small{font-size:10px}.metric b{font-size:15px}#world{grid-template-rows:minmax(0,1fr) clamp(225px,33vh,295px)}.status,.tools{left:10px;right:10px}.badge{font-size:10px}.group select{max-width:120px}.layers svg{display:none}}
 @media(max-width:760px) and (min-height:501px), (max-width:600px){
  main{display:flex;flex-direction:column;height:auto;min-height:0}.bar{height:49px;position:sticky;top:0;z-index:7}.tabs span{display:inline}.tabs button{min-height:32px}
@@ -167,7 +169,7 @@ dialog{max-width:min(600px,94vw);max-height:88dvh;border:1px solid #385269;backg
 <h3>Which arm are we measuring?</h3>
 <p>A station arm runs from the datum to the item. Weight × arm gives its moment. Divide the sum of the moments by total weight to find the CG arm.</p>
 <p>The <strong>tail arm</strong> runs from the CG to the tail force line. Moving the CG forward lengthens it, but also increases the moment from the wing lift. The tail must generally push down harder to balance the airplane.</p>
-<p class="fine">DA40 FCTM Rev. 10 §§1.6–1.7 · FAA Pilot’s Handbook, Ch. 5 · FAA Weight &amp; Balance Handbook, Ch. 1. These are qualitative trends. Check the current AFM and aircraft-specific weight and balance for flight.</p>
+<p class="fine">DA40 FCTM Rev. 10 §§1.6–1.7 [UNVERIFIED — check p.11–12] · FAA Pilot’s Handbook, Ch. 5 · FAA Weight &amp; Balance Handbook, Ch. 1. These are qualitative trends. Check the current AFM and aircraft-specific weight and balance for flight.</p>
 </dialog>
 <dialog id="about"><div class="row"><h2>About this experiment</h2><button id="close" title="Close"></button></div>
 <div id="detail"></div>
@@ -192,17 +194,19 @@ const cyan='#65d8ff',green='#6aefd0',gold='#ffbe74',red='#ff818e',white='#f1f7fd
 const icons={back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',guide:'M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',home:'M9 3H4v5m11-5h5v5M4 16v5h5m11-5v5h-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',reset:'M3 5v6h6M4 10a8 8 0 1 1 1 7',close:'M5 5l14 14M19 5L5 19',expand:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',pause:'M8 5v14M16 5v14',play:'M7 4l12 8-12 8z'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='pause'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 for(const k of Object.keys(icons))if($(k)){$(k).insertAdjacentHTML('afterbegin',icon(k));if($(k).title)$(k).setAttribute('aria-label',$(k).title)}
+const pad=n=>String(n).padStart(2,'0')
 const fmt=(n,d=0)=>Number(n).toFixed(d),pct=n=>fmt(n*100)+'%',deg=n=>fmt(n)+'°',mult=n=>fmt(n,2)+'×'
 const side=(n,unit='°')=>Math.abs(n)<.0001?'Neutral':fmt(Math.abs(n))+unit+(n<0?' L':' R')
 const angleSide=n=>Math.abs(n)<.05?'0°':fmt(Math.abs(n),1)+'° '+(n<0?'L':'R')
 const dir=n=>Math.abs(n)<.001?'None':n<0?'Left':'Right'
+const onOff=v=>v?'Shown':'Off'
 const aoa=['Angle of attack',0,22,1,deg],speed=['Airspeed',1,2.4,.05,v=>mult(v)+' Vₛ'],bias=['Yaw bias',-100,100,5,v=>side(v,'%'),'Left','Right']
 const lessons=[
  ['flow','Airflow','Airflow & boundary layer','Raise the angle of attack and watch where air separates from the upper surface.','Wing section · flow from left','orbit',
- [aoa,['Transition point',5,90,5,v=>v+'% chord','Leading edge','Trailing edge'],['Free-stream speed',.5,1.5,.05,mult]],
+ [aoa,['Transition point',5,90,1,v=>v+'% chord','Leading edge','Trailing edge'],['Free-stream speed',.5,1.5,.05,mult]],
  [['Attached',6,55,1],['Near stall',13,35,.85],['Separated',19,25,.7]],
  '15° is an illustrative critical angle. The boundary layer is enlarged.',
- 'The transition slider moves the change from laminar to turbulent flow. A turbulent boundary layer usually has more skin friction and can resist separation better. The separation location here is prescribed. Relative lift uses peak lift at reference speed as its baseline. Speed changes the flow animation and lift through dynamic pressure. A wing stalls at critical angle even if the speed is high. The section is generic. NASA Glenn, Boundary Layer and FAA PHAK Ch. 5.'],
+ 'The transition slider moves the change from laminar to turbulent flow. At first it follows the angle of attack: a higher angle moves transition forward. This is a smooth teaching line through the presets. Move the slider to set it by hand. A preset or Reset links it again. A turbulent boundary layer usually has more skin friction and can resist separation better. The separation location here is prescribed. Relative lift uses peak lift at reference speed as its baseline. Speed changes the flow animation and lift through dynamic pressure. A wing stalls at critical angle even if the speed is high. The section is generic. NASA Glenn, Boundary Layer and FAA PHAK Ch. 5.'],
  ['prop','Left turn','Left-turning tendencies','Isolate each effect with the buttons below. Watch the difference between a rolling moment and a yawing moment.','Propeller effects · cockpit view','orbit',
  [['Power',0,100,5,v=>v+'%'],['Disc angle to airflow',-8,16,1,deg],['Pitch rate',-12,12,1,v=>v+'°/s','Nose down','Nose up']],
  [['All',90,12,0],['P-factor',95,14,0],['Torque',95,0,0],['Slipstream',90,6,0],['Gyro',80,4,-9]],
@@ -211,7 +215,7 @@ const lessons=[
  ['spin','Stall & spin','Stall & spin awareness','Compare a symmetric stall with a yawed stall. Watch the two wings lose lift and gain drag unevenly.','Left and right wings · local AOA','orbit',
  [aoa,bias],
  [['Attached',9,0],['Stall',17,0],['Left rotation',19,-65],['Right rotation',19,65]],
- 'Illustrative rotation. The 15° threshold is a model assumption. See FCTM Rev. 10 §1.8, pp. 12–13.',
+ 'Illustrative rotation. The 15° threshold is a model assumption. See FCTM Rev. 10 §1.8 [UNVERIFIED — check p.12–13].',
  'A spin requires a stall and yaw. The descending wing can be more deeply stalled, with more drag and less lift. Rotation and descent are a possible outcome, not a prediction. The yaw slider stands in for a developing asymmetry. Local angles, the 15° threshold, rotation and descent path are illustrative. FAA Airplane Flying Handbook Ch. 5, Spin Awareness.'],
  ['ground','Ground effect','Ground effect','Bring the wing closer to the runway. Compare induced drag at the same lift and speed with the free-air value.','Induced drag · fraction of free air','chase',
  [['Wing height / span',.07,1.5,.01,v=>fmt(v,2)+' b','Near ground','Clear'],['Arrival speed ratio',1,1.3,.01,mult,'Reference','30% faster']],
@@ -227,23 +231,36 @@ const lessons=[
  [['Bank / slip input',-15,15,1,deg,'Left wing low','Right wing low'],['Crosswind',-15,15,1,v=>!v?'Calm':Math.abs(v)+' kt from '+(v>0?'L':'R'),'From right','From left']],
  [['Forward slip',-11,0],['Sideslip',-8,10],['Drift',0,10]],
  'Angles and wind are an example vector triangle. Bank and slip angle are separate quantities.',
- 'In the forward-slip example, the heading changes while the ground track follows the centerline. In sideslip mode the nose stays parallel to the runway. The air velocity plus wind gives ground velocity. This simplified illustration uses a fixed 70 kt horizontal airspeed and maps bank input to a lateral airspeed of 1.25 kt per degree. It does not prescribe a control input. DA40 FCTM Rev. 10 §4.8.7 and FAA Airplane Flying Handbook Ch. 9.'],
+ 'In the forward-slip example, the heading changes while the ground track follows the centerline. In sideslip mode the nose stays parallel to the runway. The air velocity plus wind gives ground velocity. This simplified illustration uses a fixed 70 kt horizontal airspeed and maps bank input to a lateral airspeed of 1.25 kt per degree. It does not prescribe a control input. DA40 FCTM Rev. 10 [UNVERIFIED — check §4.8.7] and FAA Airplane Flying Handbook Ch. 9.'],
+ ['side','Side stability','Side stability','The airplane slides sideways. What does it do by itself?','Seen from behind and from above','chase',
+ [['Sideslip',-15,15,1,v=>!v?'None':Math.abs(v)+'° from '+(v>0?'right':'left'),'From left','From right'],['Wing dihedral',0,1,1,onOff],['Fin',0,1,1,onOff]],
+ [['Slip from right',10,1,1],['Slip from left',-10,1,1],['Fin only',10,0,1],['Dihedral only',10,1,0]],
+ 'Strong roll stability with a weak fin gives Dutch roll. A strong fin with weak roll stability gives a slow spiral. Angles are drawn larger. FAA Pilot’s Handbook, Ch. 5.',
+ 'In a sideslip the relative wind comes from one side. With dihedral, the wing on that side meets the air at a higher angle of attack. It makes more lift and rolls the airplane away from the slip. This is the dihedral effect. The fin meets the side flow and makes a side force behind the CG. That force turns the nose into the relative wind. This is the weathercock effect. Dutch roll is a repeated roll and yaw swing. A slow spiral is a bank that slowly grows. The switches remove one effect in this explanation. The 3D wing keeps its shape, and a faded fin means the fin is off. Effects are qualitative. No DA40 values are used. FAA Pilot’s Handbook, Ch. 5, Aerodynamics of Flight.'],
  ['cg','Stability','Stability & CG','Compare the same weight at different CG arms. Drag the dot or change weight to test the limits.','Flight CG · in aft of datum','side',
  [['CG arm',92,104,.1,v=>fmt(v,1)+' in','Forward','Aft'],['Flight weight',1720,2646,1,v=>v+' lb'],['AOA disturbance',-6,6,.5,v=>fmt(v,1)+'°','Decrease','Increase']],
  [['Middle',99,2400,3],['Forward',96.5,2400,3],['Aft',101.5,2400,3],['Too forward',95,2400,3],['Too aft',102.6,2400,3],['Trimmed',99,2400,0]],
- 'DA40 FCTM Rev. 10 §§1.6–1.7, pp. 11–12. Normal category example. Other limits still apply, including a maximum landing weight of 2,407 lb, or 2,535 lb with MÄM 40-123 or OÄM 40-283 (AFM 2.7). Check the current AFM and aircraft records.',
+ 'DA40 FCTM Rev. 10 §§1.6–1.7 [UNVERIFIED — check p.11–12]. Normal category example. Other limits still apply, including a maximum landing weight of 2,407 lb, or 2,535 lb with MÄM 40-123 or OÄM 40-283 (AFM [UNVERIFIED — check p.2-12]). Check the current AFM and aircraft records.',
  'CG arm = total moment ÷ total weight. A station arm is measured from the datum. The tail moment arm is measured from the CG to the line of action of the tail force. Those two distances have different origins. For a fixed wing force location, a forward CG increases the nose-down lever arm of the wing lift. The tail arm also grows, but more tail downforce is still needed to balance moments. In level flight the wing must carry both weight and that downforce. The model magnifies the CG travel and tail arrow. The solid dot shows the selected loading. In a case, the hollow ring marks the other loading. In Pitch response, cyan shows the selected response and the thinner gray lines give comparison slopes. The pitch graph shows a relative restoring moment, not measured DA40 stability derivatives.'],
- ['load','Load factor','Load factor','Increase bank in a coordinated level turn. Find when the requested lift exceeds what the wing can produce.','Level turn · stall speed multiplier','chase',
- [['Bank angle',0,60,1,deg],speed,['One-g reference stall speed',40,70,1,v=>v+' kt']],
+ ['load','Load factor','Load factor','Increase bank in a coordinated level turn. Watch the load limits and the stall margin.','Level turn · stall speed multiplier','chase',
+ [['Bank angle',0,75,1,deg],speed,['One-g reference stall speed',40,70,1,v=>v+' kt']],
  [['Level',0,1.55,50],['Steep turn',45,1.55,50],['Two g',60,1.55,50],['Accelerated stall',55,1.2,50]],
- 'Generic example speeds. Lift vectors show the requirement to hold altitude.',
- 'For a coordinated, constant-altitude turn, n = 1 / cos(bank). At fixed weight and configuration the stall speed at load n is Vₛ × √n. Apparent weight is n times the one-g weight if the turn can be sustained. Below the required speed the displayed load is a demand, not an achieved load. FCTM Rev. 10 §5.4.3 and FAA PHAK Ch. 5.'],
+ 'Generic example speeds. Lift vectors show the requirement to hold altitude.<br><br>Normal category: +3.8 g to −1.52 g. With flaps: +2.0 g. Utility category, up to 2,161 lb: +4.4 g to −1.76 g. The normal category allows steep turns up to 60° of bank.<br>Source: EASA type certificate [UNVERIFIED — check p.5–6]. Bank limit: flight manual [UNVERIFIED — check section 2].',
+ 'For a coordinated, constant-altitude turn, n = 1 / cos(bank). At fixed weight and configuration the stall speed at load n is Vₛ × √n. Apparent weight is n times the one-g weight if the turn can be sustained. Below the required speed the displayed load is a demand, not an achieved load. FCTM Rev. 10 [UNVERIFIED — check §5.4.3] and FAA PHAK Ch. 5.'],
  ['power','Power & drag','Power & drag curves','Move the speed marker. Compare minimum drag, minimum power and the power available for level flight.','Normalized drag and power · V / Vₛ','side',
  [['Speed / reference Vₛ',1,2.5,.01,v=>mult(v)+' Vₛ'],['Power available',.65,2.1,.01,mult],['Weight / reference',.75,1.15,.01,mult]],
  [['Cruise',1.95,1.5,1],['Best glide',1.50,1,1],['Endurance',1.14,.88,1],['Slow',1.02,.86,1]],
  'Still air, fixed configuration and constant propeller efficiency. Vₛ is the reference one-g stall speed.',
  'Select Split drag to compare induced and parasite drag. At minimum drag their contributions are equal. The gold band marks reversed command and the red band is below stall. This generic parabolic polar uses u = V / (1.5 × reference Vₛ) and w = relative weight. Drag = (u² + w²/u²) / 2. Power = u × drag. Each vertical scale is normalized to its own reference value. Still-air best glide occurs at maximum L/D. Minimum power is an endurance proxy at constant efficiency and fuel consumption per unit power. The region below minimum-power speed requires more power as you slow. No steady solution is shown below stall. FAA PHAK Ch. 11, Fig. 11-14.']
 ]
+// Teaching line through the three Airflow presets (6° 55 %, 13° 35 %, 19° 25 %): transition moves forward as AOA rises.
+const transitionFor=a=>{
+ const k=[[6,55,-3.5],[13,35,-2.09],[19,25,-1.12]]
+ const end=a<6?k[0]:a>19?k[2]:null
+ if(end)return Math.round(end[1]+end[2]*(a-end[0]))
+ const [[x0,y0,m0],[x1,y1,m1]]=a<13?k:k.slice(1),h=x1-x0,u=(a-x0)/h
+ return Math.round((1+2*u)*(1-u)**2*y0+u*(1-u)**2*h*m0+u*u*(3-2*u)*y1+u*u*(u-1)*h*m1)
+}
 const lift=a=>a<=15?(a+2)/17:Math.max(.32,1-.056*(a-15))
 const dragGE=x=>{
  const pairs=[[0,.1],[.1,.5],[.25,.75],[.5,.9],[1,.986],[1.5,1]]
@@ -252,9 +269,12 @@ const dragGE=x=>{
  }return 1
 }
 const polar=(v,w)=>{let u=v/1.5,d=(u*u+w*w/(u*u))/2;return [d,d*u]}
-// DA40 FCTM Rev 10 §1.7. Compare against the unrounded forward boundary.
+// DA40 FCTM Rev. 10 [UNVERIFIED — check §1.7]. Compare against the unrounded forward boundary.
 const cgLimit=w=>94.5+3.1*clamp((w-2161)/485)
 let pitchPlot=false
+let follow=true
+// Load factor limits in g: flaps T/O or LDG, and normal category.
+const flapG=2,normalG=3.8
 function calculate(id,v,variant){
  const [a,b,c]=v
  const q={pitch:4,bank:0,yaw:0,beta:0,roll:0,rudder:0,elev:0,rate:1,spin:0,sep:0,liftL:1,liftR:1,wind:0,warning:false}
@@ -313,6 +333,17 @@ function calculate(id,v,variant){
    (variant===0?(!a?'Wings level, so there is no slip. ':b?'The nose points off track and the slip adds drag. ':'In calm air the ground track stays straight while the nose points off track. The slip increases drag. '):'The nose remains aligned with the runway. ')+(centered?'The ground track follows the centerline.':'The ground track moves '+dir(q.vx).toLowerCase()+'. Compare the air path and wind.'),
    ['Heading',angleSide(q.yaw),gold],['Ground track',angleSide(q.track),green],['Slip angle',angleSide(q.beta),cyan],['Drift',fmt(Math.abs(q.vx),1)+' kt',white])
  }
+ case 'side':{
+  const slip=a/15,dir=a>0?'right':'left',away=a>0?'left':'right'
+  const rolls=a&&b,yaws=a&&c,roll=rolls?'Rolls '+away:'No roll',nose=yaws?'turns '+dir:'holds'
+  q.beta=a;q.dihedral=b;q.fin=c;q.rollTo=rolls?-slip:0;q.yawTo=yaws?slip:0
+  // Negative bank is left wing down, positive yaw is nose right.
+  q.bank=10*q.rollTo;q.yaw=8*q.yawTo;q.liftR=1+.35*slip*b;q.liftL=1-.35*slip*b
+  return show(a?roll+' · nose '+nose:'No sideslip',
+   !a?'Both wings meet the air alike and the fin makes no side force. Move the sideslip slider.':
+   (b?'The '+dir+' wing meets the air at a higher angle. Its extra lift rolls the airplane '+away+'. ':'Dihedral is off, so this model shows no roll. ')+(c?'Air pushes the fin to the '+away+'. The nose turns '+dir+', into the wind.':'The fin is off. Nothing here turns the nose into the wind.'),
+   ['Slip',a?Math.abs(a)+'° '+(a>0?'from R':'from L'):'None',cyan],['Roll',roll,lilac],['Nose',nose[0].toUpperCase()+nose.slice(1),gold],['More lift',rolls?(a>0?'Right wing':'Left wing'):'Equal',green])
+ }
  case 'cg':{
   const lo=cgLimit(b),hi=102
   q.arm=a;q.weight=b;q.front=lo;q.aft=hi
@@ -324,7 +355,7 @@ function calculate(id,v,variant){
   q.elev=q.warning?0:-q.tail*2
   const f=(a-lo)/(hi-lo)
   q.balance=q.out<0?'Too forward':q.out>0?'Too aft':f<.32?'Forward':f>.68?'Aft':'Middle'
-  const metrics=[['CG arm',fmt(a,1)+' in',q.warning?red:white],['Weight',b+' lb',white],['Fwd limit',fmt(lo,2)+' in',q.out<0?red:cyan],['Aft limit','102.0 in (std tank)',q.out>0?red:cyan]]
+  const metrics=[['CG arm',fmt(a,1)+' in',q.warning?red:white],['Weight',b+' lb',white],['Fwd limit',fmt(lo,2)+' in',q.out<0?red:cyan],['Aft limit, std tank','102.0 in',q.out>0?red:cyan]]
   if(q.out){
    let distance=(q.out<0?lo-a:a-hi)
    return show(q.balance+' · outside limits',
@@ -338,8 +369,12 @@ function calculate(id,v,variant){
  }
  case 'load':{
   q.n=1/Math.cos(a*D);q.vs=Math.sqrt(q.n);q.bank=a;q.warning=b<=q.vs;q.pitch=clamp(q.n/(b*b))*17-2;q.rate=b/1.5
-  return show(q.warning?'Requested lift reaches its limit':'Coordinated, level turn',q.warning?'At this speed, meeting the level-turn demand reaches or exceeds critical AOA. The lift arrow shows demand only.':'The vertical lift component balances weight. Banking increases the total lift required and raises the stall speed by '+pct(q.vs-1)+'.',
-   ['Required load',fmt(q.n,2)+' g',cyan],['Stall speed',fmt(c*q.vs,1)+' kt',q.warning?red:gold],['Airspeed',fmt(b*c,1)+' kt',white],['Felt weight',q.warning?'At limit':mult(q.n),green])
+  // 1: above the flap limit. 2: above the normal category limit. 60° gives exactly 2 g, which is still allowed.
+  q.limit=q.n>normalG+1e-9?2:q.n>flapG+1e-9?1:0
+  const limit=['','Over 60° bank and +2.0 g: too much with flaps. Normal category steep turns end at 60°. ','Over +3.8 g: the normal category limit is passed. '][q.limit]
+  return show(q.warning?'Requested lift reaches its limit':['Coordinated, level turn','Over the +2.0 g flap limit','Over the +3.8 g limit'][q.limit],
+   limit+(q.warning?'At this speed the wing reaches critical AOA. The lift arrow shows demand only.':q.limit?'Reduce the bank to lower the load.':'The vertical lift component balances weight. Banking increases the total lift required and raises the stall speed by '+pct(q.vs-1)+'.'),
+   ['Required load',fmt(q.n,2)+' g',[cyan,gold,red][q.limit]],['Stall speed',fmt(c*q.vs,1)+' kt',q.warning?red:gold],['Airspeed',fmt(b*c,1)+' kt',white],['Felt weight',q.warning?'At limit':mult(q.n),green])
  }
  case 'power':{
   q.glide=1.5*Math.sqrt(c);q.endurance=q.glide/Math.pow(3,.25);q.vs=Math.sqrt(c);q.warning=a<=q.vs
@@ -351,12 +386,12 @@ function calculate(id,v,variant){
  }
  }
 }
-const {Vector,Scene,Group,Camera,Control,Renderer,Light,Loader,decoder,unpack,aces}=flightKit
-const ks=$('plane'),lf=$('viewport'),scene=new Scene(),cam=new Camera(30,1,.1,200),pivot=new Group()
+const {Vector,Scene,Group,Camera,Control,Renderer,Light,Loader,decoder,unpack,aces,finish,studio,forcedLook,Look}=flightKit
+const canvas=$('plane'),stage=$('viewport'),scene=new Scene(),cam=new Camera(30,1,.1,200),pivot=new Group()
 const vec=(x=0,y=0,z=0)=>new Vector(x,y,z)
 let breakdown=false
 let i=0,variant=0,val=[],id,q,clock=0,speedRate=1,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
-let air=true,forces=true,labels=true,dirty=true,software=null,ready=false,gpu,ctrl,model,surfaces={},width=1,height=1
+let air=true,forces=true,labels=true,dirty=true,software=null,ready=false,gpu,ctrl,model,surfaces={},look=null,width=1,height=1
 %%SOFTWARE%%
 const ctx=k=>$(k).getContext('2d'),bg=ctx('grid'),fg=ctx('overlay'),ch=ctx('chart')
 const pos=(x,y,z)=>vec(x,y,z).sub(vec(0,1,2.8)).applyQuaternion(pivot.quaternion)
@@ -381,9 +416,14 @@ function arrow(g,a,b,col,w=2){
 }
 const seq=(n,fn)=>Array.from({length:n},(_,j)=>fn(j/(n-1),j))
 function stream(g,pts,col,fade=.45,rate=1,w=1.4,seed=0){
- path(g,pts,col,w*.75,fade*.57)
- g.lineDashOffset=-((clock*rate*86+seed)%63)
- path(g,pts,col,w,fade,[13,50]);g.lineDashOffset=0
+ path(g,pts,col,w*.75,fade*.5)
+ // Each run of air has a faint halo, a long tail and a bright rounded head.
+ const at=(clock*rate*86+seed)%63
+ g.lineCap='round'
+ for(const [length,thick,alpha] of [[24,3.2,.16],[20,1.1,.55],[7,1.5,1]]){
+  g.lineDashOffset=-(at+24-length);path(g,pts,col,w*thick,fade*alpha,[length,63-length])
+ }
+ g.lineDashOffset=0;g.lineCap='butt'
 }
 let tags=[]
 function tag(p,s,color,offset=0,shift=0){
@@ -485,6 +525,19 @@ function wakes(){
   }
  }
 }
+function sideForces(){
+ const a=q.beta,slip=a/15,turn=Math.sign(a)
+ // The wind arrow is drawn at twice the slip angle. It sits beside the tail, clear of the roll and yaw arrows.
+ const b=2*a*D,x=(turn||1)*4.9
+ vector(pos(x,1.05,4),pos(x-2.8*Math.sin(b),1.05,4+2.8*Math.cos(b)),cyan,'Relative wind')
+ for(const s of [-1,1]){
+  const more=a*s>0,L=s<0?q.liftL:q.liftR
+  vector(pos(3.6*s,1,2.75),pos(3.6*s,1+1.66*L,2.75),green,!a||!q.dihedral?(s<0?'Lift':''):more?'More lift':'Less lift')
+ }
+ if(q.fin&&a)bodyArrow(0,1.85,7.3,-slip*3,0,0,gold,'Fin force')
+ if(q.dihedral&&a)arc(t=>{let r=.55+t*2;if(turn<0)r=Math.PI-r;return body(Math.cos(r)*2.1,1.12+Math.sin(r)*2.1,.9)},lilac,'Rolls '+(a>0?'left':'right'))
+ if(q.fin&&a)arc(t=>{const r=(t-.5)*.95*turn;return body(Math.sin(r)*4.2,.9,2.8-Math.cos(r)*4.2)},white,'Nose '+(a>0?'right':'left'))
+}
 function drawMotion(){
  bg.clearRect(0,0,width,height);fg.clearRect(0,0,width,height);tags=[]
  base()
@@ -514,7 +567,8 @@ function drawMotion(){
   }
  }
  if(!forces)return
- if(id==='slip'){
+ if(id==='side')sideForces()
+ else if(id==='slip'){
   let o=vec(0,.3,0)
   vector(o,pos(0,1.1,-2),gold,'Heading',q.yaw<0?-68:68)
   vector(o,vec(q.vx*.077,.3,-q.vz*.077),green,'Track',q.yaw<0?60:-60)
@@ -576,10 +630,10 @@ function drawMotion(){
 const angles={orbit:[-.76,.53,-.97],chase:[.035,.39,1],side:[-1,.14,.06],top:[0,1,.001],front:[0,.074,-1]}
 function camera(k){
  if(!ready)return
- $('camera').value=k;let dir=vec(...(id==='slip'&&k==='chase'?[.01,.82,1]:angles[k])).normalize()
+ $('camera').value=k;let dir=vec(...(k==='chase'&&{slip:[.01,.82,1],side:[.01,.66,1]}[id]||angles[k])).normalize()
  let scale=k==='orbit'?13.9:k==='side'?11.4:14.3
  const top=k==='top',spinning=id==='spin'&&q.spin
- const h=top||spinning?12.7:k==='side'?6.65:k==='chase'?id==='load'?11.85:id==='slip'?9.8:7.7:k==='orbit'?8.55:6.3
+ const h=top||spinning?12.7:k==='side'?6.65:k==='chase'?id==='load'?13.6:id==='slip'?9.8:id==='side'?10.4:7.7:k==='orbit'?8.55:6.3
  const dist=Math.max(scale/cam.aspect,h)*.5/Math.tan(cam.fov*D/2)
  ctrl.target.set(0,id==='ground'?-.25:0,k==='side'?1.32:.5)
  cam.position.copy(ctrl.target).addScaledVector(dir,dist);cam.lookAt(ctrl.target);ctrl.update();dirty=true
@@ -595,10 +649,12 @@ function pose(){
  for(let [part,amount,axis] of [['Aileron_L',aileron(q.roll),'x'],['Aileron_R',aileron(-q.roll),'x'],['Rudder',rudderAng(q.rudder),'y'],['Elevator',q.elev*23,'x'],['Propeller_hub',id==='prop'?-clock*108:0,'z']]){
    surfaces[part].rotation[axis]=amount*D
  }
+ // The T-tail stays on the fin, so a switched-off fin is faded and not removed.
+ for(const m of finMeshes)m.material=m.userData[id==='side'&&!q.fin?'ghost':'solid']
  dirty=true
 }
 function resize(){
- width=lf.clientWidth;height=lf.clientHeight
+ width=stage.clientWidth;height=stage.clientHeight
  for(const el of [$('grid'),$('overlay'),$('chart')]){
   let r=Math.min(2,window.devicePixelRatio||1)
   el.width=Math.round(el.clientWidth*r);el.height=Math.round(el.clientHeight*r)
@@ -609,30 +665,42 @@ function resize(){
  cam.aspect=width/height;cam.updateProjectionMatrix()
  camera($('camera').value)
 }
+const finMeshes=[]
 async function loadPlane(){
  let asset=unpack('%%AIRCRAFT%%')
  model=(await new Loader().setMeshoptDecoder(decoder).parseAsync(asset.buffer,'')).scene
  model.position.set(0,-1,-2.8);pivot.add(model);scene.add(pivot)
  for(let name of ['Aileron_L','Aileron_R','Rudder','Elevator','Propeller_hub'])surfaces[name]=model.getObjectByName(name)
+ let gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+ if(gl){
+  const ext=gl.getExtension('WEBGL_debug_renderer_info')
+  if(forcedLook()==='full'||!(ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))){
+   try{gpu=new Renderer({canvas:canvas,context:gl,alpha:true,antialias:true});gpu.setPixelRatio(Math.min(2,devicePixelRatio||1));gpu.toneMapping=aces;gpu.toneMappingExposure=1.18}catch{gpu=null}
+  }
+ }
  model.traverse(o=>{
   if(!o.isMesh)return
   let m=o.material
   if(m.name==='Canopy tint'){m.transparent=true;m.opacity=.42;m.depthWrite=false}
-  else{m.metalness=Math.min(m.metalness,.47);m.roughness=Math.max(.33,m.roughness)}
+  else if(!gpu){m.metalness=Math.min(m.metalness,.47);m.roughness=Math.max(.33,m.roughness)}
+  // The same surfaces as the aircraft page: gloss paint on the composite skin.
+  else if(['Porcelain','Flight blue','Lagoon','Pinstripe','Underwing'].includes(m.name)){m.roughness=.19;m.metalness=.08;m.envMapIntensity=1.15}
+  else finish(m)
  })
+ for(const name of ['Swept_fin','Rudder'])model.getObjectByName(name).traverse(o=>{
+  if(!o.isMesh)return
+  const ghost=o.material.clone();Object.assign(ghost,{transparent:true,opacity:.16,depthWrite:false})
+  o.userData={...o.userData,solid:o.material,ghost};finMeshes.push(o)
+ })
+ // The studio panels replace much of the direct light that the processor picture needs.
+ if(gpu)studio(gpu,scene,.62)
  for(let [color,power,x,y,z] of [[0xfff7ea,2.21,-5,10,-4],[0xc2e6ff,1.33,5,5,-7],[0xc2ddff,2.1,0,5,9],[0x86b5d1,.86,1,-6,-1]]){
-  let l=new Light(color,power);l.position.set(x,y,z);scene.add(l)
+  let l=new Light(color,gpu?power*.62:power);l.position.set(x,y,z);scene.add(l)
  }
- let gl=ks.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
- if(gl){
-  const ext=gl.getExtension('WEBGL_debug_renderer_info')
-  if(!(ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))){
-   try{gpu=new Renderer({canvas:ks,context:gl,alpha:true,antialias:true});gpu.setPixelRatio(Math.min(2,devicePixelRatio||1));gpu.toneMapping=aces;gpu.toneMappingExposure=1.18}catch{gpu=null}
-  }
- }
- if(!gpu)startSoftware()
- ks.addEventListener('webglcontextlost',e=>{e.preventDefault();startSoftware();dirty=true})
- ctrl=new Control(cam,ks);ctrl.enablePan=false;ctrl.minDistance=5;ctrl.maxDistance=95;ctrl.addEventListener('change',()=>dirty=true)
+ if(gpu)look=new Look({renderer:gpu,scene,camera:cam,software:false,wake:()=>dirty=true})
+ else startSoftware()
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();startSoftware();dirty=true})
+ ctrl=new Control(cam,canvas);ctrl.enablePan=false;ctrl.minDistance=5;ctrl.maxDistance=95;ctrl.addEventListener('change',()=>dirty=true)
  ready=true;pose();resize()
 }
 function drawPlot(){
@@ -750,6 +818,35 @@ function drawPlot(){
     arrow(ch,[W*.6,y],[W*.66,y],[gold,cyan,lilac,green][j],2)
     t(W*.69,y,s,white,'left')
    }
+ }else if(id==='side'){
+   const hw=Math.min(W*.19,H*1.3),r=Math.max(7,Math.min(13,H*.09))
+   const word=(x,s,c)=>t(x,H-8,s,c)
+   line([[W/2,4],[W/2,H-4]],grey,1,.25)
+   // Left: seen from behind, so the right wing is on the right.
+   let x=W*.25,y=H*.6
+   t(x,9,'From behind',grey)
+   ch.save();ch.translate(x,y);ch.rotate(q.rollTo*.16)
+   const rise=q.dihedral?hw*.17:0
+   line([[-hw,-rise],[0,0],[hw,-rise]],white,3.4)
+   line([[0,0],[0,-H*.26]],q.fin?white:grey,2.4,q.fin?1:.5,q.fin?[]:[3,3])
+   for(const s of [-1,1])arrow(ch,[s*hw*.6,-rise*.6-4],[s*hw*.6,-rise*.6-4-H*.2*(s<0?q.liftL:q.liftR)],green,2.6)
+   dot(ch,0,0,r*.6,'#9fb7c9')
+   ch.restore()
+   if(a){const s=Math.sign(a);arrow(ch,[x+s*(hw+30),y+7],[x+s*(hw+4),y+7],cyan,2.4)}
+   word(x,!a||!q.dihedral?'No roll':a>0?'Rolls left':'Rolls right',lilac)
+   // Right: seen from above, nose up.
+   x=W*.75;y=H*.51
+   t(x,9,'From above',grey)
+   const len=Math.max(24,H*.3),span=Math.min(W*.13,len*1.9)
+   ch.save();ch.translate(x,y);ch.rotate(q.yawTo*.2)
+   line([[0,-len],[0,len]],white,4.5);line([[-span,-len*.18],[span,-len*.18]],white,3)
+   line([[-span*.34,len],[span*.34,len]],white,2.4)
+   dot(ch,0,-len,3,gold)
+   if(q.fin&&a)arrow(ch,[0,len*.78],[-Math.sign(a)*(16+len*.4),len*.78],gold,3)
+   ch.restore()
+   const beta=2*a*D,from=[x+Math.sign(a||1)*(span*.55+8),y-len-2]
+   if(a)arrow(ch,from,[from[0]-Math.sin(beta)*len,from[1]+Math.cos(beta)*len],cyan,2.4)
+   word(x,!a||!q.fin?'Nose holds':a>0?'Nose turns right':'Nose turns left',gold)
  }else if(id==='cg'&&(!pitchPlot||q.warning)){
    const L=47,R=W-17,U=23,B=H-23
    const X=x=>L+(R-L)*(x-92)/12,Y=y=>B-(B-U)*(y-1720)/926
@@ -774,8 +871,8 @@ function drawPlot(){
    }
    dot(ch,cx,cy,6.3,'#081521');dot(ch,cx,cy,4.3,q.out?red:gold)
  }else{
-   const L=38,R=W-18,U=28,B=H-25
-   let range={load:[0,60,1,1.5],power:[1,2.5,.5,2.9],cg:[-6,6,-1.5,1.5],ground:[0,1.5,0,1]}[id]
+   const L=id==='ground'?44:38,R=W-18,U=28,B=H-25
+   let range={load:[0,75,1,2],power:[1,2.5,.5,2.9],cg:[-6,6,-1.5,1.5],ground:[0,1.5,0,1]}[id]
    let [x0,x1,y0,y1]=range
    if(id==='power'&&breakdown){y0=0;y1=2}
    const X=v=>L+(R-L)*(v-x0)/(x1-x0),Y=v=>B-(B-U)*(v-y0)/(y1-y0)
@@ -786,14 +883,22 @@ function drawPlot(){
     line([[L,y],[R,y]],grey,1,.23)
     t(L-7,y,id==='ground'?pct(v):String(+fmt(v,2)),grey,'right')
    }
-   for(let j=0;j<=6;j++){
-    const v=x0+j*(x1-x0)/6
+   const steps=id==='load'?5:6
+   for(let j=0;j<=steps;j++){
+    const v=x0+j*(x1-x0)/steps
     t(X(v),B+14,(+fmt(v,2))+(id==='load'||id==='cg'?'°':''),grey)
    }
    if(id==='load'){
-    curve(v=>Math.sqrt(1/Math.cos(v*D)),cyan)
-    if(b<=1.5)line([[L,Y(b)],[R,Y(b)]],gold,1.5,.9,[4,4])
-    cursor(a,white);mark(X(a),Y(q.vs),q.warning?red:cyan)
+    const vs=v=>Math.sqrt(1/Math.cos(v*D)),bankAt=g=>Math.acos(1/g)/D
+    for(const [g,label,col] of [[flapG,'Flaps +2.0 g',gold],[normalG,'Normal +3.8 g',red]]){
+     const y=Y(Math.sqrt(g))
+     line([[L,y],[R,y]],col,1.2,.8,[7,4]);t(X(17),y+fs*.75,label,col,'left')
+    }
+    // The curve takes the colour of the limit it has passed.
+    line(seq(61,f=>[X(f*bankAt(flapG)),Y(vs(f*bankAt(flapG)))]),cyan,2)
+    for(const [from,to,col] of [[bankAt(flapG),bankAt(normalG),gold],[bankAt(normalG),x1,red]])line(seq(31,f=>{const v=from+(to-from)*f;return [X(v),Y(vs(v))]}),col,3)
+    if(b<=y1)line([[L,Y(b)],[R,Y(b)]],white,1.2,.6,[2,4])
+    cursor(a,white);mark(X(a),Y(q.vs),q.warning||q.limit===2?red:q.limit?gold:cyan)
     t(L,10,'Vₛ × √n',cyan,'left');t(R,10,'n = 1 / cos(bank)',grey,'right')
    }else if(id==='ground'){
     curve(dragGE,cyan);cursor(a,white)
@@ -839,7 +944,7 @@ function tick(time){
  const dt=Math.min((time-last)*.001,.16);last=time
  if(!paused){clock+=dt*speedRate;if(ready&&(id==='prop'||q.spin))pose()}
  if(ready){
-  if(dirty){(software||gpu).render(scene,cam);$('loading').hidden=true}
+  if(dirty){if(software)software.render(scene,cam);else look.render();$('loading').hidden=true}
   if(dirty||!paused)drawMotion()
  }
  if(dirty||!paused&&['flow','prop'].includes(id))drawPlot()
@@ -867,24 +972,25 @@ function refresh(){
  l[6].forEach(([name,lo,hi,step,format],j)=>{
   let r=$('v'+j),v=val[j];r.value=v
   r.disabled=(id==='cg'&&j===2&&q.warning)||id==='prop'&&variant!==0&&(variant===4?j!==2:variant===1?j===2:j!==0)
-  r.style.setProperty('--v',(100*(v-lo)/(hi-lo))+'%')
+  r.style.setProperty('--v',(100*(v-lo)/(hi-lo))+'%');r.checked=v===1
   $('out'+j).textContent=format(v);r.setAttribute('aria-valuetext',format(v))
  })
  Array.from($('presets').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(variant===j&&(id==='prop'||id==='slip'||l[7][j].slice(1).every((x,k)=>Math.abs(x-val[k])<.00001)))))
- $('state').textContent=q.state;$('state').style.color=q.warning?red:green
+ if(id==='flow')$('follow').textContent=follow?'follows the angle of attack':'set by hand'
+ $('state').textContent=q.state;$('state').style.color=q.warning||q.limit===2?red:q.limit?gold:green
  $('message').textContent=q.message;$('chart').setAttribute('aria-label',$('plotTitle').textContent+'. '+q.state+'. '+q.message)
  $('metrics').innerHTML=q.metrics.map(([name,v,color])=>'<div class="metric"><small>'+name+'</small><b style="color:'+color+'">'+v+'</b></div>').join('')
- $('badge').textContent=id==='cg'?(q.warning?'OUTSIDE CG LIMITS':q.balance.toUpperCase()+' CG'):id==='spin'?'AWARENESS ONLY':'DA40-180  /  '+('0'+(i+1)).slice(-2)
+ $('badge').textContent=id==='cg'?(q.warning?'OUTSIDE CG LIMITS':q.balance.toUpperCase()+' CG'):id==='spin'?'AWARENESS ONLY':'DA40-180  /  '+pad(i+1)
  $('badge').style.color=id==='cg'&&q.warning?red:''
  pose();dirty=true
 }
 function preset(j){
- variant=j;val=lessons[i][7][j].slice(1);clock=0
+ variant=j;val=lessons[i][7][j].slice(1);clock=0;follow=true
  refresh();camera(lessons[i][5])
 }
 function plotInput(e){
  if($('scrub').hidden)return
- const box=$('chart').getBoundingClientRect(),f=clamp((e.clientX-box.left-38)/(box.width-56))
+ const box=$('chart').getBoundingClientRect(),L=id==='ground'?44:38,f=clamp((e.clientX-box.left-L)/(box.width-L-18))
  if(id==='cg'&&!pitchPlot){
   val[0]=Math.round((92+12*clamp((e.clientX-box.left-47)/(box.width-64)))*10)/10
   val[1]=Math.round(2646-926*clamp((e.clientY-box.top-23)/(box.height-46)))
@@ -899,7 +1005,7 @@ function lesson(j,announce=true,startCase=0){
  caseNo=0;choice=-1
  i=(j+lessons.length)%lessons.length
  let l=lessons[i];id=l[0];document.title=l[2]+' · DA40 Aerodynamics'
- $('count').textContent='Aerodynamics  /  0'+(i+1)+' of 09'
+ $('count').textContent='Aerodynamics  /  '+pad(i+1)+' of '+pad(lessons.length)
  pitchPlot=false;$('caution').textContent='Intentional spins are prohibited in this DA40.'; $('caution').hidden=id!=='spin';$('title').textContent=l[2];$('intro').textContent=l[3];$('plotTitle').textContent=l[4];$('scope').innerHTML=l[8]
  $('detail').innerHTML='<h3>'+l[2]+'</h3><p>'+l[9]+'</p>'
  $('tabs').querySelectorAll('button').forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)))
@@ -908,8 +1014,17 @@ function lesson(j,announce=true,startCase=0){
  $('presets').replaceChildren();l[7].forEach(([name],k)=>{
   const el=document.createElement('button');el.textContent=name;el.onclick=()=>preset(k);$('presets').append(el)
  })
- $('controls').innerHTML=l[6].map(([name,min,max,step,format,start,end],k)=>'<div class="control"><div class="row"><label for="v'+k+'">'+name+'</label><output id="out'+k+'" for="v'+k+'"></output></div><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="v'+k+'"><div class="row ends"><span>'+(start||format(min))+'</span><span>'+(end||format(max))+'</span></div></div>').join('')
- l[6].forEach((_,k)=>$('v'+k).oninput=e=>{val[k]=Number(e.target.value);refresh()})
+ $('controls').innerHTML=l[6].map(([name,min,max,step,format,start,end],k)=>{
+  const label='<label for="v'+k+'">'+name+'</label><output id="out'+k+'" for="v'+k+'"></output>'
+  if(format===onOff)return '<div class="control"><div class="row">'+label+'<input type="checkbox" id="v'+k+'"></div></div>'
+  return '<div class="control"><div class="row">'+label+'</div>'+(id==='flow'&&k===1?'<small class="follow" id="follow"></small>':'')+'<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" id="v'+k+'"><div class="row ends"><span>'+(start||format(min))+'</span><span>'+(end||format(max))+'</span></div></div>'
+ }).join('')
+ l[6].forEach((_,k)=>$('v'+k).oninput=e=>{
+  val[k]=Number(e.target.type==='checkbox'?e.target.checked:e.target.value)
+  if(id==='flow'&&k===1)follow=false
+  else if(id==='flow'&&k===0&&follow)val[1]=transitionFor(val[0])
+  refresh()
+ })
  breakdown=false
  $('split').hidden=id!=='power';$('split').setAttribute('aria-pressed','false')
  $('split').textContent='Split drag'
@@ -926,7 +1041,7 @@ function setExpanded(b){
 }
 function setup(){
  lessons.forEach((l,j)=>{
-  let btn=document.createElement('button');btn.innerHTML='<span>0'+(j+1)+'</span>'+l[1];btn.title=l[2];btn.onclick=()=>lesson(j);$('tabs').append(btn)
+  let btn=document.createElement('button');btn.innerHTML='<span>'+pad(j+1)+'</span>'+l[1];btn.title=l[2];btn.onclick=()=>lesson(j);$('tabs').append(btn)
  })
  $('plotMode').onclick=()=>{pitchPlot=!pitchPlot;refresh()}
  $('split').onclick=()=>{
@@ -959,7 +1074,7 @@ function setup(){
   if(e.code==='Space'&&!e.repeat&&!e.target.closest('input,button,select,a')){e.preventDefault();$('pause').click()}
  })
  setupCases();layers();play();routeLesson()
- new ResizeObserver(resize).observe(lf);new ResizeObserver(()=>{resize();dirty=true}).observe($('graph'))
+ new ResizeObserver(resize).observe(stage);new ResizeObserver(()=>{resize();dirty=true}).observe($('graph'))
  document.fonts.ready.then(()=>{dirty=true})
  window.addEventListener('hashchange',routeLesson)
  requestAnimationFrame(tick)

@@ -104,6 +104,8 @@ function pfd(g,s,q,now=clockNow()){
   }else if(alt||s.fd&&s.vert==='FLC'){rect(x,60,w,26,dark);label(x+w/2,73,alt?s.sel:s.speedRef+' KT',cyan,20)}
  }
  tape(0);tape(1)
+ // The magenta trend lines end at the speed and at the altitude in 6 seconds. Without a change there is no line.
+ for(const [x,px] of [[145,s.trend*5.2],[553,s.vs*.052]])if(Math.abs(px)>=4)line([[x,185],[x,clamp(185-px,88,290)]],pink,4)
  // Reference speed flags, right of the airspeed tape.
  for(const [key,letter] of [['glide','G'],['vr','R'],['vx','X'],['vy','Y']]){
   const r=s.refs[key],y=185+(s.tas-r.v)*5.2
@@ -173,7 +175,14 @@ function pfd(g,s,q,now=clockNow()){
   if(!q.valid){rect(-59,29,118,25,dark);label(0,42,q.why,red,16)}
   else if(q.gps&&Math.abs(q.dev)>1)label(0,68,'XTK '+fix(Math.abs(q.right),2)+' NM',pink,15)
  })
- rect(318,284,84,34,'#030812',ink);label(360,302,hd(s.hdg),ink,25)
+ // Turn rate above the compass: marks at 9° and 18° for half and full standard rate. The line ends at the heading in 6 seconds.
+ // Above 4° per second it stops at 24° with an arrowhead.
+ const [mid,out]=s.hsiArc?[555,243]:[475,167],turn=6*q.rate,end=clamp(turn,-24,24)
+ for(const a of [-18,-9,9,18])local(360,mid,a,()=>line([[0,a%18?-out-4:-out-7],[0,4-out]],ink,2))
+ if(!s.hsiArc)poly([[360,318],[352,303],[368,303]],ink)
+ if(Math.abs(turn)>.6)line(Array.from({length:25},(_,j)=>{const [x,y]=vecScreen(end*j/24,out);return [360+x,mid+y]}),pink,5)
+ if(Math.abs(turn)>24)local(360,mid,end,()=>poly([[0,-out-7],[0,7-out],[Math.sign(end)*13,-out]],pink))
+ rect(318,268,84,34,'#030812',ink);label(360,286,hd(s.hdg),ink,25)
  // Arc: the selected heading and course show for 3 s after a change, and while the bug or pointer is off the arc (p. 54).
  for(let j of [0,1]){
   if(s.hsiArc&&!(now<(j?s.crsAt:s.bugAt)+3000||Math.abs(delta((j?q.c:s.bug)-s.hdg))>70))continue

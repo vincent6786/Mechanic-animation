@@ -11,6 +11,7 @@
 <title>DA40 Systems Lab</title>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="site.css">
+<script src="numbers.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -19,7 +20,9 @@
 <a class="logo" href="#hangar"><img src="mark.svg" alt=""><strong>DA40</strong> Systems Lab</a>
 <nav aria-label="Primary">
 <a href="#hangar" data-page="hangar"><i data-icon="hangar"></i>Hangar</a>
+<a href="#flight" data-page="flight"><i data-icon="flight"></i>Flight</a>
 <a href="#saved" data-page="saved"><i data-icon="save"></i>Saved<span id="savedCount"></span></a>
+<a href="#numbers" data-page="numbers"><i data-icon="clip"></i>Numbers</a>
 <a href="#resources" data-page="resources"><i data-icon="book"></i>Resources</a>
 </nav>
 <div class="tools">
@@ -29,34 +32,57 @@
 </div>
 </div></header>
 <main>
-<section id="hero">
+<section id="hero" aria-label="Aircraft system map">
+<div id="map">
+<div id="frame">
+<img class="plane" src="images/map/aircraft.webp" width="1800" height="857" alt="Diamond DA40-180, seen from the front left">
+<div id="shots" aria-hidden="true"></div>
+<svg id="runs" viewBox="0 0 100 47.62" aria-hidden="true"></svg>
+<div id="pins"></div>
+<div id="notes"></div>
+</div>
+</div>
 <div class="wrap intro">
-<div class="copy">
+<div class="copy" id="lead">
 <div class="eyebrow">Diamond Aircraft</div>
 <h1>DA40-180</h1>
 <p>Lycoming IO-360-M1A <b>·</b> Garmin G1000</p>
 <div class="actions">
-<a class="primary btn" href="#lab/aircraft"><i data-icon="cube"></i>Explore in 3D</a>
+<a class="primary btn" id="begin" href="#flight"><i data-icon="flight"></i><span>Start a flight</span></a>
+<a class="btn" href="#lab/aircraft"><i data-icon="cube"></i>Explore in 3D</a>
 <a class="btn" href="#lab/g1000"><i data-icon="panel"></i>Open G1000</a>
 </div>
+<a id="resume" hidden></a>
 </div>
-<div class="schematic">
-<div class="scope" aria-hidden="true"><div></div></div>
-<img class="plane" src="images/aircraft.webp" width="1347" height="552" alt="Diamond DA40-180, viewed from the front quarter">
-<a class="point" href="#lab/engine" style="--x:29%;--y:63%" aria-label="Engine cutaway"><span>Engine cutaway</span></a>
-<a class="point" href="#lab/g1000" style="--x:42%;--y:46%" aria-label="G1000 simulator"><span>G1000 simulator</span></a>
-<a class="point" href="#lab/controls" style="--x:73%;--y:14%" aria-label="Flight controls"><span>Flight controls</span></a>
-<a class="point" href="#lab/fuel" style="--x:62%;--y:73%" aria-label="Fuel system"><span>Fuel system</span></a>
+<div class="copy" id="about" aria-live="polite" hidden></div>
 </div>
-</div>
+<div class="wrap dock"><div id="rail" role="group" aria-label="Aircraft systems"></div><button id="tour" class="icon" aria-pressed="false"></button></div>
 </section>
 <section class="wrap" id="catalog">
 <div class="toolbar">
-<h2 id="results"><span id="heading">System library</span> <span id="count"></span></h2>
+<h2 id="results" tabindex="-1"><span id="heading">System library</span> <span id="count"></span></h2>
+<div id="progress" hidden><i></i><span></span></div>
 <div class="modes" aria-label="Layout"><button class="icon" id="grid" title="Grid view" aria-label="Grid view"><i data-icon="grid"></i></button><button class="icon" id="list" title="List view" aria-label="List view"><i data-icon="list"></i></button></div>
 <div class="filters" id="filters" aria-label="Filter by category"></div>
 </div>
-<div id="cards" aria-live="polite"></div>
+<div id="told" class="unseen" role="status"></div>
+<div id="cards"></div>
+</section>
+<section class="wrap" id="flight" hidden>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="flightTitle" tabindex="-1">One flight, step by step</h2>
+<p>From the walk-around to shutdown, in the order of the school’s procedures. Each step opens the lab view that shows what happens inside the aircraft. This is a selection for study. In the aircraft, use the school’s checklists.</p>
+<div class="tasks"><a class="primary btn" id="fly"></a><span id="flown"></span></div>
+<div id="profile"></div>
+<div id="phases"></div>
+</section>
+<section class="wrap" id="numbers" hidden>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="numbersTitle" tabindex="-1">Numbers and checks</h2>
+<p>Limits, normal steps and the steps for a failure, by system. Study aid: the current manuals and checklists decide.</p>
+<div class="tasks"><button class="btn quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button><div class="filters" id="parts" aria-label="What to show"></div></div>
+<p id="partText" hidden>The steps above the dashed line are done from memory, before you read the checklist. The lists stand in the order of the school’s index.</p>
+<div id="all"></div>
 </section>
 <section class="wrap" id="resources" hidden>
 <div class="eyebrow">DA40-180 · Diamond Star</div>
@@ -105,29 +131,53 @@
 </div>
 <section id="viewer" hidden>
 <div class="bar">
-<button id="return" class="flat"><i data-icon="hangar"></i><span>Hangar</span></button>
+<button id="return" class="flat" title="Back to the library"><i data-icon="hangar"></i><span>Hangar</span></button>
 <div class="divider"></div>
-<button class="flat title" id="jump"><span></span><i data-icon="chevron"></i></button>
-<div class="right"><button class="icon share" aria-label="Copy system link" title="Copy system link"><i data-icon="share"></i></button>
+<a id="prev" class="icon"><i data-icon="prev"></i></a>
+<button class="flat title" id="jump" title="Switch system ( / )"><span></span><i data-icon="chevron"></i></button>
+<a id="next" class="icon"><i data-icon="next"></i></a>
+<div id="related" aria-label="Connected systems"></div>
+<div class="right"><button id="facts" class="flat" aria-expanded="false" aria-controls="sheet" title="Numbers and checks ( N )"><i data-icon="clip"></i><span>Numbers</span></button>
+<button class="icon share" aria-label="Copy link to this view" title="Copy link to this view"><i data-icon="share"></i></button>
 <button class="icon" id="fav"></button>
 <a id="download" class="icon" title="Download offline HTML" aria-label="Download offline HTML" download><i data-icon="download"></i></a>
 <button class="icon" id="full" aria-label="Fullscreen" title="Fullscreen"><i data-icon="full"></i></button>
 </div>
 </div>
+<div id="work">
+<aside id="leg" aria-label="Step of the flight" hidden></aside>
+<p id="legSaid" class="unseen" role="status"></p>
+<aside id="sheet" aria-labelledby="sheetTitle" hidden>
+<div class="top"><h2 id="sheetTitle" tabindex="-1">Numbers and checks</h2><button class="icon" id="sheetClose" aria-label="Close numbers and checks" title="Close"><i data-icon="close"></i></button></div>
+<div class="body">
+<button class="quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button>
+<div id="sheetBlocks"></div>
+<p class="end">Study aid. The current manuals and checklists decide. <a href="#numbers">All systems</a></p>
+</div>
+</aside>
+<div id="view">
 <div id="stage"></div>
+<div id="loading" hidden><div></div><strong></strong><i></i><span>Loading the model</span></div>
+</div>
+</div>
 </section>
 <div id="toast" role="status" hidden></div>
 <dialog id="linkDialog"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Share this link</h2><input id="manualLink" aria-label="Link to copy" readonly></dialog>
 <dialog id="guide"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button>
 <h2>Using the lab</h2>
-<h3>Share with your class</h3><p>Use the link icon to copy the current module or the Hangar. Each classmate starts a fresh session. Your bookmarks, quiz answers and scenario settings stay in your browser.</p><h3>Find a system</h3><p>Select a hotspot on the aircraft, choose a card or press <kbd>/</kbd> to search. The bookmark on a card saves it to this browser.</p>
-<h3>Inside a simulator</h3><p>Use the title in the top bar to switch systems. Hangar returns to the library. Switching systems restarts the selected simulation. The download icon saves a standalone copy.</p>
+<h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
+<h3>Fly one flight</h3><p>The page Flight goes from the walk-around to shutdown, in the order of the school’s procedures. Each step opens a lab view and says what to try there. Next step or the key <kbd>]</kbd> goes on, <kbd>[</kbd> goes back.</p>
+<h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
+<h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
+<h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
+<h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems.</p>
+<h3>Share with your class</h3><p>The link icon copies the lab and the view on screen. Bookmarks, history and quiz answers stay in your browser. <button class="link" id="forget">Clear my history</button></p>
 <h3>Practice instrument navigation</h3><p>Choose Instrument &amp; Navigation Lab. Drag your aircraft on the map, set a course and run the clock. Select Practice for scenario questions or Guide for source notes.</p>
 <h3>Compare flight forces</h3><p>Open Aerodynamics Lab, select a lesson and change one input. The link icon shares the selected lesson with its default settings.</p>
 <h3>Try a display failure</h3><p>Open G1000 and choose Oil pressure loss. Pause near 16 seconds, set Fail MFD and select ENGINE, then SYSTEM on the PFD. Compare the indications with Oil pressure sensor bias. These scripted examples cannot diagnose a real fault.</p>
 <h3>System requirements</h3><p>Use a current browser with WebGL 2 for 3D. Resources links to manufacturer manuals and includes classroom videos and offline simulators.</p>
 </dialog>
-<dialog id="switcher"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Switch system</h2><div id="choices"></div></dialog>
+<dialog id="switcher"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Switch system</h2><label class="search"><i data-icon="search"></i><input type="search" id="find" aria-label="Find a system or view" placeholder="Find a system, view or part" autocomplete="off"></label><div id="choices"></div></dialog>
 <dialog id="movie"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2></h2><video controls playsinline></video></dialog>
 <noscript>Enable JavaScript to explore the DA40 systems.</noscript>
 </body>

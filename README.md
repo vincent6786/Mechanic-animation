@@ -6,29 +6,57 @@ Run python3 check.py to verify all 20 module files, 15 model archives and video 
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
 
+## Home page
+
+`public/index.html`, `public/app.js` and `public/site.css` can be edited directly, also in the GitHub web editor. No build step.
+
+- **Labs:** the `systems` rows in `app.js` hold id, name, category, description, page, picture and search words. Their order is the order of the previous and next buttons. `groups` sets the library sections, `related` the "Works with" links.
+- **Views:** `views` lists the views a lab can open, for example `#lab/oil/pump`. A key must match the name the lab uses in its own address (usually `data-view`), otherwise the lab opens at its start view. It must not be the id of an element in the lab page, or the browser scrolls to that element. `node test-portal.cjs names` checks this.
+- **Numbers and checks:** `public/numbers.js` holds the limits, normal steps and failure steps of every lab with their sources. The head of that file explains the few lines an entry needs. The portal shows them beside an open lab (button Numbers or key N) and together on `#numbers`, where filters show only the numbers, the normal steps, the failure steps or the memory items (`#numbers/memory`). The order of trust for every value is: the school's procedures, the flight manual with its supplements, the maintenance manual. `node test-portal.cjs numbers` checks the entries, the list of memory items and both views.
+- **Flight:** `window.trip` at the end of `public/numbers.js` holds the page `#flight`: nine phases with the steps of one flight, in the order of the school's procedures. A step is one line `[title, why, 'lab/view', try, page]`. `why` says what happens inside the aircraft, `try` one thing to do in that view. The portal opens the view and shows the step beside the lab, on an upright screen above it. A step has its own address, for example `#flight/runup/6`. Steps that name a missing lab or view are left out, and `node test-portal.cjs flight` reports them.
+- **Flight presets in the simulator:** `poses` in `labs/cockpit/console.js` holds pitch, RPM, manifold pressure and airspeed of seven conditions. The table "Pitch and power" in `public/numbers.js` shows the same numbers. Change both: `node cockpit/test.cjs` compares them.
+- **Steps in the simulator:** `cases` in `labs/cockpit/cockpit.template.html` holds what happens in each fault, the steps of the action, their source and the number of memory items. After a change run `python3 cockpit/rebuild.py` and `node cockpit/test.cjs` in `labs/`.
+
+- **System map:** `map` holds name, colour, text and labs of the eight systems. `link` connects a label to a view. The pictures and label positions come from the real models. Run this in `labs/` after a model change; it also rewrites the `places` line in `app.js`:
+
+```sh
+NODE_PATH=$(npm root -g) node portal/build.mjs --site
+```
+
+- **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the built labs in `labs/dist/` or, for the pages without a lab folder, from `public/systems/`. Without names it renews all of them except the propeller.
+- **Films on the Resources page:** `NODE_PATH=$(npm root -g) node portal/films.mjs electrical` in `labs/` records the guided tour of a built lab, picture by picture. It needs `ffmpeg` and takes some minutes for each film.
+
+`NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. Name a part to run only that part, for example `node test-portal.cjs links names`. It needs Playwright with Chromium.
+
 ## Resources
 
 The [Resources tab](https://mechanic-animation-da40-180.vercel.app/#resources) links to manufacturer catalogs. In Diamond Technical Publications, choose **Aircraft Publications → DA40-180**, then the AFM or AMM. Check the basic manual, temporary revisions and applicable supplements for the aircraft. Match Garmin guides to installed software. Keep classroom videos and downloads separate from these references. Do not package copies of manuals or superseded review sheets in the site.
 
 ## Thermal modules
 
-Run `python3 build-thermal.py` with Blender 4.3 available to regenerate both offline viewers and model archives. The input `public/systems/DA40-180.html` is read-only. Both thermal viewers use its existing Three.js renderer, cockpit, Lycoming engine, animation, responsive layout and controls. If that input changes, check the bootstrap bindings in the builder. The new meshes are generated from `thermal-model.py`. The Blender coordinates use metres with the nose near y = 0, aft toward negative y, right along positive x and up along positive z.
+Run `python3 build-thermal.py` with Blender 4.3 available to regenerate both offline viewers and model archives. Both pages are the aircraft page with another lesson. The builder takes `labs/dist/DA40-180.html` when it exists and `public/systems/DA40-180.html` otherwise, and puts `thermal.html` at its `<!--lesson-->` line. The aircraft viewer then calls `window.thermalLesson` and passes its renderer, cockpit, engine and controls. Rebuild both pages after the aircraft page changes. `--out <directory>` writes them somewhere else. The new meshes are generated from `thermal-model.py`. The Blender coordinates use metres with the nose near y = 0, aft toward negative y, right along positive x and up along positive z.
 
 For a viewer-only rebuild, extract the model ZIPs to a working directory, copy Thermal-complete.glb to thermal.glb in that directory and run `python3 build-thermal.py <directory>`. Run `node test-thermal.cjs` and `python3 check.py`. Check both viewers in a WebGL 2 browser, including offline downloads. The linked modules carry settings through session storage on the classroom site. Browsers without hardware acceleration use a CPU triangle renderer with the same meshes, controls and cameras. A separate schematic is also available. Use --viewer-only after the export directory to skip repackaging the model ZIPs.
 
+## G1000 signal paths
+
+`#lab/architecture` shows the diagram, both displays and the explanation on one screen. The switch on a unit removes it, and the loss travels along the wires to the displays. **What failed?** (key `F`) hides one failure and asks for it. Scenario links: `heading`, `gps`, `airdata`, `sensor`, `eis`, `pfdoff`, `mfdoff` and `quiz`, for example `#lab/architecture/gps`.
+
+Edit the diagram directly in `public/systems/DA40-Architecture.html`, everything above the line `<!-- cockpit bundle -->`. The displays below that line come from the simulator: run `python3 build-architecture.py` after the simulator changes. Check with `node test-architecture.cjs`, `node test-deck.cjs` and `NODE_PATH=$(npm root -g) node test-portal.cjs signals`.
+
 ## Aerodynamics Lab
 
-Open `#lab/aero` for the full lab or `#lab/aero/load` for the load factor lesson. The nine topic IDs are `flow`, `prop`, `spin`, `ground`, `yaw`, `slip`, `cg`, `load` and `power`. The link icon shares the current topic or case. For instance, `#lab/aero/cg/1` opens the baggage moment exercise and `#lab/aero/cg/4` compares pitch response at the same weight. The offline viewer accepts `#cg/1` and `#cg/4`. Shared links open the initial question so classmates can make their own predictions.
+Open `#lab/aero` for the full lab or `#lab/aero/load` for the load factor lesson. The ten topic IDs are `flow`, `prop`, `spin`, `ground`, `yaw`, `slip`, `side`, `cg`, `load` and `power`. The link icon shares the current topic or case. For instance, `#lab/aero/cg/1` opens the baggage moment exercise and `#lab/aero/cg/4` compares pitch response at the same weight. The offline viewer accepts `#cg/1` and `#cg/4`. Shared links open the initial question so classmates can make their own predictions.
 
 ### Student briefing
 
-Open **All 24 cases** for a suggested flight sequence. Pick a case, predict the change, then toggle **Before** and **After**. Use **Try with sliders** to keep the selected condition. Change one variable and describe the resulting forces, visible cockpit cue and pilot decision aloud. The topic selector stays within a lesson. **Next case** follows the flight sequence. Check marks record reviewed cases in memory until the viewer closes.
+Open **All 26 cases** for a suggested flight sequence. Pick a case, predict the change, then toggle **Before** and **After**. Use **Try with sliders** to keep the selected condition. Change one variable and describe the resulting forces, visible cockpit cue and pilot decision aloud. The topic selector stays within a lesson. **Next case** follows the flight sequence. Check marks record reviewed cases in memory until the viewer closes.
 
 | Phase | Cases | Discussion |
 | --- | --- | --- |
 | Preflight and loading | 3 | Can the same CG arm become unacceptable at a higher weight? |
 | Takeoff and climb | 5 | Which forces affect roll and which affect yaw? |
-| Cruise and airwork | 8 | How do trim, stability, loading and energy change? |
+| Cruise and airwork | 10 | How do trim, stability, loading and energy change? |
 | Glide planning | 2 | What changes when the objective shifts from distance to time? |
 | Return and landing | 6 | Which cues signal that the approach should be discontinued? |
 
@@ -36,9 +64,9 @@ The CG plot uses flight limits from the supplied DA40 FCTM Rev. 10, 1 Dec 2025, 
 
 ### Development
 
-Edit `aero.html` and `aero-cases.js` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, the existing airframe viewer’s Three.js and meshoptimizer bundle, the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
+Edit `aero.html` and `aero-cases.js` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, Three.js and the lab kit bundled by `labs/tools/flightkit.mjs` (run `npm ci` in `labs/` once), the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
 
-Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use the Node package `@napi-rs/canvas` with `AERO_PROOF` set to an existing temporary output directory. Set `SMALL=1` for compact render sizes. The viewer documents its models, assumptions and sources through the information button. All nine lessons illustrate principles. No DA40 performance data or spin procedures are supplied.
+Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use the Node package `@napi-rs/canvas` with `AERO_PROOF` set to an existing temporary output directory. Set `SMALL=1` for compact render sizes. The viewer documents its models, assumptions and sources through the information button. All ten lessons illustrate principles. No DA40 performance data or spin procedures are supplied.
 
 ## Instrument & Navigation Lab
 
@@ -51,4 +79,4 @@ Open `#lab/nav` from the classroom site. Topics are `vor`, `hsi`, `ils`, `gps`, 
 
 The viewer is an independent ground aid using the VORs around Mather at their FAA positions, a training localizer, level terrain, a simplified point-mass model, and the school DA40's equipment: two bearing pointers (BRG1: NAV1, GPS, ADF; BRG2: NAV2, GPS, ADF), ADF fitted and no DME. The bearing windows show GPS distance. TRN 365 is a training NDB, not a real station. The airplane has no autopilot, so the GFC 700 lesson is not shown. It cannot predict actual GPS integrity, provide chart data, certify an installation or supply flight guidance. The airport list is 52 public-use airports within 70 NM of SAC (FAA NASR 2026-11-26, d-TPP cycle 2612). The GPS lesson models the school's WAAS receivers (LPV capable) with a simplified integrity model: APR DWNGRADE to LNAV, LOI with ABORT APR after the final approach fix, and GPS NAV LOST.
 
-Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. Run `node test-navigation.cjs` for cases, boundary conditions and the hidden AFCS model, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.
+Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. The PFD works by hand: `gripAt` in `nav/app.js` names the part under the pointer (rose, heading bug, course arrow, tapes, vertical speed, horizon) and `dragGrip` moves it. Run `node test-navigation.cjs` for cases, drags, boundary conditions and the hidden AFCS model, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.

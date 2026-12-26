@@ -39,4 +39,15 @@ for id,cat,base,img in rows:
   assert struct.unpack_from('<4sII',data)==(b'glTF',2,len(data))
   n=struct.unpack_from('<I',data,12)[0]
   assert json.loads(data[20:20+n])['meshes']
+# The home page lists every view and lesson of a lab under the same key.
+names={id:set(re.findall(r'(\w+):\'',row)) for id,row in re.findall(r"^ (\w+):\{(.*?)\},?$",source.split('const views={')[1].split('\n}\n')[0],re.M)}
+assert set(names)=={r[0] for r in rows}
+for id,cat,base,img in rows:
+ page=re.sub(r'base64,[A-Za-z0-9+/=]+','',(root/'systems'/((base if base=='engine' else 'DA40-'+base)+'.html')).read_text())
+ if id=='g1000':continue
+ shown=set(re.findall(r'data-(?:view|chapter|scene|mode)="(\w+)"',page))
+ if id=='aero':shown=set(re.findall(r"^ \['(\w+)','",page.split('const lessons=[')[1].split('\n]\n')[0],re.M))
+ if id=='nav':shown=set(re.findall(r"'(\w+)'",page.split('const topics=[')[1].split(']')[0]))
+ assert shown<=names[id],(id,shown-names[id])
+ if id in ['aero','nav']:assert shown==names[id],id
 print('Verified 20 system pages, all thumbnails, 15 model sets and 4 film paths.')

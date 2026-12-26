@@ -1,6 +1,9 @@
 """Build an offline lesson using the classroom DA40, bundled Three.js and meshopt."""
 from pathlib import Path
-import json,struct,zipfile,base64
+import argparse,json,struct,zipfile,base64,subprocess
+parser=argparse.ArgumentParser()
+parser.add_argument('--out',help='directory for the page instead of public/systems')
+args=parser.parse_args()
 p=Path('public')
 def aircraft():
     # Keep the exterior including its real hinge origins and composite materials.
@@ -42,16 +45,18 @@ def aircraft():
     js+=b' '*(-len(js)%4)
     return struct.pack('<4sIII4s',b'glTF',2,len(data)+len(js)+28,len(js),b'JSON')+js+struct.pack('<I4s',len(data),b'BIN\0')+data
 def encode(a):return base64.b64encode(a).decode()
-air=(p/'systems/DA40-180.html').read_text()
-lib=air.split('<script>')[1].split('var Ns=Rf(')[0]
-assert lib.startswith('(()=>{') and 'var QU=' in lib and lib.endswith(';')
-lib='\n'.join(line.rstrip() for line in lib.split('\n'))
-lib+='window.flightKit={Vector:A,Scene:Hn,Group:kt,Camera:mt,Control:Zo,Renderer:No,Light:Wn,Loader:Go,decoder:QU,unpack:Rf,aces:to}})();'
+# The aircraft page supplies the licence comment. A newly built lab wins over the published page.
+built=Path('labs/dist/DA40-180.html')
+air=(built if built.exists() else p/'systems/DA40-180.html').read_text()
+subprocess.run(['node','tools/flightkit.mjs'],cwd='labs',check=True)
+lib=Path('labs/dist/flightkit.js').read_text().replace('</script','<\\/script')
 cpu=Path('thermal.html').read_text().split('let software=null\n')[1].split('const pressed=')[0]
 html=Path('aero.html').read_text()
 for tag,src in [('CASES',Path('aero-cases.js').read_text()),('THREE',lib),('SOFTWARE',cpu),('AIRCRAFT',encode(aircraft())),('INTER',encode((p/'fonts/inter.woff2').read_bytes())),('MONO',encode((p/'fonts/mono.woff2').read_bytes()))]:
     assert html.count('%%'+tag+'%%')==1
     html=html.replace('%%'+tag+'%%',src)
 html+=air.split('</html>',1)[1]+'\n<!--\n'+(p/'fonts/Plex.txt').read_text()+'\n-->\n'
-(p/'systems/DA40-Aerodynamics.html').write_text(html)
+out=Path(args.out) if args.out else p/'systems'
+out.mkdir(parents=True,exist_ok=True)
+(out/'DA40-Aerodynamics.html').write_text(html)
 print('Built offline lab',len(html))
