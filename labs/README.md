@@ -18,7 +18,7 @@ Keyboard shortcuts work when focus is outside a form control. Use 1, 2 and 3 for
 
 ## Scope
 
-For familiarization only. The simulator uses synthetic readings, fictional map geometry and compressed failure timing. It models normal cruise and 21 faults, and shows the standby instruments. Flight inputs are instrument stimuli. It does not model aircraft dynamics, a navigation database, complete FMS or autopilot operation. The FTA menu is a reconstruction. Check the installed configuration, approved aircraft documents and applicable operator procedures before flight.
+For familiarization only. The simulator uses synthetic readings, fictional map geometry and compressed failure timing. It models normal cruise and 21 faults, and shows the standby instruments. The standby altimeter has its own pressure knob. Flight inputs are instrument stimuli. It does not model aircraft dynamics, a navigation database, complete FMS or autopilot operation. The FTA menu is a reconstruction. Check the installed configuration, approved aircraft documents and applicable operator procedures before flight.
 
 Reference editions include Garmin DA40/40F Pilot’s Guide 190-00592-07 Rev D, sections 1.4 and 3.3–3.4 and chapter 4, G1000 AFMS 190-00303-02 Rev 9, and DA40 FCTM Rev 10. The in-app Guide identifies the selected sections and layout differences.
 
@@ -199,6 +199,7 @@ Open `dist/engine.html` in a WebGL 2 browser. The build embeds the model, decode
 | Cylinder in the firing order | Follow one cylinder with the shared crank and cam. Select again to return |
 | Parts or a visible surface | Read a description, highlight the part and optionally isolate it |
 | Strokes | Show the changing chamber volume with a color for each stroke |
+| Labels | Name the parts in view. A part that is hidden gets no label |
 
 Try **Mechanism → Cyl. 1** and scrub from 180° to 540°. Follow the pushrods to the rocker arms and watch the exhaust and intake valves open in succession. A full 720° cycle takes eight seconds at 1×. Playback speed is scaled for observation.
 
@@ -232,7 +233,7 @@ In Blender, use the **View Layer** selector at top right to choose Cutaway, Asse
 - `blender/motion.py` defines the cylinder stations, slider-crank equations and illustrative valve lift. Dimensions use millimeters and convert to meters in the mesh builder.
 - `blender/geometry.py` constructs profiles, annuli, section faces, fasteners, hoses and the material palette. The assemblies combine multiple surfaces into named mesh objects.
 - `blender/mechanism.py` builds and keys the crank, flange, cam, four connecting rods, four pistons and eight sets of valve components. The follower and pushrod move together.
-- `blender/exterior.py` models the cylinder fins, rocker boxes, induction pipes, case, sump, fuel lines, plugs and rear accessories.
+- `blender/exterior.py` models the cylinder fins, rocker boxes, induction pipes, case, sump, fuel lines, plugs and rear accessories. `front_accessories()` adds the propeller governor (front left), the alternator (front right) and its belt. Their positions follow DA40 AMM 80-00-00 [UNVERIFIED — check p.3]. Shapes, pulley sizes and the 3:1 belt ratio are illustrative.
 - `tools/optimize.mjs` validates the interchange file, resamples redundant keys and encodes the web model. The medium Meshoptimizer setting retains floating-point animation channels.
 - `web/viewer.js` drives the embedded glTF clip and the cylinder display from the same crank angle. `web/engine.js` contains the part descriptions and visibility rules.
 

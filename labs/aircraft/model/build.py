@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "blender")]
 from common import *
-from body import cowl, glazing, fuselage
+from body import cowl, glazing, fuselage, elt
 from foils import wing, tail
 from installation import powerplant, undercarriage
 
@@ -26,6 +26,7 @@ palette()
 powerplant()
 cowl()
 fuselage()
+elt()
 glazing()
 tail()
 for s in [-1, 1]:

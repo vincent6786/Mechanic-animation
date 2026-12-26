@@ -43,7 +43,7 @@ const systems=[
  ['propeller','Constant-Speed Propeller','Propeller','Blade pitch and governor action','Propeller','prop.webp','rpm hub oil prop pitch lever coarse fine'],
  ['governor','Propeller Governor','Propeller','Governor internals, oil pressure and trends','Propeller-Study','','rpm constant speed flyweights hub pilot valve speeder spring gear pump piston feathering run-up'],
  ['electrical','Electrical System','Electrical','Battery, alternator, buses and failures','Electrical','','G1000 PFD MFD failure generator voltage essential bus main bus avionics bus circuit breaker relay master switch emergency battery standby'],
- ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.png','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
+ ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.webp','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
  ['pitot','Pitot-Static System','Avionics','Pressure lines, blockages and instrument faults','Pitot-Static','','ADC altimeter airspeed VSI blockage climb descent standby instruments static port alternate static probe heat drain water trap hose filter breaker PITOT OFF PITOT FAIL'],
  ['aircraft','DA40-180 Airframe','Airframe','Explore the complete aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail door seats spar ribs undercarriage'],
@@ -70,14 +70,14 @@ const views={
  propeller:{system:'Cutaway',governor:'Governor',hub:'Hub',prop:'Propeller'},
  governor:{system:'Cutaway',governor:'Governor',pump:'Pump',hub:'Hub',root:'Root',prop:'Propeller',air:'Airflow',trend:'Trends'},
  electrical:{system:'Buses',panel:'G1000',loads:'Equipment',standby:'Standby'},
- g1000:{both:'Cockpit',primary:'PFD',multi:'MFD'},
+ g1000:{both:'Cockpit',primary:'PFD',multi:'MFD',dials:'Standby instruments'},
  architecture:{heading:'Heading loss',gps:'GPS loss',airdata:'GPS and air data',eis:'Engine data loss',pfdoff:'PFD dark',mfdoff:'MFD dark',sensor:'One engine value lost',quiz:'What failed?'},
  pitot:{system:'System',probe:'Probe',traps:'Water traps',instruments:'Instruments'},
  aircraft:{exterior:'Exterior',cutaway:'Cutaway',cockpit:'Cockpit',engine:'Engine',gear:'Gear'},
  controls:{aircraft:'Aircraft',path:'Control path',cockpit:'Cockpit',linkage:'Linkage',surface:'Surface'},
  brakes:{system:'Circuit',master:'Pedal',disc:'Caliper',taxi:'Taxi',park:'Parking'},
  cabin:{whole:'Cabin',valves:'Heat',vents:'Vents',muff:'Exchanger',plan:'Diagram'},
- aero:{flow:'Airflow',prop:'Left turn',spin:'Stall & spin',ground:'Ground effect',yaw:'Adverse yaw',slip:'Slips',cg:'CG',load:'Load factor',power:'Power curve'},
+ aero:{flow:'Airflow',prop:'Left turn',spin:'Stall & spin',ground:'Ground effect',yaw:'Adverse yaw',slip:'Slips',side:'Side stability',cg:'Stability',load:'Load factor',power:'Power & drag'},
  nav:{vor:'VOR',hsi:'HSI',ils:'ILS',gps:'GPS',hold:'Holding',arc:'Arc',track:'Intercept',wind:'Wind',compass:'Compass'}
 }
 const groups=[

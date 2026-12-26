@@ -1,11 +1,17 @@
 """Illustrative IO-360-M1A exterior and a physically split cylinder section."""
 
 import bpy
-from math import pi, radians, cos, sin
+from math import acos, atan2, cos, hypot, pi, radians, sin
 from mathutils import Vector, Matrix
-from geometry import MATS, TAU, U, Part, layer, rounded
-from motion import BORE, CAM, CYLINDERS
-from mechanism import FIXED, SHELL, CUT
+from geometry import MATS, TAU, U, Part, basis, layer, rounded
+from motion import BORE, CAM, CYLINDERS, PERIOD
+from mechanism import CUT, DRIVE, FIXED, SHELL
+
+# Alternator belt. It runs in a plane just behind the starter ring gear.
+BELT_Y = 261
+DRIVE_R = 120  # pitch radius on the crankshaft
+ALT_R = DRIVE_R / 3  # three alternator turns for one crankshaft turn
+ALT_X, ALT_Z = 182, -140  # right side, low: opposite the starter (DA40 AMM 80-00-00 p.3)
 
 
 def casing():
@@ -435,6 +441,183 @@ def plumbing():
     p.tube((206, -209, 200), "z", 23, 15, "Amber", 18, bevel=2)
     p.block((206, -209, 211), (44, 12, 12), "Amber", 5, 1)
     p.finish()
+
+
+def v_pulley(p, c, pitch, hub, front, mat):
+    """V-groove on a y axis. pitch: radius at the middle of the belt. front: where the pulley ends."""
+    outer = pitch + 6
+    p.wheel(
+        c,
+        "y",
+        [(-8, outer), (-5, outer), (-3, pitch - 3), (3, pitch - 3), (5, outer), (front, outer)]
+        + [(front, hub), (-8, hub)],
+        mat,
+        96 if pitch > 60 else 48,
+        smooth=False,
+    )
+
+
+def spin(obj, turns):
+    """Key whole turns per crank cycle, so that the animation closes its loop."""
+    for i in range(0, PERIOD + 1, 5):
+        obj.rotation_euler.y = turns * TAU * i / PERIOD
+        obj.keyframe_insert(data_path="rotation_euler", frame=i + 1, group=obj.name)
+    for curve in obj.animation_data.action.fcurves:
+        for k in curve.keyframe_points:
+            k.interpolation = "LINEAR"
+
+
+def governor():
+    # Upper left front of the crankcase (DA40 AMM and Lycoming manuals). Shape and direction simplified.
+    p = Part("Propeller_governor", FIXED, "governor")
+    base = Vector((-88, 188, 106))
+    n, side, up = basis((-0.6, 0, 0.8))
+    at = lambda h: base + n * h
+    p.tube(at(-4), n, 30, 18, "Cast alloy", 32, bevel=2)
+    p.solid(at(9), n, rounded(60, 60, 11), 9, "Aluminum", 1)
+    for i in (-1, 1):
+        for j in (-1, 1):
+            p.bolt(at(13) + side * 21 * i + up * 21 * j, n, 5.5, "Nickel")
+    for h, r, length, mat in [
+        (32, 23, 38, "Cast alloy"),
+        (53, 27, 5, "Steel"),
+        (62, 16, 14, "Cast alloy"),
+        (76, 29, 15, "Aluminum"),
+        (86, 22, 7, "Aluminum"),
+    ]:
+        p.tube(at(h), n, r, length, mat, 36, bevel=min(5, length * 0.4))
+    # Control arm on the head, with the end of the RPM cable
+    out = Vector((-0.8, 0, -0.6))
+    pivot, tip = at(95), at(95) + out * 50
+    p.tube(at(92), n, 7, 10, "Nickel", 16, bevel=1)
+    p.bar(pivot, tip, 5, "Brass", 12)
+    p.bolt(pivot + n * 3, n, 5, "Nickel")
+    p.tube(tip, n, 7, 9, "Brass", 16, bevel=1)
+    end = tip + n * 7
+    p.bar(end + Vector((0, 4, 0)), end - Vector((0, 20, 0)), 4.5, "Nickel", 12)
+    p.bar(end - Vector((0, 18, 0)), end - Vector((0, 62, 0)), 3.2, "Hose", 10)
+    p.tube(end - Vector((0, 60, 0)), "y", 5, 7, "Steel", 12, bevel=1)
+    p.tube(tip + n * 4, n, 3.5, 12, "Steel", 10)
+    # One thin oil line to the front main bearing
+    start = at(22) + Vector((0, 24, 0))
+    p.tube(start - Vector((0, 3, 0)), "y", 8, 12, "Brass", 6, bevel=1)
+    p.hose(
+        [
+            start,
+            start + Vector((0, 17, -4)),
+            (-95, 241, 80),
+            (-78, 248, 42),
+            (-66, 253, 16),
+            (-66, 250, 8),
+            (-66, 241, 8),
+        ],
+        3.6,
+        "Bronze",
+        10,
+        7,
+    )
+    p.tube((-66, 245, 8), "y", 7.5, 7, "Brass", 6, bevel=1)
+    p.finish()
+    # The cutaway removes the crankcase top. This piece of the front wall stays to carry the governor.
+    p = Part("Front_wall_section", CUT, "case")
+    wall = [(-96, -111), (42, -111), (130, -79), (122, -66), (40, -97), (-96, -97)]
+    p.solid((0, 191, 0), "y", wall, 52, "Cast alloy", 1)
+    front = [(-96, -111), (42, -111), (130, -79), (122, -62), (8, -62), (-20, -97), (-96, -97)]
+    p.solid((0, 211, 0), "y", front, 12, "Cast alloy", 1)
+    p.solid((0, 164, 0), "y", wall, 2, "Section orange")
+    p.tube((0, 229, 0), "y", 82, 28, "Cast alloy", 12, inner=55, bevel=2, arc=(1.5 * pi, 1.78 * pi))
+    p.finish()
+
+
+def alternator():
+    c = lambda y, x=0, z=0: (ALT_X + x, y, ALT_Z + z)
+    p = Part("Alternator", FIXED, "alternator")
+    for y, r, length, mat in [
+        (176, 40, 12, "Graphite"),
+        (186, 50, 12, "Aluminum"),
+        (209, 47, 34, "Forged steel"),
+        (232, 50, 12, "Aluminum"),
+        (240, 20, 6, "Steel"),
+    ]:
+        p.tube(c(y), "y", r, length, mat, 48, bevel=3)
+    p.tube(c(250), "y", 9, 16, "Nickel", 20)
+    # Cooling slots round the housing and in the front frame
+    for j in range(20):
+        a = TAU * j / 20
+        x, z = sin(a), cos(a)
+        p.bar(c(198, 46.6 * x, 46.6 * z), c(220, 46.6 * x, 46.6 * z), 2.7, "Graphite", 8)
+        p.bar(c(238.2, 27 * x, 27 * z), c(238.2, 43 * x, 43 * z), 3, "Graphite", 8)
+    # Output terminals at the back
+    for x in (-16, 16):
+        p.tube(c(166, x, 14), "y", 6, 12, "Brass", 6, bevel=1)
+    # Pivot ears under the housing and the mounting bracket to the sump
+    for y in (186, 232):
+        p.tube(c(y, -36, -36), "y", 12, 12, "Aluminum", 24, inner=5, bevel=1)
+        p.bolt(c(y + 6, -36, -36), "y", 6, "Nickel")
+    p.tube(c(209, -36, -36), "y", 5, 66, "Steel", 16)
+    for a, b in [((-40, 186, -38), (-72, 186, -30)), ((-40, 232, -38), (-82, 206, -30))]:
+        p.bar(c(a[1], a[0], a[2]), c(b[1], b[0], b[2]), 8, "Steel", 12)
+    p.block(c(194, -71, -31), (16, 34, 30), "Steel", 4, 1.5)
+    for y in (184, 204):
+        p.bolt(c(y, -63, -31), "x", 5, "Nickel")
+    # Slotted tension arm from the crankcase to the top of the alternator, behind the fan
+    p.tube(c(232, -36, 43), "y", 11, 12, "Aluminum", 24, inner=4, bevel=1)
+    p.bar((104, 213, -102), (108, 236, -100), 8, "Steel", 12)
+    p.bar((105, 234, -100), c(234, -34, 42), 6, "Nickel", 12)
+    p.bar((115, 239.6, -99.4), (137, 239.6, -98), 2.2, "Graphite", 8)
+    p.bolt((108, 239, -100), "y", 5.5, "Brass")
+    p.bolt(c(237, -36, 43), "y", 6, "Brass")
+    p.finish()
+    # Fan and pulley turn together
+    p = Part("Alternator_pulley", FIXED, "alternator")
+    p.tube((0, 246, 0), "y", 17, 7, "Nickel", 32, bevel=1)
+    p.tube((0, 243, 0), "y", 52, 2, "Nickel", 40, inner=15)
+    for j in range(10):
+        a = TAU * j / 10
+        u, v = Vector((sin(a), 0, cos(a))), Vector((cos(a), 0, -sin(a)))
+        p.bar(u * 18 + Vector((0, 246.5, 0)), u * 49 + v * 9 + Vector((0, 247, 0)), 3, "Aluminum", 8)
+    v_pulley(p, (0, BELT_Y, 0), ALT_R, 9, 8, "Chromium")
+    # Front face: hub, a recess and the nut
+    p.tube((0, 269.6, 0), "y", 34, 1.2, "Forged steel", 48, inner=17)
+    p.tube((0, 270.4, 0), "y", 15, 3, "Nickel", 32, bevel=1)
+    p.tube((0, 273, 0), "y", 12, 7, "Brass", 6, bevel=1)
+    p.tube((0, 278, 0), "y", 7, 4, "Steel", 16)
+    # A mark that shows the rotation
+    p.tube((0, 270.3, 26), "y", 5, 1.6, "Brass", 16)
+    spin(p.finish((ALT_X, 0, ALT_Z)), 6)
+
+
+def belt():
+    """Open V-belt: two tangents and the two arcs that join them."""
+    toward = atan2(ALT_Z, ALT_X)
+    lean = acos((DRIVE_R - ALT_R) / hypot(ALT_X, ALT_Z))
+    path = []
+    for cx, cz, r, a, b, n in [
+        (0, 0, DRIVE_R, toward + lean, toward - lean + TAU, 90),
+        (ALT_X, ALT_Z, ALT_R, toward - lean, toward + lean, 36),
+    ]:
+        for i in range(n + 1):
+            t = a + (b - a) * i / n
+            path.append((cx + r * cos(t), cz + r * sin(t), cos(t), sin(t)))
+    p = Part("Alternator_belt", FIXED, "belt")
+    # Trapezoid section that sits on the floor of both grooves
+    rows = [
+        p.loop([(x + u * h, BELT_Y + y, z + w * h) for x, z, u, w in path])
+        for h, y in [(-3, -3), (3, -4.3), (3, 4.3), (-3, 3)]
+    ]
+    for k, row in enumerate(rows):
+        p.link(rows[k - 1], row, "Hose", False)
+    p.finish()
+
+
+def front_accessories():
+    """Governor, alternator and belt. Only the engine overview calls this."""
+    p = Part("Alternator_drive_pulley", DRIVE, "flange")
+    v_pulley(p, (0, BELT_Y, 0), DRIVE_R, 108, 10, "Nickel")
+    spin(p.finish(), 2)
+    governor()
+    alternator()
+    belt()
 
 
 def build_exterior():

@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Ignition.glb';
 import program from '../assets/motion.json';
-import { motion, sample, rpm, live, clamp, phase, order, keys, front, cases, assess, limits } from './control.js';
+import { motion, sample, rpm, live, clamp, phase, order, keys, front, cases, assess, limits, egt } from './control.js';
 import { Arc, Pulse, Flame } from './fire.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
@@ -399,6 +399,9 @@ function display() {
   $('event').textContent = (demo ? 'GUIDED CHECK' : 'MANUAL') + '  /  ' + key + ' SELECTED';
   $('rpm').textContent = key === 'START' ? '—' : number(n);
   $('drop').textContent = key === 'START' || idle ? '—' : limits.baseline - n;
+  const heat = key === 'START' ? '—' : egt({ ...state, stopped });
+  $('egt').textContent = heat;
+  $('egtbox').dataset.egt = heat;
   const does = (on) => (!on ? 'Grounded' : stopped ? 'Not turning' : 'Firing');
   $('statL').textContent = 'L · ' + does(left);
   $('statR').textContent = 'R · ' + does(right);

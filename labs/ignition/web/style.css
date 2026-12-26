@@ -1615,3 +1615,55 @@ body:not(.tour) #play {
     padding-top: 6px;
   }
 }
+/* Exhaust gas temperature: a word and a bar without numbers. */
+#egtbox {
+  text-align: center;
+}
+.read #egt {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+#egtbox i {
+  display: block;
+  width: 64px;
+  height: 6px;
+  margin: 6px auto 0;
+  border-radius: 3px;
+  background: #293f4f;
+}
+#egtbox u {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: var(--mint);
+  transition: width 0.6s;
+}
+#egtbox[data-egt='normal'] u {
+  width: 55%;
+}
+#egtbox[data-egt='rises'] u {
+  width: 85%;
+  background: #ff9a52;
+}
+[data-egt='rises'] b {
+  color: #ff9a52;
+}
+#egtbox[data-egt='falls'] u {
+  width: 15%;
+  background: #8fa8ba;
+}
+@media (max-width: 800px), (max-height: 540px) {
+  .read #egt {
+    font-size: 13px;
+  }
+  #egtbox i {
+    width: 44px;
+    margin-top: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #egtbox u {
+    transition: none;
+  }
+}

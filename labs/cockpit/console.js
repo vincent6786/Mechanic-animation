@@ -51,21 +51,60 @@ function attitudeDial(){
  return sbyFace('<clipPath id="ball"><circle r="87"/></clipPath><g clip-path="url(#ball)"><g id="horizonCard" transform="rotate('+(-sim.bank)+')"><g transform="translate(0 '+sim.pitch*k+')">'+card+'</g>'+path('M0 -73l-7 13h14Z',white,1,white)+'</g></g>'
   +marks+path('M-52 0h30l10 9M52 0h-30l-10 9',yellow,4)+circle(0,0,4,yellow))
 }
+// The standby altimeter has its own pressure setting. The G1000 does not change it.
+let sbyBaro=29.92,qnh=null
 function altimeterDial(alt){
- return sbyFace(sbyTicks(50,0,7.2,i=>i%5?'':i/5)+text(0,-24,'ALT · FT',gray,11)+rect(16,-10,46,20,3,ink,'#82909b')+text(39,5,baro.toFixed(2),white,12)
+ return sbyFace(sbyTicks(50,0,7.2,i=>i%5?'':i/5)+text(0,-24,'ALT · FT',gray,11)+rect(16,-10,46,20,3,ink,'#82909b')+text(39,5,sbyBaro.toFixed(2),white,12)
   +sbyNeedle(alt/10000*360,42,7,'#c4d4df')+sbyNeedle(alt%1000*.36,76,3))
 }
 const gauges=[
  ['airspeed','Airspeed','Pitot and static pressure. No electrical power.'],
  ['attitude','Attitude','Electric gyro. The emergency battery drives it for about 1 h 30 min.'],
- ['altimeter','Altimeter','Static pressure. No electrical power.']]
-$('gauges').innerHTML=gauges.map(([id,name,line])=>'<figure><svg id="sby-'+id+'" viewBox="-100 -100 200 200" role="img" aria-label="Standby '+name.toLowerCase()+' indicator"></svg><figcaption>'+line+'</figcaption></figure>').join('')
+ ['altimeter','Altimeter','Static pressure. No electrical power. Turn the knob to set the pressure.']]
+const knobArt='<svg id="sbyKnob" viewBox="-22 -22 44 44" tabindex="0" role="slider" aria-label="Pressure setting of the standby altimeter" aria-valuemin="28" aria-valuemax="31"><title>Turn: standby pressure setting</title>'
+ +circle(0,0,20,'#0a1017','#82909b',1.5)+'<g id="sbyGrip">'+Array.from({length:18},(_,i)=>path('M'+polar(15,i*20)+'L'+polar(19,i*20),'#6d7d8a',2)).join('')+circle(0,0,14,'#2b3843','#82909b',1)+path('M0 -5V-13',white,2.5)+'</g></svg>'
+$('gauges').innerHTML=gauges.map(([id,name,line])=>'<figure><div class="dial"><svg id="sby-'+id+'" viewBox="-100 -100 200 200" role="img" aria-label="Standby '+name.toLowerCase()+' indicator"></svg>'+(id==='altimeter'?knobArt:'')+'</div><figcaption>'+line+'</figcaption></figure>').join('')
 function drawStandby(v){
- const {alt,hdg}=aircraft()
+ const {alt,hdg}=aircraft(),own=alt+Math.round((sbyBaro-baro)*100)*10
  $('sby-airspeed').innerHTML=airspeedDial(v.ias)
  $('sby-attitude').innerHTML=attitudeDial()
- $('sby-altimeter').innerHTML=altimeterDial(alt)
+ $('sby-altimeter').innerHTML=altimeterDial(own)
  $('compassLine').textContent='Compass '+bearing(hdg)
+ $('sbyKnob').setAttribute('aria-valuenow',sbyBaro.toFixed(2))
+ const dark=dead(),a=baro.toFixed(2),b=sbyBaro.toFixed(2),both=a===b&&b===qnh
+ $('baroText').textContent=(qnh?both?'Both set to '+qnh+'. ':'Altimeter '+qnh+'. Set both: the BARO knob of the PFD and the knob of the standby altimeter. ':'')
+  +(dark?'Standby '+b+'. The G1000 is dark.':'G1000 '+a+' · standby '+b+(a===b?both?' · they agree.':'':' · they read '+Math.abs(own-alt)+' ft apart.'))
+ $('baroText').className=both?'good':a===b||dark?'':'off'
+}
+function turnStandby(steps){sbyBaro=clamp(Math.round(sbyBaro*100+steps)/100,28,31);render()}
+{
+ // Drag around the knob: 0.01 in for every 10 degrees. A click on its right or left half, the wheel and the arrow keys work too.
+ const knob=$('sbyKnob');let last=null,sum=0,done=0,turned=0
+ const angle=e=>{const b=knob.getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)*180/Math.PI}
+ const show=()=>$('sbyGrip').setAttribute('transform','rotate('+turned+')')
+ const step=n=>{turned+=n*10;show();turnStandby(n)}
+ knob.onpointerdown=e=>{if(e.button)return;last=angle(e);sum=done=0;knob.setPointerCapture(e.pointerId)}
+ knob.onpointermove=e=>{
+  if(last===null)return
+  const a=angle(e),d=(a-last+540)%360-180
+  last=a;sum+=d;turned+=d;show()
+  const n=Math.trunc(sum/10)
+  if(n!==done){turnStandby(n-done);done=n}
+ }
+ knob.onpointerup=e=>{
+  if(last!==null&&Math.abs(sum)<4){const b=knob.getBoundingClientRect();step(e.clientX<b.left+b.width/2?-1:1)}
+  last=null
+ }
+ knob.onpointercancel=()=>{last=null}
+ knob.onkeydown=e=>{
+  const n={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key]
+  if(n){e.preventDefault();step(n)}
+ }
+ knob.addEventListener('wheel',e=>{e.preventDefault();step(e.deltaY<0?1:-1)},{passive:false})
+}
+$('baroTask').onclick=()=>{
+ do qnh=(29.4+Math.floor(Math.random()*111)/100).toFixed(2);while(qnh===baro.toFixed(2)||qnh===sbyBaro.toFixed(2))
+ render()
 }
 function selectTab(name,navigate=true){
  tab=name
@@ -77,6 +116,7 @@ function selectTab(name,navigate=true){
  $('review').hidden=name!=='study'
  $('tip').hidden=['study','standby','inspect'].includes(name)
  if(!navigate)return
+ tell()
  const f=values(t).f
  if(name==='motor'&&!back&&!failed(f)){
   if($('deck').dataset.layout==='pfd')setLayout(innerWidth<680?'mfd':'both')
@@ -133,7 +173,7 @@ function updatePanel(v,combo){
 }
 function clearAll(){
  sweep=false;destination=2;routePanel='';sim={...defaults};rx=makeRadios();mic=0;listen=[true,false,true,false];audio()
- hdg=220;setAlt=3500;baro=29.92;source=0;inset=winds=false;brg=[false,false];resetXP()
+ hdg=220;setAlt=3500;baro=sbyBaro=29.92;qnh=null;source=0;inset=winds=false;brg=[false,false];resetXP()
  range=2;terrain=roads=true;declutter=0;page='MAIN';schoolPage='';fuelEst=32;spent=8.2
  $('profile').value='guide';selectTab('flight',false);start(0);playing=false;setLayout(innerWidth<680?'pfd':'both');render()
 }

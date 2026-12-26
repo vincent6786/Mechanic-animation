@@ -1044,6 +1044,10 @@ a:hover {
   #pick {
     bottom: 57px;
   }
+  /* A card that the kit moves to the top starts below the page title. */
+  #viewport #pick.kit-high {
+    top: 104px !important;
+  }
   #allCyl {
     bottom: 58px;
     padding: 6px 10px;

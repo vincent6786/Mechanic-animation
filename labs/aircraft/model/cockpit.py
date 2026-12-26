@@ -252,7 +252,7 @@ def console():
         lever = Part(
             k.capitalize() + "_lever",
             RIG,
-            {"throttle": "Throttle", "governor": "Propeller control", "mixture": "Mixture"}[k],
+            {"throttle": "Throttle", "governor": "RPM lever", "mixture": "Mixture"}[k],
         )
         lever.bar((0, 0, 0), (0, 0, 174), 7, "Nickel", 12)
         mat = ["Hose", "Cobalt", "Vermilion"][i]

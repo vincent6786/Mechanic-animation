@@ -61,7 +61,7 @@ export const controls = {
   ],
   power: [
     ['throttle', 'Throttle', 'CLOSED', 'OPEN', 0],
-    ['governor', 'Propeller', 'LOW RPM', 'HIGH RPM', 0],
+    ['governor', 'RPM lever', 'LOW RPM', 'HIGH RPM', 0],
     ['mixture', 'Mixture', 'CUTOFF', 'RICH', 0],
     ['selector', 'Fuel selector', ['LEFT', 'RIGHT', 'OFF'], [-1, 1, 3]],
     ['engine', 'Crank angle', '0°', '720°', 0],
@@ -83,7 +83,7 @@ export const controls = {
 export const notes = {
   flight: [
     'FOLLOW THE CONTROLS',
-    'Choose Cutaway to trace the rods and cables. Select a colored dot to highlight one path.',
+    'Choose Cutaway to trace the rods and cables. Before take-off: controls free and correct.',
   ],
   power: [
     'DIRECT DRIVE',
@@ -118,10 +118,10 @@ export const partText = {
   roll: 'Moving the stick to the right raises the right aileron and lowers the left. The two travel through different angles.',
   pitch:
     'An aft stick input raises the elevator trailing edge. The pushrods run aft and up the fin to the T-tail.',
-  yaw: 'Right pedal moves the rudder trailing edge to the right. Rudder motion is independent of nosewheel swivel.',
+  yaw: 'Right pedal moves the rudder trailing edge right. It does not steer the nosewheel. Pedals adjust on the ground only.',
   flaps:
     'One animated actuator moves both flaps. It sits under the left rear seat. A torsion tube joins the flaps.',
-  trim: 'The trim tab rides on the elevator. Nose-up trim moves the tab trailing edge down.',
+  trim: 'The trim tab rides on the elevator. Nose-up trim moves it down. Set the T/O mark before take-off.',
   caster: 'This pivot is separate from the rudder. The slider illustrates a free-castering fork.',
   canopy: 'The front frame hinges forward. The damper follows the moving frame.',
   door: 'The left passenger door hinges along the roof.',
@@ -135,8 +135,10 @@ export const partText = {
   'Pitot-static probe':
     'Measures pitot pressure at its nose and static pressure at its side. Electrically heated.',
   'Stall warning opening': 'Air sucked through this hole sounds the stall warning horn.',
-  'Electric flap actuator': 'Under the left rear seat. Its spindle moves the lever that drives both flaps.',
+  'Electric flap actuator': 'Under the left rear seat. Its spindle moves a lever that drives both flaps. It has its own circuit breaker.',
   'Flap torsion tube': 'Joins the two flaps. They always move together.',
+  'Emergency locator transmitter':
+    'Emergency locator transmitter. It sits behind the baggage compartment and sends a distress signal after a crash. In flight its switch is at ARM. Before a forced landing: ON. Monthly test: in the first 5 minutes of an hour, three sweeps at most. ELT supplement [UNVERIFIED — check p.9-S4-11]',
   'Flap micro switches': 'Five switches. They stop the motor at UP, T/O and LDG.',
 };
 export const labels = {
@@ -154,6 +156,7 @@ export const labels = {
     ['Elevator rod', 'Elevator_pushrod_2', 0.03, 1.04, 5.25],
     ['Flap drive', 'Flap_motor', -0.08, 0.64, 3.12],
     ['Right tank', 'Wing_tank_R', 1.72, 0.81, 2.61],
+    ['ELT', 'ELT_transmitter', 0, 1.21, 4.07],
     ['Engine', 'Crankshaft', 0, 1.19, 0.66],
   ],
   cockpit: [

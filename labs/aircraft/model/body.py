@@ -194,6 +194,31 @@ def fuselage():
     p.finish()
 
 
+def elt():
+    """Emergency locator transmitter on a tray behind the baggage compartment, with its
+    whip antenna on the fuselage above. The place on the tray is illustrative.
+    """
+    p = Part("ELT_transmitter", SYSTEM, "Emergency locator transmitter")
+    for t in (3995, 4140):  # cross rails just inside the frames
+        p.block(S(0, t, 1102), (770, 22, 12), "Aluminum", 4, 1)
+    p.block(S(0, 4067, 1111), (270, 215, 6), "Aluminum", 8, 1)
+    p.block(S(0, 4067, 1162), (108, 176, 96), "Section orange", 14, 4)
+    for t in (4018, 4116):  # hold-down straps
+        p.block(S(0, t, 1162), (116, 16, 103), "Graphite", 14, 1)
+    p.block(S(0, 4067, 1213), (44, 40, 6), "Graphite", 5, 1)  # switch plate
+    p.bar(S(0, 4067, 1215), S(6, 4060, 1232), 4, "Nickel", 8)
+    p.tube(S(-28, 3970, 1180), "y", 11, 24, "Nickel", 16, bevel=2)
+    top = skin(3985, 0, -9)
+    p.hose([S(-28, 3968, 1180), S(-30, 3930, 1215), S(-12, 3950, 1350), top], 5, "Graphite", 10, 8)
+    p.finish()
+    p = Part("ELT_antenna", HULL, "Emergency locator transmitter")
+    foot = skin(3985, 0)
+    p.tube(foot + Z * 4, "z", 24, 12, "Graphite", 24, bevel=4)
+    p.bar(foot + Z * 6, foot + S(0, 45, 180), 4, "Graphite", 10)
+    ball(p, foot + S(0, 45, 180), (7, 7, 7), "Graphite", 10)
+    p.finish()
+
+
 def cowl():
     p = Part("Split_engine_cowl", COWL, "Cowling")
     patch(p, samples(375, 1260, 39), 0, TAU, 76, "Porcelain")

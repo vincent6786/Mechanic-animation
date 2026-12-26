@@ -94,6 +94,18 @@ export const catalog = {
     ],
   },
   Accessories: {
+    governor: [
+      'Propeller governor',
+      'It boosts engine oil pressure and sends oil through the hollow crankshaft to the propeller hub. The RPM lever sets it. Position after the manual, shape simplified.',
+    ],
+    alternator: [
+      'Alternator',
+      'The engine drives it with a belt. It supplies 28 V DC, up to 70 A, for the systems and charges the battery.',
+    ],
+    belt: [
+      'Belt',
+      'It runs from the pulley behind the starter ring to the alternator. If it breaks, the battery alone supplies the systems.',
+    ],
     accessories: [
       'Accessory housing & pump',
       'This rear housing provides mounting points and contains the drive gears. Some accessory details are simplified.',

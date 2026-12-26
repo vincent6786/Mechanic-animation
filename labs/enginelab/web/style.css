@@ -2694,3 +2694,74 @@ aside > * {
     flex: 1.1;
   }
 }
+/* What the pilot sees and does, and the fixed notes of a view. */
+#pilot dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+#pilot dt {
+  font-weight: 600;
+  color: var(--mint);
+}
+#pilot dd {
+  margin: 0;
+  color: #dce8ef;
+}
+#pilot .source,
+#fact .source {
+  margin: 6px 0 0;
+  font-size: 10px;
+  color: #8fa8ba;
+}
+#fact > p:first-child {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #b9ccda;
+}
+#fact .source:empty {
+  display: none;
+}
+@media (max-height: 815px) {
+  #pilot dl {
+    font-size: 11.5px;
+    gap: 2px 8px;
+  }
+  #fact > p:first-child {
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 800px) and (min-height: 541px) {
+  #pilot,
+  #fact {
+    grid-column: 1/3;
+  }
+}
+/* Short screens: the combustion panel gives the plot less height, so that the cockpit rows fit. */
+@media (max-height: 815px) and (min-width: 801px) {
+  aside:has(#pilot:not([hidden])) {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  aside:has(#pilot:not([hidden])) #lab {
+    padding: 5px 0;
+  }
+  aside:has(#pilot:not([hidden])) #chart {
+    max-height: 68px;
+    margin-top: 0;
+  }
+  aside:has(#pilot:not([hidden])) #legend,
+  #pilot > small {
+    display: none;
+  }
+}
+/* On a phone the starter cases make way for the cockpit rows. The Starter views stay in the top bar. */
+@media (max-width: 800px) and (min-height: 541px) {
+  aside:has(#pilot:not([hidden])) #starts {
+    display: none;
+  }
+}

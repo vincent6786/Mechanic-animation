@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import { motion, sample, assess, cases, rpm, live, order, keys, front } from '../web/control.js';
+import { motion, sample, assess, cases, rpm, live, order, keys, front, egt } from '../web/control.js';
 import { anchors, layout, links, parts } from '../web/parts.js';
 
 const program = JSON.parse(await readFile('ignition/assets/motion.json', 'utf8'));
@@ -88,6 +88,13 @@ const run = { fault: 'normal', when: 0, from: 2000, age: 2 };
 assert.equal(rpm({ ...run, key: 'OFF' }, 0), 0);
 assert.equal(rpm({ ...run, key: 'BOTH', stopped: true, from: 0 }, 0), 0);
 assert.equal(rpm({ ...run, key: 'BOTH' }, 0), 2000);
+// EGT: hotter on one magneto, falls without a spark. A live P-lead fault keeps both magnetos firing on L.
+assert.deepEqual(
+  keys.slice(0, 4).map((key) => egt({ key, fault: 'normal' })),
+  ['falls', 'rises', 'rises', 'normal'],
+);
+assert.equal(egt({ key: 'L', fault: 'open' }), 'normal');
+assert.equal(egt({ key: 'BOTH', fault: 'normal', stopped: true }), 'falls');
 assert.ok(front(0.02) < 0 && front(0.5) > 125);
 console.log(
   tracks.length +

@@ -146,6 +146,13 @@ for (const v of [-1, 1, 3]) {
   near(Math.atan2(pointer.x, -pointer.z), rad(55 * v), 0.001, 'selector angle ' + v);
 }
 assert.ok(node('Pitot_static_probe') && node('Stall_warning_opening'));
+// The ELT sits inside the tail cone behind the cabin, its whip on top of the skin above it.
+const boxOf = (n) => new Box3().setFromObject(node(n), true),
+  elt = boxOf('ELT_transmitter'),
+  whip = boxOf('ELT_antenna');
+assert.ok(elt.min.z > 3.8 && elt.max.z < 4.3 && Math.max(-elt.min.x, elt.max.x) < 0.41, 'ELT place');
+assert.ok(elt.max.y < whip.min.y + 0.03 && whip.max.y > elt.max.y + 0.15, 'whip above the ELT');
+assert.equal(controls.power.find((c) => c[0] === 'governor')[1], 'RPM lever');
 model.pose(0);
 model.set('roll', 1);
 model.set('flaps', 20 / 42);

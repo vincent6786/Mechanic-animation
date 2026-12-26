@@ -52,7 +52,7 @@
  </section>
  <aside>
  <div class="asidehead"><small>MAGNETO CHECK</small><button id="reset">Reset</button></div>
- <div class="read"><div><small>SIMULATED RPM</small><b id="rpm">2,000</b></div><div><small>RPM DROP</small><b id="drop">0</b></div></div>
+ <div class="read"><div><small>SIMULATED RPM</small><b id="rpm">2,000</b></div><div id="egtbox" title="Exhaust gas temperature: a qualitative display"><small>EGT</small><b id="egt">normal</b><i aria-hidden="true"><u></u></i></div><div><small>RPM DROP</small><b id="drop">0</b></div></div>
  <div class="exam"><small>IGNITION SWITCH</small><div class="scenes" aria-label="Ignition switch" role="group"><button data-key="OFF">OFF</button><button data-key="R">R</button><button data-key="L">L</button><button data-key="BOTH">BOTH</button><button data-key="START">START</button></div></div>
  <div class="pickcase"><label for="case">Example</label><select id="case"><option value="normal">Normal check</option><option value="rough">Large drop · L</option><option value="split">Unequal drops</option><option value="open">No drop · L</option></select></div>
  <div class="report"><small>EXAMPLE DROPS · RPM</small>
@@ -79,6 +79,7 @@
  <small>DA40-180 · TWO CONVENTIONAL MAGNETOS</small>
  <h2>Reading the mag check</h2>
  <p>The tour begins on BOTH. The school example uses 2,000 RPM and the sequence R → BOTH → L → BOTH. Compare each stabilized single-mag reading with the preceding BOTH reading. Compare the two drops with each other as well.</p>
+ <p>EGT means exhaust gas temperature. On one magneto the burn takes longer, so the gas leaves hotter. The EGT word and bar only show this direction. They are not a measurement.</p>
  <h3>Try it yourself</h3>
  <p>The key has five positions in turning order: OFF, R, L, BOTH and START. OFF grounds both magnetos. START turns the starter and springs back to BOTH. A SlickSTART booster makes the spark stronger during the start. This model shows both magnetos sparking in START. It does not show whether the aircraft grounds one of them.</p>
  <p>Select P-leads and choose L. In the normal example the right contact grounds the right magneto. Both rotors keep turning. In Combustion, compare the number of ignition sites with BOTH selected. The circular arrow replays the tour for the selected example.</p>

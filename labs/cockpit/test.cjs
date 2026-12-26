@@ -77,7 +77,7 @@ const parts = {
     const at = (id, time) => e(`start(${id});t=${time};playing=false;render()`);
     const angle = () => e("+$('sby-airspeed').querySelector('.needle').getAttribute('transform').slice(7,-1)");
     await a.click('[data-tab=standby]');
-    await check("$('panels').children[1].dataset.tab==='standby'&&$('gauges').querySelectorAll('svg').length===3&&$('todoBtn').hidden&&$('sbyBtn').hidden");
+    await check("$('panels').children[1].dataset.tab==='standby'&&$('gauges').querySelectorAll('svg[role=img]').length===3&&$('todoBtn').hidden&&$('sbyBtn').hidden");
     await e("$('simias').value=120;$('simias').dispatchEvent(new Event('input'))");
     assert.equal(await angle(), 30);
     await e("sim.ias=105");
@@ -91,6 +91,35 @@ const parts = {
       assert.equal(await angle(), 7.5);
       await check("$('compassLine').textContent==='Compass 220°'&&$('sby-altimeter').textContent.includes('29.92')");
     }
+    // The standby altimeter keeps its own pressure setting: 0.01 in is 10 ft.
+    await e('start(0);playing=false;render()');
+    const hundreds = () => e("[...$('sby-altimeter').querySelectorAll('.needle')].map(n=>+n.getAttribute('transform').slice(7,-1))");
+    const before = await hundreds();
+    await e("act(0,'CRS+')");
+    assert.deepEqual(await hundreds(), before);
+    await check("sbyBaro===29.92&&$('baroText').className==='off'&&$('baroText').textContent.includes('10 ft apart')");
+    const knob = await a.locator('#sbyKnob').boundingBox();
+    await a.mouse.click(knob.x + knob.width * 0.8, knob.y + knob.height / 2);
+    await check("sbyBaro===29.93&&$('baroText').className===''");
+    assert(Math.abs((await hundreds())[1] - before[1] - 3.6) < 0.01);
+    // A quarter turn is nine steps.
+    await a.mouse.move(knob.x + knob.width / 2, knob.y + 4);
+    await a.mouse.down();
+    for (let i = 1; i <= 9; i++) {
+      const t = (i * 10 - 90) * (Math.PI / 180);
+      await a.mouse.move(knob.x + knob.width / 2 + 20 * Math.cos(t), knob.y + knob.height / 2 + 20 * Math.sin(t));
+    }
+    await a.mouse.up();
+    await check('Math.abs(sbyBaro-30.02)<.011');
+    await a.focus('#sbyKnob');
+    await a.keyboard.press('ArrowDown');
+    await check('Math.abs(sbyBaro-30.01)<.011');
+    await a.click('#baroTask');
+    await check("qnh&&$('baroText').textContent.startsWith('Altimeter '+qnh)");
+    await e('baro=sbyBaro=+qnh;render()');
+    await check("$('baroText').className==='good'&&$('baroText').textContent.startsWith('Both set')");
+    await e('clearAll()');
+    await check("sbyBaro===29.92&&qnh===null");
     await a.click('[data-tab=flight]');
     await at(7, 16);
     await a.click('#todoBtn');
@@ -210,7 +239,7 @@ const parts = {
     for (const width of [390, 768, 1024, 1440]) {
       await a.setViewportSize({ width, height: 940 });
       await e('clearAll()');
-      for (const name of ['flight', 'motor', 'radios', 'study', 'inspect']) {
+      for (const name of ['flight', 'standby', 'motor', 'radios', 'study', 'inspect']) {
         await e(`selectTab('${name}')`);
         const w = await e('document.documentElement.scrollWidth');
         assert(w <= width + 1, `${name} ${width} ${w}`);
@@ -232,10 +261,13 @@ for (let i = 0; i < 4; i++)
     await a.click('#closeModel');
     await check("!$('modelsBox').open&&!document.querySelector('iframe')&&sim.rpm===2410&&!playing");
   };
+// ONLY=standby,widths runs just these parts.
+const only = process.env.ONLY?.split(','),
+  wanted = only ? Object.fromEntries(only.map((name) => [name, parts[name]])) : parts;
 (async () => {
   const b = await chromium.launch();
   const results = await Promise.allSettled(
-    Object.entries(parts).map(async ([name, run]) => {
+    Object.entries(wanted).map(async ([name, run]) => {
       const context = await b.newContext({ offline: true, viewport: { width: 1440, height: 950 }, reducedMotion: 'reduce' }),
         a = await context.newPage(),
         errors = [];
@@ -250,7 +282,7 @@ for (let i = 0; i < 4; i++)
     }),
   );
   await b.close();
-  const names = Object.keys(parts);
+  const names = Object.keys(wanted);
   results.forEach((r, i) => console.log(names[i], r.status === 'fulfilled' ? 'passed' : 'FAILED ' + (r.reason.message ?? r.reason).split('\n').slice(0, 4).join(' ')));
   process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;
 })();

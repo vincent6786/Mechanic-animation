@@ -12,7 +12,9 @@ for v in s.view_layers:
     assert ("Lower_crankcase_section" in v.objects) == (v.name == "Cutaway")
     assert ("Starter_ring_and_prop_flange" in v.objects) == (v.name != "Mechanism")
     assert "Crankshaft" in v.objects and "Camshaft" in v.objects
-assert len([o for o in s.objects if o.animation_data and o.animation_data.action]) == 43
+    for name in ("Propeller_governor", "Alternator", "Alternator_pulley", "Alternator_belt"):
+        assert (name in v.objects) == (v.name != "Mechanism")
+assert len([o for o in s.objects if o.animation_data and o.animation_data.action]) == 45
 print("Animated objects", len(bpy.data.actions), "materials", len(bpy.data.materials))
 for frame, expected in [
     (1, 0.2485625),

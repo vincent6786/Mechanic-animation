@@ -18,7 +18,7 @@ const node = (name) => {
 const clip = gltf.animations[0];
 assert.equal(gltf.animations.length, 1);
 assert.equal(clip.duration, 8);
-assert.equal(clip.tracks.length, 47);
+assert.equal(clip.tracks.length, 49);
 // Include the end keys, since playback at exactly clip.duration wraps to zero.
 for (const track of clip.tracks) {
   const size = track.getValueSize();
@@ -60,6 +60,18 @@ function within(value, expected, tolerance, where) {
     where + ' error ' + delta + ' (actual ' + value + ', expected ' + expected + ')',
   );
 }
+// Front accessories: present, with a name and a text, and shown only outside the mechanism view.
+for (const [name, role] of [
+  ['Propeller_governor', 'governor'],
+  ['Alternator', 'alternator'],
+  ['Alternator_pulley', 'alternator'],
+  ['Alternator_belt', 'belt'],
+]) {
+  const ob = node(name);
+  assert.equal(ob.userData.role, role);
+  assert.ok(parts[role][0] && parts[role][1], role + ' has no text');
+  assert.ok(visibleIn(ob, 'assembled') && !visibleIn(ob, 'mechanism'), name);
+}
 const X = new Vector3(1, 0, 0);
 for (let angle = 0; angle <= 720; angle++) {
   const rad = (angle * Math.PI) / 180;
@@ -70,6 +82,10 @@ for (let angle = 0; angle <= 720; angle++) {
   within(crank.y, -Math.sin(rad), 0.0001, 'crank direction');
   within(cam.x, Math.cos(rad / 2), 0.0001, 'cam cosine');
   within(cam.y, Math.sin(rad / 2), 0.0001, 'cam direction');
+  // The belt turns the alternator three times as fast, the same way round as the crankshaft.
+  const fast = X.clone().applyQuaternion(node('Alternator_pulley').quaternion);
+  within(fast.x, Math.cos(3 * rad), 0.0002, 'alternator cosine');
+  within(fast.y, -Math.sin(3 * rad), 0.0002, 'alternator direction');
   within(
     node('Starter_ring_and_prop_flange').quaternion.angleTo(
       node('Crankshaft').quaternion.clone().normalize(),

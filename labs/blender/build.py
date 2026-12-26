@@ -10,7 +10,7 @@ from mathutils import Vector
 from geometry import init_materials, layer
 from motion import PERIOD
 from mechanism import build_motion, SHELL, CUT, FIXED, DRIVE, LIGHTS
-from exterior import build_exterior
+from exterior import build_exterior, front_accessories
 
 OUT = HERE.parent / "build"
 OUT.mkdir(exist_ok=True)
@@ -26,6 +26,7 @@ scene.render.fps = 30
 init_materials()
 build_motion()
 build_exterior()
+front_accessories()
 scene.frame_set(1)
 for i, num in enumerate([1, 3, 2, 4, 1]):
     scene.timeline_markers.new(f"Power  /  Cylinder {num}", frame=1 + i * PERIOD // 4)

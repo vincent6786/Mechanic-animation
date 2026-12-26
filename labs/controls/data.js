@@ -12,7 +12,7 @@ export const path = [
   'Stick → torque tube → wing pushrods → ailerons',
   'Stick → pushrods → tail bellcrank → elevator',
   'Pedals → crossed steel cables → rudder horn',
-  'Selector → motor → spindle → idler lever → pushrods → flaps',
+  'Selector → motor → spindle → pushrods → flaps',
   'Trim wheel → Bowden cable → elevator trim tab',
 ];
 export const details = [
@@ -24,11 +24,11 @@ export const details = [
 ];
 // What each selectable part is: [name, what it does, control axis].
 export const parts = {
-  stick: ['Control stick', 'Moves ailerons and elevator. Both sticks move together. Sideways rolls, fore and aft pitches.', 0],
+  stick: ['Control stick', 'Moves ailerons and elevator. Sideways rolls, fore and aft pitches. Before take-off: controls free and correct.', 0],
   pedalL: ['Left pedal', 'Press it to move the rudder left. The nose goes left. The right pedal comes back.', 2],
   pedalR: ['Right pedal', 'Press it to move the rudder right. The nose goes right. The left pedal comes back.', 2],
   toe: ['Toe brake', 'Works a wheel brake. It is separate from the rudder cables. Pedal position is adjusted on the ground only.', 2],
-  wheel: ['Trim wheel', 'Roll it aft for nose-up trim. It moves the trim tab through a Bowden cable.', 4],
+  wheel: ['Trim wheel', 'Roll it aft for nose-up trim. It moves the tab by Bowden cable. Set the T/O mark before take-off.', 4],
   selector: ['Flap selector', 'Commands the electric flap motor. Positions are UP, T/O and LDG.', 3],
   aileronL: ['Left aileron', 'Rises for a left roll and lowers for a right roll. Up travel is 20°, down travel is 13°.', 0],
   aileronR: ['Right aileron', 'Rises for a right roll and lowers for a left roll. Up travel is 20°, down travel is 13°.', 0],
@@ -51,7 +51,7 @@ export const parts = {
   fairlead: ['Cable guide', 'Holds the rudder cable in its path.', 2],
   tie: ['Pedal interconnect', 'Links the pedals of the two seats.', 2],
   quadrant: ['Rudder horn', 'One cable pulls one arm. The other arm pays out the other cable.', 2],
-  motor: ['Flap motor and spindle', 'Under the left passenger seat. It moves the idler lever through a threaded spindle. If travel goes too far, the flap breaker trips.', 3],
+  motor: ['Flap motor and spindle', 'Under the left passenger seat. It moves the idler lever through a threaded spindle. It has its own circuit breaker, which trips if travel goes too far.', 3],
   idler: ['Flap idler lever', 'The spindle turns this lever. Its forward arm carries both flap push rods.', 3],
   torsion: ['Flap torsion tube', 'Joins the two flaps through the fuselage. Both flaps always move together.', 3],
   micro: ['Micro switches', 'Five switches on the actuator. They stop the motor at UP, T/O and LDG.', 3],
@@ -107,7 +107,10 @@ export function camera(v, i) {
   if (v === 1)
     return i === 0 || i === 3
       ? [[0, 0.84, 2.85], [0.03, 1, 0.45], i === 0 ? 12.1 : 8.2, 2.9]
-      : [[0, 1.15, 4.75], [1, 0.45, 0.14], 7.6, 2.7];
+      : i === 2
+        ? // From high up, so the two pedal markers of one seat do not cover each other.
+          [[0, 1.1, 4.7], [0.46, 1, 0.08], 7, 2.7]
+        : [[0, 1.15, 4.75], [1, 0.45, 0.14], 7.6, 2.7];
   if (v === 2) return [[0, 0.89, i === 2 ? 1.66 : 2.03], [0.42, 0.64, 1], 1.36, 0.93];
   if (v === 3)
     return [

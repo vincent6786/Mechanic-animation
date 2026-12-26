@@ -203,6 +203,8 @@ function visible(o) {
   const l = parseInt(o.userData.layer),
     k = pathway(o);
   if (o.name === 'Lycoming_IO_360_M1A') return ['engine', 'cutaway'].includes(mode);
+  // The ELT whip stays with its transmitter when the skin is cut away.
+  if (o.name === 'ELT_antenna' && mode === 'cutaway') return filters.cutaway !== 'fuel' && !focus;
   if (mode === 'exterior') return l >= 10 && ![20, 21, 25].includes(l);
   if (mode === 'gear') return l === 22 || (l === 23 && filters.gear === 'covered');
   if (mode === 'cockpit') return [18, 19].includes(l);
@@ -826,7 +828,7 @@ function grips() {
     stick('Control_stick_L'),
     stick('Control_stick_R'),
     lever(['cockpit'], 'power', 'Throttle_lever', 'throttle', 'Throttle lever', [0, 0, 190]),
-    lever(['cockpit'], 'power', 'Governor_lever', 'governor', 'Propeller lever', [0, 0, 190]),
+    lever(['cockpit'], 'power', 'Governor_lever', 'governor', 'RPM lever', [0, 0, 190]),
     lever(['cockpit'], 'power', 'Mixture_lever', 'mixture', 'Mixture lever', [0, 0, 190]),
     lever(['cockpit'], 'power', 'Fuel_selector', 'selector', 'Fuel selector', [0, 45, 0], {
       range: [-1, 3], // OFF lies past RIGHT, outside the demonstration

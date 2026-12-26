@@ -6,7 +6,7 @@ import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Engine-Lab.glb';
 import program from '../assets/motion.json';
 import { motion, sample, clamp, phase } from './control.js';
-import { parts, anchors, layout, views, links, small } from './parts.js';
+import { parts, anchors, layout, views, links, small, pilot, facts } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
 const on = (el, b) => el.setAttribute('aria-pressed', String(b));
@@ -300,7 +300,12 @@ function display() {
   set('read', fire ? deg(a) : start ? (clock - 2).toFixed(1) + ' s' : Math.floor(u) + '° / 720°');
   $('feed').hidden = !start;
   $('cyl').hidden = fire || start;
-  $('traceP').hidden = !fire;
+  $('traceP').hidden = $('pilot').hidden = !fire;
+  if (fire) ['cause', 'see', 'todo'].forEach((id, i) => set(id, pilot[b][i]));
+  const [fact, source = ''] = facts[view] || [''];
+  $('fact').hidden = !fact;
+  set('factText', fact);
+  set('factSource', source);
   let title, cap, why, event, met, val;
   $('stroke').hidden = !fire || !!selected || camera.zoom > 1.2 || !labels;
   if (fire) pistonInset(a, b);
@@ -563,7 +568,8 @@ function grips() {
       pose: (v) => ({ ...state, key: v > 0.5 }),
       format: () => 'Start sequence',
       get: () => +!!state.key,
-      set: (v, done) => done && startCase(problem),
+      // The run waits while the key is dragged, or the key would move on by itself under the hand.
+      set: (v, done) => (done ? startCase(problem) : manual(false)),
     },
     {
       views: ['mesh'],

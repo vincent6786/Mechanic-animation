@@ -157,7 +157,7 @@ function frameCamera(direction = 'angle', smooth = true) {
   const portrait = w < 721 && h > 370;
   const padTop = portrait ? 82 : 0;
   const padBottom = selection
-    ? Math.min(h * 0.44, $('pick').offsetHeight + (w < 721 && h > 365 ? 64 : 23))
+    ? Math.min(h * (portrait ? 0.5 : 0.44), $('pick').offsetHeight + (w < 721 && h > 365 ? 64 : 23))
     : portrait
       ? 50
       : w > 1100 && h >= 365
@@ -165,8 +165,13 @@ function frameCamera(direction = 'angle', smooth = true) {
         : 0;
   const short = h < 370;
   const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+  let across = portrait ? 0.9 : w < 960 ? 0.72 : 0.665;
+  // Seen along the shaft, the upper cylinder reaches the height of the title. It has to stay beside it.
+  const title = $('identity');
+  if (!portrait && (direction === 'front' || direction === 'rear'))
+    across = Math.min(across, 1 - (2 * (title.offsetLeft + title.offsetWidth + 12)) / w);
   const limits = {
-    x: tan * (w / h) * (portrait ? 0.9 : w < 960 ? 0.72 : 0.665),
+    x: tan * (w / h) * across,
     y: tan * (1 - (padTop + padBottom) / h) * (short ? 0.83 : 0.856),
   };
   let minX = Infinity,
@@ -390,8 +395,12 @@ function inspect(role, num = 0, sub = '') {
   $('pick').hidden = !role;
   select(role ? { role, num, sub } : null);
   refreshParts();
-  if (wasIsolated || $('camera').value !== 'free')
+  if (wasIsolated || $('camera').value !== 'free') {
     frameCamera($('camera').value === 'free' ? 'angle' : $('camera').value);
+    // On a phone the engine is framed above the card, so the card stays low and the title stays clear.
+    // The kit moves the card in the next frame, so this has to run after that.
+    if (innerWidth <= 720) requestAnimationFrame(() => $('pick').classList.remove('kit-high'));
+  }
 }
 
 function setupParts() {
@@ -432,11 +441,37 @@ function setupParts() {
   }
 }
 
+// A label is left out while its part is behind another one. The rays are slow on a weak machine, so they
+// run only after the camera has come to rest or the view has changed.
+const sight = new T.Raycaster();
+let outOfSight = new Set(),
+  sightKey = '',
+  sightTimer = 0;
+function checkSight(items) {
+  const place = [...camera.position.toArray(), ...controls.target.toArray()].map((v) => v.toFixed(3));
+  const key = [mode, focus, isolated, w, h, ...place].join();
+  if (key === sightKey) return;
+  sightKey = key;
+  clearTimeout(sightTimer);
+  sightTimer = setTimeout(() => {
+    const shownParts = components.filter((p) => p.visible);
+    const hidden = ([role, , point]) => {
+      const way = point.clone().sub(camera.position),
+        reach = way.length();
+      sight.set(camera.position, way.normalize());
+      const hit = sight.intersectObjects(shownParts)[0];
+      return !!hit && hit.distance < reach - 0.02 && meshes.get(hit.object)?.owner.userData.role !== role;
+    };
+    outOfSight = new Set(items.filter(hidden).map(([role]) => role));
+    redraw = true;
+  }, 200);
+}
+
 // Labels attach to model coordinates. Reassign sides on orbit to reduce crossings.
 function setupLeaders() {
   const svg = document.createElementNS(ns, 'svg');
   $('leaders').append(svg);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     const path = document.createElementNS(ns, 'path'),
       dot = document.createElementNS(ns, 'circle');
     dot.setAttribute('r', '3.4');
@@ -470,47 +505,77 @@ function moveLeaders() {
       ? [cam, piston(1), head, flange]
       : mode === 'mechanism'
         ? [cam, piston(focus || 1), rocker, crank]
-        : [['fuel', 0, V(0, 0.218, 0.057)], box, head, flange];
-  if (tiny) items = [items[1], items[2]];
-  const points = items
-    .map(([role, n, v]) => {
-      const u = v.project(camera);
-      return { role, n, x: ((u.x + 1) * w) / 2, y: ((1 - u.y) * h) / 2 };
-    })
-    .sort((a, b) => a.x - b.x);
-  const count = points.length / 2;
-  for (let i = 0; i < 4; i++) {
-    const { path, dot, label } = domMarkers[i];
-    const side = i < count ? 0 : 1;
-    const entries = points.slice(side * count, side * count + count).sort((a, b) => a.y - b.y);
-    const pt = i < points.length ? entries[i % count] : null;
-    const hide = !pt || pt.x < 5 || pt.x > w - 5 || pt.y < 5 || pt.y > h - 5;
-    label.hidden = hide;
-    path.style.display = dot.style.display = hide ? 'none' : '';
-    if (hide) continue;
-    const { x, y, role, n } = pt;
-    if (label.dataset.key !== role) {
-      label.textContent = parts[role][0];
-      label.dataset.key = role;
-    }
-    label.dataset.num = n;
-    const bw = label.offsetWidth,
-      bh = label.offsetHeight;
-    let tx = side ? w / 2 + Math.min(h * 0.79, w * 0.385) : w / 2 - Math.min(h * 0.79, w * 0.385) - bw;
-    let ty = i % count === 0 ? Math.max(h * 0.322, 144) : h * 0.727;
-    if (tiny) {
-      tx = side ? w - bw - 15 : 15;
-      ty = h < 365 ? (side ? h * 0.37 : h * 0.65) : (side ? 0.245 : 0.778) * h;
-    }
-    tx = clamp(tx, 16, w - bw - 16);
-    ty = clamp(ty, w < 720 && h > 360 ? 103 : 65, h - 72);
-    const edge = tx + (side ? 0 : bw);
-    const bend = edge + (side ? -1 : 1) * Math.min(36, Math.abs(edge - x) * 0.45);
-    label.style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty - bh / 2) + 'px)';
-    path.setAttribute('d', 'M' + x + ' ' + y + ' L' + bend + ' ' + ty + ' H' + edge);
-    dot.setAttribute('cx', x);
-    dot.setAttribute('cy', y);
+        : [['fuel', 0, V(0, 0.218, 0.057)]];
+  // The assembled engine names what a pilot is asked about first.
+  if (mode === 'assembled')
+    items = [
+      ['governor', 0, V(-0.13, 0.162, -0.188)],
+      ['alternator', 0, V(0.182, -0.14, -0.273)],
+      ['starter', 0, V(-0.135, -0.135, -0.2)],
+      items[0],
+      head,
+      flange,
+      box,
+    ];
+  else if (tiny) items = [items[1], items[2]];
+  checkSight(items);
+  // A label goes to the half of the picture where its part is. A full side gives up its most central one.
+  const room = tiny ? 1 : 3,
+    sides = [[], []];
+  let free = 2 * room;
+  // In the order of importance, so that a small screen keeps the first ones.
+  for (const [role, n, v] of items) {
+    // The rocker cover is named only where the governor is out of sight and leaves room.
+    const spare = mode === 'assembled' && role === 'cover' && !outOfSight.has('governor');
+    if (spare || outOfSight.has(role)) continue;
+    const u = v.clone().project(camera);
+    const x = ((u.x + 1) * w) / 2,
+      y = ((1 - u.y) * h) / 2;
+    if (free > 0 && x >= 5 && x <= w - 5 && y >= 10 && y <= h - 5 && free--)
+      sides[x < w / 2 ? 0 : 1].push({ role, n, x, y });
   }
+  sides.forEach((list, side) => {
+    list.sort((a, b) => Math.abs(b.x - w / 2) - Math.abs(a.x - w / 2));
+    sides[1 - side].push(...list.splice(room));
+  });
+  sides.forEach((list) => list.splice(room));
+  let used = 0;
+  sides.forEach((list, side) => {
+    // The highest part gets the highest label, so that the leaders of one side do not cross.
+    list.sort((a, b) => a.y - b.y);
+    list.forEach((pt, i) => placeLeader(domMarkers[used++], pt, side, i, list.length, tiny));
+  });
+  domMarkers.forEach(({ path, dot, label }, i) => {
+    label.hidden = i >= used;
+    path.style.display = dot.style.display = i >= used ? 'none' : '';
+  });
+}
+function placeLeader({ path, dot, label }, { x, y, role, n }, side, i, count, tiny) {
+  if (label.dataset.key !== role) {
+    label.textContent = parts[role][0];
+    label.dataset.key = role;
+  }
+  label.dataset.num = n;
+  label.hidden = false;
+  const bw = label.offsetWidth,
+    bh = label.offsetHeight;
+  let tx = side ? w / 2 + Math.min(h * 0.79, w * 0.385) : w / 2 - Math.min(h * 0.79, w * 0.385) - bw;
+  // Labels of a side are spread evenly below the title. A single one stays level with its part.
+  const top = Math.max(h * 0.322, 144),
+    bottom = h * 0.727;
+  let ty = count > 1 ? top + (i / (count - 1)) * (bottom - top) : clamp(y, top, bottom);
+  if (tiny) {
+    tx = side ? w - bw - 15 : 15;
+    ty = h < 365 ? (side ? h * 0.37 : h * 0.65) : (side ? 0.245 : 0.778) * h;
+  }
+  tx = clamp(tx, 16, w - bw - 16);
+  ty = clamp(ty, w < 720 && h > 360 ? 103 : 65, h - 72);
+  const edge = tx + (side ? 0 : bw);
+  const bend = edge + (side ? -1 : 1) * Math.min(36, Math.abs(edge - x) * 0.45);
+  label.style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty - bh / 2) + 'px)';
+  path.setAttribute('d', 'M' + x + ' ' + y + ' L' + bend + ' ' + ty + ' H' + edge);
+  dot.setAttribute('cx', x);
+  dot.setAttribute('cy', y);
 }
 
 function wire() {

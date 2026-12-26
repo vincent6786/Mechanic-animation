@@ -48,6 +48,11 @@ export function rpm(state, clock) {
   const rough = state.fault === 'rough' && state.key === 'L' ? 9 * Math.sin(clock * 21) : 0;
   return Math.round(previous + (settled + rough - previous) * smooth(clamp(age / 0.75)));
 }
+// Exhaust gas temperature, as a direction only. One flame burns longer, so the gas leaves hotter.
+export function egt(state) {
+  if (state.stopped || state.key === 'OFF') return 'falls';
+  return live(state, 'L') && live(state, 'R') ? 'normal' : 'rises';
+}
 // Radius of a flame front in mm, seen from the end of the bore. Below 0 there is no front yet.
 export const front = (clock) => ((clock % 2) - 0.04) * 330;
 // soft(key, value) smooths a switch on screen. Without it the part goes straight to its position.

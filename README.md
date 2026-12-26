@@ -20,7 +20,7 @@ Select the chain icon to share a particular system. The link opens a fresh simul
 NODE_PATH=$(npm root -g) node portal/build.mjs --site
 ```
 
-- **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the built labs in `labs/dist/`.
+- **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the built labs in `labs/dist/` or, for the pages without a lab folder, from `public/systems/`. Without names it renews all of them except the propeller.
 - **Films on the Resources page:** `NODE_PATH=$(npm root -g) node portal/films.mjs electrical` in `labs/` records the guided tour of a built lab, picture by picture. It needs `ffmpeg` and takes some minutes for each film.
 
 `NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. Name a part to run only that part, for example `node test-portal.cjs links names`. It needs Playwright with Chromium.

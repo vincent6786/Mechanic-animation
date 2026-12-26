@@ -130,6 +130,41 @@ export const parts = {
   ],
   knock: ['Pressure waves', 'Rapid end-gas autoignition produces pressure oscillations in the chamber.'],
 };
+// What the pilot can do with each combustion case: cause, what you see, what you do.
+export const pilot = [
+  ['Both plugs fire before top dead centre', 'Steady temperatures', 'Watch the engine instruments'],
+  [
+    'Wrong fuel grade, too lean at high power, long steep climb with little cooling',
+    'High cylinder head temperature, less power, perhaps roughness',
+    'Less power, richer mixture, climb less steeply',
+  ],
+  [
+    'A glowing deposit or a damaged spark plug',
+    'Less power, high temperature',
+    'Less power, richer mixture, land and have the engine checked',
+  ],
+  [
+    'One plug or one magneto does not fire',
+    'RPM drops a little, exhaust gas gets hotter',
+    'Ignition BOTH in flight. Compare in the next run-up',
+  ],
+  [
+    'No spark or no fuel in this cylinder',
+    'Rough engine, this exhaust gas gets colder',
+    'Follow the rough engine steps',
+  ],
+];
+// A fixed note for a view, with its source if it needs one.
+export const facts = {
+  train: [
+    'In the real engine both valves are open together for a moment around top dead centre. ' +
+      'The leaving gas helps to pull in the fresh charge. This model opens them one after the other.',
+  ],
+  mesh: [
+    'Lycoming gives 16.556 starter turns for one turn of the crankshaft. The number of teeth here is schematic.',
+    'Lycoming 60297-36 [UNVERIFIED — check the page]',
+  ],
+};
 export const anchors = {
   flange: ['Ring gear', null, [40, 280, 134]],
   case: ['Crankcase', null, [62, 35, 146]],
