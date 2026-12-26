@@ -1,12 +1,13 @@
 // Pitch and power table of the school training manual Rev. 10, appendix C [UNVERIFIED — check p.170–171]:
 // name, condition, pitch, RPM, manifold pressure (0 = full throttle), airspeed.
-// The last two values are not in the table. They are examples: climb rate and bank.
+// The next two values are not in the table. They are examples: climb rate and bank.
+// A last value means that the table gives a range for the manifold pressure, this much to either side.
 const poses=[
  ['Climb','above 1,000 ft, flaps UP',6.5,2400,0,76,700,0],
- ['En-route','level flight',1,2400,22,115,0,0],
+ ['En-route','level flight',1,2400,22,115,0,0,.5],
  ['Level','airwork and downwind',2,2400,19.5,100,0,0],
- ['Steep turn','level',2.5,2400,22.5,100,0,45],
- ['Slow flight','flaps LDG',3,2400,19.5,60,0,0],
+ ['Steep turn','level',2.5,2400,22.5,100,0,45,.5],
+ ['Slow flight','flaps LDG',3,2400,19.5,60,0,0,.5],
  ['Descent','flaps UP',-2.5,2400,14,100,-500,0],
  ['Final','flaps LDG, 2,646 lb',-2.5,2700,16,73,-400,0]]
 const inputs=[
@@ -58,13 +59,13 @@ function checked(n){
 }
 // The preset that the aircraft is changing to, or the one whose values are all set, or -1.
 const present=()=>toward??(goal!==null?-1:poses.findIndex(([,,,,,,vs,bank],n)=>!Object.values(checked(n)).includes(false)&&Math.abs(sim.vs-vs)<60&&Math.abs(sim.bank-bank)<3))
-const poseText=n=>{const [name,when,pitch,rpm,mp,ias]=poses[n];return name+', '+when+': pitch '+(pitch>0?'+':'−')+Math.abs(pitch)+'°, '+rpm.toLocaleString('en-US')+' RPM, '+(mp?mp+' inHg':'full throttle')+', '+ias+' KIAS.'}
+const poseText=n=>{const [name,when,pitch,rpm,mp,ias,,,range]=poses[n];return name+', '+when+': pitch '+(pitch>0?'+':'−')+Math.abs(pitch)+'°, '+rpm.toLocaleString('en-US')+' RPM, '+(mp?(range?mp-range+' to '+(mp+range):mp)+' inHg':'full throttle')+', '+ias+' KIAS.'}
 // The line below the sliders: the task, the chosen preset or the general hint.
 function poseLine(){
  if(goal!==null){
   const c=checked(goal),open=Object.keys(c).filter(k=>!c[k]),done=Object.keys(c).filter(k=>c[k])
   if(!open.length)return 'Right. '+poseText(goal)
-  return 'Set this: '+poses[goal].slice(0,2).join(', ')+'. '+(done.length?'Right: '+done.join(', ')+'. ':'')+'Still open: '+open.join(', ')+'. RPM and manifold pressure are in the tab Engine.'
+  return 'Set this: '+poses[goal].slice(0,2).join(', ')+'. '+(done.length?'Right: '+done.join(', ')+'. ':'')+'Still open: '+open.join(', ')+'. RPM and manifold pressure are on the Engine tab.'
  }
  if(toward!==null)return poseText(toward)+' Attitude and power first. The airspeed follows.'
  const n=present()
@@ -188,7 +189,8 @@ function selectTab(name,navigate=true){
   if(school())schoolPage='ENGINE'
   else page='ENGINE'
  }
- if(name==='radios'&&$('deck').dataset.layout==='mfd'&&!back&&!failed(f))setLayout(innerWidth<680?'pfd':'both')
+ // The sliders of these two tabs change the PFD, so it must be in view.
+ if(['flight','radios'].includes(name)&&$('deck').dataset.layout==='mfd'&&!back&&!failed(f))setLayout(innerWidth<680?'pfd':'both')
  render()
 }
 function activeSide(){
@@ -232,7 +234,9 @@ function updatePanel(v,combo){
  $('sweep').textContent=sweep?'Pause sweep':'Run sweep'
  $('sweep').disabled=v.bad||v.f===3||dead()
  $('peakText').textContent=v.bad||dead()?'EGT unavailable':!enabled?'Leaning assist':pk.delta===null?'Scanning EGT':pk.order.length+'/4 peaks   •   Δ '+pk.delta+' °F'
- $('tip').textContent=(tab==='flight'||tab==='motor'&&goal!==null)&&poseLine()||(tab==='motor'?'Use LEAN and move the mixture slider, or run a sweep. The curves are illustrative. The sliders set a baseline and the selected failure can override it.':tab==='radios'?'Tune standby with the MHz and kHz controls. Press ↔ to swap. On the bezel, click the knob center for 1/2, the rim for MHz and the inner ring for kHz.':'Set independent indications or choose a preset. Play advances altitude and heading with vertical speed and bank. The HDG and ALT knobs move the selected bugs.')
+ const say=(tab==='flight'||tab==='motor'&&goal!==null)&&poseLine()||(tab==='motor'?'Use LEAN and move the mixture slider, or run a sweep. The curves are illustrative. The sliders set a baseline and the selected failure can override it.':tab==='radios'?'Tune standby with the MHz and kHz controls. Press ↔ to swap. On the bezel, click the knob center for 1/2, the rim for MHz and the inner ring for kHz.':'Set independent indications or choose a preset. Play advances altitude and heading with vertical speed and bank. The HDG and ALT knobs move the selected bugs.')
+ // Written only when it changes, because a screen reader reads every new text.
+ if($('tip').textContent!==say)$('tip').textContent=say
  if(!blind&&tab==='study')$('tip').hidden=true
  $('engineKey').textContent=combo?'EIS menu':page==='ENGINE'||schoolPage?'Map':'ENGINE'
  $('engineKey').classList.toggle('on',!!(combo?rev[i]:page==='ENGINE'||schoolPage))

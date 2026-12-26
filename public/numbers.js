@@ -52,10 +52,10 @@ const power=['Pitch and power',[TRAINING,'p.170 to 171'],{
  head:['MAP in inHg','Pitch','RPM','MAP','KIAS'],
  rows:[
   ['Climb above 1,000 ft','+6.5°','2,400','full',76],
-  ['En-route','+1°','2,400','22',115],
+  ['En-route','+1°','2,400','21.5–22.5',115],
   ['Airwork, downwind','+2°','2,400','19.5',100],
-  ['Steep turn','+2.5°','2,400','22.5',100],
-  ['Slow flight, LDG','+3°','2,400','19.5',60],
+  ['Steep turn','+2.5°','2,400','22–23',100],
+  ['Slow flight, LDG','+3°','2,400','19–20',60],
   ['Descent, flaps UP','−2.5°','2,400','14',100],
   ['Final, LDG, 2,646 lb','−2.5°','2,700','16',73]]}]
 const glideRatio=['Glide ratio',[SCHOOL,'p.30'],[['Propeller windmilling','8.8 : 1, or 1.45 NM for each 1,000 ft'],['Propeller stopped','10.3 : 1, or 1.70 NM. Not always possible at a safe speed']]]
@@ -303,7 +303,7 @@ window.trip={doc:SCHOOL,phases:[
   ['Set power and 1,800 to 2,400 RPM','You choose the RPM once. When the speed changes, the governor turns the blades and the RPM stays.','governor/air','Raise True airspeed. The blade angle grows until the RPM is back at 2,400.','p.90'],
   ['Pitch, power, then trim','Every flight condition has its own pitch, RPM and manifold pressure. Set them and wait. The airspeed follows last. Then trim until the stick needs no force.','g1000/presets','Choose En-route, then Slow flight. Then choose Practice: set it yourself.','p.91'],
   ['Watch cylinder heads and oil','Good for a long engine life: 150 to 400 °F at the heads and 165 to 220 °F in the oil. Air from the front inlets carries the heat away.','cooling/whole','Set Power demand high and Airspeed low. Then open Monitor and watch the CHT.','p.90 to 91'],
-  ['Lean the mixture','Best economy, up to 75 % power: lean until the engine runs rough, then enrich until it is smooth. The EGT is now at its peak. Best power: enrich until it is 100 °F lower.','g1000/multi','Scroll down to the tab Engine and choose Run sweep. The EGT rises to its peak and falls.','p.92'],
+  ['Lean the mixture','Best economy, up to 75 % power: lean until the engine runs rough, then enrich until it is smooth. The EGT is now at its peak. Best power: enrich until it is 100 °F lower.','g1000/multi','Scroll down to the Engine tab and choose Run sweep. The EGT rises to its peak and falls.','p.92'],
   ['Change tanks with the pump ON','The pump keeps the pressure up while the selector passes from one tank to the other. Keep the difference within 10 gallons.','fuel/aircraft','Switch the electric pump on, then change from Left to Right.','p.91']]},
  {id:'approach',name:'Descent and approach',pages:'p.93 to 95',level:.52,steps:[
   ['Reduce power in small steps','The cylinder heads may cool by 50 °F per minute at most. A hot engine, a closed throttle and a fast descent together can cool them too quickly.','cooling/inlets','Set Airspeed high and pull Power demand down. Open Monitor and watch the CHT.','p.93'],

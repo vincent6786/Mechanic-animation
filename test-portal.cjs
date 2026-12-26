@@ -99,7 +99,7 @@ const parts={
      if(!title||source?.length!==2||!/^(p\.\d|p\.[A-Z0-9]|p\.iv|the |software |[0-9-]+ p\.)/.test(source[1])||!(items?.rows??items)?.length)out.push(at+': title, source or content')
      if(memory&&(k!=='fails'||!(memory<=items.length)))out.push(at+': memory items')
      if(items.rows){
-      if(items.rows.some(r=>r.length!==items.head.length||r.slice(1).some(v=>!Number.isFinite(v)&&!/^([+−]?[\d,.]{1,5}°?|full)$/.test(v))))out.push(at+': table')
+      if(items.rows.some(r=>r.length!==items.head.length||r.slice(1).some(v=>!Number.isFinite(v)&&!/^([+−]?[\d,.]{1,5}°?|[\d.]+–[\d.]+|full)$/.test(v))))out.push(at+': table')
       continue
      }
      for(const i of items){

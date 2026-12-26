@@ -7,9 +7,12 @@ const assert = require('node:assert/strict'),
   { pathToFileURL } = require('node:url'),
   { chromium } = require('playwright');
 const file = pathToFileURL(path.resolve(process.argv[2] ?? 'dist/DA40-G1000-Simulator.html')).href;
-// The pitch and power table beside the lab: the presets must fly the same numbers.
-const table = vm.runInNewContext(readFileSync(path.join(__dirname, '../../public/numbers.js'), 'utf8') + ';power[2].rows', { window: {} })
-  .map(([, ...row]) => row.map((v) => (v === 'full' ? 0 : +String(v).replace('−', '-').replace(/[+°,]/g, ''))));
+// The pitch and power table beside the lab: the presets must fly the same numbers, or the middle of a range.
+const number = (v) => (v === 'full' ? 0 : +String(v).replace('−', '-').replace(/[+°,]/g, '')),
+  middle = (v) => String(v).split('–').map(number).reduce((sum, x, _, all) => sum + x / all.length, 0),
+  table = vm
+    .runInNewContext(readFileSync(path.join(__dirname, '../../public/numbers.js'), 'utf8') + ';power[2].rows', { window: {} })
+    .map(([, ...row]) => [...row.map(middle), String(row[2]).includes('–')]);
 const parts = {
   async cases({ a, e, check }) {
     await check("values(0).volt===28.1 && cases.length===22");
@@ -170,7 +173,7 @@ const parts = {
   async presets({ a, e, check }) {
     const pfd = (q) => `$('pfd').querySelectorAll('${q}')`;
     await e('start(0);playing=false;render()');
-    assert.deepEqual(await e('poses.map(([,,...row])=>row.slice(0,4))'), JSON.parse(JSON.stringify(table)));
+    assert.deepEqual(await e('poses.map(([,,pitch,rpm,mp,ias,,,range])=>[pitch,rpm,mp,ias,!!range])'), JSON.parse(JSON.stringify(table)));
     // Nothing changes, so there is no trend line.
     await check(pfd('.trend') + '.length===0');
     // The scale turns with the horizon. The pointer stays at the top.
@@ -195,7 +198,7 @@ const parts = {
     await check('sim.ias>60&&sim.pitch===3&&sim.mp===19.5&&sim.rpm===2400&&speedTrend()<-6');
     await check(`${pfd('path.trend')}.length===1&&!/\\d\\.\\d{3,}/.test($('deck').textContent.replace(/1[12]\\d\\.\\d{3}/g,''))`);
     await a.waitForFunction('!flying');
-    await check(`sim.ias===60&&accel===0&&$('tip').textContent.includes('19.5 inHg')&&$('tip').textContent.includes('p.170–171')&&!${pfd('.trend')}.length`);
+    await check(`sim.ias===60&&accel===0&&$('tip').textContent.includes('19 to 20 inHg')&&$('tip').textContent.includes('p.170–171')&&!${pfd('.trend')}.length`);
     assert.deepEqual(await a.$$eval('#poses [aria-pressed=true]', (all) => all.map((b) => b.textContent)), ['Slow flight']);
     // A slider takes over from a preset.
     await a.click('[data-pose="1"]');
@@ -211,6 +214,26 @@ const parts = {
     }
     await a.click('#poseTask');
     await check("goal!==6&&$('tip').textContent.startsWith('Set this: '+poses[goal][0])");
+    // The exercise text is for screen readers too, but each text only once.
+    await check("$('tip').getAttribute('aria-live')==='polite'&&(()=>{const node=$('tip').firstChild;render();return node===$('tip').firstChild})()");
+    // The presets have a link of their own. It ends with a reset, a layout key or a click on a layout.
+    for (const end of ["$('restore').click()", "document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'3',bubbles:true}))", "document.querySelector('[data-view=pfd]').click()"]) {
+      await e("setLayout('both');$('poseTask').click()");
+      await check('withPresets');
+      await e(end);
+      await check('!withPresets');
+    }
+    // From the engine page back to the sliders: the PFD is in view again.
+    await e("setLayout('mfd');selectTab('motor');selectTab('flight')");
+    await check("$('deck').dataset.layout==='both'");
+    await a.setViewportSize({ width: 390, height: 844 });
+    await e("location.hash='presets'");
+    await a.waitForFunction("withPresets&&$('deck').dataset.layout==='pfd'");
+    await a.click('[data-tab=motor]');
+    await check("$('deck').dataset.layout==='mfd'");
+    await a.click('[data-tab=flight]');
+    await check("$('deck').dataset.layout==='pfd'");
+    await a.setViewportSize({ width: 1440, height: 950 });
     await a.click('#restore');
     await check('goal===null&&sim.rpm===2300');
     // A blocked probe: the indication sinks, so the trend line points down.

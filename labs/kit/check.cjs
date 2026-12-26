@@ -1,6 +1,6 @@
 // Operates every page that uses labs/kit: hover, select, drag, part finder, keyboard. Prints one line per page.
 //
-//   cd labs && NODE_PATH=$(npm root -g) node kit/check.cjs                    all built pages in dist/
+//   cd labs && NODE_PATH=$(npm root -g) node kit/check.cjs                    all built pages with handles in dist/
 //   cd labs && NODE_PATH=$(npm root -g) node kit/check.cjs DA40-Oil.html      one page
 //   LOOK=full … uses the full picture (slow without a graphics processor), N=3 … pages at the same time
 //   TOUCH=1 …   uses fingers on a phone screen (390 x 844) and also checks that nothing scrolls sideways
@@ -20,9 +20,15 @@ const dist = path.join(__dirname, '..', 'dist'),
   touch = !!process.env.TOUCH;
 // Labs without view tabs: the addresses that show their handles.
 const stages = { 'DA40-Starting.html': ['#relay', '#engage'] };
+// index.html is a copy of DA40-180.html. The cabin and cooling pages have a lesson of their own without handles,
+// and test-thermal.cjs in the main folder operates them.
 let pages = process.argv.slice(2);
 if (!pages.length)
-  pages = fs.readdirSync(dist).filter((f) => f.endsWith('.html') && fs.readFileSync(path.join(dist, f), 'utf8').includes('kit-grips'));
+  pages = fs.readdirSync(dist).filter((f) => {
+    if (!f.endsWith('.html') || f === 'index.html') return false;
+    const text = fs.readFileSync(path.join(dist, f), 'utf8');
+    return text.includes('kit-grips') && !text.includes('function thermalLesson(');
+  });
 
 const server = http.createServer((q, r) => {
   const f = path.join(dist, path.basename(decodeURIComponent(q.url.split('?')[0])));

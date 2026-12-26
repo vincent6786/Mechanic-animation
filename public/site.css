@@ -328,8 +328,11 @@ iframe{width:100%;height:100%;border:0}
 .facts table{width:100%;border-collapse:collapse;font-size:.89rem;font-variant-numeric:tabular-nums}
 .facts tr{border-top:1px solid #1b2937}
 .facts :is(th,td){padding:6px 0 6px 8px;text-align:right;font-weight:560;line-height:1.35}
+/* A range of numbers stays on one line. The name of the row may wrap. */
+.facts td{white-space:nowrap}
 .facts tr>:first-child{padding-left:0;text-align:left;font-weight:400;color:var(--secondary)}
 .facts thead :is(th,td){font-size:.76rem;font-weight:500;color:#93a6ba;border:0}
+@media(max-width:350px){.facts table{font-size:.79rem}.facts :is(th,td){padding-left:6px}}
 .facts li{counter-increment:step;position:relative;padding:4px 0 4px 31px;min-height:29px}
 .facts li:before{content:counter(step);position:absolute;left:0;top:4px;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font:500 .72rem var(--mono);color:var(--cyan);border:1px solid #31506a}
 .facts.fails li:before{color:#ffac9f;border-color:#74403c}
