@@ -21,6 +21,7 @@ NODE_PATH=$(npm root -g) node portal/build.mjs --site
 ```
 
 - **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the built labs in `labs/dist/`.
+- **Films on the Resources page:** `NODE_PATH=$(npm root -g) node portal/films.mjs electrical` in `labs/` records the guided tour of a built lab, picture by picture. It needs `ffmpeg` and takes some minutes for each film.
 
 `NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. Name a part to run only that part, for example `node test-portal.cjs links names`. It needs Playwright with Chromium.
 
@@ -42,17 +43,17 @@ Edit the diagram directly in `public/systems/DA40-Architecture.html`, everything
 
 ## Aerodynamics Lab
 
-Open `#lab/aero` for the full lab or `#lab/aero/load` for the load factor lesson. The nine topic IDs are `flow`, `prop`, `spin`, `ground`, `yaw`, `slip`, `cg`, `load` and `power`. The link icon shares the current topic or case. For instance, `#lab/aero/cg/1` opens the baggage moment exercise and `#lab/aero/cg/4` compares pitch response at the same weight. The offline viewer accepts `#cg/1` and `#cg/4`. Shared links open the initial question so classmates can make their own predictions.
+Open `#lab/aero` for the full lab or `#lab/aero/load` for the load factor lesson. The ten topic IDs are `flow`, `prop`, `spin`, `ground`, `yaw`, `slip`, `side`, `cg`, `load` and `power`. The link icon shares the current topic or case. For instance, `#lab/aero/cg/1` opens the baggage moment exercise and `#lab/aero/cg/4` compares pitch response at the same weight. The offline viewer accepts `#cg/1` and `#cg/4`. Shared links open the initial question so classmates can make their own predictions.
 
 ### Student briefing
 
-Open **All 24 cases** for a suggested flight sequence. Pick a case, predict the change, then toggle **Before** and **After**. Use **Try with sliders** to keep the selected condition. Change one variable and describe the resulting forces, visible cockpit cue and pilot decision aloud. The topic selector stays within a lesson. **Next case** follows the flight sequence. Check marks record reviewed cases in memory until the viewer closes.
+Open **All 26 cases** for a suggested flight sequence. Pick a case, predict the change, then toggle **Before** and **After**. Use **Try with sliders** to keep the selected condition. Change one variable and describe the resulting forces, visible cockpit cue and pilot decision aloud. The topic selector stays within a lesson. **Next case** follows the flight sequence. Check marks record reviewed cases in memory until the viewer closes.
 
 | Phase | Cases | Discussion |
 | --- | --- | --- |
 | Preflight and loading | 3 | Can the same CG arm become unacceptable at a higher weight? |
 | Takeoff and climb | 5 | Which forces affect roll and which affect yaw? |
-| Cruise and airwork | 8 | How do trim, stability, loading and energy change? |
+| Cruise and airwork | 10 | How do trim, stability, loading and energy change? |
 | Glide planning | 2 | What changes when the objective shifts from distance to time? |
 | Return and landing | 6 | Which cues signal that the approach should be discontinued? |
 
@@ -62,7 +63,7 @@ The CG plot uses flight limits from the supplied DA40 FCTM Rev. 10, 1 Dec 2025, 
 
 Edit `aero.html` and `aero-cases.js` and run `python3 build-aero.py`. The builder uses the DA40-180 model archive, Three.js and the lab kit bundled by `labs/tools/flightkit.mjs` (run `npm ci` in `labs/` once), the thermal viewer’s software rasterizer and local fonts. It strips unrelated internal assemblies and animation data. The generated `public/systems/DA40-Aerodynamics.html` works offline. The model archive and all existing viewers remain independent.
 
-Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use the Node package `@napi-rs/canvas` with `AERO_PROOF` set to an existing temporary output directory. Set `SMALL=1` for compact render sizes. The viewer documents its models, assumptions and sources through the information button. All nine lessons illustrate principles. No DA40 performance data or spin procedures are supplied.
+Run `node test-aero.cjs` and `python3 check.py`. Optional rendering checks use the Node package `@napi-rs/canvas` with `AERO_PROOF` set to an existing temporary output directory. Set `SMALL=1` for compact render sizes. The viewer documents its models, assumptions and sources through the information button. All ten lessons illustrate principles. No DA40 performance data or spin procedures are supplied.
 
 ## Instrument & Navigation Lab
 

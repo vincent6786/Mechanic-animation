@@ -42,7 +42,7 @@ async function run(){
  function checks(){
   assert(ready)
   let ms=50
-  for(let k=0;k<9;k++){
+  for(let k=0;k<lessons.length;k++){
    lesson(k,false)
    for(let [n,pr] of lessons[k][7].entries()){
     preset(n)
@@ -84,8 +84,30 @@ async function run(){
   assert.equal(calculate('cg',[95,2100,0],0).out,0)
   assert.equal(calculate('cg',[95,2400,0],0).out,-1)
   assert.equal((101.8+30*24/2400).toFixed(1),'102.1')
+  assert.equal(lessons.length,10);assert.equal($('tabs').children.length,10)
+  // Transition follows the angle of attack until it is set by hand.
+  location.hash='#flow';routeLesson()
+  const slide=(k,v)=>$('v'+k).oninput({target:{value:v}})
+  for(const [alpha,x] of [[6,55],[13,35],[19,25]]){slide(0,alpha);assert.equal(val[1],x)}
+  for(let alpha=1;alpha<=22;alpha++)assert(transitionFor(alpha)<=transitionFor(alpha-1))
+  assert.equal($('follow').textContent,'follows the angle of attack')
+  slide(1,60);slide(0,19);assert.equal(val[1],60);assert.equal($('follow').textContent,'set by hand')
+  $('reset').onclick();slide(0,13);assert.equal(val[1],35)
+  slide(1,60);preset(2);slide(0,13);assert.equal(val[1],35)
+  // Load limits: 60° is exactly 2 g, +3.8 g is passed just below 75°.
+  for(const [bank,limit] of [[60,0],[61,1],[74,1],[75,2]])assert.equal(calculate('load',[bank,2.4,50],0).limit,limit)
+  // Slip from the right rolls left and turns the nose right. Each switch removes one of the two.
+  for(const s of [-1,1]){
+   const both=calculate('side',[10*s,1,1],0),fin=calculate('side',[10*s,0,1],0),dihedral=calculate('side',[10*s,1,0],0)
+   assert(both.bank*s<0&&both.yaw*s>0&&(both.liftR-both.liftL)*s>0)
+   assert(fin.bank===0&&fin.yaw*s>0);assert(dihedral.yaw===0&&dihedral.bank*s<0)
+  }
+  assert.equal(calculate('side',[10,1,1],0).state,'Rolls left · nose turns right')
+  location.hash='#slip';routeLesson();assert.equal(id,'slip')
+  location.hash='#side';routeLesson();assert.equal(id,'side')
+
   let count=0
-  for(let k=0;k<9;k++){
+  for(let k=0;k<lessons.length;k++){
    const key=lessons[k][0]
    assert(cases[key].length>=2)
    for(const [n,card] of cases[key].entries()){
@@ -127,7 +149,7 @@ async function run(){
     else{assert($('caseIndex').open);$('closeIndex').onclick()}
    }
   }
-  assert.equal(count,24);assert.equal(sequence.length,count);assert.equal(reviewed.size,count)
+  assert.equal(count,26);assert.equal(sequence.length,count);assert.equal(reviewed.size,count)
   assert.deepEqual(new Set(sequence),reviewed)
   $('indexButton').onclick();assert.equal($('phaseList').children.length,5)
   $('phaseList').children[0].children[0].onclick()
@@ -142,7 +164,7 @@ async function run(){
     assert(polar(v,w)[1]>=polar(q.endurance,w)[1]-1e-9)
    }
   }
-  console.log('Passed all nine lessons, '+lessons.reduce((t,l)=>t+l[7].length,0)+' presets, input extrema, flight model and offline 3D checks.')
+  console.log('Passed all '+lessons.length+' lessons, '+lessons.reduce((t,l)=>t+l[7].length,0)+' presets, input extrema, flight model and offline 3D checks.')
  }
 }
 run().catch(e=>{console.error(e.stack?.slice(0,650));process.exitCode=1})

@@ -74,6 +74,21 @@ function analog(x, speed, n, invalid) {
   disk(0, 0, 93, '#0a1017');
   disk(0, 0, 87, '#82909b');
   disk(0, 0, 85, '#111820');
+  // Marks of the standby indicator in the flight manual. The tape of the PFD has other lower limits.
+  if (speed)
+    for (const [lo, hi, r, wide, col] of [
+      [52, 129, 82.5, 5, '#40dc62'],
+      [129, 178, 82.5, 5, '#ffcf00'],
+      [49, 91, 77.5, 3.5, '#fff'],
+      [177, 179, 78, 14, '#ff4343'],
+    ]) {
+      const at = (v) => ((v * 1.45 - 235) * Math.PI) / 180;
+      c.beginPath();
+      c.arc(0, 0, r, at(lo), at(hi));
+      c.lineWidth = wide;
+      c.strokeStyle = col;
+      c.stroke();
+    }
   for (let i = 0; i < (speed ? 101 : 50); i++) {
     const a = speed ? -145 + i * 2.9 : i * 7.2;
     c.save();

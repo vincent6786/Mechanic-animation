@@ -148,6 +148,22 @@ const cases={
    'Compare the nose with the actual path over the ground. Discuss configuration restrictions, approach stability and when to go around with your instructor.',
    'DA40 FCTM [UNVERIFIED — check §4.8.7] · FAA Airplane Flying Handbook, Ch. 9']
  ],
+ side:[
+  ['A gust from the side',[0,0,1,1],0,
+   'In level flight a gust makes the airplane slide to the right. The relative wind now comes from the right. You hold the controls still.',
+   'What does the airplane tend to do by itself?',
+   ['Roll right and turn the nose left','Roll left and turn the nose right','Stay level and turn the nose left'],1,
+   'The right wing meets the air at a higher angle and makes more lift, so the airplane rolls left. The side force on the fin turns the nose right, into the wind.',
+   'Name the two effects apart. Dihedral effect acts in roll. Weathercock effect acts in yaw. Both start from the same sideslip.',
+   'FAA Pilot’s Handbook, Ch. 5 · Lateral and directional stability'],
+  ['Without dihedral',1,[1,-10,0,1],
+   'The airplane slides to the left. Compare the model with and without the dihedral effect. The fin stays on.',
+   'What remains when dihedral is off?',
+   ['It still rolls right, and the nose holds','The nose turns right, away from the wind','The nose turns left, into the wind'],2,
+   'The fin still meets the side flow and turns the nose left, into the wind. Without dihedral this model has no roll response. The two effects come from different parts.',
+   'The balance matters. Strong roll stability with a weak fin gives Dutch roll. A strong fin with weak roll stability gives a slow spiral.',
+   'FAA Pilot’s Handbook, Ch. 5 · Lateral and directional stability']
+ ],
  load:[
   ['Holding altitude at 45°',0,1,
    'Enter a coordinated 45° bank while holding altitude. Use a hypothetical 50 kt one-g stall speed. Configuration and weight stay fixed.',
@@ -251,6 +267,8 @@ function applyCase(useAfter,restoreCamera=false){
  after=useAfter
  const state=snapshot(cases[id][caseNo][useAfter?2:1])
  variant=state[0];val=state.slice(1);clock=0
+ // A case prescribes the transition point. It keeps following only if it lies on the teaching line.
+ follow=id!=='flow'||val[1]===transitionFor(val[0])
  refresh()
  if(restoreCamera||id==='spin')camera(lessons[i][5])
  $('before').setAttribute('aria-pressed',String(!after))
@@ -304,7 +322,7 @@ function setupCases(){
 const phases=[
  ['Preflight & loading','Can you explain why this loading is acceptable or needs to change?',['cg/1','cg/2','cg/3']],
  ['Takeoff & climb','Which changes would you see on the horizon or feel at the controls?',['prop/2','ground/2','prop/1','prop/3','prop/4']],
- ['Cruise & airwork','Which variable changed? Trace its effect on lift, drag or pitch.',['cg/4','cg/5','flow/1','yaw/1','yaw/2','load/1','power/1','spin/2']],
+ ['Cruise & airwork','Which variable changed? Trace its effect on lift, drag or pitch.',['cg/4','cg/5','flow/1','yaw/1','yaw/2','side/1','side/2','load/1','power/1','spin/2']],
  ['Glide planning','Are you optimizing distance or time? What is held constant?',['power/2','power/3']],
  ['Return & landing','What would make you discontinue this approach?',['flow/2','load/2','spin/1','slip/2','slip/1','ground/1']]
 ]
