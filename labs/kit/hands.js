@@ -35,6 +35,7 @@ const local = new T.Vector3(),
   world = new T.Vector3();
 // A finger rolls while it taps. Movement below this many pixels still counts as a tap.
 const slack = (e) => (e.pointerType === 'touch' ? 11 : 4);
+const coarse = matchMedia('(pointer: coarse)');
 
 export class Hands {
   constructor(o) {
@@ -180,8 +181,10 @@ export class Hands {
       // The marker of a running part is hard to hit, so a press close to it counts. On a slow device the marker
       // jumps further from one picture to the next, so the distance grows with the jump.
       running = performance.now() - this.drawn < 700,
-      near = (h) => Math.hypot(h.spot[0] - x, h.spot[1] - y) < 32 + Math.min(60, h.pace),
-      caught = running && this.handles.find((h) => h.pace > 0.6 && !h.grip.hidden && near(h));
+      far = (h) => Math.hypot(h.spot[0] + h.nudge[0] - x, h.spot[1] + h.nudge[1] - y) - Math.min(60, h.pace),
+      [caught] = running
+        ? this.handles.filter((h) => h.pace > 0.6 && !h.grip.hidden && far(h) < 32).sort((a, b) => far(a) - far(b))
+        : [];
     if (caught) {
       this.press = null;
       e.stopPropagation();
@@ -213,6 +216,9 @@ export class Hands {
     this.active = { h, range, from: h.get(), x, y, moved: false, id: e.pointerId, value: h.get() };
     if (h.plane) this.active.slopes = this.slopes(h, node, point);
     else Object.assign(this.active, this.trace(h, range, node, point));
+    // A press beside the marker keeps that distance. Otherwise the part would jump to the pointer first.
+    const [px, py] = this.project(world.copy(point).applyMatrix4(node.matrixWorld));
+    Object.assign(this.active, { x: px, y: py, shift: [px - x, py - y] });
     this.stage.setPointerCapture?.(e.pointerId);
     this.stage.classList.add('kit-dragging');
     h.grip.classList.add('held');
@@ -227,10 +233,11 @@ export class Hands {
       if (e.pointerId !== this.active.id) return;
       e.stopPropagation();
       const a = this.active,
-        [x, y] = this.xy(e);
-      if (!a.moved && Math.hypot(x - a.x, y - a.y) < slack(e)) return;
+        [x, y] = this.xy(e),
+        to = [x + a.shift[0], y + a.shift[1]];
+      if (!a.moved && Math.hypot(to[0] - a.x, to[1] - a.y) < slack(e)) return;
       a.moved = true;
-      if (!a.h.push) this.write(a.h.plane ? this.slide(a, x, y) : this.solve(a, x, y), false);
+      if (!a.h.push) this.write(a.h.plane ? this.slide(a, ...to) : this.solve(a, ...to), false);
       this.show(a.h.label, a.h, x, y);
       return;
     }
@@ -387,7 +394,7 @@ export class Hands {
       const on = show && this.enabled && (h.target || h.at) && this.usable(h);
       h.grip.hidden = !on;
       if (!on) {
-        h.spot = null;
+        h.spot = h.nudge = null;
         h.pace = 0;
         continue;
       }
@@ -395,9 +402,37 @@ export class Hands {
       // Distance since the last picture, to tell running parts from still ones.
       h.pace = still && h.spot ? Math.hypot(x - h.spot[0], y - h.spot[1]) : 0;
       h.spot = [x, y];
-      const out = x < 8 || y < 8 || x > this.canvas.clientWidth - 8 || y > this.canvas.clientHeight - 8;
-      h.grip.hidden = out;
-      if (!out) h.grip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      h.grip.hidden = x < 8 || y < 8 || x > this.canvas.clientWidth - 8 || y > this.canvas.clientHeight - 8;
+    }
+    const list = this.handles.filter((h) => !h.grip.hidden);
+    this.spread(list);
+    for (const h of list)
+      h.grip.style.transform = `translate(${(h.spot[0] + h.nudge[0]).toFixed(1)}px, ${(h.spot[1] + h.nudge[1]).toFixed(1)}px)`;
+  }
+  // Markers that would cover each other move apart, so that each of them can be grabbed. The one in the hand
+  // and those of running parts stay where they are.
+  spread(list) {
+    const gap = coarse.matches ? 30 : 22,
+      held = this.active?.h,
+      fixed = (h) => h === held || h.pace > 0.6;
+    for (const h of list) if (h !== held || !h.nudge) h.nudge = [0, 0];
+    for (let n = 0, clear = false; n < 8 && !clear; n++) {
+      clear = true;
+      for (const [i, a] of list.entries())
+        for (const b of list.slice(i + 1)) {
+          let x = b.spot[0] + b.nudge[0] - a.spot[0] - a.nudge[0],
+            y = b.spot[1] + b.nudge[1] - a.spot[1] - a.nudge[1],
+            d = Math.hypot(x, y);
+          if (d > gap - 0.2 || (fixed(a) && fixed(b))) continue;
+          clear = false;
+          if (d < 1) [x, y, d] = [1, 0, 1];
+          const push = (gap - d) / d,
+            part = fixed(a) ? 0 : fixed(b) ? 1 : 0.5;
+          a.nudge[0] -= x * push * part;
+          a.nudge[1] -= y * push * part;
+          b.nudge[0] += x * push * (1 - part);
+          b.nudge[1] += y * push * (1 - part);
+        }
     }
   }
 }

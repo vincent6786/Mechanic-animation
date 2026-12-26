@@ -68,6 +68,8 @@ Fields for `attach()`:
 - `push: true` is for press and hold.
 - A control stick uses `plane: true` with pairs of values: `range: [[-1, 1], [-1, 1]]`, `get: () => [roll, pitch]`.
 - `set` must leave the guided demo (`manual()`), store the value and refresh the panel, so the panel control and the part always agree.
+- Markers closer than 22 pixels (30 on a touch screen) move apart by themselves, so each one can be grabbed. The marker in the hand and those of running parts keep their place.
+- The part keeps the distance to the pointer it had when it was grabbed. It must not jump on the first movement.
 
 ## Fluids
 

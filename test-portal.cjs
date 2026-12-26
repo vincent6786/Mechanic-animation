@@ -280,6 +280,15 @@ const parts={
     await q.waitForFunction(()=>document.getElementById('loader')?.hidden??true,null,{timeout:45000})
     await q.waitForTimeout(500)
     assert.deepEqual(await q.evaluate(keys=>keys.filter(k=>document.getElementById(k)),keys),[],id)
+    // Only the standby instruments of the simulator lie below the first screen. Their link goes there.
+    if(id==='g1000'){
+     assert.equal(keys.at(-1),'dials')
+     const box=await q.locator('#sbyKnob').boundingBox()
+     assert(box&&box.y>0&&box.y+box.height<=q.viewportSize().height,'standby altimeter not on the screen')
+     await q.goto('about:blank')
+     await q.goto(base+'systems/'+file+'.html#'+keys[0])
+     await q.waitForTimeout(500)
+    }
     assert.equal(await q.evaluate(()=>scrollY),0,id+' scrolls')
    }
    await q.close()
