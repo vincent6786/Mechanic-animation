@@ -81,6 +81,7 @@ input[type=range]::-moz-range-track{height:4px;background:#374c5b}
 input[type=range]::-moz-range-thumb{background:var(--fill,#70e8cb);border:0;border-radius:50%}
 .quick{padding:1px 0 1px 18px;border-left:1px solid var(--line)}
 .quick .row{gap:5px;margin-top:9px}
+#poses{max-width:410px}#poses [aria-pressed=true]{color:#92f9df;border-color:var(--mint);background:#244a51}#poseTask{color:#ffd397;border-color:#66543e;background:#2a2622}
 .quick button,#radioControls button,#digits button{font-size:12px;padding:8px 11px}
 #tip{padding:9px 20px;background:#0a161f;border-top:1px solid #223744}
 #tip:empty{display:none}
@@ -110,10 +111,14 @@ main aside{border-left:1px solid var(--line)}
 #help{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}#help button{font-size:12px;padding:6px 11px;border-color:#66543e;color:#ffd397}
 @media(max-width:680px){#gauges{grid-template-columns:1fr}#gauges .dial{width:170px}#help{margin-left:0}}
 #about h3{font-size:16px;color:#b5f4e0;margin:14px 0 5px}
-@media(max-width:1190px){.controls{gap:15px}.area{flex-wrap:wrap;gap:10px}.quick{padding:0;border:0}.quick>span{display:none}.quick .row{margin:0}.controls{flex-basis:100%}#radioControls{flex-basis:100%}#panels{gap:0}#panels button{padding:11px}#models{width:100%}header{gap:7px}#views button{padding:7px 8px;min-width:43px}}
+@media(max-width:1190px){#poses{max-width:none}.controls{gap:15px}.area{flex-wrap:wrap;gap:10px}.quick{padding:0;border:0}.quick>span{display:none}.quick .row{margin:0}.controls{flex-basis:100%}#radioControls{flex-basis:100%}#panels{gap:0}#panels button{padding:11px}#models{width:100%}header{gap:7px}#views button{padding:7px 8px;min-width:43px}}
 @media(max-width:1000px){#deck[data-layout=both]{min-width:870px}#deck:not([data-layout=both]){min-width:0}#identity h1{font-size:20px}#identity svg{width:34px}header{padding:9px 0}#identity small{font-size:9px}#profile{max-width:130px}header nav{flex:1;justify-content:flex-end}.strip{gap:5px}button,select{padding:7px 8px;font-size:12px}#scenario{width:185px;min-width:0}#touchbar:not(:empty){display:flex;flex-wrap:wrap;gap:5px}main{grid-template-columns:1fr}#models{grid-template-columns:1fr 1fr}}
 @media(max-width:800px){#radioControls{grid-template-columns:1fr}#panels{flex-wrap:nowrap;overflow:auto;padding:0 6px}#panels button{font-size:12px;white-space:nowrap;padding:10px}#panels #restore{margin:0}#full{display:none}.area{padding:12px}#tip{padding:10px 12px}.controls{display:grid;grid-template-columns:repeat(3,1fr)}#engineSliders{grid-template-columns:repeat(3,1fr)}header nav{flex-basis:100%;justify-content:flex-start}#views{margin-right:auto}.controls output{font-size:15px}}
 @media(max-width:680px){#scenario{width:100%}#time{margin:0}#backup{min-width:0}.strip{padding:6px}#play{width:100%}#deck:not([data-layout=both]){min-width:0}#panels{display:grid;grid-template-columns:repeat(3,1fr);padding:0}#panels button{font-size:11px;padding:8px 1px}#panels #restore{font-size:11px}#identity{gap:7px}#identity h1{font-size:19px}#identity small{font-size:8px}#identity svg{width:31px}#profile{font-size:11px;padding:7px 3px;width:108px}#random{font-size:11px}#wrap{border-radius:7px}.controls{grid-template-columns:repeat(2,1fr);gap:10px 17px}.area{gap:12px}#prompt,#tip{font-size:12px}.quick button{padding:8px}#radioControls button{padding:7px 5px}#radioControls b{min-width:63px;font-size:14px}#models button{padding:12px}.controls label{font-size:11px}.summary{margin:6px 2px}#touchbar button{min-height:33px}#engineSliders{grid-template-columns:1fr 1fr}#deck[data-layout=both]{min-width:780px}}
+/* On a phone the presets and the line that explains them stand above the sliders, near the display that they change. */
+@media(max-width:680px){#workbench{display:flex;flex-direction:column}#panels{order:-2}#tip{order:-1;border-top:0;border-bottom:1px solid #223744}#flight .quick{order:-1}}
+/* The line below a tab means selected. Under the pointer only the text becomes brighter. */
+#panels button:not(.active):hover{border-color:transparent}
 
 </style>
 <header><div id=identity><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#78ecd3" stroke-width="2"><circle cx="24" cy="24" r="21" stroke="#4d6d7b"/><path d="M4 24h7m26 0h7M24 4v6M12 13l4 4m16 0 4-4M8 31l16-9 16 9M24 22v13" stroke-linecap="round"/><path d="M20 12h8l-4 6z" fill="#78ecd3" stroke="none"/></svg><div><small>DA40-180　 /　 TRAINING</small><h1>G1000 Simulator</h1></div></div>
@@ -130,7 +135,7 @@ main aside{border-left:1px solid var(--line)}
 <nav id=panels aria-label="Practice modes"><button data-tab=flight class=active>Flight instruments</button><button data-tab=standby>Standby</button><button data-tab=motor>Engine</button><button data-tab=radios>Radios &amp; XPDR</button><button data-tab=study>Case review</button><button data-tab=inspect>3D systems</button><button id=restore title="Restore instruments, controls and scenario">↺ Reset all</button></nav>
 <div id=flight class=area>
  <div id=flightSliders class=controls></div>
- <div class=quick><span>Flight presets</span><div class=row><button data-pose=0>Level</button><button data-pose=1>Climb</button><button data-pose=2>Descent</button><button data-pose=3>Turn</button></div></div>
+ <div class=quick><span>Flight presets</span><div class=row id=poses></div></div>
 </div>
 <div id=standby class=area hidden>
  <div id=gauges></div>
@@ -166,6 +171,8 @@ main aside{border-left:1px solid var(--line)}
 <p>3. Run MFD failure. On the PFD choose ENGINE, then SYSTEM. Compare oil pressure, electrical data, remaining fuel and total time in service. Try Display backup during normal cruise too.</p>
 <h2>Controls and scope</h2>
 <p>Press the center of HDG to sync the bug. Click either half of HDG, ALT or CRS/BARO for the selected heading, altitude or altimeter setting. Use bank and vertical speed with Play to watch heading and altitude change. The values are independent practice inputs. They do not model aircraft performance.</p>
+<h3>Flight presets</h3><p>The presets follow the pitch and power table of the school training manual Rev. 10, appendix C [UNVERIFIED — check p.170–171]. Attitude and power change first, the airspeed follows last. The change runs about four times faster than in flight. The climb rate and the bank of the steep turn are examples. Final is for 2,646 lb. Practice: set it yourself names a condition, and you set pitch, RPM, manifold pressure and airspeed.</p>
+<h3>Trend lines</h3><p>The magenta lines show the airspeed, altitude and heading in 6 seconds. The marks above the compass are half and full standard rate, 9° and 18°. Above 4° per second the line ends in an arrowhead. The bank scale turns with the horizon, its pointer stays at the top. Source: Garmin Pilot’s Guide 190-00592-07, section 2 [UNVERIFIED — check section 2].</p>
 <h3>Speed tape</h3><p>The red and yellow bands at the bottom warn of the stall. The standby airspeed indicator has other marks: white 49–91, green 52–129. Sources: G1000 supplement 190-00492-11 Rev. 8, p.2-1 to 2-7 [UNVERIFIED — check p.2-1 to 2-7], and flight manual Rev. 10, p.2-4 [UNVERIFIED — check p.2-4].</p>
 <h3>Two altimeters</h3><p>Open Standby. The standby altimeter has its own pressure setting, so it does not follow the BARO knob of the PFD. Turn its knob, or select Practice: new pressure, and set both. A difference of 0.01 in changes the reading by 10 ft.</p>
 <h3>Engine and failure practice</h3><p>Open Engine, then Run sweep. Each synthetic EGT curve peaks at a different mixture position. Cyan markers show modeled peaks with first, last and Δ peak indications. The display reconstructs peaks from slider position. Mixture and time are illustrative. This is not a leaning procedure.</p>
@@ -215,11 +222,16 @@ let k=0,t=0,playing=false,blind=false,back=false,pick=1,last=0
 // All values are synthetic instrument stimuli. The sliders are independent of aircraft performance.
 const defaults={ias:105,alt:3500,vs:0,pitch:0,bank:0,heading:220,mp:22.5,rpm:2300,mix:0}
 let sim={...defaults},tab='flight',sweep=false,sweepClock=0
+// How fast the airspeed changes, in knots per second. Only a flight preset sets it.
+let accel=0
 const centers=[53,65,42,76],maxima=[1486,1474,1499,1468],baseline=[1370,1360,1380,1350]
 function exhaust(i){
  let z=sim.mix-centers[i]
  return Math.round(maxima[i]+(sim.mp-22.5)*5-(z<0?(maxima[i]-baseline[i])*(z/centers[i])**2:.068*z*z))
 }
+const indicated=s=>k===19?sim.ias*(1-.43*clamp((s-9)/11,0,1)):sim.ias
+// The change of the indicated airspeed in the next 6 seconds.
+const speedTrend=()=>6*(accel+(indicated(t)-indicated(t-.5))*2)
 function values(s){
  const ramp=(start,len)=>Math.max(0,Math.min(1,(s-start)/len)),a=ramp(4,5),b=ramp(7,5),c=ramp(11,9),f=s>=4?k:0
  let rpm=sim.rpm
@@ -229,7 +241,7 @@ function values(s){
  if(f===15)rpm+=(2860-rpm)*a
  const fuel=Math.max(2,9.2+(sim.mp-22.5)*.36+(sim.rpm-2300)*.002-.032*sim.mix)
  // a blocked pitot head: the indication sinks although the aircraft does not slow down
- const ias=f===19?Math.round(sim.ias*(1-.43*ramp(9,11))):sim.ias
+ const ias=f===19?Math.round(indicated(s)):sim.ias
  return {f,ias,rpm:Math.round(rpm),psi:Math.round(76-([1,2].includes(f)?64*a:f===3?37*a:0)),temp:Math.round(184+(f===1?41*c:f===13?69*ramp(4,13):0)),fuel:f===3?0:fuel,volt:28.1-([3,5].includes(f)?3.6*ramp(4,1)+1.1*c:f===20?4.5*ramp(4,3):0),egt:centers.map((_,i)=>exhaust(i)-Math.round((f===3||f===4&&i===2?690*a:0)))}
 }
 function powerData(v){
@@ -261,8 +273,10 @@ function leanStrip(v,side){
  if(assist[side])s+=text(75,519,'Δ PEAK '+(p.delta===null?'––':p.delta+'°'),cyan,15)
  return s
 }
+// Degrees per second in a coordinated turn: 1,091 · tan(bank) / true airspeed in knots.
+const turnRate=()=>1091*Math.tan(sim.bank*Math.PI/180)/(sim.ias*(1+sim.alt*.000017))
 function aircraft(){
- const heading=(sim.heading+t*sim.bank*.14+360)%360
+ const heading=((sim.heading+t*turnRate())%360+360)%360
  return {hdg:Math.round(heading)%360,alt:Math.round((sim.alt+t*sim.vs/60+(baro-29.92)*1000)/10)*10}
 }
 const makeRadios=()=>({COM:{tune:0,channels:[[119300,123450],[121500,124800]]},NAV:{tune:0,channels:[[116100,110500],[110500,113200]]}})
@@ -446,7 +460,7 @@ function render(){
  s+=text(8,y+20,n,c,13,'start')+box(80,y+31,248,1,'#344854')+'<path d="'+d+'" stroke="'+c+'" fill="none" stroke-width="2.6"/>'
  });$('plot').innerHTML=s+box(129.6,0,1,118,'#fff6')
 }
-function start(id,mystery=false){k=id;t=0;playing=true;back=false;sweep=false;clearCase();blind=mystery;if(blind){Object.assign(sim,defaults);selectTab('study',false)};pick=1;$('answer').value='';$('result').hidden=true;$('scenario').value=mystery?'':id;render()}
+function start(id,mystery=false){settle();k=id;t=0;playing=true;back=false;sweep=false;clearCase();blind=mystery;if(blind){Object.assign(sim,defaults);selectTab('study',false)};pick=1;$('answer').value='';$('result').hidden=true;$('scenario').value=mystery?'':id;render()}
 const options=cases.map(([n],i)=>'<option value="'+i+'">'+n+'</option>').join('')
 $('scenario').innerHTML='<option disabled value="">Blind challenge</option>'+options
 $('answer').innerHTML='<option value="">Select an event…</option>'+options
@@ -686,7 +700,7 @@ function radios(v,pfd){
  let s=box(0,0,1024,54,'#1c2023')+box(0,51,1024,2,'#85898c')
  s+=radioFace(v)
  if(pfd)s+=text(354,20,'D→  '+fixes[destination][2],mag,18)+text(548,20,'DIS  '+distance(destination).toFixed(1)+' NM',mag,18)+text(700,20,'BRG '+bearing(routeCourse()),mag,18)+box(216,26,555,1,'#666')
- else [['GS',sim.ias+' KT'],['DTK',bearing(routeCourse())],['TRK',bearing(aircraft().hdg)],['ETE',ete()]].forEach(([n,a],i)=>{let x=218+i*138;s+=box(x,0,1,27,gray)+text(x+9,22,n,white,17,'start')+text(x+128,22,a,mag,19,'end')})
+ else [['GS',Math.round(sim.ias)+' KT'],['DTK',bearing(routeCourse())],['TRK',bearing(aircraft().hdg)],['ETE',ete()]].forEach(([n,a],i)=>{let x=218+i*138;s+=box(x,0,1,27,gray)+text(x+9,22,n,white,17,'start')+text(x+128,22,a,mag,19,'end')})
  return s+box(216,0,2,51,gray)+box(770,0,2,51,gray)
 }
 function horizon(f,cx){
@@ -698,7 +712,8 @@ function horizon(f,cx){
  let a=270+n
  g+=path('M'+xy(186,a)+'L'+xy(n%30?202:213,a),white,2.5)
  }
- g+=path('M0 -186l-12 -22h24Z M0 -184l-12 20h24Z',white,1,white)+box(-14,-160,28,6,white)
+ // The scale turns with the horizon. The pointer with the slip bar stays at the top, so its place on the scale is the bank angle.
+ g+=path('M0 -186l-12 -22h24Z',white,1,white)+'</g><g class="bank">'+path('M0 -184l-12 20h24Z',white,1,white)+box(-14,-160,28,6,white)
  g+='</g><g transform="rotate('+(-sim.bank)+') translate(0 '+elev+')">'
  for(let i=-9;i<10;i++){
  if(!i)continue
@@ -730,9 +745,12 @@ function tapes({f,ias},cx){
  if(!(n%100)&&Math.abs(y-284)>30)s+=text(right+66,y+7,n,white,20)
  }
  for(let j=-2;j<=2;j++){let y=284+j*70;s+=box(right+110,y,12,2,white);if(j)s+=text(right+138,y+6,Math.abs(j),white,17)}
+ // The magenta lines end at the speed and at the altitude in 6 seconds. Without a change there is no line.
+ const line=(x,px)=>Math.abs(px)<4?'':'<path class="trend" d="M'+x+' 284V'+clamp(284-px,116,452).toFixed(1)+'" stroke="'+mag+'" stroke-width="4.5"/>'
+ s+=line(left+85,5.4*speedTrend())+line(right-4,.55*sim.vs/10)
  let vy=284-sim.vs*.07
- s+=path('M'+(right+110)+' '+vy+'l17 -11h48v22h-48Z',white,1,'#111')+text(right+149,vy+5,sim.vs,white,14)
- s+=path('M'+left+' 259h60l16 25 -16 25h-60Z',white,1,ink)+text(left+33,294,ias,white,29)
+ s+=path('M'+(right+110)+' '+vy+'l17 -11h48v22h-48Z',white,1,'#111')+text(right+149,vy+5,Math.round(sim.vs/50)*50,white,14)
+ s+=path('M'+left+' 259h60l16 25 -16 25h-60Z',white,1,ink)+text(left+33,294,Math.round(ias),white,29)
  s+=path('M'+right+' 284l15 -25h93v50h-93Z',white,1,ink)+text(right+60,294,altitude,white,29)
  s+=box(left,453,90,25,ink)+text(left+45,472,'TAS '+Math.round(ias*(1+altitude*.000017))+'KT',white,16)+box(right,453,108,25,ink)+text(right+54,472,baro.toFixed(2)+' IN',cyan,17)
  let by=clamp(284+(altitude-setAlt)*.55,120,444)
@@ -749,12 +767,20 @@ function compass(f,cx){
  s+=text(p[0],p[1]+7,({0:'N',90:'E',180:'S',270:'W'})[j]||j/10,white,j%90?20:24)
  }}
  if(!fail)s+='<g transform="rotate('+(hdg-course)+')">'+path('M-18 -150H18V-136H8L0 -143 -8 -136H-18Z',cyan,1,'#37c5ff')+'</g>'
+ // Turn rate: marks at 9° and 18° for half and full standard rate. The line ends at the heading in 6 seconds.
+ // Above 4° per second it stops at 24° with an arrowhead.
+ for(const a of [-18,-9,9,18])s+=path('M'+xy(149,a-90)+'L'+xy(a%18?157:160,a-90),white,2)
  s+=path('M0 -153l-8 -14h16Z',white,1,white)
+ const turn=fail?0:6*turnRate()
+ if(Math.abs(turn)>.6){
+  const end=clamp(turn,-24,24)
+  s+='<g class="trend">'+arc(153,-90,end-90,mag,5)+(Math.abs(turn)>24?'<g transform="rotate('+end+')">'+path('M0 -160l'+(end<0?-14:14)+' 7l'+(end<0?14:-14)+' 7Z',mag,1,mag)+'</g>':'')+'</g>'
+ }
  s+='<g transform="rotate('+(fail?0:routeCourse()-course)+')">'+path('M0 -135l-11 26h8v35h6v-35h8Z M-3 75v58h6v-58Z',src,1,src)+box(-3,-65,6,130,src)+'</g>'
  for(let a of [-66,-33,33,66])s+=circle(a,0,5,'none',white,1.3)
  s+=path('M0 -25l4 23 24 6v4l-24 -1v11l8 5v3h-24v-3l8 -5v-11l-24 1v-4l24 -6Z','#272320',1,white)
  s+=text(-48,-41,['GPS','VOR1','VOR2'][source],src,17)+text(47,42,source?'':'ENR',src,16)
- return group(cx,587,s)+box(cx-42,405,84,31,ink)+text(cx,428,fail?'HDG':bearing(course),fail?yellow:white,23)+box(cx-205,430,106,28,'#121417ca')+text(cx-152,450,'HDG '+bearing(hdg),cyan,17)
+ return group(cx,587,s)+box(cx-42,389,84,31,ink)+text(cx,412,fail?'HDG':bearing(course),fail?yellow:white,23)+box(cx-205,430,106,28,'#121417ca')+text(cx-152,450,'HDG '+bearing(hdg),cyan,17)
 }
 function alerts(v){
  let list=[]
@@ -806,7 +832,9 @@ function setLayout(name){
 }
 // Names of the layouts in links. The displays themselves have the ids pfd and mfd, and a link with such a name would scroll to them.
 const linkNames={both:'both',pfd:'primary',mfd:'multi'}
-function tell(){if(parent!==window)parent.postMessage({view:tab==='standby'?'dials':linkNames[$('deck').dataset.layout]},location.origin==='null'?'*':location.origin)}
+// The flight presets have a link of their own. It holds from the first preset until somebody chooses a layout.
+let withPresets=false
+function tell(){if(parent!==window)parent.postMessage({view:tab==='standby'?'dials':tab==='flight'&&withPresets?'presets':linkNames[$('deck').dataset.layout]},location.origin==='null'?'*':location.origin)}
 function audio(){
  let s=rect(3,3,152,908,18,'url(#pfdcase)','#57585a')+text(79,37,'GARMIN',white,20)
  ;[['COM1','MIC 1'],['COM2','MIC 2'],['COM3','MIC 3'],['PA','TEL'],['SPKR','PLAY'],['MKR','HI SENS'],['NAV1','NAV2'],['ADF','DME'],['AUX','MAN SQ'],['PILOT','COPLT']].forEach((r,j)=>r.forEach((a,i)=>{
@@ -951,12 +979,20 @@ $('deck').addEventListener('wheel',e=>{
  e.preventDefault()
  act(e.target.closest('#pfdunit')?0:1,['IN','OUT'].includes(key)?(e.deltaY<0?'IN':'OUT'):key.slice(0,-1)+(e.deltaY<0?'+':'-'))
 },{passive:false})
-$('views').onclick=e=>{if(e.target.dataset.view){setLayout(e.target.dataset.view);render()}}
+$('views').onclick=e=>{if(e.target.dataset.view){withPresets=false;setLayout(e.target.dataset.view);render()}}
 // The address names the layout, so a link can open one display. A page around this one hears about changes.
 function openAt(){
  const v=location.hash.slice(1),name=Object.keys(linkNames).find(k=>linkNames[k]===v)
  // The standby instruments are a tab below the displays, with a link of their own.
  if(v==='dials'){selectTab('standby');$('standby').scrollIntoView({block:'nearest'});return}
+ withPresets=v==='presets'
+ if(withPresets){
+  if(tab!=='flight')selectTab('flight')
+  setLayout('both')
+  render()
+  $('poses').scrollIntoView({block:'nearest'})
+  return
+ }
  if(!name)return
  if(tab==='standby')selectTab('flight')
  if(name===$('deck').dataset.layout)tell()
@@ -970,24 +1006,89 @@ $('engineKey').onclick=()=>{
  if(layout!=='both'&&layout!==(side?'mfd':'pfd'))setLayout(side?'mfd':'pfd')
  if(!combo&&schoolPage){schoolPage='';render()}else act(side,'ENGINE')
 }
-const presets=[[105,0,0,0],[80,700,7,0],[95,-600,-4,0],[105,0,2,25]]
+// Pitch and power table of the school training manual Rev. 10, appendix C [UNVERIFIED — check p.170–171]:
+// name, condition, pitch, RPM, manifold pressure (0 = full throttle), airspeed.
+// The last two values are not in the table. They are examples: climb rate and bank.
+const poses=[
+ ['Climb','above 1,000 ft, flaps UP',6.5,2400,0,76,700,0],
+ ['En-route','level flight',1,2400,22,115,0,0],
+ ['Level','airwork and downwind',2,2400,19.5,100,0,0],
+ ['Steep turn','level',2.5,2400,22.5,100,0,45],
+ ['Slow flight','flaps LDG',3,2400,19.5,60,0,0],
+ ['Descent','flaps UP',-2.5,2400,14,100,-500,0],
+ ['Final','flaps LDG, 2,646 lb',-2.5,2700,16,73,-400,0]]
 const inputs=[
- ['ias','Airspeed',45,185,1,' kt'],['alt','Altitude',500,10500,100,' ft'],['vs','Vertical speed',-1500,1500,100,' fpm'],['pitch','Pitch',-15,15,1,'°'],['bank','Bank',-45,45,1,'°'],['heading','Heading',0,359,1,'°'],
+ ['ias','Airspeed',45,185,1,' kt'],['alt','Altitude',500,10500,100,' ft'],['vs','Vertical speed',-1500,1500,100,' fpm'],['pitch','Pitch',-15,15,.5,'°'],['bank','Bank',-45,45,1,'°'],['heading','Heading',0,359,1,'°'],
  ['mp','Manifold pressure',13,29,.5,' inHg','#c4d4df'],['rpm','Propeller speed',2000,2700,10,' RPM','#66aaff'],['mix','Mixture · richer to leaner',0,100,1,'% travel','#ff776c']]
 for(let [id,name,min,max,step,unit,color] of inputs){
  let d=document.createElement('div')
  d.innerHTML='<label for="sim'+id+'">'+name+'</label><output id="out'+id+'" for="sim'+id+'"></output><input type="range" id="sim'+id+'" style="--fill:'+(color||mint)+'" min="'+min+'" max="'+max+'" step="'+step+'">'
  $(color?'engineSliders':'flightSliders').append(d)
- $('sim'+id).oninput=e=>{if(id==='mix')sweep=false;sim[id]=+e.target.value;render()}
+ $('sim'+id).oninput=e=>{settle();if(id==='mix')sweep=false;sim[id]=+e.target.value;render()}
 }
 function syncInputs(){
  for(let [id,name,min,max,step,unit] of inputs){
- let input=$('sim'+id),v=sim[id]
+ let input=$('sim'+id),v=+(Math.round(sim[id]/step)*step).toFixed(1)
  if(+input.value!==v)input.value=v
  $('out'+id).value=id==='heading'?bearing(v):v+unit
  input.style.setProperty('--frac',100*(v-min)/(max-min)+'%')
  }
  $('time').style.setProperty('--frac',5*t+'%')
+}
+// A preset is flown, not switched: attitude and power first, the airspeed follows last. Four times faster than in flight.
+// goal: the condition to set in the exercise. toward: the preset that the aircraft is changing to.
+let flying=0,goal=null,toward=null
+const fullThrottle=()=>Math.min(29,Math.round(2*(28.9-sim.alt/1000))/2)
+const plan={pitch:[0,1.2,.1],bank:[0,1.2,.5],mp:[.5,1.2,.1],rpm:[.5,1.2,10],vs:[.4,2,10],ias:[.8,5,.1]}
+function settle(){cancelAnimationFrame(flying);flying=accel=0;toward=null}
+function fly(n){
+ const [,,pitch,rpm,mp,ias,vs,bank]=poses[n],to={pitch,bank,mp:mp||fullThrottle(),rpm,vs,ias},from={...sim},start=performance.now(),calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+ settle()
+ goal=null
+ toward=n
+ const step=now=>{
+  const s=calm?99:Math.max(0,now-start)/1000
+  for(const id in to){
+   const [at,len,grain]=plan[id],x=clamp((s-at)/len,0,1)
+   sim[id]=x===1?to[id]:Math.round((from[id]+(to[id]-from[id])*x*x*(3-2*x))/grain)*grain
+   if(id==='ias')accel=6*x*(1-x)/len*(to.ias-from.ias)/4
+  }
+  if(s<5.8)flying=requestAnimationFrame(step)
+  else settle()
+  render()
+ }
+ step(start)
+}
+// Which of the four values of a condition are set?
+function checked(n){
+ const [,,pitch,rpm,mp,ias]=poses[n]
+ return {pitch:Math.abs(sim.pitch-pitch)<=.5,RPM:Math.abs(sim.rpm-rpm)<=50,'manifold pressure':mp?Math.abs(sim.mp-mp)<=.5:sim.mp>=fullThrottle()-.5,airspeed:Math.abs(sim.ias-ias)<=2}
+}
+// The preset that the aircraft is changing to, or the one whose values are all set, or -1.
+const present=()=>toward??(goal!==null?-1:poses.findIndex(([,,,,,,vs,bank],n)=>!Object.values(checked(n)).includes(false)&&Math.abs(sim.vs-vs)<60&&Math.abs(sim.bank-bank)<3))
+const poseText=n=>{const [name,when,pitch,rpm,mp,ias]=poses[n];return name+', '+when+': pitch '+(pitch>0?'+':'−')+Math.abs(pitch)+'°, '+rpm.toLocaleString('en-US')+' RPM, '+(mp?mp+' inHg':'full throttle')+', '+ias+' KIAS.'}
+// The line below the sliders: the task, the chosen preset or the general hint.
+function poseLine(){
+ if(goal!==null){
+  const c=checked(goal),open=Object.keys(c).filter(k=>!c[k]),done=Object.keys(c).filter(k=>c[k])
+  if(!open.length)return 'Right. '+poseText(goal)
+  return 'Set this: '+poses[goal].slice(0,2).join(', ')+'. '+(done.length?'Right: '+done.join(', ')+'. ':'')+'Still open: '+open.join(', ')+'. RPM and manifold pressure are in the tab Engine.'
+ }
+ if(toward!==null)return poseText(toward)+' Attitude and power first. The airspeed follows.'
+ const n=present()
+ return n<0?'':poseText(n)+' School training manual Rev. 10 [UNVERIFIED — check p.170–171]. Climb rate and bank are examples.'
+}
+$('poses').innerHTML=poses.map(([name,when],n)=>'<button data-pose="'+n+'" title="'+name+', '+when+'">'+name+'</button>').join('')+'<button id="poseTask">Practice: set it yourself</button>'
+$('poses').onclick=e=>{
+ const n=e.target.dataset.pose
+ if(e.target!==$('poses')&&!withPresets){withPresets=true;tell()}
+ if(n!==undefined)fly(+n)
+ else if(e.target.id==='poseTask'){
+  const old=goal
+  settle()
+  do goal=Math.floor(Math.random()*poses.length);while(goal===old||!Object.values(checked(goal)).includes(false))
+  render()
+ }
 }
 // The three round standby instruments. They read the flight itself, so a G1000 fault does not reach them.
 const polar=(r,a)=>xy(r,a-90)
@@ -1129,6 +1230,8 @@ function setRadioUI(){
 }
 function updatePanel(v,combo){
  syncInputs()
+ const chosen=present()
+ for(const b of document.querySelectorAll('[data-pose]'))b.setAttribute('aria-pressed',String(+b.dataset.pose===chosen))
  if(tab==='standby')drawStandby(v)
  if(tab==='radios')setRadioUI()
  const i=activeSide(),pk=peaks(v)
@@ -1137,7 +1240,7 @@ function updatePanel(v,combo){
  $('sweep').textContent=sweep?'Pause sweep':'Run sweep'
  $('sweep').disabled=v.bad||v.f===3||dead()
  $('peakText').textContent=v.bad||dead()?'EGT unavailable':!enabled?'Leaning assist':pk.delta===null?'Scanning EGT':pk.order.length+'/4 peaks   •   Δ '+pk.delta+' °F'
- $('tip').textContent=tab==='motor'?'Use LEAN and move the mixture slider, or run a sweep. The curves are illustrative. The sliders set a baseline and the selected failure can override it.':tab==='radios'?'Tune standby with the MHz and kHz controls. Press ↔ to swap. On the bezel, click the knob center for 1/2, the rim for MHz and the inner ring for kHz.':'Set independent indications or choose a preset. Play advances altitude and heading with vertical speed and bank. The HDG and ALT knobs move the selected bugs.'
+ $('tip').textContent=(tab==='flight'||tab==='motor'&&goal!==null)&&poseLine()||(tab==='motor'?'Use LEAN and move the mixture slider, or run a sweep. The curves are illustrative. The sliders set a baseline and the selected failure can override it.':tab==='radios'?'Tune standby with the MHz and kHz controls. Press ↔ to swap. On the bezel, click the knob center for 1/2, the rim for MHz and the inner ring for kHz.':'Set independent indications or choose a preset. Play advances altitude and heading with vertical speed and bank. The HDG and ALT knobs move the selected bugs.')
  if(!blind&&tab==='study')$('tip').hidden=true
  $('engineKey').textContent=combo?'EIS menu':page==='ENGINE'||schoolPage?'Map':'ENGINE'
  $('engineKey').classList.toggle('on',!!(combo?rev[i]:page==='ENGINE'||schoolPage))
@@ -1145,17 +1248,12 @@ function updatePanel(v,combo){
  if(blind)$('prompt').textContent='Blind challenge · Compare the instruments, then submit an answer in Case review.'
 }
 function clearAll(){
- sweep=false;destination=2;routePanel='';sim={...defaults};rx=makeRadios();mic=0;listen=[true,false,true,false];audio()
+ settle();goal=null;sweep=false;destination=2;routePanel='';sim={...defaults};rx=makeRadios();mic=0;listen=[true,false,true,false];audio()
  hdg=220;setAlt=3500;baro=sbyBaro=29.92;qnh=null;source=0;inset=winds=false;brg=[false,false];resetXP()
  range=2;terrain=roads=true;declutter=0;page='MAIN';schoolPage='';fuelEst=32;spent=8.2
  $('profile').value='guide';selectTab('flight',false);start(0);playing=false;setLayout(innerWidth<680?'pfd':'both');render()
 }
 $('panels').onclick=e=>{if(e.target.dataset.tab)selectTab(e.target.dataset.tab)}
-$('flight').onclick=e=>{
- let n=e.target.dataset.pose
- if(n==null)return
- ;[sim.ias,sim.vs,sim.pitch,sim.bank]=presets[+n];render()
-}
 $('restore').onclick=clearAll
 $('leanKey').onclick=()=>{sweep=false;showLean(false)}
 $('sweep').onclick=()=>{sweep=!sweep;if(sweep){if(sim.mix===100)sim.mix=0;showLean(true)}render()}

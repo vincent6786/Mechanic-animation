@@ -2,9 +2,14 @@
 //   NODE_PATH=$(npm root -g) node cockpit/test.cjs [file.html]
 const assert = require('node:assert/strict'),
   path = require('node:path'),
+  vm = require('node:vm'),
+  { readFileSync } = require('node:fs'),
   { pathToFileURL } = require('node:url'),
   { chromium } = require('playwright');
 const file = pathToFileURL(path.resolve(process.argv[2] ?? 'dist/DA40-G1000-Simulator.html')).href;
+// The pitch and power table beside the lab: the presets must fly the same numbers.
+const table = vm.runInNewContext(readFileSync(path.join(__dirname, '../../public/numbers.js'), 'utf8') + ';power[2].rows', { window: {} })
+  .map(([, ...row]) => row.map((v) => (v === 'full' ? 0 : +String(v).replace('−', '-').replace(/[+°,]/g, ''))));
 const parts = {
   async cases({ a, e, check }) {
     await check("values(0).volt===28.1 && cases.length===22");
@@ -161,6 +166,57 @@ const parts = {
     await check('source===0');
     await check("!$('pfd').textContent.includes('DME')");
   },
+  // Flight presets after the pitch and power table, the exercise, trend lines, turn rate and bank pointer.
+  async presets({ a, e, check }) {
+    const pfd = (q) => `$('pfd').querySelectorAll('${q}')`;
+    await e('start(0);playing=false;render()');
+    assert.deepEqual(await e('poses.map(([,,...row])=>row.slice(0,4))'), JSON.parse(JSON.stringify(table)));
+    // Nothing changes, so there is no trend line.
+    await check(pfd('.trend') + '.length===0');
+    // The scale turns with the horizon. The pointer stays at the top.
+    await e('sim.bank=30;render()');
+    await check(`!${pfd('.bank')}[0].hasAttribute('transform')&&${pfd('.bank')}[0].previousElementSibling.getAttribute('transform')==='rotate(-30)'`);
+    // Rule of thumb: a bank of 15 % of the true airspeed gives about 3 degrees per second.
+    await e('sim.bank=.15*sim.ias*(1+sim.alt*.000017);render()');
+    await check(`Math.abs(turnRate()-3)<.25&&!${pfd('g.trend g')}.length`);
+    await e('sim.bank=-45;sim.vs=-600;render()');
+    await check(`${pfd('g.trend g')}[0].getAttribute('transform')==='rotate(-24)'&&${pfd('path.trend')}.length===1`);
+    const turned = await e('t=0;const before=aircraft().hdg;t=6;(before-aircraft().hdg+360)%360');
+    assert(Math.abs(turned + 6 * (await e('turnRate()'))) <= 1, `turned ${turned}`);
+    await e('t=0;Object.assign(sim,defaults);render()');
+    // With reduced motion a preset is there at once.
+    await a.click('[data-pose="6"]');
+    await check('!flying&&sim.ias===73&&sim.rpm===2700&&sim.mp===16');
+    await a.click('#restore');
+    // Attitude and power change first, the airspeed follows. The numbers on the displays stay rounded.
+    await a.emulateMedia({ reducedMotion: 'no-preference' });
+    await a.click('[data-pose="4"]');
+    await a.waitForFunction('sim.ias<95');
+    await check('sim.ias>60&&sim.pitch===3&&sim.mp===19.5&&sim.rpm===2400&&speedTrend()<-6');
+    await check(`${pfd('path.trend')}.length===1&&!/\\d\\.\\d{3,}/.test($('deck').textContent.replace(/1[12]\\d\\.\\d{3}/g,''))`);
+    await a.waitForFunction('!flying');
+    await check(`sim.ias===60&&accel===0&&$('tip').textContent.includes('19.5 inHg')&&$('tip').textContent.includes('p.170–171')&&!${pfd('.trend')}.length`);
+    assert.deepEqual(await a.$$eval('#poses [aria-pressed=true]', (all) => all.map((b) => b.textContent)), ['Slow flight']);
+    // A slider takes over from a preset.
+    await a.click('[data-pose="1"]');
+    await e("$('simias').value=90;$('simias').dispatchEvent(new Event('input'))");
+    await check('!flying&&accel===0&&toward===null&&sim.ias===90');
+    // Every preset can be set by hand, and the exercise says what is still open.
+    for (let n = 0; n < 7; n++) {
+      await e(`goal=${n};Object.assign(sim,{pitch:10,rpm:2050,mp:27.5,ias:140});render()`);
+      if (n) await check("$('tip').textContent.includes('Still open: pitch, RPM, manifold pressure, airspeed')");
+      await e('(()=>{const [,,pitch,rpm,mp,ias]=poses[goal];Object.assign(sim,{pitch,rpm,mp:mp||fullThrottle(),ias});render()})()');
+      await check("$('tip').textContent.startsWith('Right. '+poses[goal][0])");
+      await check("inputs.every(([id,,min,max])=>sim[id]>=min&&sim[id]<=max)");
+    }
+    await a.click('#poseTask');
+    await check("goal!==6&&$('tip').textContent.startsWith('Set this: '+poses[goal][0])");
+    await a.click('#restore');
+    await check('goal===null&&sim.rpm===2300');
+    // A blocked probe: the indication sinks, so the trend line points down.
+    await e('start(19);t=14;playing=false;render()');
+    await check(`speedTrend()<-5&&${pfd('path.trend')}.length===1`);
+  },
   async panel({ a, e, check }) {
     await e('start(0);playing=false;render()');
     await a.click('#audio [data-key=BACKUP]');
@@ -174,9 +230,10 @@ const parts = {
     await e("act(1,'key10')");
     await check("schoolPage===''");
     await a.click('#restore');
-    await a.click('[data-pose="1"]');
+    await a.click('[data-pose="0"]');
+    await a.waitForFunction('!flying');
     await e('t=15;render()');
-    await check('aircraft().alt>3600&&sim.ias===80');
+    await check('aircraft().alt>3600&&sim.ias===76');
     await a.click('[data-tab=motor]');
     await a.click('#sweep');
     await a.waitForFunction('sim.mix>1');

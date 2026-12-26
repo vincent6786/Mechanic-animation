@@ -1,11 +1,16 @@
 // All values are synthetic instrument stimuli. The sliders are independent of aircraft performance.
 const defaults={ias:105,alt:3500,vs:0,pitch:0,bank:0,heading:220,mp:22.5,rpm:2300,mix:0}
 let sim={...defaults},tab='flight',sweep=false,sweepClock=0
+// How fast the airspeed changes, in knots per second. Only a flight preset sets it.
+let accel=0
 const centers=[53,65,42,76],maxima=[1486,1474,1499,1468],baseline=[1370,1360,1380,1350]
 function exhaust(i){
  let z=sim.mix-centers[i]
  return Math.round(maxima[i]+(sim.mp-22.5)*5-(z<0?(maxima[i]-baseline[i])*(z/centers[i])**2:.068*z*z))
 }
+const indicated=s=>k===19?sim.ias*(1-.43*clamp((s-9)/11,0,1)):sim.ias
+// The change of the indicated airspeed in the next 6 seconds.
+const speedTrend=()=>6*(accel+(indicated(t)-indicated(t-.5))*2)
 function values(s){
  const ramp=(start,len)=>Math.max(0,Math.min(1,(s-start)/len)),a=ramp(4,5),b=ramp(7,5),c=ramp(11,9),f=s>=4?k:0
  let rpm=sim.rpm
@@ -15,7 +20,7 @@ function values(s){
  if(f===15)rpm+=(2860-rpm)*a
  const fuel=Math.max(2,9.2+(sim.mp-22.5)*.36+(sim.rpm-2300)*.002-.032*sim.mix)
  // a blocked pitot head: the indication sinks although the aircraft does not slow down
- const ias=f===19?Math.round(sim.ias*(1-.43*ramp(9,11))):sim.ias
+ const ias=f===19?Math.round(indicated(s)):sim.ias
  return {f,ias,rpm:Math.round(rpm),psi:Math.round(76-([1,2].includes(f)?64*a:f===3?37*a:0)),temp:Math.round(184+(f===1?41*c:f===13?69*ramp(4,13):0)),fuel:f===3?0:fuel,volt:28.1-([3,5].includes(f)?3.6*ramp(4,1)+1.1*c:f===20?4.5*ramp(4,3):0),egt:centers.map((_,i)=>exhaust(i)-Math.round((f===3||f===4&&i===2?690*a:0)))}
 }
 function powerData(v){
@@ -47,8 +52,10 @@ function leanStrip(v,side){
  if(assist[side])s+=text(75,519,'Δ PEAK '+(p.delta===null?'––':p.delta+'°'),cyan,15)
  return s
 }
+// Degrees per second in a coordinated turn: 1,091 · tan(bank) / true airspeed in knots.
+const turnRate=()=>1091*Math.tan(sim.bank*Math.PI/180)/(sim.ias*(1+sim.alt*.000017))
 function aircraft(){
- const heading=(sim.heading+t*sim.bank*.14+360)%360
+ const heading=((sim.heading+t*turnRate())%360+360)%360
  return {hdg:Math.round(heading)%360,alt:Math.round((sim.alt+t*sim.vs/60+(baro-29.92)*1000)/10)*10}
 }
 const makeRadios=()=>({COM:{tune:0,channels:[[119300,123450],[121500,124800]]},NAV:{tune:0,channels:[[116100,110500],[110500,113200]]}})

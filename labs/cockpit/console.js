@@ -1,21 +1,86 @@
-const presets=[[105,0,0,0],[80,700,7,0],[95,-600,-4,0],[105,0,2,25]]
+// Pitch and power table of the school training manual Rev. 10, appendix C [UNVERIFIED — check p.170–171]:
+// name, condition, pitch, RPM, manifold pressure (0 = full throttle), airspeed.
+// The last two values are not in the table. They are examples: climb rate and bank.
+const poses=[
+ ['Climb','above 1,000 ft, flaps UP',6.5,2400,0,76,700,0],
+ ['En-route','level flight',1,2400,22,115,0,0],
+ ['Level','airwork and downwind',2,2400,19.5,100,0,0],
+ ['Steep turn','level',2.5,2400,22.5,100,0,45],
+ ['Slow flight','flaps LDG',3,2400,19.5,60,0,0],
+ ['Descent','flaps UP',-2.5,2400,14,100,-500,0],
+ ['Final','flaps LDG, 2,646 lb',-2.5,2700,16,73,-400,0]]
 const inputs=[
- ['ias','Airspeed',45,185,1,' kt'],['alt','Altitude',500,10500,100,' ft'],['vs','Vertical speed',-1500,1500,100,' fpm'],['pitch','Pitch',-15,15,1,'°'],['bank','Bank',-45,45,1,'°'],['heading','Heading',0,359,1,'°'],
+ ['ias','Airspeed',45,185,1,' kt'],['alt','Altitude',500,10500,100,' ft'],['vs','Vertical speed',-1500,1500,100,' fpm'],['pitch','Pitch',-15,15,.5,'°'],['bank','Bank',-45,45,1,'°'],['heading','Heading',0,359,1,'°'],
  ['mp','Manifold pressure',13,29,.5,' inHg','#c4d4df'],['rpm','Propeller speed',2000,2700,10,' RPM','#66aaff'],['mix','Mixture · richer to leaner',0,100,1,'% travel','#ff776c']]
 for(let [id,name,min,max,step,unit,color] of inputs){
  let d=document.createElement('div')
  d.innerHTML='<label for="sim'+id+'">'+name+'</label><output id="out'+id+'" for="sim'+id+'"></output><input type="range" id="sim'+id+'" style="--fill:'+(color||mint)+'" min="'+min+'" max="'+max+'" step="'+step+'">'
  $(color?'engineSliders':'flightSliders').append(d)
- $('sim'+id).oninput=e=>{if(id==='mix')sweep=false;sim[id]=+e.target.value;render()}
+ $('sim'+id).oninput=e=>{settle();if(id==='mix')sweep=false;sim[id]=+e.target.value;render()}
 }
 function syncInputs(){
  for(let [id,name,min,max,step,unit] of inputs){
- let input=$('sim'+id),v=sim[id]
+ let input=$('sim'+id),v=+(Math.round(sim[id]/step)*step).toFixed(1)
  if(+input.value!==v)input.value=v
  $('out'+id).value=id==='heading'?bearing(v):v+unit
  input.style.setProperty('--frac',100*(v-min)/(max-min)+'%')
  }
  $('time').style.setProperty('--frac',5*t+'%')
+}
+// A preset is flown, not switched: attitude and power first, the airspeed follows last. Four times faster than in flight.
+// goal: the condition to set in the exercise. toward: the preset that the aircraft is changing to.
+let flying=0,goal=null,toward=null
+const fullThrottle=()=>Math.min(29,Math.round(2*(28.9-sim.alt/1000))/2)
+const plan={pitch:[0,1.2,.1],bank:[0,1.2,.5],mp:[.5,1.2,.1],rpm:[.5,1.2,10],vs:[.4,2,10],ias:[.8,5,.1]}
+function settle(){cancelAnimationFrame(flying);flying=accel=0;toward=null}
+function fly(n){
+ const [,,pitch,rpm,mp,ias,vs,bank]=poses[n],to={pitch,bank,mp:mp||fullThrottle(),rpm,vs,ias},from={...sim},start=performance.now(),calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+ settle()
+ goal=null
+ toward=n
+ const step=now=>{
+  const s=calm?99:Math.max(0,now-start)/1000
+  for(const id in to){
+   const [at,len,grain]=plan[id],x=clamp((s-at)/len,0,1)
+   sim[id]=x===1?to[id]:Math.round((from[id]+(to[id]-from[id])*x*x*(3-2*x))/grain)*grain
+   if(id==='ias')accel=6*x*(1-x)/len*(to.ias-from.ias)/4
+  }
+  if(s<5.8)flying=requestAnimationFrame(step)
+  else settle()
+  render()
+ }
+ step(start)
+}
+// Which of the four values of a condition are set?
+function checked(n){
+ const [,,pitch,rpm,mp,ias]=poses[n]
+ return {pitch:Math.abs(sim.pitch-pitch)<=.5,RPM:Math.abs(sim.rpm-rpm)<=50,'manifold pressure':mp?Math.abs(sim.mp-mp)<=.5:sim.mp>=fullThrottle()-.5,airspeed:Math.abs(sim.ias-ias)<=2}
+}
+// The preset that the aircraft is changing to, or the one whose values are all set, or -1.
+const present=()=>toward??(goal!==null?-1:poses.findIndex(([,,,,,,vs,bank],n)=>!Object.values(checked(n)).includes(false)&&Math.abs(sim.vs-vs)<60&&Math.abs(sim.bank-bank)<3))
+const poseText=n=>{const [name,when,pitch,rpm,mp,ias]=poses[n];return name+', '+when+': pitch '+(pitch>0?'+':'−')+Math.abs(pitch)+'°, '+rpm.toLocaleString('en-US')+' RPM, '+(mp?mp+' inHg':'full throttle')+', '+ias+' KIAS.'}
+// The line below the sliders: the task, the chosen preset or the general hint.
+function poseLine(){
+ if(goal!==null){
+  const c=checked(goal),open=Object.keys(c).filter(k=>!c[k]),done=Object.keys(c).filter(k=>c[k])
+  if(!open.length)return 'Right. '+poseText(goal)
+  return 'Set this: '+poses[goal].slice(0,2).join(', ')+'. '+(done.length?'Right: '+done.join(', ')+'. ':'')+'Still open: '+open.join(', ')+'. RPM and manifold pressure are in the tab Engine.'
+ }
+ if(toward!==null)return poseText(toward)+' Attitude and power first. The airspeed follows.'
+ const n=present()
+ return n<0?'':poseText(n)+' School training manual Rev. 10 [UNVERIFIED — check p.170–171]. Climb rate and bank are examples.'
+}
+$('poses').innerHTML=poses.map(([name,when],n)=>'<button data-pose="'+n+'" title="'+name+', '+when+'">'+name+'</button>').join('')+'<button id="poseTask">Practice: set it yourself</button>'
+$('poses').onclick=e=>{
+ const n=e.target.dataset.pose
+ if(e.target!==$('poses')&&!withPresets){withPresets=true;tell()}
+ if(n!==undefined)fly(+n)
+ else if(e.target.id==='poseTask'){
+  const old=goal
+  settle()
+  do goal=Math.floor(Math.random()*poses.length);while(goal===old||!Object.values(checked(goal)).includes(false))
+  render()
+ }
 }
 // The three round standby instruments. They read the flight itself, so a G1000 fault does not reach them.
 const polar=(r,a)=>xy(r,a-90)
@@ -157,6 +222,8 @@ function setRadioUI(){
 }
 function updatePanel(v,combo){
  syncInputs()
+ const chosen=present()
+ for(const b of document.querySelectorAll('[data-pose]'))b.setAttribute('aria-pressed',String(+b.dataset.pose===chosen))
  if(tab==='standby')drawStandby(v)
  if(tab==='radios')setRadioUI()
  const i=activeSide(),pk=peaks(v)
@@ -165,7 +232,7 @@ function updatePanel(v,combo){
  $('sweep').textContent=sweep?'Pause sweep':'Run sweep'
  $('sweep').disabled=v.bad||v.f===3||dead()
  $('peakText').textContent=v.bad||dead()?'EGT unavailable':!enabled?'Leaning assist':pk.delta===null?'Scanning EGT':pk.order.length+'/4 peaks   •   Δ '+pk.delta+' °F'
- $('tip').textContent=tab==='motor'?'Use LEAN and move the mixture slider, or run a sweep. The curves are illustrative. The sliders set a baseline and the selected failure can override it.':tab==='radios'?'Tune standby with the MHz and kHz controls. Press ↔ to swap. On the bezel, click the knob center for 1/2, the rim for MHz and the inner ring for kHz.':'Set independent indications or choose a preset. Play advances altitude and heading with vertical speed and bank. The HDG and ALT knobs move the selected bugs.'
+ $('tip').textContent=(tab==='flight'||tab==='motor'&&goal!==null)&&poseLine()||(tab==='motor'?'Use LEAN and move the mixture slider, or run a sweep. The curves are illustrative. The sliders set a baseline and the selected failure can override it.':tab==='radios'?'Tune standby with the MHz and kHz controls. Press ↔ to swap. On the bezel, click the knob center for 1/2, the rim for MHz and the inner ring for kHz.':'Set independent indications or choose a preset. Play advances altitude and heading with vertical speed and bank. The HDG and ALT knobs move the selected bugs.')
  if(!blind&&tab==='study')$('tip').hidden=true
  $('engineKey').textContent=combo?'EIS menu':page==='ENGINE'||schoolPage?'Map':'ENGINE'
  $('engineKey').classList.toggle('on',!!(combo?rev[i]:page==='ENGINE'||schoolPage))
@@ -173,17 +240,12 @@ function updatePanel(v,combo){
  if(blind)$('prompt').textContent='Blind challenge · Compare the instruments, then submit an answer in Case review.'
 }
 function clearAll(){
- sweep=false;destination=2;routePanel='';sim={...defaults};rx=makeRadios();mic=0;listen=[true,false,true,false];audio()
+ settle();goal=null;sweep=false;destination=2;routePanel='';sim={...defaults};rx=makeRadios();mic=0;listen=[true,false,true,false];audio()
  hdg=220;setAlt=3500;baro=sbyBaro=29.92;qnh=null;source=0;inset=winds=false;brg=[false,false];resetXP()
  range=2;terrain=roads=true;declutter=0;page='MAIN';schoolPage='';fuelEst=32;spent=8.2
  $('profile').value='guide';selectTab('flight',false);start(0);playing=false;setLayout(innerWidth<680?'pfd':'both');render()
 }
 $('panels').onclick=e=>{if(e.target.dataset.tab)selectTab(e.target.dataset.tab)}
-$('flight').onclick=e=>{
- let n=e.target.dataset.pose
- if(n==null)return
- ;[sim.ias,sim.vs,sim.pitch,sim.bank]=presets[+n];render()
-}
 $('restore').onclick=clearAll
 $('leanKey').onclick=()=>{sweep=false;showLean(false)}
 $('sweep').onclick=()=>{sweep=!sweep;if(sweep){if(sim.mix===100)sim.mix=0;showLean(true)}render()}

@@ -41,6 +41,7 @@ input[type=range]::-moz-range-track{height:4px;background:#374c5b}
 input[type=range]::-moz-range-thumb{background:var(--fill,#70e8cb);border:0;border-radius:50%}
 .quick{padding:1px 0 1px 18px;border-left:1px solid var(--line)}
 .quick .row{gap:5px;margin-top:9px}
+#poses{max-width:410px}#poses [aria-pressed=true]{color:#92f9df;border-color:var(--mint);background:#244a51}#poseTask{color:#ffd397;border-color:#66543e;background:#2a2622}
 .quick button,#radioControls button,#digits button{font-size:12px;padding:8px 11px}
 #tip{padding:9px 20px;background:#0a161f;border-top:1px solid #223744}
 #tip:empty{display:none}
@@ -70,7 +71,11 @@ main aside{border-left:1px solid var(--line)}
 #help{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}#help button{font-size:12px;padding:6px 11px;border-color:#66543e;color:#ffd397}
 @media(max-width:680px){#gauges{grid-template-columns:1fr}#gauges .dial{width:170px}#help{margin-left:0}}
 #about h3{font-size:16px;color:#b5f4e0;margin:14px 0 5px}
-@media(max-width:1190px){.controls{gap:15px}.area{flex-wrap:wrap;gap:10px}.quick{padding:0;border:0}.quick>span{display:none}.quick .row{margin:0}.controls{flex-basis:100%}#radioControls{flex-basis:100%}#panels{gap:0}#panels button{padding:11px}#models{width:100%}header{gap:7px}#views button{padding:7px 8px;min-width:43px}}
+@media(max-width:1190px){#poses{max-width:none}.controls{gap:15px}.area{flex-wrap:wrap;gap:10px}.quick{padding:0;border:0}.quick>span{display:none}.quick .row{margin:0}.controls{flex-basis:100%}#radioControls{flex-basis:100%}#panels{gap:0}#panels button{padding:11px}#models{width:100%}header{gap:7px}#views button{padding:7px 8px;min-width:43px}}
 @media(max-width:1000px){#deck[data-layout=both]{min-width:870px}#deck:not([data-layout=both]){min-width:0}#identity h1{font-size:20px}#identity svg{width:34px}header{padding:9px 0}#identity small{font-size:9px}#profile{max-width:130px}header nav{flex:1;justify-content:flex-end}.strip{gap:5px}button,select{padding:7px 8px;font-size:12px}#scenario{width:185px;min-width:0}#touchbar:not(:empty){display:flex;flex-wrap:wrap;gap:5px}main{grid-template-columns:1fr}#models{grid-template-columns:1fr 1fr}}
 @media(max-width:800px){#radioControls{grid-template-columns:1fr}#panels{flex-wrap:nowrap;overflow:auto;padding:0 6px}#panels button{font-size:12px;white-space:nowrap;padding:10px}#panels #restore{margin:0}#full{display:none}.area{padding:12px}#tip{padding:10px 12px}.controls{display:grid;grid-template-columns:repeat(3,1fr)}#engineSliders{grid-template-columns:repeat(3,1fr)}header nav{flex-basis:100%;justify-content:flex-start}#views{margin-right:auto}.controls output{font-size:15px}}
 @media(max-width:680px){#scenario{width:100%}#time{margin:0}#backup{min-width:0}.strip{padding:6px}#play{width:100%}#deck:not([data-layout=both]){min-width:0}#panels{display:grid;grid-template-columns:repeat(3,1fr);padding:0}#panels button{font-size:11px;padding:8px 1px}#panels #restore{font-size:11px}#identity{gap:7px}#identity h1{font-size:19px}#identity small{font-size:8px}#identity svg{width:31px}#profile{font-size:11px;padding:7px 3px;width:108px}#random{font-size:11px}#wrap{border-radius:7px}.controls{grid-template-columns:repeat(2,1fr);gap:10px 17px}.area{gap:12px}#prompt,#tip{font-size:12px}.quick button{padding:8px}#radioControls button{padding:7px 5px}#radioControls b{min-width:63px;font-size:14px}#models button{padding:12px}.controls label{font-size:11px}.summary{margin:6px 2px}#touchbar button{min-height:33px}#engineSliders{grid-template-columns:1fr 1fr}#deck[data-layout=both]{min-width:780px}}
+/* On a phone the presets and the line that explains them stand above the sliders, near the display that they change. */
+@media(max-width:680px){#workbench{display:flex;flex-direction:column}#panels{order:-2}#tip{order:-1;border-top:0;border-bottom:1px solid #223744}#flight .quick{order:-1}}
+/* The line below a tab means selected. Under the pointer only the text becomes brighter. */
+#panels button:not(.active):hover{border-color:transparent}

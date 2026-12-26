@@ -99,7 +99,7 @@ const parts={
      if(!title||source?.length!==2||!/^(p\.\d|p\.[A-Z0-9]|p\.iv|the |software |[0-9-]+ p\.)/.test(source[1])||!(items?.rows??items)?.length)out.push(at+': title, source or content')
      if(memory&&(k!=='fails'||!(memory<=items.length)))out.push(at+': memory items')
      if(items.rows){
-      if(items.rows.some(r=>r.length!==items.head.length||r.slice(1).some(v=>!Number.isFinite(v))))out.push(at+': table')
+      if(items.rows.some(r=>r.length!==items.head.length||r.slice(1).some(v=>!Number.isFinite(v)&&!/^([+−]?[\d,.]{1,5}°?|full)$/.test(v))))out.push(at+': table')
       continue
      }
      for(const i of items){
@@ -167,10 +167,11 @@ const parts={
   await p.click('#numbers .quiz')
   assert(await p.locator('#all .cover').count()>200)
   await p.click('#numbers .quiz')
-  // Speeds by mass stand in a table that the test covers cell by cell.
+  // Speeds by mass and pitch and power stand in tables that the exercise covers cell by cell. Each appears once.
   await p.click('[data-part=limits]')
   assert.equal(await p.locator('#all .fails').count(),0)
-  assert.equal(await p.textContent('#all table tbody tr:last-child td:last-child'),'74')
+  const tables=await p.$$eval('#all .facts',all=>all.filter(e=>e.querySelector('table')).map(e=>[e.querySelector('h4').textContent,[...e.querySelectorAll('tbody tr:last-child td')].map(c=>c.textContent).join(' ')]))
+  assert.deepEqual(tables,[['Pitch and power','−2.5° 2,700 16 73'],['Speeds in KIAS for your mass','59 66 72 74']])
   // The memory items: 15 lists in the order of the index, each with its dashed line. The address opens them directly.
   await p.goto(base+'?memory#numbers/memory')
   await p.waitForSelector('#all hr')
@@ -397,14 +398,16 @@ const parts={
     await q.waitForFunction(()=>document.getElementById('loader')?.hidden??true,null,{timeout:45000})
     await q.waitForTimeout(500)
     assert.deepEqual(await q.evaluate(keys=>keys.filter(k=>document.getElementById(k)),keys),[],id)
-    // Only the standby instruments of the simulator lie below the first screen. Their link goes there.
+    // Only the standby instruments and the flight presets of the simulator lie below the first screen. Their links go there.
     if(id==='g1000'){
-     assert.equal(keys.at(-1),'dials')
-     const box=await q.locator('#sbyKnob').boundingBox()
-     assert(box&&box.y>0&&box.y+box.height<=q.viewportSize().height,'standby altimeter not on the screen')
-     await q.goto('about:blank')
-     await q.goto(base+'systems/'+file+'.html#'+keys[0])
-     await q.waitForTimeout(500)
+     for(const [view,part] of [['presets','#poseTask'],['dials','#sbyKnob'],[keys[0]]]){
+      await q.goto('about:blank')
+      await q.goto(base+'systems/'+file+'.html#'+view)
+      await q.waitForTimeout(500)
+      if(!part)break
+      const box=await q.locator(part).boundingBox()
+      assert(box&&box.y>0&&box.y+box.height<=q.viewportSize().height,part+' not on the screen')
+     }
     }
     assert.equal(await q.evaluate(()=>scrollY),0,id+' scrolls')
    }

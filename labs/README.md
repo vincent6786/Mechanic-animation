@@ -12,7 +12,8 @@ This single cockpit replaces DA40-Integrated-Lab, DA40-MFD-Lab and DA40-Dual-G10
 2. Choose **Oil pressure loss**. Pause after the pressure drops. Select **Fail MFD**, then press **ENGINE → SYSTEM** on the PFD. Restore **Both online** and compare **Oil pressure sensor bias**. The cases illustrate different scripted outcomes and cannot distinguish real faults in flight.
 3. Choose **Radios & XPDR**. Tune a standby frequency, swap it, then select XPDR and CODE. Use the audio panel to change the selected microphone. No signals are transmitted.
 4. Select **Blind challenge**. Watch the instruments and submit a diagnosis in **Case review**. The signal paths and case explanation appear after debrief.
-5. Open **3D systems** to inspect electrical distribution, the engine, oil circuit or propeller. These mechanical views run their own timelines. Returning preserves the paused cockpit.
+5. Choose **Flight instruments** and a preset such as **Slow flight**. Attitude and power change first, the airspeed follows last. The magenta trend lines show airspeed, altitude and heading in 6 seconds. **Practice: set it yourself** names a condition, and you set pitch, RPM, manifold pressure and airspeed.
+6. Open **3D systems** to inspect electrical distribution, the engine, oil circuit or propeller. These mechanical views run their own timelines. Returning preserves the paused cockpit.
 
 Keyboard shortcuts work when focus is outside a form control. Use 1, 2 and 3 for cockpit, PFD and MFD, E for the engine menu, B for display backup and Space for the case timeline.
 

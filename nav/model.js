@@ -80,11 +80,12 @@ const airports=[
 function nearest(s){
  return airports.map(a=>({...a,dist:Math.hypot(a.p[0]-s.x,a.p[1]-s.y),brg:atan(a.p[0]-s.x,a.p[1]-s.y)})).filter(a=>a.dist<=200).sort((a,b)=>a.dist-b.dist).slice(0,25)
 }
-// The school's reference speeds, KIAS. Restore Defaults returns to these.
+// Start values of the reference speeds, KIAS. Restore Defaults returns to these. School procedures Rev. 5: glide 73 at 2,535 lb and
+// 76 at 2,646 lb (p.30), Vy 67 at 2,646 lb with flaps T/O (p.69), Vr 59 (p.88). Vx 64 is from an older school checklist (p.8–10).
 const vDefaults={glide:73,vr:59,vx:64,vy:67}
 const topics=['vor','hsi','ils','gps','hold','arc','track','wind','compass']
 const base=()=>({
- x:1.1,y:-9,hdg:0,bug:0,crs:0,crs2:135,leg:0,alt:3000,sel:4000,vs:0,tas:100,wind:0,from:270,bank:0,
+ x:1.1,y:-9,hdg:0,bug:0,crs:0,crs2:135,leg:0,alt:3000,sel:4000,vs:0,tas:100,trend:0,wind:0,from:270,bank:0,
  source:1,nav1:0,nav2:1,stby1:2,stby2:0,brg1:'nav1',brg2:'off',adf:0,adfStby:1,direct:false,obs:false,obsCourse:0,fail:'none',
  phase:'TERM',sats:7,baro:false,geometry:'good',fault:'ok',forecast:'good',prediction:false,
  inbound:0,arrival:25,turn:1,legSec:60,timer:0,timing:false,radius:10,intercept:30,outbound:false,
@@ -461,7 +462,7 @@ function step(s,dt){
  }
  if(s.alertLife>0)s.alertLife-=dt
  s.failureTime=Math.max(0,s.failureTime-dt);s.apFlash=Math.max(0,s.apFlash-dt);s.armedFlash=Math.max(0,s.armedFlash-dt)
- const q=nav(s)
+ const q=nav(s),tas=s.tas
  monitor(s,q)
  if(s.ap){
   const cmd=command(s,q)
@@ -473,6 +474,8 @@ function step(s,dt){
   s.tas=clamp(s.tas+dt*s.accel*2,65,170)
   if(s.tas===65||s.tas===170)s.accel=0
  }
+ // The change of airspeed in 6 seconds at the present rate, for the trend line.
+ s.trend=dt>0?6*(s.tas-tas)/dt:0
  s.hdg=wrap(s.hdg+Math.tan(s.bank*rad)*9.80665/(s.tas*.514444)/rad*dt)
  const motion=windSolution(s,0)
  s.x+=motion.w[0]*dt/3600;s.y+=motion.w[1]*dt/3600;s.alt+=s.vs*dt/60

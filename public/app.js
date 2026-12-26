@@ -71,7 +71,7 @@ const views={
  propeller:{system:'Cutaway',governor:'Governor',hub:'Hub',prop:'Propeller'},
  governor:{system:'Cutaway',governor:'Governor',pump:'Pump',hub:'Hub',root:'Root',prop:'Propeller',air:'Airflow',trend:'Trends'},
  electrical:{system:'Buses',panel:'G1000',loads:'Equipment',standby:'Standby'},
- g1000:{both:'Cockpit',primary:'PFD',multi:'MFD',dials:'Standby instruments'},
+ g1000:{both:'Cockpit',primary:'PFD',multi:'MFD',dials:'Standby instruments',presets:'Flight presets'},
  architecture:{heading:'Heading loss',gps:'GPS loss',airdata:'GPS and air data',eis:'Engine data loss',pfdoff:'PFD dark',mfdoff:'MFD dark',sensor:'One engine value lost',quiz:'What failed?'},
  pitot:{system:'System',probe:'Probe',traps:'Water traps',instruments:'Instruments'},
  aircraft:{exterior:'Exterior',cutaway:'Cutaway',cockpit:'Cockpit',engine:'Engine',gear:'Gear'},

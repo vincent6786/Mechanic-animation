@@ -437,6 +437,33 @@ function checks(){
   assert((cos(nav(a).magnetic)-cos(h))*sign>0)
   a.lat=-30;assert((cos(nav(a).magnetic)-cos(h))*sign<0)
  }
+ // The magenta lines for airspeed, altitude and heading in 6 seconds.
+ function trends(){
+  const drawn=a=>{
+   const lines=[],heads=[];let pts=[]
+   const g=new Proxy({createLinearGradient:()=>({addColorStop(){}}),beginPath(){pts=[]},moveTo(...p){pts.push(p)},lineTo(...p){pts.push(p)},
+    stroke(){if(g.strokeStyle===pink)lines.push([g.lineWidth,pts])},fill(){if(g.fillStyle===pink&&pts.length===3)heads.push(pts)}},{get:(o,k)=>o[k]||(()=>{})})
+   pfd(g,a,nav(a))
+   return {turn:lines.find(([w])=>w===5)?.[1],tapes:lines.filter(([w])=>w===4).map(([,p])=>p),heads:heads.length}
+  }
+  for(const hsiArc of [false,true]){
+   const a=initial('vor',{hsiArc,vs:0,bank:0}),centre=hsiArc?555:475
+   let d=drawn(a);assert(!d.turn&&!d.tapes.length&&!d.heads)
+   // Standard rate ends at the outer mark, in both directions. The heading then really changes by 18° in 6 seconds.
+   for(const side of [-1,1]){
+    Object.assign(a,{hdg:90,bank:side*Math.atan(3*rad*a.tas*.514444/9.80665)/rad});d=drawn(a)
+    const [x,y]=d.turn.at(-1);near(Math.atan2(x-360,centre-y)/rad,side*18,.05);assert(!d.heads)
+    a.ap=false;sim(a,6);near(delta(a.hdg-90),side*18,.05)
+   }
+   // Steeper: the line stops at 24° with an arrowhead.
+   a.bank=45;d=drawn(a);const [x,y]=d.turn.at(-1);near(Math.atan2(x-360,centre-y)/rad,24,.05);assert.equal(d.heads,1)
+   a.bank=0;a.vs=-600;d=drawn(a);assert.equal(d.tapes.length,1);near(d.tapes[0][1][1]-185,31.2);assert(!d.turn)
+  }
+  // The airspeed line follows a real change of speed only.
+  const a=initial('compass',{accel:1});sim(a,1);near(a.trend,12);near(drawn(a).tapes[0][1][1],185-12*5.2)
+  a.accel=0;sim(a,1);assert.equal(a.trend,0);assert(!drawn(a).tapes.length)
+ }
+ trends()
  controlsAndKeys()
  g1000()
  mapAndArc()

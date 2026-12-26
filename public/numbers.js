@@ -22,7 +22,7 @@
 // SCHOOL is the edition of 1 December 2025. Its pages are the printed ones. The current flight manual overrides it.
 // G1000 is the supplement of this aircraft (software 0321.23). OLDER is the earlier edition with the same values.
 // Its page numbers stand here until somebody looks up the pages in the edition of the aircraft.
-const SCHOOL='School procedures Rev. 5',FLIGHT='Flight manual Rev. 10',G1000='G1000 supplement 190-00492-11 Rev. 8',OLDER='G1000 supplement 190-00303-02 Rev. 13',LYCOMING='Lycoming 60297-36',MAINT='Maintenance manual',TYPE='EASA type certificate',HANDBOOK='FAA pilot handbook'
+const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',FLIGHT='Flight manual Rev. 10',G1000='G1000 supplement 190-00492-11 Rev. 8',OLDER='G1000 supplement 190-00303-02 Rev. 13',LYCOMING='Lycoming 60297-36',MAINT='Maintenance manual',TYPE='EASA type certificate',HANDBOOK='FAA pilot handbook'
 
 // ------------------------------------------------------------------ numbers used by several labs
 const RPM=['RPM','500 to 2,700',[500,'green',2700,'red',3000]]
@@ -47,6 +47,17 @@ const byMass=['Speeds in KIAS for your mass',[SCHOOL,'p.8, 30, 69'],{
   ['Glide, flaps UP',60,68,73,76],
   ['Engine failure, flaps T/O',59,66,72,74]]}]
 const otherSpeeds=['Other speeds of the school',[SCHOOL,'p.18, 88, 95'],[['Rotate','59 KIAS'],['Approach at 2,407 lb','67 KIAS'],['Restart in flight','80 KIAS']]]
+// The simulator flies the same seven conditions: `poses` in labs/cockpit/console.js.
+const power=['Pitch and power',[TRAINING,'p.170 to 171'],{
+ head:['MAP in inHg','Pitch','RPM','MAP','KIAS'],
+ rows:[
+  ['Climb above 1,000 ft','+6.5°','2,400','full',76],
+  ['En-route','+1°','2,400','22',115],
+  ['Airwork, downwind','+2°','2,400','19.5',100],
+  ['Steep turn','+2.5°','2,400','22.5',100],
+  ['Slow flight, LDG','+3°','2,400','19.5',60],
+  ['Descent, flaps UP','−2.5°','2,400','14',100],
+  ['Final, LDG, 2,646 lb','−2.5°','2,700','16',73]]}]
 const glideRatio=['Glide ratio',[SCHOOL,'p.30'],[['Propeller windmilling','8.8 : 1, or 1.45 NM for each 1,000 ft'],['Propeller stopped','10.3 : 1, or 1.70 NM. Not always possible at a safe speed']]]
 const cruise=['Cruise',[SCHOOL,'p.90 to 92'],[['RPM','1,800 to 2,400'],['Cylinder head','150 to 400 °F, in fast cruise 435 °F at most'],['Oil temperature','165 to 220 °F, not below 180 °F for long'],['Cooling of the cylinders','50 °F per minute at most']]]
 const mixture=['Mixture in cruise',[SCHOOL,'p.92'],[['Best economy, up to 75 %','lean slowly until the engine runs rough, then forward until it is smooth. The EGT is at its peak'],['Best power','from there enrich until the EGT is 100 °F lower'],['Before more power','mixture slowly RICH first']]]
@@ -171,7 +182,7 @@ window.sheets={
    ['Everything electrical is lost',[SCHOOL,'p.36'],['Check all circuit breakers, pull them and set them again','HORIZON EMERGENCY ON, flood light as needed','Set the power by lever position and engine sound','Expect to land with the flaps as they are','Nearest suitable airfield']],
    breakers,smoke]},
  g1000:{
-  limits:[engineBands,
+  limits:[engineBands,power,
    ['Alerts',[OLDER,'p.12 to 14'],[['OIL PRES LO','below 25 PSI'],['FUEL PRES LO','below 14 PSI'],['FUEL PRES HI','above 35 PSI'],['L or R FUEL LOW','below 3 US gal'],['LOW VOLTS','below 24 V'],['RPM flashes','above 2,780']]]],
   checks:[['At the end of the run-up',[SCHOOL,'p.86 to 87'],['Set both altimeters, G1000 and standby','Check the altitude and heading selection','Radios set, transponder code set, ADS-B on, flight ID set','Standby attitude indicator upright, no flag']]],
   fails:[...displays,hot]},
@@ -219,7 +230,7 @@ window.sheets={
   checks:[['Before the start',[SCHOOL,'p.76, 79, 85'],['Rear door closed and latched','Canopy latched in position 1 or 2, the cooling gap','Battery ON: the CO detector flashes twice','Before take-off: canopy closed and latched, no DOOR OPEN message']]],
   fails:[['Suspected carbon monoxide',[SCHOOL,'p.40'],['Cabin heat OFF','Ventilation open','Emergency windows open','Front canopy unlatched. It stays partly open, the aircraft flies almost as before'],4],smoke,takeoffFireStop,takeoffFireFly,icing]},
  aero:{
-  limits:[byMass,otherSpeeds,glideRatio,
+  limits:[byMass,power,otherSpeeds,glideRatio,
    ['Stall, flaps UP, 2,535 lb',[FLIGHT,'p.5-9'],[['0° of bank','52 KIAS'],['30°','57 KIAS'],['45°','66 KIAS'],['60°','79 KIAS']]],
    ['Load and manoeuvres',[TYPE,'p.5 to 6'],[['Flaps UP','+3.8 g to −1.52 g'],['Flaps T/O or LDG','+2.0 g'],['Manoeuvring speed','94 KIAS up to 2,284 lb, 111 KIAS above'],['Spins','prohibited'],['Crosswind shown in tests','20 kt']]]],
   checks:[climb,landing],
@@ -290,6 +301,7 @@ window.trip={doc:SCHOOL,phases:[
   ['From 5,000 feet density altitude: pump ON, lean','Low outside pressure makes vapour in the fuel lines, so the pump helps. Thin air needs less fuel: keep the EGT constant with the mixture.','fuel/servo','Drag the mixture plate and watch the fuel that passes.','p.89']]},
  {id:'cruise',name:'Cruise',pages:'p.90 to 92',level:1,steps:[
   ['Set power and 1,800 to 2,400 RPM','You choose the RPM once. When the speed changes, the governor turns the blades and the RPM stays.','governor/air','Raise True airspeed. The blade angle grows until the RPM is back at 2,400.','p.90'],
+  ['Pitch, power, then trim','Every flight condition has its own pitch, RPM and manifold pressure. Set them and wait. The airspeed follows last. Then trim until the stick needs no force.','g1000/presets','Choose En-route, then Slow flight. Then choose Practice: set it yourself.','p.91'],
   ['Watch cylinder heads and oil','Good for a long engine life: 150 to 400 °F at the heads and 165 to 220 °F in the oil. Air from the front inlets carries the heat away.','cooling/whole','Set Power demand high and Airspeed low. Then open Monitor and watch the CHT.','p.90 to 91'],
   ['Lean the mixture','Best economy, up to 75 % power: lean until the engine runs rough, then enrich until it is smooth. The EGT is now at its peak. Best power: enrich until it is 100 °F lower.','g1000/multi','Scroll down to the tab Engine and choose Run sweep. The EGT rises to its peak and falls.','p.92'],
   ['Change tanks with the pump ON','The pump keeps the pressure up while the selector passes from one tank to the other. Keep the difference within 10 gallons.','fuel/aircraft','Switch the electric pump on, then change from Left to Right.','p.91']]},
