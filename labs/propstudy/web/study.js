@@ -70,11 +70,11 @@ export class RunUp {
 const questions = [
   [
     'Which RPM do you select for take-off, climb, cruise and landing?',
-    'HIGH RPM for take-off: 2,700. The school sets 2,400 at 1,000 ft above the ground and keeps it in cruise. Before landing the lever goes to HIGH RPM again. School procedures [UNVERIFIED — check p.8–10].',
+    'HIGH RPM for take-off: 2,700. The school sets 2,400 at 1,000 ft above the ground and uses 1,800 to 2,400 in cruise. Before landing the lever goes to HIGH RPM again. School procedures [UNVERIFIED — check p.87 to 94].',
   ],
   [
     'What do you do with the RPM lever in the run-up, and what do you look for?',
-    'At 2,000 RPM the lever comes back until RPM has fallen by 250 to 500, then goes fully forward. Three times. RPM must fall and come back. Manifold pressure rises a little, oil pressure dips a little, and no oil may leak. It shows that the governor moves the blades and brings warm oil into the hub. AFM 4A [UNVERIFIED — check p.4A-22].',
+    'At 2,000 RPM the lever comes back until RPM has fallen by at most 500, then goes fully forward. Three times. School procedures [UNVERIFIED — check p.86]. RPM must fall and come back. Manifold pressure rises a little, oil pressure dips a little, and no oil may leak. It shows that the governor moves the blades and brings warm oil into the hub. The AFM wants a drop of at least 250 [UNVERIFIED — check p.4A-22].',
   ],
   [
     'Why does nothing happen during the first part of the lever travel in the run-up?',
@@ -82,7 +82,7 @@ const questions = [
   ],
   [
     'Engine oil pressure is lost in flight. What do the blades and the tachometer do?',
-    'The return spring and the twisting force turn the blades toward fine pitch. RPM rises and can pass the 2,700 limit. Less throttle or less airspeed brings it down. This propeller does not feather.',
+    'The return spring and the twisting force turn the blades toward fine pitch. RPM rises and can pass the 2,700 limit. Set RPM with the throttle, and follow the steps for low oil pressure. School procedures [UNVERIFIED — check p.10, 14]. This propeller does not feather.',
   ],
   [
     'Both cases show a constant RPM number. How can you tell what is happening?',

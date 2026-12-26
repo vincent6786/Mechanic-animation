@@ -37,7 +37,7 @@ export const parts = {
   ],
   boost: [
     'Electric pump',
-    'It adds fuel pressure. The school has it ON for start, run-up, take-off, landing and tank change. Also ON for low fuel pressure, and at or above 5,000 ft.',
+    'It adds fuel pressure. The school has it ON for start, run-up, take-off, landing and tank change. Also ON for low fuel pressure, and from 5,000 ft density altitude against vapour bubbles.',
   ],
   mechanical: [
     'Engine-driven pump',

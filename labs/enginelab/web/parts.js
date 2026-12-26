@@ -136,7 +136,7 @@ export const pilot = [
   [
     'Wrong fuel grade, too lean at high power, long steep climb with little cooling',
     'High cylinder head temperature, less power, perhaps roughness',
-    'Less power, richer mixture, climb less steeply',
+    'Richer mixture, check the oil temperature, less power, climb less steeply',
   ],
   [
     'A glowing deposit or a damaged spark plug',
@@ -151,7 +151,7 @@ export const pilot = [
   [
     'No spark or no fuel in this cylinder',
     'Rough engine, this exhaust gas gets colder',
-    'Follow the rough engine steps',
+    'Fuel pump ON, check the tank, mixture for smooth running, alternate air OPEN, ignition BOTH',
   ],
 ];
 // A fixed note for a view, with its source if it needs one.

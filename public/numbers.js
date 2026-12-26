@@ -82,7 +82,7 @@ const takeoffFireStop=['Fire at take-off, still enough runway',[SCHOOL,'p.24'],[
 const takeoffFireFly=['Fire at take-off, too late to stop',[SCHOOL,'p.25'],['Cabin heat OFF','Fly a short circuit and land on the airfield','59 to 74 KIAS for your mass. Below a safe height: straight ahead','High enough to reach the field: fuel selector OFF','Electric fuel pump OFF','Cabin heat OFF','Master switch OFF','Emergency windows open if required','Landing without engine. With these flaps it gets longer'],9]
 const groundFire=['Electrical fire on the ground',[SCHOOL,'p.23'],['Master switch OFF','Throttle IDLE','Mixture LEAN','Ignition OFF','Canopy open','Leave the aircraft at once'],6]
 const displays=[
- ['A display goes dark',[SCHOOL,'p.43'],['Press the red DISPLAY BACKUP button','Fly with the display that works. It shows flight and engine data together']],
+ ['A display goes dark',[SCHOOL,'p.43'],['Push the red DISPLAY BACKUP button. It must stand OUT, also when the backup display came by itself','Fly with the display that works. It shows flight and engine data together','Normal mode again: one try at most, button IN']],
  ['Attitude or heading lost',[SCHOOL,'p.44'],['Use the standby attitude indicator, the compass and the map','The course pointer now points straight up. Set the course in its window']],
  ['Air data lost',[SCHOOL,'p.44'],['Use the standby airspeed indicator and altimeter','True airspeed, outside temperature and wind are lost too','Land as soon as practical']],
  ['Engine data lost',[SCHOOL,'p.45'],['Set the power by lever position, engine sound and airspeed','Watch the other indications','Take the fuel flow from the tables of the flight manual']]

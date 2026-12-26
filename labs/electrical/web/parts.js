@@ -101,7 +101,7 @@ const groups = {
     ['GIA 1', 'The first GPS, navigation receiver and COM radio are on Essential.'],
     [
       'Transponder and starter',
-      'The G1000 supplement lists the transponder and starter on Essential [UNVERIFIED — check p.20]. Circuit availability does not indicate adequate charge for starting.',
+      'Both are on Essential. After an alternator failure the school pulls the transponder breaker to save the battery. School procedures [UNVERIFIED — check p.28, 37]. Power at the circuit does not mean enough charge for a start.',
     ],
     [
       'Flaps and pitot heat',
@@ -117,7 +117,7 @@ const groups = {
     ['Remote avionics fan', 'Cooling blower for the remote avionics.'],
     ['Display fans', 'Cooling for both screens is on Main even though the PFD itself is on Essential.'],
     ['Electric fuel pump', 'Main power is required for the electric auxiliary pump.'],
-    ['Taxi light', 'This light loses its supply with Main.'],
+    ['Taxi and instrument lights', 'Both lose their supply with Main. The flood light stays.'],
     ['Position lights', 'Exterior position lights are on Main.'],
     ['Strobe lights', 'The strobe circuit depends on Main.'],
   ],

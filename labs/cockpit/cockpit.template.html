@@ -55,7 +55,7 @@ __panel.html__
 <div class=row id=trace><small>LIVE DATA PATHS</small><p id=legend>Mint · available　 Red · interrupted　 Gray · hidden</p></div>
 <div class=scroll><svg id=net viewBox="0 0 780 238"></svg></div><p id=detail></p></section>
 <aside><small>OBSERVATIONS</small><h2 id=title></h2><p id=note></p><div><small>ENGINE HISTORY　/　20 s</small><svg id=plot viewBox="0 0 340 118"></svg></div><p id=source></p><hr>
-<label for=answer>WHICH EVENT FITS BEST?</label><select id=answer></select><div class=row><button id=check>Check answer</button><button id=reveal>Explain</button></div><p id=result hidden></p>
+<label for=answer>WHICH EVENT FITS BEST?</label><select id=answer></select><div class=row><button id=check>Check answer</button><button id=reveal>Explain</button></div><div id=result hidden></div>
 </aside></main>
 <footer>Legacy G1000 study configuration · Simulated values and time · Illustrative data and map · Use the approved aircraft documents for flight.</footer>
 <dialog id=about><button onclick="this.parentNode.close()">Close</button><h2>Two screens, one engine</h2>
@@ -84,32 +84,34 @@ __panel.html__
 const $=x=>document.getElementById(x),mint='#71ebcb',red='#ff656a',blue='#84c6ff',gold='#ffc46b'
 // Every manual reference on the page carries the tag until somebody has checked it in the aircraft's documents.
 const tag=where=>' [UNVERIFIED — check '+where+']',ref=(doc,page)=>doc+', p.'+page+tag('p.'+page)
-const FM='Flight manual Rev. 10',G8='G1000 supplement 190-00492-11 Rev. 8',G13='G1000 supplement 190-00303-02 Rev. 13'
-const section3=FM+', section 3'+tag('the page')
-// name, what happens, action, source of the action
+const SP='School procedures Rev. 5',G8='G1000 supplement 190-00492-11 Rev. 8',G13='G1000 supplement 190-00303-02 Rev. 13'
+// Two pairs of cases share their steps.
+const alternator=['Circuit breakers in.','ALT switch OFF, then ON.','Still failed: ESS BUS ON.','Pull the transponder breaker.','Switch off what you do not need.','Land within 30 minutes.','Attitude on the PFD lost: HORIZON EMERGENCY ON.']
+const backup=['Push the red DISPLAY BACKUP button. It must stand OUT, also when the backup display came by itself.','Fly with the display that works.','Normal mode again: one try at most, button IN. It flashes or stays in backup: button OUT.']
+// name, what happens, steps of the action, source of the steps, how many of the first steps are memory items
 const cases=[
 ['Normal cruise','All displayed sources are available. Toggle Display backup to compare the layout on each screen.'],
-['Oil pressure loss','The scenario couples declining engine oil pressure to reduced hub pressure. Pitch tends finer and RPM rises. Later oil heating is an assumed secondary cue.','Compare with the oil temperature. Temperature rising or a warning: less power, land as soon as possible. Expect the engine to fail.',ref(FM,'3-7 to 3-8')],
-['Oil pressure sensor bias','The oil pressure channel reads falsely low. Its data link is still valid. Other values stay steady in this example. A plausible number can still be wrong.','Compare with the oil temperature. With a warning, still use less power and land as soon as possible.',ref(FM,'3-7 to 3-8')],
-['Loss of combustion','Fuel flow ceases in this example. Exhaust temperature drops, RPM decays and the propeller windmills. Electrical generation is assumed lost here; a windmilling engine may keep the alternator turning. A lit display alone says little about engine power.','Set the glide speed and choose a field. With enough height, restart: 80 KIAS, fullest tank, ignition BOTH, fuel pump ON, alternate air OPEN.',ref(FM,'3-12 to 3-13')],
-['Cylinder misfire','One cylinder loses combustion. Compare its exhaust temperature with the other three. The shaft continues rotating and the model reports roughness.','Check fuel pump, tank, engine levers and alternate air. Ignition BOTH. Do not try single magnetos.',ref(FM,'3-6 to 3-7')],
-['Alternator offline','The battery carries the load and bus voltage falls. Both displays remain powered during this short example. Endurance is outside this model.','Circuit breakers in. ALT switch OFF, then ON. Still failed: ESS BUS ON, if installed. Switch off what you do not need. Land within 30 minutes.',ref(G13,'20, 22, 38')],
-['GEA data unavailable','Engine and electrical readings disappear together while flight instruments remain available. A missing value differs from a measured zero.','Set power by lever position and engine sound.',ref(G13,'20 to 24')],
-['Air data unavailable','Airspeed, pressure altitude and vertical speed are unavailable. Attitude remains usable in this isolated example. Altitude reporting to ATC is likely lost too.','Use the standby airspeed indicator and altimeter. Land as soon as practical.',ref(G13,'24')],
-['AHRS output lost','Attitude and heading disappear together. The ADC still supplies airspeed and altitude.','Use the standby attitude indicator and compass. The course pointer points straight up; read the course in its window.',ref(G8,'3-9')],
-['PFD failure','The MFD combines flight and engine information. The affected GIA 1 radio path is flagged.','Press the red DISPLAY BACKUP button.',ref(G13,'20 to 24')],
-['MFD failure','The PFD combines flight and engine information. The affected GIA 2 radio path is flagged.','Press the red DISPLAY BACKUP button.',ref(G13,'20 to 24')],
-['Heading unavailable','Magnetic heading is lost with the GMU input in this example. Attitude is retained. Compare a complete AHRS output loss.','Steer by the compass. The course pointer points straight up; read the course in its window.',ref(G8,'3-9')],
-['High fuel pressure','Fuel pressure rises past 35 psi in the script. Compare the FUEL gauge with the PFD warning. Fuel flow stays steady.','Flight manual, section 3.',section3],
-['High oil temperature','The temperature enters the caution and then prohibited band with pressure unchanged. Compare with Oil pressure loss.','Check the oil pressure. Low: follow the low oil pressure steps. Green: use less power.',ref(FM,'3-9 to 3-10')],
-['Hot cylinder','Cylinder 2 CHT climbs while its EGT stays near baseline. This scripted divergence cannot identify a cause.','Check the mixture and enrich it if necessary. Check the oil temperature. Use less power. No improvement: land at the nearest suitable airfield.',ref(FM,'3-9 to 3-10')],
-['Propeller overspeed','RPM rises through 2,700 and then 2,780. Compare the arc with the delayed legend change in the school training manual, section 1.4'+tag('the page of 1.4')+'.','Control RPM with the throttle. Not above 2,700.',ref(FM,'7-19 to 7-20')],
-['Low left tank','The left tank indication changes to 2 gallons in this example. The independent totalizer can disagree with a gauge. This is a simulated indication change, not a fuel burn rate. The tanks now differ by 15 gallons. The limit is 10 gallons: '+ref(G8,'23')+'.','Select the fuller tank: fuel pump ON, turn the selector, pump OFF.',ref('School procedures','4 to 10')],
-['Starter stays engaged','STARTER ENGD shows while the engine runs. Engine values stay normal. The starter runs although the key is not at START.','Throttle idle, mixture idle cut-off, ignition OFF.','Message: '+ref(G13,'14')+'. Steps: '+FM+', section 3.7.2 (c)'+tag('the page of 3.7.2 (c)')+'.'],
-['Door not locked','DOOR OPEN shows. A canopy, the rear door or the baggage door is not closed and locked.','On the ground: close it before take-off. In flight: flight manual, section 3.','Message: '+ref(G13,'12 to 14')+'. In flight: '+section3+'.'],
-['Pitot heat fails in icing','The pitot heat fails in icing and PITOT FAIL shows. After some seconds the airspeed slowly becomes wrong. The engine power does not change. PITOT OFF would mean that the heat is switched off.','Leave the icing area. Alternate static OPEN, emergency windows closed. Alternate air OPEN. Compare with the standby airspeed indicator, which uses the same pitot head.',ref(G13,'21, 24')],
-['Alternator failed, ESS BUS ON','The alternator fails: ALTERNATOR and LOW VOLTS show. ESS BUS ON takes away the MFD, COM 2, GPS and NAV 2. The electric fuel pump and audio panel go too. COM 1 works in the pilot headset.','Circuit breakers in. ALT switch OFF, then ON. Still failed: ESS BUS ON. Land within 30 minutes.',ref(G13,'20, 22, 38')],
-['Electrical smoke','The displays look normal at first. The emergency switch goes ON, then the master OFF: both displays go dark. Standby airspeed, altimeter and compass need no electrical power. The standby horizon and flood light run from the emergency battery, about 1 h 30 min.','Emergency switch ON, electric master OFF, cabin heat OFF, emergency windows open. Then find the fault with the ESS BUS switch, if installed.',ref(G8,'3-3 to 3-4')]]
+['Oil pressure loss','The scenario couples declining engine oil pressure to reduced hub pressure. Pitch tends finer and RPM rises. Later oil heating is an assumed secondary cue.',['Compare with the oil temperature and the cylinder head temperature.','A warning, or a temperature that rises: least power that keeps you flying. Land as soon as possible. Expect the engine to fail.','RPM is high: set it with the throttle.','Near zero with vibration, noise, smoke or oil loss: engine off, emergency landing.'],ref(SP,'10, 14')],
+['Oil pressure sensor bias','The oil pressure channel reads falsely low. Its data link is still valid. Other values stay steady in this example. A plausible number can still be wrong.',['Compare with the oil temperature and the cylinder head temperature. Normal and no warning: probably the indication. Keep watching them.','A warning shows. Treat it as real: least power that keeps you flying, land as soon as possible.'],ref(SP,'10, 46')],
+['Loss of combustion','Fuel flow ceases in this example. Exhaust temperature drops, RPM decays and the propeller windmills. Electrical generation is assumed lost here; a windmilling engine may keep the alternator turning. A lit display alone says little about engine power.',['80 KIAS.','Fullest tank.','Ignition BOTH.','Mixture as the altitude needs it.','Electric fuel pump ON.','Alternate air OPEN.','No start: mixture LEAN.','Mixture slowly forward until the engine starts.','Still no start: flaps UP, glide speed, emergency landing.'],ref(SP,'18'),8],
+['Cylinder misfire','One cylinder loses combustion. Compare its exhaust temperature with the other three. The shaft continues rotating and the model reports roughness.',['60 to 76 KIAS for your mass.','Electric fuel pump ON. Check the selected tank.','Check the engine instruments, the throttle and the RPM lever.','Mixture for smooth running.','Alternate air OPEN.','Ignition BOTH.','Try other settings of throttle, RPM and mixture.','Not enough power: emergency landing.'],ref(SP,'9')],
+['Alternator offline','The battery carries the load and bus voltage falls. Both displays remain powered during this short example. Endurance is outside this model.',alternator,ref(SP,'37')],
+['GEA data unavailable','Engine and electrical readings disappear together while flight instruments remain available. A missing value differs from a measured zero.',['Set the power by lever position, engine sound and airspeed.','Watch everything else that tells you how the engine runs.','Take the fuel flow for your power setting from the tables of the flight manual.'],ref(SP,'45')],
+['Air data unavailable','Airspeed, pressure altitude and vertical speed are unavailable. True airspeed, outside temperature and wind are lost too. Attitude remains usable in this isolated example. Altitude reporting to ATC is likely lost.',['Use the standby airspeed indicator and altimeter.','Land as soon as practical at a suitable airport.'],ref(SP,'44')],
+['AHRS output lost','Attitude and heading disappear together. The ADC still supplies airspeed and altitude. The course pointer points straight up.',['Use the standby attitude indicator, the compass and the map.','Set the course in its digital window.'],ref(SP,'44')],
+['PFD failure','The MFD combines flight and engine information. The affected GIA 1 radio path is flagged.',backup,ref(SP,'43')],
+['MFD failure','The PFD combines flight and engine information. The affected GIA 2 radio path is flagged.',backup,ref(SP,'43')],
+['Heading unavailable','Magnetic heading is lost with the GMU input in this example. Attitude is retained. The course pointer points straight up. Compare a complete AHRS output loss.',['Steer by the compass.','Set the course in its digital window.'],ref(G8,'3-9')],
+['High fuel pressure','Fuel pressure rises past 35 psi in the script. Compare the FUEL gauge with the PFD warning. Fuel flow stays steady.',['The school has no list for this warning. Use the flight manual, section 3.'],'Flight manual Rev. 10, section 3'+tag('the page')],
+['High oil temperature','The temperature enters the caution and then prohibited band with pressure unchanged. Compare with Oil pressure loss.',['Compare the cylinder head and exhaust gas temperature. Both normal: probably the indication. A steady 26 °F or 317 °F means a failed sensor.','One is high too: check the oil pressure. Low: go to the steps for low oil pressure.','Oil pressure green: enrich the mixture if necessary, less power.','No improvement: nearest suitable airfield.'],ref(SP,'12')],
+['Hot cylinder','Cylinder 2 CHT climbs while its EGT stays near baseline. This scripted divergence cannot identify a cause.',['Check the mixture. Enrich it if necessary.','Check the oil temperature. If it is high too, check the oil pressure.','Oil pressure green: less power.','No improvement: nearest suitable airfield. Be ready for an emergency landing.'],ref(SP,'13')],
+['Propeller overspeed','RPM rises through 2,700 and then 2,780. Compare the arc with the delayed legend change in the school training manual, section 1.4'+tag('the page of 1.4')+'.',['Check the friction of the levers.','Check the oil pressure. Low: go to the steps for low oil pressure.','Oil pressure normal: pull the RPM lever back and listen.','You hear RPM fall: the indication is wrong.','You hear no change: the governor has failed. Set RPM with the throttle.'],ref(SP,'14')],
+['Low left tank','The left tank indication changes to 2 gallons in this example. The independent totalizer can disagree with a gauge. This is a simulated indication change, not a fuel burn rate. The tanks now differ by 15 gallons. The limit is 10 gallons.',['Electric fuel pump ON.','Fuel selector to the fuller tank.','Pump OFF. From 5,000 ft density altitude it stays ON.'],ref(SP,'91')],
+['Starter stays engaged','STARTER ENGD shows while the engine runs. Engine values stay normal. The starter runs although the key is not at START.',['Throttle IDLE.','Mixture LEAN. The engine stops.','Ignition OFF.','Master switch OFF.','End the flight preparation.'],ref(SP,'39')],
+['Door not locked','DOOR OPEN shows. A canopy, the rear door or the baggage door is not closed and locked.',['On the ground: close and latch it before take-off.','In flight: slow down at once, below 140 KIAS.','Look at the canopy and the rear door.','Never try to lock the rear door in flight.','Land at the next suitable airfield.'],ref(SP,'41, 85')],
+['Pitot heat fails in icing','The pitot heat fails in icing and PITOT FAIL shows. After some seconds the airspeed slowly becomes wrong. The engine power does not change. The standby airspeed indicator uses the same probe, so it is wrong too. PITOT OFF would mean that the heat is switched off.',['Leave the icing area: change altitude or turn back.','Alternate static OPEN, if installed. Emergency windows closed.','Cabin heat ON, air distributor to the canopy.','Raise RPM: less ice on the propeller.','Alternate air OPEN.','You expect an emergency: tell ATC.'],ref(SP,'35')],
+['Alternator failed, ESS BUS ON','The alternator fails: ALTERNATOR and LOW VOLTS show. ESS BUS ON takes away the MFD, COM 2, GPS and NAV 2, the electric fuel pump, the audio panel and most lights. COM 1 works in the pilot headset. Later the transponder breaker is pulled to save the battery.',alternator,ref(SP,'28 to 29, 37')],
+['Electrical smoke','The displays look normal at first. The HORIZON EMERGENCY switch goes ON, then the master OFF: both displays go dark. Standby airspeed, altimeter and compass need no electrical power. The standby horizon and flood light run from the emergency battery, about 1 h 30 min.',['HORIZON EMERGENCY ON.','Master switch OFF.','Cabin heat OFF.','Emergency windows open if required.','Fly by the standby instruments.','Land as soon as possible.','You need equipment, first try: battery ON, ESS BUS ON.','Smoke stays, second try: ALT ON, ESS BUS OFF, pull the breakers BATT and ESS TIE.'],ref(SP,'27 to 28'),6]]
 let k=0,t=0,playing=false,blind=false,back=false,pick=1,last=0
 __instruments.js__
 const text=(x,y,str,col='white',sz=14,align='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+sz+'" text-anchor="'+align+'">'+str+'</text>'
@@ -145,7 +147,7 @@ function render(){
  drawDeck(v,combo);updatePanel(powerData(v),combo)
  $('time').value=t;$('clock').textContent=t.toFixed(1)+' s';$('backup').className=back?'on':''
  // what the pilot switched; a challenge does not tell
- const action=blind?'':essOn()?'ESS BUS ON':f!==21?'':dead()?'MASTER OFF':t>=8?'EMERGENCY SWITCH ON':'SMOKE IN THE CABIN'
+ const action=blind?'':essOn()?'ESS BUS ON'+(xpOff()?' · XPDR BREAKER OUT':''):f!==21?'':dead()?'MASTER OFF':t>=8?'EMERGENCY SWITCH ON':'SMOKE IN THE CABIN'
  $('event').textContent=action?action+(combo?' · COMPOSITE':''):combo?'COMPOSITE':f===6?'EIS DATA ×':f===7?'AIR DATA ×':f===8?'ATT / HDG ×':f===11?'HDG ×':f===5||f===20?'DISCHARGING':''
  $('backup').disabled=dead()
  if(audioWasOff!==audioOff()){audioWasOff=audioOff();audio()}
@@ -182,8 +184,9 @@ function explain(test){
  let ans=$('answer').value
  if(test&&ans===''){ $('answer').focus();return }
  playing=false;blind=false;$('scenario').value=k;$('result').hidden=false
- const [name,what,todo,source]=cases[k]
- $('result').innerHTML=(test?(+ans===k?'Correct. ':'The simulated case is '+name+'. '):'')+what+(todo?'<span class=do><b>▸ Action</b>'+todo+'</span><span class=src>'+source+'</span>':'');render()
+ const [name,what,steps,source,memory=0]=cases[k],list=(part,from)=>'<ol style="--from:'+from+'">'+part.map(x=>'<li>'+x+'</li>').join('')+'</ol>'
+ $('result').innerHTML=(test?(+ans===k?'Correct. ':'The simulated case is '+name+'. '):'')+what
+  +(steps?'<div class=do><b>▸ Action'+(memory?' <i>Memory items</i>':'')+'</b>'+(memory?list(steps.slice(0,memory),0)+'<hr>':'')+list(steps.slice(memory),memory)+'</div><span class=src>'+source+'</span>':'');render()
 }
 $('check').onclick=()=>explain(true);$('reveal').onclick=()=>explain(false)
 $('todoBtn').onclick=()=>{selectTab('study',false);explain(false);$('result').scrollIntoView({block:'nearest'})}
@@ -504,8 +507,8 @@ let former=false,schoolPage=''
 $('profile').onchange=()=>{page='MAIN';schoolPage='';lev=false;render()}
 const school=()=>$('profile').value==='school'
 // Two cases change which units have power while they run.
-const ESS_AT=12,OFF_AT=11
-const essOn=()=>k===20&&t>=ESS_AT,dead=()=>k===21&&t>=OFF_AT,audioOff=()=>essOn()||dead()
+const ESS_AT=12,XPDR_AT=16,OFF_AT=11
+const essOn=()=>k===20&&t>=ESS_AT,dead=()=>k===21&&t>=OFF_AT,audioOff=()=>essOn()||dead(),xpOff=()=>dead()||k===20&&t>=XPDR_AT
 let audioWasOff=false
 // the number of the dark screen. ESS BUS ON leaves the MFD without power, like a failed MFD
 const failed=f=>f===9||f===10?f:essOn()?10:Number($('loss').value)

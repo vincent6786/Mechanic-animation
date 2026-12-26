@@ -100,6 +100,7 @@ function xpKeys(){
 }
 let winds=false,brg=[false,false]
 function xpAction(n){
+ if(xpOff()&&['XPDR','IDENT','VFR'].includes(n))return true
  if(n==='XPDR'){closeMenu();menu='xp'}
  else if(n==='CODE'){menu='digits';xp.draft='';xp.due=now()+10000}
  else if(n==='IDENT'){if(xp.mode!=='STBY'){xp.ident=now()+18000;closeMenu()}}
@@ -125,7 +126,7 @@ function xpAction(n){
  return true
 }
 function xpDisplay(){
- if(dead())return 'XPDR off'
+ if(xpOff())return 'XPDR off'
  const draft=menu==='digits'
  // no air data means no pressure altitude to report
  return 'XPDR '+(draft?xp.draft.padEnd(4,'_'):xp.code)+' '+xp.mode+(xp.mode==='ALT'&&values(t).f===7?' ×':'')+(xp.ident>now()?' IDNT':'')

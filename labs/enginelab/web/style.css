@@ -2703,6 +2703,9 @@ aside > * {
   font-size: 12px;
   line-height: 1.35;
 }
+aside:has(#pilot:not([hidden])) #chart {
+  max-height: 82px;
+}
 #pilot dt {
   font-weight: 600;
   color: var(--mint);

@@ -37,7 +37,16 @@ const parts = {
   },
   async failures({ a, e, check }) {
     const at = (id, time) => e(`start(${id});t=${time};playing=false;render()`);
-    await check("cases[0].length===2&&cases.slice(1).every(c=>c[2]&&c[3].includes('[UNVERIFIED — check'))");
+    await check("cases[0].length===2&&cases.slice(1).every(c=>c[2].length&&c[2].every(x=>x)&&c[3].includes('[UNVERIFIED — check')&&(c[4]??0)<=c[2].length)");
+    // Every case shows its steps in order. A dashed line ends the memory items.
+    for (let id = 1; id < 22; id++) {
+      await e(`start(${id});playing=false;explain(false)`);
+      await check(`(()=>{
+        const [, , steps, , memory = 0] = cases[k], lists = [...$('result').querySelectorAll('ol')], shown = [...$('result').querySelectorAll('li')].map(x => x.textContent);
+        return shown.join('|') === steps.join('|') && !!$('result').querySelector('hr') === !!memory && lists[0].children.length === (memory || steps.length)
+          && getComputedStyle(lists.at(-1)).counterReset === 'step ' + (lists.length > 1 ? memory : 0);
+      })()`);
+    }
     // The alert colours, and engine values that stay normal with the starter engaged.
     await at(17, 16);
     await check("alerts(powerData(values(t)))[0].join()===['STARTER ENGD',warn].join()&&values(t).psi===76&&values(t).volt===28.1");
@@ -55,6 +64,14 @@ const parts = {
     await check("!$('mfd').textContent&&$('pfd').textContent.includes('MAN IN')&&$('event').textContent.startsWith('ESS BUS ON')&&$('COM1value').textContent==='×'&&!$('audio').innerHTML.includes(lime)");
     await at(20, 9);
     await check("$('mfd').textContent&&$('audio').innerHTML.includes(lime)");
+    // Pulling the transponder breaker closes its menu and leaves its keys without effect.
+    await at(20, 14);
+    await e("act(0,'XPDR')");
+    await check("menu==='xp'&&!$('xpBtn').disabled&&$('pfd').textContent.includes('XPDR 1200')");
+    await at(20, 17);
+    await check("!menu&&$('xpBtn').disabled&&$('identBtn').disabled&&$('vfrBtn').disabled&&$('pfd').textContent.includes('XPDR off')&&$('event').textContent==='ESS BUS ON · XPDR BREAKER OUT · COMPOSITE'");
+    await e("act(0,'XPDR')");
+    await check("!menu");
     await at(21, 6);
     await check("$('pfd').textContent&&$('mfd').textContent&&!alerts(powerData(values(t))).length");
     await at(21, 20);

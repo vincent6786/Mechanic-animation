@@ -148,10 +148,11 @@ function setRadioUI(){
  $(id+'value').textContent=dead()||failed(values(t).f)===9+i?'×':freq(mode,d.channels[i][1])
  }
  }
+ if(xpOff()&&(menu==='xp'||menu==='digits'))closeMenu()
  const d=menu==='digits'?['0','1','2','3','4','5','6','7','BKSP','BACK']:menu==='xp'?['STBY','ON','ALT','GND','CODE','BACK']:[]
  let html=d.map(n=>'<button data-xp="'+n+'">'+n+'</button>').join('')
  if($('digits').innerHTML!==html)$('digits').innerHTML=html
- $('identBtn').disabled=xp.mode==='STBY'||dead()
+ $('identBtn').disabled=xp.mode==='STBY'||xpOff();$('xpBtn').disabled=$('vfrBtn').disabled=xpOff()
  $('xpBtn').textContent=xpDisplay()
 }
 function updatePanel(v,combo){
