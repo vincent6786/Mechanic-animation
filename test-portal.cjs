@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, library, numbers, frame, links, names, phone, calm, signals. Without arguments all of them run at the same time.
+// Parts: map, library, numbers, flight, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
@@ -220,6 +220,8 @@ const parts={
   const steps=await p.evaluate(()=>window.history.length)
   await p.click('#jump')
   await p.click('#choices .views a[href="#lab/oil/pump"]')
+  // The switcher closes when the new view is on its way.
+  await p.waitForSelector('#switcher',{state:'hidden'})
   await p.waitForFunction(()=>document.querySelector('iframe').contentWindow.location.hash==='#pump')
   assert.equal(await p.evaluate(()=>window.history.length),steps+1)
   // Shortcuts work while the lab has the keyboard.
@@ -233,6 +235,15 @@ const parts={
   await p.keyboard.press('Enter')
   await lab(p,'Brake System')
   assert.equal(await hash(p),'#lab/brakes/taxi')
+  // A late report of the old view does not replace an address that was chosen after it.
+  await p.evaluate(()=>{
+   location.hash='lab/oil/pump'
+   window.dispatchEvent(new MessageEvent('message',{origin:location.origin,source:document.querySelector('iframe').contentWindow,data:{view:'park'}}))
+  })
+  await lab(p,'Oil System')
+  assert.equal(await hash(p),'#lab/oil/pump')
+  await p.goBack()
+  await lab(p,'Brake System')
   await p.click('#next')
   await lab(p,'Cabin Heat')
   await p.locator('body').press('[')
@@ -249,6 +260,85 @@ const parts={
   await p.click('#help')
   await p.click('#forget')
   assert.equal(await p.isVisible('#resume'),false)
+ },
+ // One flight: the steps lead through the labs, and the panel beside the lab says what to try.
+ async flight({p,base}){
+  await p.goto(base+'#flight')
+  // No step was left out because its lab or view has another name now, and every step is complete.
+  const steps=await p.evaluate(()=>legs.length)
+  assert(steps>50)
+  assert.equal(steps,await p.evaluate(()=>window.trip.phases.reduce((n,x)=>n+x.steps.length,0)))
+  assert.equal(await p.locator('#phases li').count(),steps)
+  assert.deepEqual(await p.evaluate(()=>legs.filter(l=>[l.title,l.why,l.task].some(t=>!t||t.length<9)||!/^p\.\d+( (to|and) \d+)?$/.test(l.where)).map(l=>l.key)),[])
+  await p.click('#profile a[href="#flight/cruise"]')
+  await p.waitForFunction(()=>Math.abs(document.getElementById('phase-cruise').getBoundingClientRect().top)<innerHeight*.6)
+  // A step opens its lab at its view. The panel shows the steps of the phase with the open one in full.
+  await p.click('#fly')
+  await lab(p,'Walk-around 1')
+  assert.equal(await hash(p),'#flight/walk/1')
+  assert.equal(await p.locator('#leg li').count(),9)
+  assert.equal(await p.locator('#leg .task').count(),1)
+  assert.match(await p.textContent('#leg .now'),/Ignition key out.*Try it.*UNVERIFIED/s)
+  assert.equal(await p.isVisible('#related'),false)
+  assert.equal(await p.isVisible('#legBack'),false)
+  await p.click('#legNext')
+  await lab(p,'Walk-around 2 · Fuel')
+  // The next step in the same lab changes the view and keeps the lab.
+  await p.click('#leg a[href="#flight/walk/4"]')
+  await lab(p,'Walk-around 4 · Fuel')
+  await p.goto(base+'#flight/start/3')
+  await lab(p,'Start 3 · Engine Starting')
+  await p.evaluate(()=>document.querySelector('iframe').dataset.same='yes')
+  await p.click('#legNext')
+  await p.waitForFunction(()=>document.querySelector('iframe').contentWindow.location.hash==='#engage')
+  assert.equal(await p.getAttribute('iframe','data-same'),'yes')
+  // The guided tour of the lab does not leave the view of the step.
+  await p.goto(base+'#flight/runup/2')
+  await lab(p,'Run-up 2 · Fuel')
+  await p.waitForFunction(()=>shown==='aircraft'&&!held)
+  const inside=p.frameLocator('#stage iframe')
+  await p.waitForTimeout(6000)
+  assert.match(await inside.locator('#play').getAttribute('aria-label'),/^Play/)
+  assert.equal(await p.evaluate(()=>shown),'aircraft')
+  // The reader may look at other views. The address stays at the step, so a new load opens the step again.
+  await inside.getByRole('button',{name:'Pumps',exact:true}).first().click()
+  await p.waitForFunction(()=>shown==='supply')
+  assert.equal(await hash(p),'#flight/runup/2')
+  // Keys: ] next step, [ previous step, also while the lab has the keyboard. A new phase follows the last step.
+  await inside.locator('body').press(']')
+  await lab(p,'Run-up 3 · Flight Controls')
+  await p.keyboard.press('[')
+  await lab(p,'Run-up 2 · Fuel')
+  await p.goto(base+'#flight/runup/8')
+  await lab(p,'Run-up 8 · G1000')
+  assert.match(await p.textContent('#legNext'),/Take-off and climb/)
+  await p.click('#legNext')
+  await lab(p,'Take-off and climb 1')
+  // Back to the page: the last step has the keyboard, and the button goes on from there.
+  await p.click('#return')
+  await p.waitForFunction(()=>!document.querySelector('iframe'))
+  assert.equal(await p.evaluate(()=>document.activeElement.hash),'#flight/takeoff/1')
+  assert.match(await p.textContent('#fly'),/Continue: Take-off and climb, step 1/)
+  assert.match(await p.textContent('#flown'),new RegExp('^9 of '+steps))
+  await p.reload()
+  assert.equal(await p.locator('#phases a.done').count(),9)
+  await p.click('[data-page=hangar]')
+  assert.match(await p.textContent('#begin'),/Continue the flight/)
+  assert.equal(await p.getAttribute('#begin','href'),'#flight/takeoff/1')
+  // The last step ends the flight. A step that does not exist opens the page.
+  await p.goto(base+'#flight/landing/7')
+  await lab(p,'Landing and shutdown 7')
+  assert.equal(await p.textContent('#legNext span'),'Finish')
+  await p.click('#legNext')
+  await p.waitForFunction(()=>!document.querySelector('iframe')&&location.hash==='#flight')
+  await p.goto(base+'#flight/landing/99')
+  await p.waitForSelector('#phases')
+  assert.equal(await p.locator('iframe').count(),0)
+  // Outside a flight the lab has its normal bar again.
+  await p.goto(base+'#lab/fuel/servo')
+  await lab(p,'Fuel & Injection')
+  assert.equal(await p.isVisible('#leg'),false)
+  assert.equal(await p.isVisible('#next'),true)
  },
  // Unknown addresses fall back, Back works, lessons keep their case number.
  async links({p,base}){
@@ -356,6 +446,29 @@ const parts={
   await p.goto(p.url().split('#')[0]+'#numbers')
   await p.waitForSelector('#all article')
   assert.equal(await wide(),0)
+  // A step of the flight stands above the lab. The lab keeps its upright layout, and the page scrolls when the screen is short.
+  await p.setViewportSize({width:375,height:600})
+  await p.goto(p.url().split('#')[0]+'#flight')
+  await p.reload()
+  assert.equal(await wide(),0)
+  await p.goto(p.url().split('#')[0]+'#flight/runup/6')
+  await lab(p,'Run-up 6')
+  assert.equal(await wide(),0)
+  assert(await p.$$eval('#leg .where *,#leg .go a,#leg .task',all=>all.every(e=>{const r=e.getBoundingClientRect();return r.right<=innerWidth&&r.bottom<innerHeight/2})),'step does not fit')
+  assert((await p.locator('#stage').boundingBox()).height>=590)
+  assert.equal(await p.isVisible('#leg .why'),false)
+  await p.tap('#legMore')
+  assert.equal(await p.isVisible('#leg .why'),true)
+  await p.evaluate(()=>window.scrollTo(0,999))
+  assert.equal(await p.evaluate(()=>Math.round(document.querySelector('.bar').getBoundingClientRect().top)),0)
+  // The next step starts at the top again. The explanation stays open. The simulator scrolls to its instruments, the step stays on screen.
+  await p.goto(p.url().split('#')[0]+'#flight/runup/8')
+  await lab(p,'Run-up 8')
+  await p.waitForFunction(()=>shown==='dials'&&!held)
+  assert.equal(await p.evaluate(()=>scrollY),0)
+  assert.equal(await p.isVisible('#leg .why'),true)
+  await p.tap('#legNext')
+  await lab(p,'Take-off and climb 1')
  },
  // Another site may show a lab in a sandboxed frame. There a page cannot reach into its inner frame.
  async sandbox({p,base}){

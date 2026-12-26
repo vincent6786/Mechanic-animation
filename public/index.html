@@ -20,6 +20,7 @@
 <a class="logo" href="#hangar"><img src="mark.svg" alt=""><strong>DA40</strong> Systems Lab</a>
 <nav aria-label="Primary">
 <a href="#hangar" data-page="hangar"><i data-icon="hangar"></i>Hangar</a>
+<a href="#flight" data-page="flight"><i data-icon="flight"></i>Flight</a>
 <a href="#saved" data-page="saved"><i data-icon="save"></i>Saved<span id="savedCount"></span></a>
 <a href="#numbers" data-page="numbers"><i data-icon="clip"></i>Numbers</a>
 <a href="#resources" data-page="resources"><i data-icon="book"></i>Resources</a>
@@ -47,7 +48,8 @@
 <h1>DA40-180</h1>
 <p>Lycoming IO-360-M1A <b>·</b> Garmin G1000</p>
 <div class="actions">
-<a class="primary btn" href="#lab/aircraft"><i data-icon="cube"></i>Explore in 3D</a>
+<a class="primary btn" id="begin" href="#flight"><i data-icon="flight"></i><span>Start a flight</span></a>
+<a class="btn" href="#lab/aircraft"><i data-icon="cube"></i>Explore in 3D</a>
 <a class="btn" href="#lab/g1000"><i data-icon="panel"></i>Open G1000</a>
 </div>
 <a id="resume" hidden></a>
@@ -65,6 +67,14 @@
 </div>
 <div id="told" class="unseen" role="status"></div>
 <div id="cards"></div>
+</section>
+<section class="wrap" id="flight" hidden>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="flightTitle" tabindex="-1">One flight, step by step</h2>
+<p>From the walk-around to shutdown, in the order of the school’s procedures. Each step opens the lab view that shows what happens inside the aircraft. This is a selection for study. In the aircraft, use the school’s checklists.</p>
+<div class="tasks"><a class="primary btn" id="fly"></a><span id="flown"></span></div>
+<div id="profile"></div>
+<div id="phases"></div>
 </section>
 <section class="wrap" id="numbers" hidden>
 <div class="eyebrow">DA40-180 · G1000</div>
@@ -135,6 +145,8 @@
 </div>
 </div>
 <div id="work">
+<aside id="leg" aria-label="Step of the flight" hidden></aside>
+<p id="legSaid" class="unseen" role="status"></p>
 <aside id="sheet" aria-labelledby="sheetTitle" hidden>
 <div class="top"><h2 id="sheetTitle" tabindex="-1">Numbers and checks</h2><button class="icon" id="sheetClose" aria-label="Close numbers and checks" title="Close"><i data-icon="close"></i></button></div>
 <div class="body">
@@ -154,6 +166,7 @@
 <dialog id="guide"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button>
 <h2>Using the lab</h2>
 <h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
+<h3>Fly one flight</h3><p>The page Flight goes from the walk-around to shutdown, in the order of the school’s procedures. Each step opens a lab view and says what to try there. Next step or the key <kbd>]</kbd> goes on, <kbd>[</kbd> goes back.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
 <h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>

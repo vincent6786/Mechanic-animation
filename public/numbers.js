@@ -1,5 +1,6 @@
 'use strict'
 // Numbers and checks for every lab. The portal shows them beside an open lab and on the page #numbers.
+// At the end of the file: window.trip, the steps of one flight for the page #flight.
 //
 // To correct a value, edit it here and commit. Nothing has to be rebuilt.
 //
@@ -228,3 +229,83 @@ window.sheets={
   checks:[],
   fails:[displays[1],displays[2]]}
 }
+
+// ------------------------------------------------------------------ one flight, step by step
+// The page #flight. Each step opens a lab view, with the step beside it.
+//
+//   phase  {id, name, pages, level, steps}. level is the height in the picture of the flight, from 0 to 1.
+//   step   [what you do, what happens inside, 'lab id/view', what to try there, page]
+//
+// To check a lab id or view, open the lab in the browser. The address ends in both, as in #lab/fuel/supply.
+// This is a selection in our own words, in the order of the school's procedures. It does not replace the checklist.
+window.trip={doc:SCHOOL,phases:[
+ {id:'walk',name:'Walk-around',pages:'p.70 to 75',level:0,steps:[
+  ['Ignition key out','A magneto makes its spark without a battery. The OFF position grounds both magnetos. If a grounding wire is broken, a turn of the propeller by hand can fire a cylinder.','ignition/mag','Drag the ringed magnet round. The cam opens the breaker points once per turn.','p.70 and 75'],
+  ['Read the fuel gauge, then measure','The level probe ends at 17 gallons, but the tank holds 20.6. A reading of 17 can mean anything above it. Measure, or plan with 17.','fuel/supply','Select the label Level probe. Then step a tank from Has fuel to Empty.','p.70 to 71'],
+  ['Tyres, brake lines, slip marks','Main wheels 36 PSI, nose wheel 29 PSI. A wet brake line means that the caliper loses fluid. The slip marks show whether the tyre has turned on its rim.','brakes/disc','Drag the ringed piston. The linings close on the disc.','p.72 to 75'],
+  ['Drain both tanks and the gascolator','Water and dirt are heavier than fuel and collect at the lowest points. The sample shows them before the engine gets them.','fuel/supply','Open the three drains: one below each tank and one below the gascolator.','p.72 to 75'],
+  ['Test the stall warning by suction','Close to the stall, the pressure at a small hole in the left wing leading edge drops. Suction on that hole does the same, and the horn sounds.','aero/flow','Choose Attached, then Near stall. Compare the air around the leading edge.','p.72'],
+  ['Pitot cover off, openings clear','One probe below the left wing feeds the G1000 and the standby instruments. An insect in the front opening is enough to lose the airspeed.','pitot/probe','Drag the red cap onto the pitot opening and watch the airspeed.','p.72'],
+  ['Check the control surfaces and hinges','Rods connect the ailerons and the elevator to the stick. Cables connect the rudder to the pedals. Nothing may block them, and every safety pin must be in place.','controls/path','Drag an aileron. The rods and both sticks follow.','p.73 to 74'],
+  ['Read the oil dipstick','At least 4 quarts for VFR and 6 for IFR. The pump draws its oil from the sump. If the level is too low, it draws air and the pressure falls.','oil/system','Select Trace oil and follow one round from the sump and back.','p.74'],
+  ['Shake each propeller blade','The blade turns in a bearing inside the hub. More than 3 mm of shake or 2° of play points to a worn or loose part in there.','governor/root','Select Bearing balls, then Ferrule. They hold the blade in the hub.','p.74']]},
+ {id:'before',name:'Before the start',pages:'p.76',level:0,steps:[
+  ['RPM lever HIGH RPM','Without oil pressure, a spring holds the blades at fine pitch. The lever at HIGH RPM asks for the same, so the propeller is easy to turn.','propeller/hub','Select Underspeed. Oil leaves the hub and the spring moves the blades to finer pitch.','p.76'],
+  ['Alternate air CLOSED','Closed, the engine breathes through the paper filter. Open, it takes warm, unfiltered air from the engine bay.','induction/valve','Drag the ringed lever and watch the openings line up.','p.76'],
+  ['Alternate static valve CLOSED','Open, the instruments take the static pressure from the cabin. It is usually a little lower there, so altitude and airspeed read too high.','pitot/instruments','Open the ringed valve and compare altitude and airspeed with before.','p.76'],
+  ['Avionics master and ESS BUS OFF, battery ON','The starter takes a very large current, and the voltage dips. The avionics bus stays off until the engine runs.','electrical/system','Choose Battery only. Then switch the avionics master and see what gets power.','p.76'],
+  ['Fuel selector on the fullest tank','There is no BOTH. The engine draws from one wing at a time, and you choose which.','fuel/supply','Turn the selector from Left to Right, then to Off. A safety catch guards OFF.','p.76']]},
+ {id:'start',name:'Start',pages:'p.78 to 79',level:0,steps:[
+  ['Electric pump ON, listen','The electric pump builds pressure while the engine stands still. Its sound is the test that it works.','fuel/supply','Switch the pump on and off. With the pump on, the bypass stays closed.','p.78'],
+  ['Mixture RICH for 3 to 5 seconds, then LEAN','The throttle is 3 cm open. Fuel sprays from the four nozzles into the intake ports and waits there. This is the prime.','starting/prime','Follow the amber lines from the divider to the four cylinders.','p.78'],
+  ['Pump OFF, propeller area clear, key to START','The key itself does not carry the starter current. It closes a relay, and the relay sends battery power to the starter.','starting/relay','Drag the key to START and watch the relay close.','p.78 to 79'],
+  ['Turn the starter for 10 seconds at most','The solenoid slides the pinion into the ring gear, then the motor turns. It gets hot quickly. Let it cool for 20 seconds, and for half an hour after six tries.','starting/engage','Drag the gold pinion into the ring gear and back.','p.78'],
+  ['It fires: mixture RICH at once, then 1,000 RPM','The engine starts on the fuel of the prime. That is gone after a few turns, so the servo must deliver before then.','starting/catch','Press Play and count the first power strokes.','p.79'],
+  ['Oil pressure green within 15 seconds','The pump gears turn with the engine and push oil to the bearings. No pressure after 15 seconds: switch the engine off.','oil/pump','Drag the drive gear round. The pockets between the teeth carry the oil.','p.79'],
+  ['Alternator ON, check the ammeter','Until now the battery fed everything. The alternator takes over and charges the battery again.','electrical/system','Change from Battery only to Normal and see where the current comes from.','p.79']]},
+ {id:'taxi',name:'Taxi',pages:'p.83 to 85',level:0,steps:[
+  ['Avionics master ON','The avionics relay closes. GIA 2 starts, with COM 2, NAV 2 and GPS 2, and the audio panel gets power.','electrical/loads','Switch the avionics master. The third column lights up.','p.83'],
+  ['Run on the other tank for one minute','The fuel in the lines keeps the engine alive for a while, even from an empty tank. One minute at 1,500 RPM proves that the new tank delivers.','fuel/supply','Select Left and step the left tank to Empty. After a moment the lines run dry.','p.83'],
+  ['Flaps UP, T/O, LDG, T/O','One electric motor moves both flaps, and a tube joins them. The light only shows what the switches report, so look at the flaps too.','controls/surface','Choose UP, T/O and LDG and compare the light with the flap.','p.83'],
+  ['Pitot heat ON, test, OFF','ON: the caution PITOT FAIL must not show. It means that the heater does not work. OFF: the caution PITOT OFF shows.','pitot/system','Switch the pitot heat on. Then pull its breaker and read the PFD.','p.83'],
+  ['Release the parking brake','The lever works a valve that kept the pressure at both wheels. When it opens, the fluid can return.','brakes/park','Choose Lock, then Pump both. Then choose Release and watch the pressure go.','p.84'],
+  ['Test the brakes as you start to roll','Each toe pedal pushes its own piston and works on its own wheel. The first metres show whether both sides hold.','brakes/system','Drag one toe pedal and follow the pressure to its wheel.','p.84'],
+  ['In the turns, check heading and slip ball','One brake is enough to start a turn, because the nose wheel turns freely. In a left turn on the ground, the heading decreases and the ball moves to the right.','brakes/taxi','Hold only the left brake. Which way does the aircraft turn?','p.84'],
+  ['Idle wanders on a hot day: 1,800 to 2,000 RPM','Hot fuel lines make vapour bubbles, and the fuel flow becomes uneven. One to two minutes at higher RPM move cooler fuel through them.','fuel/lines','Follow the four thin lines from the divider to the hot cylinders.','p.84 to 85']]},
+ {id:'runup',name:'Run-up',pages:'p.85 to 87',level:0,steps:[
+  ['Canopy and rear door closed and latched','DOOR OPEN shows on the PFD while one of them is not locked. It must be gone before you take off.','aircraft/exterior','Open the front canopy and the rear door with their ringed markers. Then close them.','p.85'],
+  ['Electric pump ON, mixture RICH, fullest tank','The electric pump stands ready in case the engine-driven pump fails during the take-off.','fuel/aircraft','Change from Left to Right and see which wing feeds the engine.','p.85 to 86'],
+  ['Controls free and correct, trim T/O','Stick to the left: the left aileron goes up and the right one goes down. This is the last chance to find a control that moves the wrong way.','controls/aircraft','Name the surfaces that must move. Then drag the dot of the control stick and look.','p.86'],
+  ['Oil at least 100 °F, then 2,000 RPM','Cold oil is thick and takes the shortcut past the cooler. As the oil warms up, the valve closes the shortcut.','oil/valve','Change from Cold to Hot. The thermal element grows and closes the bypass.','p.86'],
+  ['Magnetos: R, BOTH, L, BOTH','On one magneto, each cylinder burns from one plug only. That is slower, so the RPM falls: 175 at most, and 50 between the sides. No drop suggests that a magneto is not grounded.','ignition/switch','Turn the key to R and to L. Then choose the example No drop · L.','p.86'],
+  ['RPM lever back and forward, three times','The RPM may fall by 500 at most. Each cycle moves warm oil through the hub and shows that the governor answers.','governor/system','In the scenario list, choose Run-up check · your turn and do it yourself.','p.86'],
+  ['Throttle IDLE: 600 to 800 RPM','At idle, the air is too slow for a good measurement in the venturi. A valve linked to the throttle sets the idle fuel.','fuel/servo','Drag the throttle plate closed and watch the idle valve move with it.','p.86'],
+  ['Set both altimeters','The G1000 and the standby altimeter use the same static pressure, but each has its own pressure setting.','g1000/dials','Choose Practice: new pressure and set both.','p.86']]},
+ {id:'takeoff',name:'Take-off and climb',pages:'p.87 to 89',level:.52,steps:[
+  ['Full throttle, not abruptly: 2,680 ± 20 RPM','More power wants to turn the propeller faster. The governor makes the blades coarser and holds the RPM. If the engine does not reach it, abort the take-off.','propeller/system','Set the RPM lever to HIGH RPM, then move Engine power up.','p.87'],
+  ['Keep straight with the pedals','At full power and low speed, four effects pull the nose to the left. The right pedal holds against them.','aero/prop','Choose P-factor, Torque, Slipstream and Gyro one by one, then All.','p.88'],
+  ['Nose wheel up at 59 knots, then 67','Near the ground the wing has less drag. The aircraft can lift off before it can climb well, so let it gain speed. 67 knots is for 2,646 lb. Below 2,205 lb it is 60.','aero/ground','Go from Near surface to Clear and watch the induced drag grow.','p.88'],
+  ['Above 400 feet: flaps UP, 76 knots','The flaps helped at low speed. Now they only cost power. A higher speed also sends more cooling air through the engine.','aero/power','Select Split drag, then compare Slow with Best glide.','p.88'],
+  ['1,000 feet: 2,400 RPM, pump OFF','The governor lets oil into the hub and the blades turn coarser. The RPM falls while the throttle stays at full power.','governor/trend','Choose Select lower RPM in the scenario list. Compare RPM and blade angle.','p.88'],
+  ['From 5,000 feet density altitude: pump ON, lean','Low outside pressure makes vapour in the fuel lines, so the pump helps. Thin air needs less fuel: keep the EGT constant with the mixture.','fuel/servo','Drag the mixture plate and watch the fuel that passes.','p.89']]},
+ {id:'cruise',name:'Cruise',pages:'p.90 to 92',level:1,steps:[
+  ['Set power and 1,800 to 2,400 RPM','You choose the RPM once. When the speed changes, the governor turns the blades and the RPM stays.','governor/air','Raise True airspeed. The blade angle grows until the RPM is back at 2,400.','p.90'],
+  ['Watch cylinder heads and oil','Good for a long engine life: 150 to 400 °F at the heads and 165 to 220 °F in the oil. Air from the front inlets carries the heat away.','cooling/whole','Set Power demand high and Airspeed low. Then open Monitor and watch the CHT.','p.90 to 91'],
+  ['Lean the mixture','Best economy, up to 75 % power: lean until the engine runs rough, then enrich until it is smooth. The EGT is now at its peak. Best power: enrich until it is 100 °F lower.','g1000/multi','Scroll down to the tab Engine and choose Run sweep. The EGT rises to its peak and falls.','p.92'],
+  ['Change tanks with the pump ON','The pump keeps the pressure up while the selector passes from one tank to the other. Keep the difference within 10 gallons.','fuel/aircraft','Switch the electric pump on, then change from Left to Right.','p.91']]},
+ {id:'approach',name:'Descent and approach',pages:'p.93 to 95',level:.52,steps:[
+  ['Reduce power in small steps','The cylinder heads may cool by 50 °F per minute at most. A hot engine, a closed throttle and a fast descent together can cool them too quickly.','cooling/inlets','Set Airspeed high and pull Power demand down. Open Monitor and watch the CHT.','p.93'],
+  ['Set the avionics and brief the approach','With the wrong source selected, the needle shows a different course. Check whether the HSI follows GPS or the localizer.','nav/ils','Keep the localizer needle in the centre with small heading changes.','p.94'],
+  ['Flaps T/O below 108 knots, LDG below 91','The air load on a flap grows with the square of the speed. The limits protect the flaps and their drive.','controls/surface','Choose Flaps UP, T/O and LDG and watch the hinge line.','p.94'],
+  ['Pump ON, mixture RICH, HIGH RPM','The aircraft is now ready for a go-around. With the lever at HIGH RPM, full throttle gives full power at once.','governor/system','Move the RPM lever to HIGH RPM. The blades turn to a finer pitch.','p.94'],
+  ['Approach speed for your mass','A lighter aircraft stalls at a lower speed, so it can approach more slowly: 73 knots at 2,646 lb, 67 at 2,407 lb, 58 at 1,874 lb.','aero/power','Move Weight / reference and watch the curves shift.','p.95'],
+  ['Strong or gusty wind: fly faster','A gust can take away several knots at once. With wind from the side, lower the wing into the wind and hold the nose straight with the opposite pedal.','aero/slip','Choose Drift. Then find the bank that keeps the track on the centreline.','p.95']]},
+ {id:'landing',name:'Landing and shutdown',pages:'p.96 to 98',level:0,steps:[
+  ['Throttle IDLE, brakes as required','Just after touchdown the wings still carry a part of the weight, so the tyres grip less. Press the pedals smoothly.','brakes/master','Drag the toe pedal. The piston pushes the fluid toward the wheel.','p.96'],
+  ['Clear of the runway: pump OFF, pitot heat OFF, flaps UP','The school switches the electric pump off where it can, so that it lasts longer. Without airflow the heated probe gets very hot.','electrical/loads','Find the fuel pump and the pitot heat. Which bus feeds each of them?','p.96'],
+  ['Avionics master OFF','The avionics bus loses its power before the engine stops and the voltage falls.','electrical/system','Choose Normal and switch the avionics master on and off.','p.97'],
+  ['Ignition OFF for a moment, then BOTH','The RPM must drop at once. If the engine runs on, a grounding wire is broken and the propeller stays dangerous.','ignition/switch','Turn the key to OFF. Both leads must connect to ground.','p.97'],
+  ['Mixture LEAN stops the engine','The servo shuts off the fuel and a spring closes the divider. No fuel stays in the cylinders for an accidental start.','fuel/lines','Pull Mixture back to Idle cutoff and watch the divider close.','p.97'],
+  ['Key out, listen on 121.5','A hard landing can switch on the emergency locator transmitter. A radio on 121.5 MHz tells you.','aircraft/cutaway','Show the labels with the tag symbol, then select ELT behind the cabin.','p.97'],
+  ['Walk round once more','Look at the propeller, the tyres, the wing tips and the tail skid. Damage that you report now does not surprise the next crew.','aircraft/exterior','Turn the aircraft and find these four places.','p.98']]}
+]}

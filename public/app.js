@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id)
 const icons={
  share:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8',
  hangar:'M3 21V9l9-6 9 6v12h-4V11H7v10H3ZM7 15h10M7 19h10',
+ flight:'M3 20.500h18M3.600 10.500l3.300 3.100 12.600-4.100a1.600 1.600 0 0 0-1-3l-4.300 1.400L8 4.300l-1.900.6 4 4.200-3.600 1.200-2-1.200Z',
  save:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z',
  book:'M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v15',
  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
@@ -60,7 +61,7 @@ const systems=[
 // Views a lab can open at, as in #lab/oil/pump.
 const views={
  engine:{assembled:'Assembled',cutaway:'Cutaway',mechanism:'Mechanism'},
- starting:{relay:'Relay',engage:'Engage',crank:'Crank',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
+ starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
  induction:{system:'Intake',valve:'Alternate air',servo:'Throttle',engine:'Engine',port:'Cylinder'},
  fuel:{aircraft:'Tanks',supply:'Pumps',servo:'Servo',lines:'Divider',port:'Intake'},
  ignition:{engine:'Engine',mag:'Magneto',switch:'P-leads',bore:'Combustion'},
@@ -350,6 +351,9 @@ function card(s,found=[]){
 function library(){
  const term=$('search').value.trim(),list=words(term)
  $('savedCount').textContent=saved.size||''
+ const flying=lastLeg&&flown.size<legs.length
+ $('begin').href='#'+(flying?legHash(lastLeg):'flight')
+ $('begin').querySelector('span').textContent=flying?'Continue the flight':'Start a flight'
  $('heading').textContent=page==='saved'?'Saved systems':term?'Search results':'System library'
  $('hero').hidden=page!=='hangar'||!!term
  $('filters').innerHTML=categories.map((name,i)=>'<button data-filter="'+i+'" aria-pressed="'+(category===i)+'">'+name+'</button>').join('')
@@ -378,7 +382,7 @@ $('filters').onclick=e=>{
 $('grid').onclick=()=>layout('grid')
 $('list').onclick=()=>layout('list')
 $('search').oninput=()=>{
- if(page==='resources'){category=0;location.hash='hangar'}
+ if(['flight','resources'].includes(page)){category=0;location.hash='hangar'}
  else {if(page==='numbers')allNumbers();else library();window.scrollTo(0,0)}
 }
 // The field gets narrow on small screens.
@@ -387,7 +391,17 @@ small.onchange=hint
 hint()
 $('search').onkeydown=e=>{if(e.key==='Enter'&&page!=='numbers')$('cards').querySelector('.main')?.click()}
 $('help').onclick=()=>$('guide').showModal()
-$('forget').onclick=()=>{seen={};store('seen',seen);library();$('guide').close();say('History cleared')}
+$('forget').onclick=()=>{
+ seen={}
+ store('seen',seen)
+ flown=new Set
+ lastLeg=undefined
+ store('flight',{})
+ library()
+ if(page==='flight')flightPage()
+ $('guide').close()
+ say('History cleared')
+}
 
 // ------------------------------------------------------------------ numbers and checks
 // numbers.js holds the values and steps. The panel beside a lab shows those of one lab, the page #numbers all of them.
@@ -488,6 +502,88 @@ for(const id of ['sheet','numbers'])$(id).addEventListener('click',e=>{
 $('facts').onclick=$('sheetClose').onclick=toggleSheet
 document.querySelector('[data-page=numbers]').hidden=!window.sheets
 
+// ------------------------------------------------------------------ one flight
+// numbers.js holds the phases and steps. A step opens one view of a lab, and the panel beside the lab says what to try.
+// A step that names a lab or a view that does not exist is left out.
+const trip=window.trip?.phases??[]
+const legs=trip.flatMap(p=>p.steps.map(([title,why,at,task,where],i)=>{
+ const [id,view]=at.split('/')
+ return {p,n:i+1,key:p.id+'/'+(i+1),title,why,s:byId(id),view,task,where}
+})).filter(l=>l.s&&validTopic(l.s,l.view))
+const legHash=l=>'flight/'+l.key
+const legSource=where=>'<p class="source">'+window.trip.doc+' [UNVERIFIED — check '+where+']</p>'
+const flightLog=read('flight',{})
+// leg: the open step. held: the view in which the tour of the lab stops. shown: the view that the lab reported last.
+let leg=null,held='',shown='',brief=read('brief',innerHeight<740)
+let flown=new Set((Array.isArray(flightLog.seen)?flightLog.seen:[]).filter(k=>legs.some(l=>l.key===k))),lastLeg=legs.find(l=>l.key===flightLog.last)
+for(const el of [$('begin'),document.querySelector('[data-page=flight]')])el.hidden=!legs.length
+const badge=l=>'<i>'+(flown.has(l.key)&&l!==leg?icon('check'):l.n)+'</i>'
+function flightPage(){
+ const all=legs.length,go=lastLeg&&flown.size<all?lastLeg:legs[0],x=i=>(i+.5)/trip.length*100,y=p=>90-p.level*78
+ $('fly').href='#'+legHash(go)
+ $('fly').innerHTML=icon('flight')+(flown.size===all?'Fly again':go===legs[0]?'Start the flight':'Continue: '+go.p.name+', step '+go.n)
+ $('flown').textContent=flown.size?flown.size+' of '+all+' steps seen':all+' steps in '+trip.length+' phases'
+ // The line of the flight, with the part up to the last step in colour.
+ const line=trip.map((p,i)=>i?'C'+[(x(i-1)+x(i))/2,y(trip[i-1]),(x(i-1)+x(i))/2,y(p),x(i),y(p)].join(' '):'M0 '+y(p)+'H'+x(0)).join('')+'H100'
+ $('profile').innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ground" d="M0 90H100"/><path d="'+line+'"/>'
+  +(lastLeg?'<path class="flown" style="clip-path:inset(-9px '+(100-x(trip.indexOf(lastLeg.p)))+'% -9px 0)" d="'+line+'"/>':'')+'</svg>'
+  +trip.map((p,i)=>{
+   const own=legs.filter(l=>l.p===p),done=own.every(l=>flown.has(l.key))
+   return '<a href="#flight/'+p.id+'"'+(lastLeg?.p===p?' class="here"':done?' class="done"':'')+' style="--x:'+x(i)+'%;--y:'+y(p)/100+'"><i>'+(done?icon('check'):i+1)+'</i><span>'+p.name+'</span></a>'
+  }).join('')
+ $('phases').innerHTML=trip.map((p,i)=>{
+  const own=legs.filter(l=>l.p===p),n=own.filter(l=>flown.has(l.key)).length
+  return '<article id="phase-'+p.id+'"><div class="phase"><h3 tabindex="-1"><small>'+(i+1)+'</small>'+p.name+'</h3><p>'+(n?n+' of ':'')+own.length+' steps'+(n?' seen':'')+'</p>'+legSource(p.pages)+'</div><ol>'
+   +own.map(l=>'<li><a href="#'+legHash(l)+'"'+(flown.has(l.key)?' class="done"':'')+'>'+badge(l)+'<strong>'+l.title+'</strong><span>'+l.why+'</span><small>'+l.s.name+' · '+viewName(l.s,l.view)+icon('arrow')+'</small></a></li>').join('')+'</ol></article>'
+ }).join('')
+}
+function openLeg(l){
+ leg=lastLeg=l
+ held=l.view
+ flown.add(l.key)
+ store('flight',{last:l.key,seen:[...flown]})
+ show(l.s,l.view)
+}
+// The panel beside the lab: the steps of this phase, with the open one in full.
+function legPanel(){
+ const box=$('leg'),kept=box.contains(document.activeElement)&&document.activeElement.id
+ box.hidden=!leg
+ $('viewer').classList.toggle('flying',!!leg)
+ for(const id of ['prev','next','related'])$(id).hidden=!!leg
+ const to=leg?'flight':returnPage
+ $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
+ $('return').title=leg?'Back to all steps':to==='hangar'?'Back to the library':'Back to the page '+to[0].toUpperCase()+to.slice(1)
+ $('return').setAttribute('aria-label',$('return').title)
+ document.title=(leg?leg.p.name+' '+leg.n+' · ':'')+current.name+' · DA40 Systems Lab'
+ if(!leg){box.innerHTML='';return}
+ const i=legs.indexOf(leg),own=legs.filter(l=>l.p===leg.p),back=legs[i-1],on=legs[i+1],next=!on?'Finish':on.p===leg.p?'Next step':'Next: '+on.p.name
+ box.innerHTML='<div class="where"><strong>'+leg.p.name+'</strong><span>'+leg.n+' of '+own.length+'</span><button id="legMore">Why?'+icon('chevron')+'</button></div><ol>'
+  +own.map(l=>'<li'+(l===leg?' class="now"':flown.has(l.key)?' class="done"':'')+'><a href="#'+legHash(l)+'"'+(l===leg?' aria-current="step"':'')+'>'+badge(l)+'<span>'+l.title+'</span></a>'
+   +(l===leg?'<div class="text"><p class="why">'+l.why+'</p><p class="task"><b>Try it</b>'+l.task+'</p>'+legSource(l.where)+'</div>':'')+'</li>').join('')+'</ol><div class="go">'
+  +(back?'<a class="btn" id="legBack" href="#'+legHash(back)+'" title="Previous step ( [ )" aria-label="Previous step">'+icon('prev')+'<span>Back</span></a>':'')
+  +'<a class="btn primary" id="legNext" href="#'+(on?legHash(on):'flight')+'" title="'+next+' ( ] )" aria-label="'+next+'"><span>'+next+'</span><span class="short">'+(on?'Next':next)+'</span>'+icon('next')+'</a></div>'
+ $('legSaid').textContent=leg.p.name+', step '+leg.n+' of '+own.length+': '+leg.title
+ const more=$('legMore'),fold=()=>{
+  box.classList.toggle('brief',brief)
+  more.setAttribute('aria-expanded',String(!brief))
+ }
+ more.onclick=()=>{brief=!brief;store('brief',brief);fold()}
+ fold()
+ const list=box.querySelector('ol'),now=box.querySelector('.now')
+ list.scrollTop=now.offsetTop-list.offsetTop-26
+ if(kept!==false)($(kept)??$('legNext')).focus({preventScroll:true})
+}
+// A step names one view. The guided tour of the lab would leave it after some seconds, so it stops there.
+function stopTour(){
+ try{
+  const d=$('stage').querySelector('iframe').contentDocument,play=d.getElementById('play'),time=d.getElementById('time')
+  if(!d.querySelector('nav [data-view]')||!/^pause/i.test(play?.getAttribute('aria-label')??''))return
+  play.click()
+  // The tour of the airframe has moved the ailerons by now. At its start they are in the middle.
+  if(current.id==='aircraft'&&time){time.value=0;time.dispatchEvent(new Event('input',{bubbles:true}))}
+ }catch{}
+}
+
 // ------------------------------------------------------------------ one lab
 const neighbour=(s,step)=>systems[(systems.indexOf(s)+step+systems.length)%systems.length]
 function note(s,view){
@@ -498,16 +594,18 @@ function show(s,topic){
  const frame=$('stage').querySelector('iframe')
  // Another view of the open lab needs no reload. When the lab was opened at this same address and has moved on
  // since, the short way over an empty address makes it open the view again.
- if(current===s&&frame&&topic){try{
+ if(current===s&&frame?.dataset.ready&&topic){try{
   const at=frame.contentWindow.location,plain=at.href.split('#')[0]
   if(at.hash==='#'+topic)at.replace(plain+'#')
   at.replace(plain+'#'+topic)
+  if(shown===topic)held=''
+  legPanel()
+  window.scrollTo(0,0)
   return
  }catch{}}
  if(!current){previousScroll=scrollY;returnPage=page}
  current=s
  setTour(false)
- document.title=s.name+' · DA40 Systems Lab'
  $('home').hidden=true
  $('viewer').hidden=false
  $('jump').querySelector('span').textContent=s.name
@@ -521,13 +619,14 @@ function show(s,topic){
   $(id).title=(step<0?'Previous: ':'Next: ')+o.name+(step<0?' ( [ )':' ( ] )')
   $(id).setAttribute('aria-label',$(id).title)
  }
- sheet(read('sheet',0)&&wide.matches)
+ legPanel()
+ sheet(read('sheet',0)&&(leg?roomy:wide).matches)
  $('related').innerHTML='<small>Works with</small>'+Object.entries(related[s.id]).map(([id,why])=>'<a href="#lab/'+id+'" title="'+why+'">'+byId(id).name+'</a>').join('')
  load(s,topic)
  window.scrollTo(0,0)
 }
 // Beside the lab there is room for the panel only on a wide screen. On a small one it covers a part of the lab.
-const wide=matchMedia('(min-width: 1100px)')
+const wide=matchMedia('(min-width: 1100px)'),roomy=matchMedia('(min-width: 1500px)')
 let loadCheck
 function load(s,topic){
  const frame=document.createElement('iframe'),cover=$('loading'),start=Date.now()
@@ -539,10 +638,19 @@ function load(s,topic){
  cover.classList.remove('done')
  cover.hidden=false
  let loaded=false
+ shown=''
+ $('viewer').classList.remove('long')
  frame.onload=()=>{
   loaded=true
-  // Shortcuts keep working while the lab has the keyboard.
-  try{frame.contentWindow.addEventListener('keydown',shortcut);frame.contentWindow.focus()}catch{}
+  frame.dataset.ready=1
+  try{
+   // Shortcuts keep working while the lab has the keyboard. During a flight the keyboard stays at the step.
+   frame.contentWindow.addEventListener('keydown',shortcut)
+   if(!leg)frame.contentWindow.focus()
+   // A lab with a long page scrolls by itself, so it needs less height under the step on an upright screen.
+   const d=frame.contentDocument
+   $('viewer').classList.toggle('long',d.scrollingElement.scrollHeight>frame.clientHeight+40&&getComputedStyle(d.body).overflowY!=='hidden')
+  }catch{}
  }
  $('stage').replaceChildren(frame)
  clearInterval(loadCheck)
@@ -555,18 +663,24 @@ function load(s,topic){
   setTimeout(()=>{if(cover.classList.contains('done'))cover.hidden=true},420)
  },120)
 }
+// The address that route() has seen last.
+let routed=''
 function route(){
- const hash=location.hash.slice(1)
+ routed=location.hash
+ const hash=routed.slice(1)
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
  const [path,...parts]=hash.slice(4).split('/'),topic=parts.join('/')
+ const flight=legs.length&&hash.match(/^flight(?:\/([a-z]+)(?:\/(\d+))?)?$/),at=flight&&legs.find(l=>l.key===flight[1]+'/'+flight[2])
+ if(at){openLeg(at);return}
+ leg=null
  const s=hash.startsWith('lab/')&&byId(path)
  if(s){show(s,validTopic(s,topic)?topic:'');return}
  const numbers=window.sheets&&hash.match(/^numbers(?:\/(\w+))?$/)
- const dest=numbers?'numbers':['saved','resources'].includes(hash)?hash:'hangar'
- const left=current,restore=left&&dest===returnPage
+ const dest=flight?'flight':numbers?'numbers':['saved','resources'].includes(hash)?hash:'hangar'
+ const left=current,restore=left&&dest===returnPage,stay=!left&&page===dest
  if(!restore){
   category=0
-  if(page!=='resources'||dest!=='hangar')$('search').value=''
+  if(!['flight','resources'].includes(page)||dest!=='hangar')$('search').value=''
   part=numberParts.some(([id])=>id===numbers?.[1])?numbers[1]:'all'
  }
  if(document.fullscreenElement===$('viewer'))document.exitFullscreen().catch(()=>{})
@@ -576,8 +690,8 @@ function route(){
  $('stage').replaceChildren()
  $('viewer').hidden=true
  $('home').hidden=false
- $('catalog').hidden=['numbers','resources'].includes(page)
- for(const id of ['numbers','resources'])$(id).hidden=page!==id
+ $('catalog').hidden=['flight','numbers','resources'].includes(page)
+ for(const id of ['flight','numbers','resources'])$(id).hidden=page!==id
  document.title=page[0].toUpperCase()+page.slice(1)+' · DA40 Systems Lab'
  hint()
  document.querySelectorAll('[data-page]').forEach(a=>{
@@ -586,6 +700,16 @@ function route(){
  })
  library()
  if(page==='numbers')allNumbers()
+ if(page==='flight'){
+  // Back from a step, the page shows that step. A phase in the address scrolls to the phase.
+  flightPage()
+  const step=left&&lastLeg&&$('phases').querySelector('a[href="#'+legHash(lastLeg)+'"]'),phase=$('phase-'+flight[1])
+  if(!stay||!phase)window.scrollTo(0,0)
+  if(step&&flight[1])step.scrollIntoView({block:'center'})
+  else phase?.scrollIntoView({behavior:stay&&!calm.matches?'smooth':'auto'})
+  if(left||stay)(step||phase?.querySelector('h3')||$('flightTitle')).focus({preventScroll:true})
+  return
+ }
  window.scrollTo(0,restore?previousScroll:0)
  // The keyboard continues at the lab that was open.
  if(left)(page==='numbers'?$('all').querySelector('a[href="#lab/'+left.id+'"]')??$('numbersTitle'):$('cards').querySelector('.main[href="#lab/'+left.id+'"]')??$('results')).focus({preventScroll:true})
@@ -593,9 +717,14 @@ function route(){
 // The lab reports its lesson or view, the shell keeps the address up to date.
 window.addEventListener('message',e=>{
  if(!current||e.origin!==location.origin||e.source!==$('stage').querySelector('iframe')?.contentWindow)return
+ // The reader has just chosen something else. A late report of the old view must not replace the new address.
+ if(location.hash!==routed)return
  const topic=e.data?.view??e.data?.navigation??e.data?.lesson
  if(topic!==''&&!validTopic(current,topic))return
- window.history.replaceState(null,'','#lab/'+current.id+(topic&&'/'+topic))
+ shown=topic
+ if(!leg){window.history.replaceState(null,'','#lab/'+current.id+(topic&&'/'+topic));routed=location.hash}
+ // A lab that scrolls to a part of its page scrolls this page too. The open step stays on screen.
+ else if(held&&topic===held){held='';stopTour();window.scrollTo(0,0)}
  note(current,topic)
 })
 
@@ -631,9 +760,10 @@ $('switcher').addEventListener('keydown',e=>{
  if(i+step<0)$('find').focus()
  else all[Math.min(all.length-1,i+step)].focus()
 })
-$('return').onclick=()=>{location.hash=returnPage==='numbers'?partHash():returnPage}
+$('return').onclick=()=>{location.hash=leg?'flight/'+leg.p.id:returnPage==='numbers'?partHash():returnPage}
 $('jump').onclick=openSwitcher
-$('choices').onclick=e=>{if(e.target.closest('a'))$('switcher').close()}
+// A new address closes the switcher in route(). Closing it here as well could close one that was opened again in between.
+$('choices').onclick=e=>{if(e.target.closest('a')?.hash===location.hash)$('switcher').close()}
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await $('viewer').requestFullscreen()}catch{$('full').hidden=true}
@@ -660,7 +790,11 @@ function shortcut(e){
  if(current){
   if(typing&&typing.type!=='range')return
   if(k==='/'){e.preventDefault();openSwitcher()}
-  if(k==='['||k===']')location.hash='lab/'+neighbour(current,k==='['?-1:1).id
+  if(k==='['||k===']'){
+   const step=k==='['?-1:1,to=legs[legs.indexOf(leg)+step]
+   if(!leg)location.hash='lab/'+neighbour(current,step).id
+   else if(to||step>0)location.hash=to?legHash(to):'flight'
+  }
   if(k.toLowerCase()==='n'&&facts[current.id])toggleSheet()
   // In the lab itself, Escape belongs to the lab.
   if(k==='Escape'&&e.view===window&&!$('sheet').hidden)toggleSheet()
@@ -705,11 +839,11 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current||page==='numbers'?location.hash:page==='resources'?page:'hangar'
+ u.hash=current||['flight','numbers'].includes(page)?location.hash:page==='resources'?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
  try{
   await navigator.clipboard.writeText(u.href)
-  say(current?current.name+(view?' · '+view:'')+' link copied':page==='resources'?'Resources link copied':page==='numbers'?'Numbers link copied':'Hangar link copied')
+  say((leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',resources:'Resources',numbers:'Numbers'}[page]??'Hangar')+' link copied')
  }catch{
   $('manualLink').value=u.href
   $('linkDialog').showModal()
