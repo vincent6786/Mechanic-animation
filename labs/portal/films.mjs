@@ -7,12 +7,29 @@ import { mkdir, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.NODE_PATH ? process.env.NODE_PATH + '/' : import.meta.url)('playwright');
-// page and the button that starts its tour
+// page, then what to operate at which second: a selector is clicked, 'selector=value' sets a slider or a list.
+// 'end' is the length in seconds. Without it the film is as long as the tour of the page.
 const films = {
-  controls: ['DA40-Flight-Controls', '#play'],
-  electrical: ['DA40-Electrical', '#tour'],
-  ignition: ['DA40-Ignition', '#tour'],
-  governor: ['DA40-Propeller-Study', '#play'],
+  controls: ['DA40-Flight-Controls', { 0: '#play' }],
+  electrical: ['DA40-Electrical', { 0: '#tour' }],
+  ignition: ['DA40-Ignition', { 0: '#tour' }],
+  governor: [
+    'DA40-Propeller-Study',
+    {
+      // The demo of the page, seen from the part that acts at that moment
+      0: '#time=0 #play [data-view="prop"]',
+      2: '[data-view="system"]',
+      6: '[data-view="governor"]',
+      8: '[data-view="hub"]',
+      12: '[data-view="pump"]',
+      14: '[data-view="governor"]',
+      17: '[data-view="system"]',
+      20: '#test=loss [data-view="hub"]',
+      27: '#test=jam [data-view="trend"]',
+      34: '#test=runup [data-view="system"]',
+      end: 62,
+    },
+  ],
 };
 const out = process.env.OUT ?? '../public/films',
   fps = +(process.env.FPS ?? 15),
@@ -52,7 +69,7 @@ const plain = `aside,footer,nav,.utils,.toolbar,.toggles,#hint,.kit-grips,.kit-t
   main{grid-template-columns:minmax(0,1fr)!important;flex:1;min-height:0!important;height:auto!important}`;
 const browser = await chromium.launch();
 for (const id of names) {
-  const [page, start] = films[id],
+  const [page, script] = films[id],
     file = `${out}/${page}.mp4`,
     p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   p.on('pageerror', (e) => console.error(id, e.message));
@@ -61,14 +78,25 @@ for (const id of names) {
   await p.waitForFunction(() => document.getElementById('loader')?.hidden ?? true, null, { timeout: 40000 });
   await p.addStyleTag({ content: plain });
   await p.waitForTimeout(1500);
-  const seconds = +(process.env.SECONDS ?? (await p.evaluate(() => document.getElementById('time').max)));
-  await p.evaluate((button) => {
+  const seconds = +(process.env.SECONDS ?? script.end ?? (await p.evaluate(() => document.getElementById('time').max)));
+  await p.evaluate(() => {
     dispatchEvent(new Event('resize'));
     window.film.start();
-    document.querySelector(button).click();
-  }, start);
+  });
   const video = spawn('ffmpeg', `-v error -y -f image2pipe -framerate ${fps} -c:v mjpeg -i - -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart ${file}`.split(' '), { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < seconds * fps; i++) {
+    if (script[i / fps])
+      await p.evaluate((actions) => {
+        for (const action of actions.split(' ')) {
+          const [, selector, value] = /^(#\w+)=(.*)$/.exec(action) ?? [0, action],
+            element = document.querySelector(selector);
+          if (value === undefined) element.click();
+          else {
+            element.value = value;
+            for (const type of ['input', 'change']) element.dispatchEvent(new Event(type, { bubbles: true }));
+          }
+        }
+      }, script[i / fps]);
     await p.evaluate((ms) => window.film.step(ms), 1000 / fps);
     if (!video.stdin.write(await p.screenshot({ type: 'jpeg', quality: 93 }))) await once(video.stdin, 'drain');
   }

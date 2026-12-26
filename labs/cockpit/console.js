@@ -17,6 +17,56 @@ function syncInputs(){
  }
  $('time').style.setProperty('--frac',5*t+'%')
 }
+// The three round standby instruments. They read the flight itself, so a G1000 fault does not reach them.
+const polar=(r,a)=>xy(r,a-90)
+function sbyFace(face){
+ return circle(0,0,98,'#35495a')+circle(0,0,94,'#0a1017')+circle(0,0,88,'#111820','#82909b',2)+face
+}
+const sbyNeedle=(a,len,w,c=white)=>'<g class="needle" transform="rotate('+a+')">'+path('M0 14V'+-len,c,w)+'</g>'+circle(0,0,6,'#82909b')
+function sbyTicks(n,from,step,label){
+ let s=''
+ for(let i=0;i<n;i++){
+  const a=from+i*step,major=i%5===0
+  s+=path('M'+polar(84,a)+'L'+polar(major?73:78,a),white,major?2:1)
+  const name=label(i)
+  if(name!==''){const [x,y]=polar(60,a);s+=text(x,y+4,name,white,12)}
+ }
+ return s
+}
+function airspeedDial(ias){
+ const at=v=>v*1.5-150,band=(r,lo,hi,c,w)=>path('M'+polar(r,at(lo))+'A'+r+' '+r+' 0 '+(at(hi)-at(lo)>180?1:0)+' 1 '+polar(r,at(hi)),c,w)
+ return sbyFace(band(82,52,129,green,6)+band(82,129,178,yellow,6)+band(76,49,91,white,4)+path('M'+polar(68,at(178))+'L'+polar(87,at(178)),warn,4)
+  +sbyTicks(41,-150,7.5,i=>i%4?'':i*5)+text(0,38,'KIAS',gray,11)+sbyNeedle(at(clamp(ias,0,200)),72,4))
+}
+function attitudeDial(){
+ const k=3
+ let card=box(-200,-260,400,260,'#2f74c0')+box(-200,0,400,260,'#6d4524')+box(-200,-1,400,2,white)
+ for(let p of [-20,-15,-10,-5,5,10,15,20]){
+  const w=p%10?10:22
+  card+=box(-w,-p*k-1,2*w,2,white)
+  if(!(p%10))card+=text(-w-11,-p*k+4,Math.abs(p),white,10)+text(w+11,-p*k+4,Math.abs(p),white,10)
+ }
+ let marks=''
+ for(let a of [-60,-45,-30,-20,-10,0,10,20,30,45,60])marks+=path('M'+polar(a%30?79:74,a)+'L'+polar(87,a),white,a?2:3)
+ return sbyFace('<clipPath id="ball"><circle r="87"/></clipPath><g clip-path="url(#ball)"><g id="horizonCard" transform="rotate('+(-sim.bank)+')"><g transform="translate(0 '+sim.pitch*k+')">'+card+'</g>'+path('M0 -73l-7 13h14Z',white,1,white)+'</g></g>'
+  +marks+path('M-52 0h30l10 9M52 0h-30l-10 9',yellow,4)+circle(0,0,4,yellow))
+}
+function altimeterDial(alt){
+ return sbyFace(sbyTicks(50,0,7.2,i=>i%5?'':i/5)+text(0,-24,'ALT · FT',gray,11)+rect(16,-10,46,20,3,ink,'#82909b')+text(39,5,baro.toFixed(2),white,12)
+  +sbyNeedle(alt/10000*360,42,7,'#c4d4df')+sbyNeedle(alt%1000*.36,76,3))
+}
+const gauges=[
+ ['airspeed','Airspeed','Pitot and static pressure. No electrical power.'],
+ ['attitude','Attitude','Electric gyro. The emergency battery drives it for about 1 h 30 min.'],
+ ['altimeter','Altimeter','Static pressure. No electrical power.']]
+$('gauges').innerHTML=gauges.map(([id,name,line])=>'<figure><svg id="sby-'+id+'" viewBox="-100 -100 200 200" role="img" aria-label="Standby '+name.toLowerCase()+' indicator"></svg><figcaption>'+line+'</figcaption></figure>').join('')
+function drawStandby(v){
+ const {alt,hdg}=aircraft()
+ $('sby-airspeed').innerHTML=airspeedDial(v.ias)
+ $('sby-attitude').innerHTML=attitudeDial()
+ $('sby-altimeter').innerHTML=altimeterDial(alt)
+ $('compassLine').textContent='Compass '+bearing(hdg)
+}
 function selectTab(name,navigate=true){
  tab=name
  for(let el of document.querySelectorAll('[data-tab]')){
@@ -25,7 +75,7 @@ function selectTab(name,navigate=true){
  }
  for(let el of document.querySelectorAll('.area'))el.hidden=name!==el.id
  $('review').hidden=name!=='study'
- $('tip').hidden=['study','inspect'].includes(name)
+ $('tip').hidden=['study','standby','inspect'].includes(name)
  if(!navigate)return
  const f=values(t).f
  if(name==='motor'&&!back&&!failed(f)){
@@ -55,29 +105,30 @@ function setRadioUI(){
  for(let i=0;i<2;i++){
  const id=mode+i
  $(id+'sel').classList.toggle('on',i===d.tune)
- $(id+'value').textContent=failed(values(t).f)===9+i?'×':freq(mode,d.channels[i][1])
+ $(id+'value').textContent=dead()||failed(values(t).f)===9+i?'×':freq(mode,d.channels[i][1])
  }
  }
  const d=menu==='digits'?['0','1','2','3','4','5','6','7','BKSP','BACK']:menu==='xp'?['STBY','ON','ALT','GND','CODE','BACK']:[]
  let html=d.map(n=>'<button data-xp="'+n+'">'+n+'</button>').join('')
  if($('digits').innerHTML!==html)$('digits').innerHTML=html
- $('identBtn').disabled=xp.mode==='STBY'
+ $('identBtn').disabled=xp.mode==='STBY'||dead()
  $('xpBtn').textContent=xpDisplay()
 }
 function updatePanel(v,combo){
  syncInputs()
+ if(tab==='standby')drawStandby(v)
  if(tab==='radios')setRadioUI()
  const i=activeSide(),pk=peaks(v)
  const enabled=combo?rev[i]==='LEAN'&&assist[i]:school()?schoolPage==='LEAN'&&assist[i]:page==='ENGINE'&&lev
  $('leanKey').classList.toggle('on',enabled)
  $('sweep').textContent=sweep?'Pause sweep':'Run sweep'
- $('sweep').disabled=v.bad||v.f===3
- $('peakText').textContent=v.bad?'EGT unavailable':!enabled?'Leaning assist':pk.delta===null?'Scanning EGT':pk.order.length+'/4 peaks   •   Δ '+pk.delta+' °F'
+ $('sweep').disabled=v.bad||v.f===3||dead()
+ $('peakText').textContent=v.bad||dead()?'EGT unavailable':!enabled?'Leaning assist':pk.delta===null?'Scanning EGT':pk.order.length+'/4 peaks   •   Δ '+pk.delta+' °F'
  $('tip').textContent=tab==='motor'?'Use LEAN and move the mixture slider, or run a sweep. The curves are illustrative. The sliders set a baseline and the selected failure can override it.':tab==='radios'?'Tune standby with the MHz and kHz controls. Press ↔ to swap. On the bezel, click the knob center for 1/2, the rim for MHz and the inner ring for kHz.':'Set independent indications or choose a preset. Play advances altitude and heading with vertical speed and bank. The HDG and ALT knobs move the selected bugs.'
  if(!blind&&tab==='study')$('tip').hidden=true
  $('engineKey').textContent=combo?'EIS menu':page==='ENGINE'||schoolPage?'Map':'ENGINE'
  $('engineKey').classList.toggle('on',!!(combo?rev[i]:page==='ENGINE'||schoolPage))
- $('prompt').textContent=menu==='digits'?(xp.draft.length===4?'Code entered. Activation follows in 5 seconds.':'Enter four digits from 0 to 7. Incomplete entries cancel after 10 seconds.'):combo?'Composite display · ENGINE opens the engine strip menu on the working screen.':school()?'FTA menu study · ENGINE then SYSTEM for fuel and time. Key positions are illustrative.':page==='ENGINE'?'Engine page · Compare all four cylinders. LEAN displays simulated peaks. ENGINE returns to the map.':'Select ENGINE for the full engine page. Use the bezel knobs, softkeys or practice panels below.'
+ $('prompt').textContent=menu==='digits'?(xp.draft.length===4?'Code entered. Activation follows in 5 seconds.':'Enter four digits from 0 to 7. Incomplete entries cancel after 10 seconds.'):dead()?'Both displays are dark. Use the standby instruments and the compass.':combo?'Composite display · ENGINE opens the engine strip menu on the working screen.':school()?'School menu study · ENGINE then SYSTEM for fuel and time. Key positions are illustrative.':page==='ENGINE'?'Engine page · Compare all four cylinders. LEAN displays simulated peaks. ENGINE returns to the map.':'Select ENGINE for the full engine page. Use the bezel knobs, softkeys or practice panels below.'
  if(blind)$('prompt').textContent='Blind challenge · Compare the instruments, then submit an answer in Case review.'
 }
 function clearAll(){
@@ -103,7 +154,7 @@ for(let mode of ['COM','NAV'])for(let i=0;i<2;i++){
  $('radioControls').append(d)
  d.onclick=e=>{if(e.target.tagName!=='BUTTON')return;rx[mode].tune=i;if(e.target.dataset.cmd)radioKey(mode+':'+e.target.dataset.cmd);render()}
 }
-function xpPress(n){xpAction(n);render()}
+function xpPress(n){if(!dead())xpAction(n);render()}
 $('xpBtn').onclick=()=>xpPress('XPDR')
 $('identBtn').onclick=()=>xpPress('IDENT')
 $('vfrBtn').onclick=()=>xpPress('VFR')

@@ -18,7 +18,7 @@ Keyboard shortcuts work when focus is outside a form control. Use 1, 2 and 3 for
 
 ## Scope
 
-For familiarization only. The simulator uses synthetic readings, fictional map geometry and compressed failure timing. It models normal cruise and 16 faults. Flight inputs are instrument stimuli. It does not model aircraft dynamics, a navigation database, complete FMS or autopilot operation. The FTA menu is a reconstruction. Check the installed configuration, approved aircraft documents and applicable operator procedures before flight.
+For familiarization only. The simulator uses synthetic readings, fictional map geometry and compressed failure timing. It models normal cruise and 21 faults, and shows the standby instruments. Flight inputs are instrument stimuli. It does not model aircraft dynamics, a navigation database, complete FMS or autopilot operation. The FTA menu is a reconstruction. Check the installed configuration, approved aircraft documents and applicable operator procedures before flight.
 
 Reference editions include Garmin DA40/40F Pilot’s Guide 190-00592-07 Rev D, sections 1.4 and 3.3–3.4 and chapter 4, G1000 AFMS 190-00303-02 Rev 9, and DA40 FCTM Rev 10. The in-app Guide identifies the selected sections and layout differences.
 
@@ -34,7 +34,7 @@ python3 -m playwright install chromium
 npm run test:cockpit
 ~~~
 
-The build uses the checked-in models, bundles four viewers and writes **dist/DA40-G1000-Simulator.html**. Copy the tested file to the repository root to update the downloadable version. The browser suite runs offline and checks the 17 cases, display reversion, engine menus, control changes, transponder entry, responsive layout and 3D return paths.
+The build uses the checked-in models, bundles four viewers and writes **dist/DA40-G1000-Simulator.html**. Copy the tested file to the repository root to update the downloadable version. The browser suite runs offline and checks the 22 cases, display reversion, engine menus, control changes, transponder entry, responsive layout and 3D return paths.
 
 ---
 

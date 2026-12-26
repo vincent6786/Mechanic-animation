@@ -14,10 +14,12 @@ function values(s){
  if(f===4)rpm+=-70*a+20*Math.sin(s*11)
  if(f===15)rpm+=(2860-rpm)*a
  const fuel=Math.max(2,9.2+(sim.mp-22.5)*.36+(sim.rpm-2300)*.002-.032*sim.mix)
- return {f,rpm:Math.round(rpm),psi:Math.round(76-([1,2].includes(f)?64*a:f===3?37*a:0)),temp:Math.round(184+(f===1?41*c:f===13?69*ramp(4,13):0)),fuel:f===3?0:fuel,volt:28.1-([3,5].includes(f)?3.6*ramp(4,1)+1.1*c:0),egt:centers.map((_,i)=>exhaust(i)-Math.round((f===3||f===4&&i===2?690*a:0)))}
+ // a blocked pitot head: the indication sinks although the aircraft does not slow down
+ const ias=f===19?Math.round(sim.ias*(1-.43*ramp(9,11))):sim.ias
+ return {f,ias,rpm:Math.round(rpm),psi:Math.round(76-([1,2].includes(f)?64*a:f===3?37*a:0)),temp:Math.round(184+(f===1?41*c:f===13?69*ramp(4,13):0)),fuel:f===3?0:fuel,volt:28.1-([3,5].includes(f)?3.6*ramp(4,1)+1.1*c:f===20?4.5*ramp(4,3):0),egt:centers.map((_,i)=>exhaust(i)-Math.round((f===3||f===4&&i===2?690*a:0)))}
 }
 function powerData(v){
- let a=clamp((t-4)/5,0,1),fail=v.f===3,amp=[3,5].includes(v.f)?0:24
+ let a=clamp((t-4)/5,0,1),fail=v.f===3,amp=[3,5,20].includes(v.f)?0:24
  let heat=3*(sim.mp-22.5)+.024*(sim.rpm-2300)+18*Math.sin(sim.mix*.047)
  return {...v,amp,mp:fail?26:sim.mp,fp:Math.round(25+(fail?-21:v.f===12?14:0)*a),
   qty:[v.f===16?2:15,17],cht:[351,346,357,349].map((e,i)=>Math.round(e+heat+(fail?-35:v.f===4&&i===2?-31:v.f===14&&i===1?Math.max(0,513-e-heat):0)*a)),bad:v.f===6}
@@ -58,7 +60,7 @@ function radioKey(key){
  const d=rx[mode]
  if(cmd==='select'){d.tune=1-d.tune;return true}
  const line=d.channels[d.tune]
- if(failed(values(t).f)===d.tune+9)return true
+ if(dead()||failed(values(t).f)===d.tune+9)return true
  if(cmd==='swap')line.reverse()
  else{
  let mhz=Math.floor(line[1]/1000),khz=line[1]%1000,sign=cmd.endsWith('+')?1:-1,lo=mode==='COM'?118:108,count=mode==='COM'?19:10
@@ -76,7 +78,7 @@ function radioFace(v){
  const com=mode==='COM',x=com?776:3,d=rx[mode],line=d.channels[i],sel=d.tune===i
  let standby=com?x+130:x+71
  s+=text(com?1002:23,y,mode+(i+1),white,14)
- s+=text(com?x+41:x+171,y,freq(mode,line[0]),(com?mic===i:source===i+1)?green:white,17)
+ s+=text(com?x+41:x+171,y,freq(mode,line[0]),(com?(audioOff()?0:mic)===i:source===i+1)?green:white,17)
  s+=text(standby,y,freq(mode,line[1]),sel?cyan:white,17)
  if(sel)s+=rect(standby-(com?40:34),y-16,com?80:68,21,1,'none',cyan)+text(com?x+85:x+117,y,'↔',cyan,15)
  if(bad)s+=X(com?x:41,y-16,com?175:171,20)
@@ -123,6 +125,7 @@ function xpAction(n){
  return true
 }
 function xpDisplay(){
+ if(dead())return 'XPDR off'
  const draft=menu==='digits'
  // no air data means no pressure altitude to report
  return 'XPDR '+(draft?xp.draft.padEnd(4,'_'):xp.code)+' '+xp.mode+(xp.mode==='ALT'&&values(t).f===7?' ×':'')+(xp.ident>now()?' IDNT':'')
@@ -134,7 +137,7 @@ function overlays(f){
  s+=rect(704,460,312,94,4,ink,white)+text(860,488,'TIMER   /   UP',white,18)+text(860,531,clock,cyan,31)
  }
  if(winds&&![7,8,11].includes(f))s+=box(11,347,116,64,ink)+text(69,373,'WIND',white,15)+text(69,397,'240°  08KT',white,16)
- if(![8,11].includes(f))brg.forEach((b,i)=>{if(b)s+=box(706,558+40*i,132,34,ink)+text(772,581+40*i,'VOR'+(i+1)+'  '+(i?'304°':'146°'),cyan,16)})
+ if(![8,11].includes(f))brg.forEach((b,i)=>{if(b&&!(i&&failed(f)===10))s+=box(706,558+40*i,132,34,ink)+text(772,581+40*i,'VOR'+(i+1)+'  '+(i?'304°':'146°'),cyan,16)})
  return s
 }
 const fixes=[[19,17,'MATHER'],[-237,-93,'METRO'],[-156,186,'FIELD A'],[230,-302,'FIX 1'],[275,118,'FIELD B'],[-62,-218,'FIELD C'],[-352,155,'FIELD D']]

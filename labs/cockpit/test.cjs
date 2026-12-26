@@ -7,7 +7,7 @@ const assert = require('node:assert/strict'),
 const file = pathToFileURL(path.resolve(process.argv[2] ?? 'dist/DA40-G1000-Simulator.html')).href;
 const parts = {
   async cases({ a, e, check }) {
-    await check("values(0).volt===28.1 && cases.length===17");
+    await check("values(0).volt===28.1 && cases.length===22");
     await check("light('rpm',2780)===white&&light('rpm',2781)===warn&&light('oil',55)===yellow&&light('oil',56)===white&&light('oil',98)===warn&&light('qty',3)===yellow");
     await a.click('#mfdunit > g[data-key="key0"]');
     await check("page==='ENGINE'");
@@ -16,13 +16,15 @@ const parts = {
     await a.click('#pfdunit > g[data-key="key0"]');
     await a.click('#pfdunit > g[data-key="key2"]');
     await check("rev[0]==='SYSTEM'&&$('pfd').textContent.includes('OIL PRES LO')&&!$('mfd').textContent");
-    const messages = { 1: 'OIL PRES LO', 2: 'OIL PRES LO', 3: 'FUEL PRES LO', 5: 'LOW VOLTS', 8: 'AHRS FAILURE', 12: 'FUEL PRES HI', 16: 'L FUEL LOW' };
-    for (let j = 0; j < 17; j++) {
-      await e(`start(${j});t=16;playing=false;page='MAIN';render();act(${j === 10 ? 0 : 1},'key0')`);
+    const messages = { 1: 'OIL PRES LO', 2: 'OIL PRES LO', 3: 'FUEL PRES LO', 5: 'LOW VOLTS', 8: 'AHRS FAILURE', 12: 'FUEL PRES HI', 16: 'L FUEL LOW', 17: 'STARTER ENGD', 18: 'DOOR OPEN', 19: 'PITOT FAIL', 20: 'ALTERNATOR' };
+    // Case 21 ends with both displays dark, so it has its own checks below.
+    for (let j = 0; j < 21; j++) {
+      const side = j === 10 || j === 20 ? 0 : 1;
+      await e(`start(${j});t=16;playing=false;page='MAIN';render();act(${side},'key0')`);
       assert.equal(await e('values(t).f'), j);
-      if (j === 9 || j === 10) {
-        await e(`act(${j === 10 ? 0 : 1},'key2')`);
-        await check("rev[k===10?0:1]==='SYSTEM'&&!$(k===9?'pfd':'mfd').textContent");
+      if (j === 9 || j === 10 || j === 20) {
+        await e(`act(${side},'key2')`);
+        await check("rev[k===9?1:0]==='SYSTEM'&&!$(k===9?'pfd':'mfd').textContent");
       } else await check("page==='ENGINE'&&$('mfd').textContent.includes('TEMPERATURE')");
       if (messages[j]) assert((await e("$('pfd').textContent")).includes(messages[j]), `${j} ${messages[j]}`);
       if (j === 6) await check("powerData(values(t)).bad && !$('mfd').textContent.includes('2300')");
@@ -32,6 +34,86 @@ const parts = {
       if (j === 15) await check('values(t).rpm>2780');
       await check("!/(NaN|undefined|Infinity)/.test($('deck').innerHTML)");
     }
+  },
+  async failures({ a, e, check }) {
+    const at = (id, time) => e(`start(${id});t=${time};playing=false;render()`);
+    await check("cases[0].length===2&&cases.slice(1).every(c=>c[2]&&c[3].includes('[UNVERIFIED — check'))");
+    // The alert colours, and engine values that stay normal with the starter engaged.
+    await at(17, 16);
+    await check("alerts(powerData(values(t)))[0].join()===['STARTER ENGD',warn].join()&&values(t).psi===76&&values(t).volt===28.1");
+    await at(18, 16);
+    await check("alerts(powerData(values(t)))[0].join()===['DOOR OPEN',warn].join()");
+    await at(19, 8);
+    await check("values(t).ias===105");
+    await at(19, 20);
+    await check("alerts(powerData(values(t)))[0].join()===['PITOT FAIL',yellow].join()&&values(t).ias<70&&values(t).rpm===2300&&sim.ias===105");
+    // ESS BUS ON: both displays first, then the PFD alone without the second radios and the audio panel.
+    await at(20, 9);
+    await check("$('mfd').textContent&&$('pfd').textContent.includes('ALTERNATOR')&&$('pfd').textContent.includes('LOW VOLTS')&&$('loss').disabled");
+    await at(20, 16);
+    await e("selectTab('radios',false);render()");
+    await check("!$('mfd').textContent&&$('pfd').textContent.includes('MAN IN')&&$('event').textContent.startsWith('ESS BUS ON')&&$('COM1value').textContent==='×'&&!$('audio').innerHTML.includes(lime)");
+    await at(20, 9);
+    await check("$('mfd').textContent&&$('audio').innerHTML.includes(lime)");
+    await at(21, 6);
+    await check("$('pfd').textContent&&$('mfd').textContent&&!alerts(powerData(values(t))).length");
+    await at(21, 20);
+    await check("!$('pfd').textContent&&!$('mfd').textContent&&$('event').textContent==='MASTER OFF'&&$('backup').disabled&&$('loss').disabled&&!$('touchbar').textContent");
+    await a.click('#backup', { force: true });
+    await e("act(0,'key0')");
+    await check("!$('pfd').textContent&&!$('mfd').textContent");
+    // The display failure combines with the other new cases.
+    for (const id of [17, 18, 19]) {
+      await at(id, 16);
+      await a.selectOption('#loss', '9');
+      await check("!$('pfd').textContent&&$('mfd').textContent.includes(alerts(powerData(values(t)))[0][0])");
+    }
+    await e("start(21);t=16;render();$('reveal').click()");
+    await check("$('result').querySelector('.do').textContent.startsWith('▸ Action')");
+    await e('start(0);playing=false;render()');
+    await check("$('pfd').textContent&&!$('backup').disabled&&$('audio').innerHTML.includes(lime)");
+  },
+  async standby({ a, e, check }) {
+    const at = (id, time) => e(`start(${id});t=${time};playing=false;render()`);
+    const angle = () => e("+$('sby-airspeed').querySelector('.needle').getAttribute('transform').slice(7,-1)");
+    await a.click('[data-tab=standby]');
+    await check("$('panels').children[1].dataset.tab==='standby'&&$('gauges').querySelectorAll('svg').length===3&&$('todoBtn').hidden&&$('sbyBtn').hidden");
+    await e("$('simias').value=120;$('simias').dispatchEvent(new Event('input'))");
+    assert.equal(await angle(), 30);
+    await e("sim.ias=105");
+    await at(7, 16);
+    assert.equal(await angle(), 7.5);
+    await check("$('pfd').textContent.includes('OAT ×')&&$('compassLine').textContent==='Compass 220°'");
+    await at(19, 20);
+    assert.equal(await angle(), 60 * 1.5 - 150);
+    for (const id of [8, 9, 11, 20, 21]) {
+      await at(id, 20);
+      assert.equal(await angle(), 7.5);
+      await check("$('compassLine').textContent==='Compass 220°'&&$('sby-altimeter').textContent.includes('29.92')");
+    }
+    await a.click('[data-tab=flight]');
+    await at(7, 16);
+    await a.click('#todoBtn');
+    await check("tab==='study'&&!$('review').hidden&&$('result').querySelector('.do')");
+    await a.click('#sbyBtn');
+    await check("tab==='standby'&&!$('standby').hidden&&$('review').hidden");
+    await at(18, 16);
+    await check("!$('todoBtn').hidden&&$('sbyBtn').hidden");
+    await a.click('#random');
+    await check("blind&&$('todoBtn').hidden&&$('sbyBtn').hidden");
+    await a.click('[data-tab=standby]');
+    await check("!$('standby').hidden");
+    // NAV 2 loses its power with ESS BUS ON: VOR2 drops back to GPS and the softkey skips it.
+    await at(20, 9);
+    await e("act(0,'CDI');act(0,'CDI')");
+    await check('source===2');
+    await e('t=16;render()');
+    await check('source===0');
+    await e("act(0,'CDI')");
+    await check('source===1');
+    await e("act(0,'CDI')");
+    await check('source===0');
+    await check("!$('pfd').textContent.includes('DME')");
   },
   async panel({ a, e, check }) {
     await e('start(0);playing=false;render()');

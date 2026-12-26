@@ -14,7 +14,7 @@ with sync_playwright() as p:
     e=a.evaluate
     def check(condition):
         assert e(condition), (condition,errors)
-    check("values(0).volt===28.1 && cases.length===17")
+    check("values(0).volt===28.1 && cases.length===22")
     check("light('rpm',2780)===white&&light('rpm',2781)===warn&&light('oil',55)===yellow&&light('oil',56)===white&&light('oil',98)===warn&&light('qty',3)===yellow")
     a.click('#mfdunit > g[data-key="key0"]')
     check("page==='ENGINE'")
@@ -23,15 +23,15 @@ with sync_playwright() as p:
     a.click('#pfdunit > g[data-key="key0"]')
     a.click('#pfdunit > g[data-key="key2"]')
     check("rev[0]==='SYSTEM'&&$('pfd').textContent.includes('OIL PRES LO')&&!$('mfd').textContent")
-    for j in range(17):
-        e("""j=>{start(j);t=16;playing=false;page='MAIN';render();act(j===10?0:1,'key0')}""",j)
+    for j in range(21):
+        e("""j=>{start(j);t=16;playing=false;page='MAIN';render();act(j===10||j===20?0:1,'key0')}""",j)
         assert e("values(t).f")==j
-        if j in (9,10):
-            e("act(k===10?0:1,'key2')")
-            check("rev[k===10?0:1]==='SYSTEM'&&!$(k===9?'pfd':'mfd').textContent")
+        if j in (9,10,20):
+            e("act(k===9?1:0,'key2')")
+            check("rev[k===9?1:0]==='SYSTEM'&&!$(k===9?'pfd':'mfd').textContent")
         else:
             check("page==='ENGINE'&&$('mfd').textContent.includes('TEMPERATURE')")
-        msg={1:'OIL PRES LO',2:'OIL PRES LO',3:'FUEL PRES LO',5:'LOW VOLTS',8:'AHRS FAILURE',12:'FUEL PRES HI',16:'L FUEL LOW'}.get(j)
+        msg={1:'OIL PRES LO',2:'OIL PRES LO',3:'FUEL PRES LO',5:'LOW VOLTS',8:'AHRS FAILURE',12:'FUEL PRES HI',16:'L FUEL LOW',17:'STARTER ENGD',18:'DOOR OPEN',19:'PITOT FAIL',20:'ALTERNATOR'}.get(j)
         if msg: assert msg in e("$('pfd').textContent"),(j,msg)
         if j==6: check("powerData(values(t)).bad && !$('mfd').textContent.includes('2300')")
         if j==7: check("$('pfd').textContent.includes('OAT ×')")
@@ -39,7 +39,10 @@ with sync_playwright() as p:
         if j==14: check("powerData(values(t)).cht[1]>500")
         if j==15: check("values(t).rpm>2780")
         check("!/(NaN|undefined|Infinity)/.test($('deck').innerHTML)")
-    print('All 17 cases passed')
+    e("start(21);t=20;playing=false;render()")
+    check("!$('pfd').textContent&&!$('mfd').textContent")
+    check("cases.slice(1).every(c=>c[2]&&c[3].includes('[UNVERIFIED'))")
+    print('All 22 cases passed')
     e("start(0);playing=false;render()")
     a.click('#audio [data-key=BACKUP]')
     check("back&&$('pfd').textContent.includes('OIL PRES')&&$('mfd').textContent.includes('OIL PRES')")

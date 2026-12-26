@@ -42,14 +42,14 @@ __panel.css__
 </style>
 <header><div id=identity><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#78ecd3" stroke-width="2"><circle cx="24" cy="24" r="21" stroke="#4d6d7b"/><path d="M4 24h7m26 0h7M24 4v6M12 13l4 4m16 0 4-4M8 31l16-9 16 9M24 22v13" stroke-linecap="round"/><path d="M20 12h8l-4 6z" fill="#78ecd3" stroke="none"/></svg><div><small>DA40-180　 /　 TRAINING</small><h1>G1000 Simulator</h1></div></div>
 <nav><div class=row id=views><button data-view="both" class=on>Cockpit</button><button data-view="pfd">PFD</button><button data-view="mfd">MFD</button></div>
-<select id=profile aria-label="Engine menu version"><option value="guide">Garmin Rev D</option><option value="school">FTA menu study</option></select><button id=guide>Guide</button><button id=random>Blind challenge</button><button id=full title="Full screen">⛶</button></nav></header>
+<select id=profile aria-label="Engine menu version"><option value="guide">Garmin Rev D</option><option value="school">School menu study</option></select><button id=guide>Guide</button><button id=random>Blind challenge</button><button id=full title="Full screen">⛶</button></nav></header>
 <div class="row strip"><select aria-label="Scenario" id=scenario></select><button id=play class=main>Play</button><button id=reset title="Reset time">↺</button><input aria-label="Scenario time" id=time type=range min=0 max=20 step=.1 value=0><span id=clock>0.0 s</span><button id=engineKey>ENGINE</button><select id=loss aria-label="Additional screen failure"><option value="0">Both online</option><option value="9">Fail PFD</option><option value="10">Fail MFD</option></select><button id=backup>Display backup</button></div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#004990"/><stop offset="1" stop-color="#418cd7"/></linearGradient><linearGradient id="earth" x2="0" y2="1"><stop stop-color="#795231"/><stop offset="1" stop-color="#54341b"/></linearGradient><radialGradient id="ring"><stop offset=".87" stop-color="#111"/><stop offset=".92" stop-color="#42464a"/><stop offset="1" stop-color="#24272a"/></radialGradient></defs></svg><div id=wrap><div id=deck data-layout="both">
 <svg id=pfdunit class=gdu viewBox="0 0 1360 914" aria-label="Primary flight display"></svg>
 <svg id=audio viewBox="0 0 158 914" aria-label="Audio panel"></svg>
 <svg id=mfdunit class=gdu viewBox="0 0 1360 914" aria-label="Multifunction display"></svg>
 </div></div>
-<div id="touchbar"></div><div class="row summary"><span id=event></span><p id=prompt></p></div>
+<div id="touchbar"></div><div class="row summary"><span id=event></span><p id=prompt></p><span id=help><button id=todoBtn hidden>What to do</button><button id=sbyBtn hidden>Standby instruments</button></span></div>
 __panel.html__
 <main id=review hidden><section>
 <div class=row id=trace><small>LIVE DATA PATHS</small><p id=legend>Mint · available　 Red · interrupted　 Gray · hidden</p></div>
@@ -61,43 +61,54 @@ __panel.html__
 <dialog id=about><button onclick="this.parentNode.close()">Close</button><h2>Two screens, one engine</h2>
 <p>Start with Cockpit. Select a case and press the leftmost physical softkey beneath the MFD, the ENGINE label above it or the toolbar shortcut. Press again to return to the map. Select MFD in the header for a closer look. On a phone, swipe across the paired panel or select a single screen.</p>
 <p>In normal operation ENGINE expands the right display. In backup mode ENGINE on each working screen opens its own Engine, Lean and System choices beside the flight instruments. BACK returns to the first row. The red center button toggles composite mode on both screens. In a simulated display failure the remaining unit automatically takes that layout. The failed display stays dark. A failed engine data source remains unavailable on either display.</p>
-<p>To combine a failure with an engine event, open ENGINE, select an engine case, then choose Fail MFD beside Display backup. This cuts the selected screen immediately without restarting the timeline. Both online clears that extra fault. The selector is locked for standalone screen failures and blind challenges.</p><h2>Two menu references</h2><p>Garmin Rev D shows the full ENGINE page in normal mode. The school checklist on FCTM p. 166 names ENGINE–SYSTEM for the fuel totalizer and time in service. Choose FTA menu study to practice that path. Its key positions and layout are a reconstruction. Check the software on your airplane. Composite mode follows the AFMS map restriction even though the guide illustrates a backup inset.</p><h2>Try three comparisons</h2>
+<p>To combine a failure with another event, select the case, then choose Fail PFD or Fail MFD beside Display backup. This cuts the selected screen immediately without restarting the timeline. Both online clears that extra fault. The selector is locked when the case itself darkens a display, and in blind challenges.</p><h2>Two menu references</h2><p>Garmin Rev D shows the full ENGINE page in normal mode. The school checklist, p.166 [UNVERIFIED — check p.166], names ENGINE–SYSTEM for the fuel totalizer and time in service. Choose School menu study to practice that path. Its key positions and layout are a reconstruction. Check the software on your airplane. Composite mode follows the AFMS map restriction even though the guide illustrates a backup inset.</p><h2>Try three comparisons</h2>
 <p>1. Open ENGINE and select Cylinder misfire. Compare the four EGT and CHT columns. Then select GEA data unavailable. Crosses indicate invalid data, distinct from a measured zero.</p>
 <p>2. Compare Oil pressure loss with Oil pressure sensor bias. In both cases the indication falls and can trigger the same warning. A real low reading warrants the applicable aircraft procedure. These scripted cues cannot diagnose a fault in flight.</p>
 <p>3. Run MFD failure. On the PFD choose ENGINE, then SYSTEM. Compare oil pressure, electrical data, remaining fuel and total time in service. Try Display backup during normal cruise too.</p>
 <h2>Controls and scope</h2>
 <p>Press the center of HDG to sync the bug. Click either half of HDG, ALT or CRS/BARO for the selected heading, altitude or altimeter setting. Use bank and vertical speed with Play to watch heading and altitude change. The values are independent practice inputs. They do not model aircraft performance.</p>
+<h3>Speed tape</h3><p>The red and yellow bands at the bottom warn of the stall. The standby airspeed indicator has other marks: white 49–91, green 52–129. Sources: G1000 supplement 190-00492-11 Rev. 8, p.2-1 to 2-7 [UNVERIFIED — check p.2-1 to 2-7], and flight manual Rev. 10, p.2-4 [UNVERIFIED — check p.2-4].</p>
 <h3>Engine and failure practice</h3><p>Open Engine, then Run sweep. Each synthetic EGT curve peaks at a different mixture position. Cyan markers show modeled peaks with first, last and Δ peak indications. The display reconstructs peaks from slider position. Mixture and time are illustrative. This is not a leaning procedure.</p>
 <p>Select a scenario to start a 20-second sequence. Events begin at 4 seconds. Scrub or pause to inspect the indications. Case review shows signal paths, a trend plot and a quiz. Reset all restores the default cruise setup. The 3D systems run independently.</p>
 <h3>Radio practice</h3><p>Select Radios &amp; XPDR to tune either standby frequency, swap it or practice entering a code. On the bezel, click the center of a COM or NAV knob to switch radios. Drag around its outer or inner ring to tune, or click the sides. The audio panel models MIC selection and listening lights only. The simulator uses 25 kHz COM channels, a US VFR preset and illustrative frequencies. No audio or transmission is generated. Timer and transponder delays use real time.</p>
 <h3>Shortcuts and scope</h3><p>Turn a knob by dragging around it, with the wheel, or by clicking its left or right side. RANGE turned clockwise shows a larger area. 1 / 2 / 3 select cockpit, PFD and MFD. E opens the engine view, B toggles backup and Space plays or pauses. The map, wind and route are synthetic. Use the FPL and Direct-to keys to explore the sample fixes. Approach procedures, volume controls and full FMS programming are outside the model. The display is for study only.</p>
-<p>Garmin Pilot’s Guide §§3.3–3.4 and chapter 4, printed pp. 93–98, 106–107 and 118–123 cover lean indications, tuning and transponder controls. FCTM §1.5 supplies the example annunciations. Presets, failure progression and sampled quantities are illustrative.</p>
+<p>Garmin Pilot’s Guide §§3.3–3.4 and chapter 4, printed pp. 93–98, 106–107 and 118–123 [UNVERIFIED — check p.93–98, 106–107, 118–123], cover lean indications, tuning and transponder controls. The school training manual, section 1.5 [UNVERIFIED — check the page of 1.5], supplies the example annunciations. Presets, failure progression and sampled quantities are illustrative.</p>
 <h2>Reference editions</h2>
-<p>Garmin Diamond DA40/40F Pilot’s Guide 190-00592-07 Rev D, figures 1-6, 2-1 and 3-1 through 3-11. The normal full ENGINE page follows the DA40 figure on printed page 81. The backup layout follows §3.4. The simplified PFD omits the backup inset map in line with the supplied supplement.</p>
-<p>G1000 AFMS 190-00303-02 Rev 9, pp. 13–16, 23 and 39 (PDF 41). DA40 FCTM Rev 10, §§1.2–1.5, 1.13 and the shutdown discussion on PDF page 48. The school manual and supplement inform gauge bands and selected messages. Your installed equipment and software may differ.</p>
+<p>Garmin Diamond DA40/40F Pilot’s Guide 190-00592-07 Rev D, figures 1-6, 2-1 and 3-1 through 3-11. The normal full ENGINE page follows the DA40 figure on printed page 81 [UNVERIFIED — check p.81]. The backup layout follows §3.4 [UNVERIFIED — check the page of 3.4]. The simplified PFD omits the backup inset map in line with the supplied supplement.</p>
+<p>The supplement of this aircraft is G1000 supplement 190-00492-11 Rev. 8 (software 0321.23) [UNVERIFIED — check the title page]. Also used: G1000 supplement 190-00303-02 Rev. 13, pp. 13–16, 23 and 39 (PDF 41) [UNVERIFIED — check p.13–16, 23, 39]. School training manual Rev 10, §§1.2–1.5, 1.13 and the shutdown discussion on PDF page 48 [UNVERIFIED — check p.48]. The school manual and supplement inform gauge bands and selected messages. Your installed equipment and software may differ.</p>
 <a href="https://static.garmin.com/pumac/190-00592-07_0D_Web.pdf#page=95" target="_blank" rel="noopener">Garmin guide • DA40 engine page ↗</a>
 </dialog>
 <dialog id=modelsBox><div class=row><button id=closeModel>← Return to case</button><span id="viewStatus" role="status"></span></div></dialog>
 <script>
 const $=x=>document.getElementById(x),mint='#71ebcb',red='#ff656a',blue='#84c6ff',gold='#ffc46b'
+// Every manual reference on the page carries the tag until somebody has checked it in the aircraft's documents.
+const tag=where=>' [UNVERIFIED — check '+where+']',ref=(doc,page)=>doc+', p.'+page+tag('p.'+page)
+const FM='Flight manual Rev. 10',G8='G1000 supplement 190-00492-11 Rev. 8',G13='G1000 supplement 190-00303-02 Rev. 13'
+const section3=FM+', section 3'+tag('the page')
+// name, what happens, action, source of the action
 const cases=[
 ['Normal cruise','All displayed sources are available. Toggle Display backup to compare the layout on each screen.'],
-['Oil pressure loss','The scenario couples declining engine oil pressure to reduced hub pressure. Pitch tends finer and RPM rises. Later oil heating is an assumed secondary cue.'],
-['Oil pressure sensor bias','The oil pressure channel reads falsely low. Its data link is still valid. Other values stay steady in this example. A plausible number can still be wrong.'],
-['Loss of combustion','Fuel flow ceases in this example. Exhaust temperature drops, RPM decays and the propeller windmills. Electrical generation is assumed lost here; a windmilling engine may keep the alternator turning. A lit display alone says little about engine power. Action: AFM engine failure procedure.'],
-['Cylinder misfire','One cylinder loses combustion. Compare its exhaust temperature with the other three. The shaft continues rotating and the model reports roughness.'],
-['Alternator offline','The battery carries the load and bus voltage falls. Both displays remain powered during this short example. Endurance is outside this model. Action (AFMS §3): circuit breakers check, ALT OFF then ON; if not restored, ESS BUS ON, shed loads, land within 30 minutes.'],
-['GEA data unavailable','Engine and electrical readings disappear together while flight instruments remain available. A missing value differs from a measured zero. Action (AFMS §3): set power by throttle position, engine sound and airspeed.'],
-['Air data unavailable','Airspeed, pressure altitude and vertical speed are unavailable. Attitude remains usable in this isolated example. Altitude reporting to ATC is likely lost too. Action (AFMS §3): use the standby airspeed indicator and altimeter; land as soon as practical.'],
-['AHRS output lost','Attitude and heading disappear together. The ADC still supplies airspeed and altitude. Action (AFMS §3): use the standby attitude indicator and compass. The course pointer points straight up; read the course in the digital window.'],
-['PFD failure','The MFD combines flight and engine information. The affected GIA 1 radio path is flagged. Action (AFMS §3): press DISPLAY BACKUP.'],
-['MFD failure','The PFD combines flight and engine information. The affected GIA 2 radio path is flagged. Action (AFMS §3): press DISPLAY BACKUP.'],
-['Heading unavailable','Magnetic heading is lost with the GMU input in this example. Attitude is retained. Compare a complete AHRS output loss.'],
-['High fuel pressure','Fuel pressure rises past 35 psi in the script. Compare the FUEL gauge with the PFD warning. Fuel flow stays steady.'],
-['High oil temperature','The temperature enters the caution and then prohibited band with pressure unchanged. Compare with Oil pressure loss.'],
-['Hot cylinder','Cylinder 2 CHT climbs while its EGT stays near baseline. This scripted divergence cannot identify a cause.'],
-['Propeller overspeed','RPM rises through 2,700 and then 2,780. Compare the arc with the delayed legend change described in FCTM §1.4.'],
-['Low left tank','The left tank indication changes to 2 gallons in this example. The independent totalizer can disagree with a gauge. This is a simulated indication change, not a fuel burn rate. 15 gallons apart is above the imbalance limit: 10 gallons with standard tanks, 8 with long range (AFMS §2). Action: select the fuller tank, following the school SOP for the fuel pump.']]
+['Oil pressure loss','The scenario couples declining engine oil pressure to reduced hub pressure. Pitch tends finer and RPM rises. Later oil heating is an assumed secondary cue.','Compare with the oil temperature. Temperature rising or a warning: less power, land as soon as possible. Expect the engine to fail.',ref(FM,'3-7 to 3-8')],
+['Oil pressure sensor bias','The oil pressure channel reads falsely low. Its data link is still valid. Other values stay steady in this example. A plausible number can still be wrong.','Compare with the oil temperature. With a warning, still use less power and land as soon as possible.',ref(FM,'3-7 to 3-8')],
+['Loss of combustion','Fuel flow ceases in this example. Exhaust temperature drops, RPM decays and the propeller windmills. Electrical generation is assumed lost here; a windmilling engine may keep the alternator turning. A lit display alone says little about engine power.','Set the glide speed and choose a field. With enough height, restart: 80 KIAS, fullest tank, ignition BOTH, fuel pump ON, alternate air OPEN.',ref(FM,'3-12 to 3-13')],
+['Cylinder misfire','One cylinder loses combustion. Compare its exhaust temperature with the other three. The shaft continues rotating and the model reports roughness.','Check fuel pump, tank, engine levers and alternate air. Ignition BOTH. Do not try single magnetos.',ref(FM,'3-6 to 3-7')],
+['Alternator offline','The battery carries the load and bus voltage falls. Both displays remain powered during this short example. Endurance is outside this model.','Circuit breakers in. ALT switch OFF, then ON. Still failed: ESS BUS ON, if installed. Switch off what you do not need. Land within 30 minutes.',ref(G13,'20, 22, 38')],
+['GEA data unavailable','Engine and electrical readings disappear together while flight instruments remain available. A missing value differs from a measured zero.','Set power by lever position and engine sound.',ref(G13,'20 to 24')],
+['Air data unavailable','Airspeed, pressure altitude and vertical speed are unavailable. Attitude remains usable in this isolated example. Altitude reporting to ATC is likely lost too.','Use the standby airspeed indicator and altimeter. Land as soon as practical.',ref(G13,'24')],
+['AHRS output lost','Attitude and heading disappear together. The ADC still supplies airspeed and altitude.','Use the standby attitude indicator and compass. The course pointer points straight up; read the course in its window.',ref(G8,'3-9')],
+['PFD failure','The MFD combines flight and engine information. The affected GIA 1 radio path is flagged.','Press the red DISPLAY BACKUP button.',ref(G13,'20 to 24')],
+['MFD failure','The PFD combines flight and engine information. The affected GIA 2 radio path is flagged.','Press the red DISPLAY BACKUP button.',ref(G13,'20 to 24')],
+['Heading unavailable','Magnetic heading is lost with the GMU input in this example. Attitude is retained. Compare a complete AHRS output loss.','Steer by the compass. The course pointer points straight up; read the course in its window.',ref(G8,'3-9')],
+['High fuel pressure','Fuel pressure rises past 35 psi in the script. Compare the FUEL gauge with the PFD warning. Fuel flow stays steady.','Flight manual, section 3.',section3],
+['High oil temperature','The temperature enters the caution and then prohibited band with pressure unchanged. Compare with Oil pressure loss.','Check the oil pressure. Low: follow the low oil pressure steps. Green: use less power.',ref(FM,'3-9 to 3-10')],
+['Hot cylinder','Cylinder 2 CHT climbs while its EGT stays near baseline. This scripted divergence cannot identify a cause.','Check the mixture and enrich it if necessary. Check the oil temperature. Use less power. No improvement: land at the nearest suitable airfield.',ref(FM,'3-9 to 3-10')],
+['Propeller overspeed','RPM rises through 2,700 and then 2,780. Compare the arc with the delayed legend change in the school training manual, section 1.4'+tag('the page of 1.4')+'.','Control RPM with the throttle. Not above 2,700.',ref(FM,'7-19 to 7-20')],
+['Low left tank','The left tank indication changes to 2 gallons in this example. The independent totalizer can disagree with a gauge. This is a simulated indication change, not a fuel burn rate. The tanks now differ by 15 gallons. The limit is 10 gallons: '+ref(G8,'23')+'.','Select the fuller tank: fuel pump ON, turn the selector, pump OFF.',ref('School procedures','4 to 10')],
+['Starter stays engaged','STARTER ENGD shows while the engine runs. Engine values stay normal. The starter runs although the key is not at START.','Throttle idle, mixture idle cut-off, ignition OFF.','Message: '+ref(G13,'14')+'. Steps: '+FM+', section 3.7.2 (c)'+tag('the page of 3.7.2 (c)')+'.'],
+['Door not locked','DOOR OPEN shows. A canopy, the rear door or the baggage door is not closed and locked.','On the ground: close it before take-off. In flight: flight manual, section 3.','Message: '+ref(G13,'12 to 14')+'. In flight: '+section3+'.'],
+['Pitot heat fails in icing','The pitot heat fails in icing and PITOT FAIL shows. After some seconds the airspeed slowly becomes wrong. The engine power does not change. PITOT OFF would mean that the heat is switched off.','Leave the icing area. Alternate static OPEN, emergency windows closed. Alternate air OPEN. Compare with the standby airspeed indicator, which uses the same pitot head.',ref(G13,'21, 24')],
+['Alternator failed, ESS BUS ON','The alternator fails: ALTERNATOR and LOW VOLTS show. ESS BUS ON takes away the MFD, COM 2, GPS and NAV 2. The electric fuel pump and audio panel go too. COM 1 works in the pilot headset.','Circuit breakers in. ALT switch OFF, then ON. Still failed: ESS BUS ON. Land within 30 minutes.',ref(G13,'20, 22, 38')],
+['Electrical smoke','The displays look normal at first. The emergency switch goes ON, then the master OFF: both displays go dark. Standby airspeed, altimeter and compass need no electrical power. The standby horizon and flood light run from the emergency battery, about 1 h 30 min.','Emergency switch ON, electric master OFF, cabin heat OFF, emergency windows open. Then find the fault with the ESS BUS switch, if installed.',ref(G8,'3-3 to 3-4')]]
 let k=0,t=0,playing=false,blind=false,back=false,pick=1,last=0
 __instruments.js__
 const text=(x,y,str,col='white',sz=14,align='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+sz+'" text-anchor="'+align+'">'+str+'</text>'
@@ -116,29 +127,40 @@ const nodes=[
 const links=[[0,1],[1,2],[1,3],[2,8],[3,9],[4,5],[6,7],[5,7],[5,8],[5,9],[7,8],[7,9],[8,9]]
 function network(f){
  let extra=blind?-1:failed(f)-1;let lost=blind?-1:({6:1,7:5,8:7,9:8,10:9,11:6}[f]??-1),s=''
+ // ESS BUS ON also takes the second integrated unit, master OFF takes every unit
+ const gone=i=>!blind&&(dead()||i===lost||i===extra||essOn()&&i===3)
  links.forEach(([a,b],i)=>{
- let [x,y]=nodes[a],[u,v]=nodes[b],ok=a!==lost&&b!==lost&&a!==extra&&b!==extra,route=x===u?'M'+(x+70)+' '+(y+34)+'V'+v:'M'+(x+140)+' '+(y+17)+'H'+(i>=8?530+i%4*17:(x+140+u)/2)+'V'+(v+17)+'H'+u
+ let [x,y]=nodes[a],[u,v]=nodes[b],ok=!gone(a)&&!gone(b),route=x===u?'M'+(x+70)+' '+(y+34)+'V'+v:'M'+(x+140)+' '+(y+17)+'H'+(i>=8?530+i%4*17:(x+140+u)/2)+'V'+(v+17)+'H'+u
  s+='<path d="'+route+'" fill="none" stroke="'+(blind?'#425665':ok?mint:red)+'" stroke-width="2" stroke-dasharray="10 6" class="'+(ok&&!blind?'live':'')+'"/>'
  })
- nodes.forEach(([x,y,n],i)=>{let col=(i===lost||i===extra)?red:i===pick?gold:blue;s+='<g role="button" tabindex="0" aria-label="'+n+'" data-id="'+i+'"><rect x="'+x+'" y="'+y+'" width="140" height="34" rx="6" stroke="'+col+'" fill="'+((i===lost||i===extra)?'#491e2a':'#152c40')+'"/>'+text(x+70,y+22,n,col)+'</g>'})
+ nodes.forEach(([x,y,n],i)=>{let col=gone(i)?red:i===pick?gold:blue;s+='<g role="button" tabindex="0" aria-label="'+n+'" data-id="'+i+'"><rect x="'+x+'" y="'+y+'" width="140" height="34" rx="6" stroke="'+col+'" fill="'+(gone(i)?'#491e2a':'#152c40')+'"/>'+text(x+70,y+22,n,col)+'</g>'})
  $('net').innerHTML=s;$('detail').textContent=nodes[pick][2]+' · '+nodes[pick][3]
 }
 let old=''
 function render(){
  const v=values(t),f=v.f,combo=back||!!failed(f)
+ // NAV 2 has no power with the MFD side out, so its course cannot stay selected
+ if(source===2&&failed(f)===10)source=rx.NAV.tune=0
  drawDeck(v,combo);updatePanel(powerData(v),combo)
  $('time').value=t;$('clock').textContent=t.toFixed(1)+' s';$('backup').className=back?'on':''
- $('event').textContent=combo?'COMPOSITE':f===6?'EIS DATA ×':f===7?'AIR DATA ×':f===8?'ATT / HDG ×':f===11?'HDG ×':f===5?'DISCHARGING':''
+ // what the pilot switched; a challenge does not tell
+ const action=blind?'':essOn()?'ESS BUS ON':f!==21?'':dead()?'MASTER OFF':t>=8?'EMERGENCY SWITCH ON':'SMOKE IN THE CABIN'
+ $('event').textContent=action?action+(combo?' · COMPOSITE':''):combo?'COMPOSITE':f===6?'EIS DATA ×':f===7?'AIR DATA ×':f===8?'ATT / HDG ×':f===11?'HDG ×':f===5||f===20?'DISCHARGING':''
+ $('backup').disabled=dead()
+ if(audioWasOff!==audioOff()){audioWasOff=audioOff();audio()}
  $('play').textContent=playing?'Pause':t>=20?'Replay':'Play'
+ $('todoBtn').hidden=blind||!k
+ // air data, AHRS, PFD, pitot heat and smoke leave the pilot with the standby instruments
+ $('sbyBtn').hidden=blind||![7,8,9,19,21].includes(k)
  $('title').textContent=blind?'Identify the event':cases[k][0]
- $('note').textContent=blind?'Watch the indications. Pause or scrub to compare the instruments before and after the event.':!f?'Steady engine sound. Both screens are powered. Compare the baseline indications before the event.':(['','Oil pressure falls first. Watch the RPM trend.','Pressure reads low. The engine note is unchanged.','Power fades. The propeller continues turning.','The engine runs rough. Open ENGINE to compare all four EGT bars.','The engine sounds steady. Check bus voltage.','Engine sound is steady. Several data fields are invalid.','Compare the pressure-derived fields with attitude.','Compare the horizon with both speed and altitude.','One screen is dark. Inspect the remaining display.','One screen is dark. Inspect the remaining display.','Compare heading with the attitude reference.','Check pressure and flow together.','Compare temperature and pressure.','Compare the four CHT and EGT columns.','Compare RPM against the green arc.','Compare the two tank indicators with the totalizer.'][f])
+ $('note').textContent=blind?'Watch the indications. Pause or scrub to compare the instruments before and after the event.':!f?'Steady engine sound. Both screens are powered. Compare the baseline indications before the event.':(['','Oil pressure falls first. Watch the RPM trend.','Pressure reads low. The engine note is unchanged.','Power fades. The propeller continues turning.','The engine runs rough. Open ENGINE to compare all four EGT bars.','The engine sounds steady. Check bus voltage.','Engine sound is steady. Several data fields are invalid.','Compare the pressure-derived fields with attitude.','Compare the horizon with both speed and altitude.','One screen is dark. Inspect the remaining display.','One screen is dark. Inspect the remaining display.','Compare heading with the attitude reference.','Check pressure and flow together.','Compare temperature and pressure.','Compare the four CHT and EGT columns.','Compare RPM against the green arc.','Compare the two tank indicators with the totalizer.','Engine values are normal. Read the warning on the PFD.','Flight and engine values are normal. Read the warning.','The engine power does not change. Watch the airspeed.','The voltage falls. Then the pilot sets ESS BUS ON.','Smoke in the cabin. The displays look normal until the master is OFF.'][f])
  $('source').textContent=blind?'Data paths hidden until debrief':f===6?'GEA history interrupted':'Independent scales · colors do not indicate limits'
- let signature=[f,pick,blind,failed(f)].join()
+ let signature=[f,pick,blind,failed(f),essOn(),dead()].join()
  if(signature!==old){network(f);old=signature}
  let s=''
  ;[['rpm',3000,mint,'RPM'],['psi',100,gold,'OIL PSI'],['volt',32,blue,'BUS V']].forEach(([key,max,c,n],i)=>{
  let y=6+i*37,d=''
- for(let j=0;j<=t+.001;j+=.1){let a=values(j);if(a.f===6)break;d+=(j?'L':'M')+(80+12.4*j)+' '+(y+31-a[key]*30/max)}
+ for(let j=0;j<=t+.001;j+=.1){let a=values(j);if(a.f===6||a.f===21&&j>=OFF_AT)break;d+=(j?'L':'M')+(80+12.4*j)+' '+(y+31-a[key]*30/max)}
  s+=text(8,y+20,n,c,13,'start')+box(80,y+31,248,1,'#344854')+'<path d="'+d+'" stroke="'+c+'" fill="none" stroke-width="2.6"/>'
  });$('plot').innerHTML=s+box(129.6,0,1,118,'#fff6')
 }
@@ -159,9 +181,12 @@ function explain(test){
  let ans=$('answer').value
  if(test&&ans===''){ $('answer').focus();return }
  playing=false;blind=false;$('scenario').value=k;$('result').hidden=false
- $('result').textContent=(test?(+ans===k?'Correct. ':'The simulated case is '+cases[k][0]+'. '):'')+cases[k][1];render()
+ const [name,what,todo,source]=cases[k]
+ $('result').innerHTML=(test?(+ans===k?'Correct. ':'The simulated case is '+name+'. '):'')+what+(todo?'<span class=do><b>▸ Action</b>'+todo+'</span><span class=src>'+source+'</span>':'');render()
 }
 $('check').onclick=()=>explain(true);$('reveal').onclick=()=>explain(false)
+$('todoBtn').onclick=()=>{selectTab('study',false);explain(false);$('result').scrollIntoView({block:'nearest'})}
+$('sbyBtn').onclick=()=>{selectTab('standby');$('standby').scrollIntoView({block:'nearest'})}
 function tick(now){if(now-last<60){requestAnimationFrame(tick);return}if(playing&&!document.hidden){t=Math.min(20,t+Math.min(.5,(now-last)/1000));if(t>=20)playing=false;render()}last=now;requestAnimationFrame(tick)}
 const white='#f7faff',cyan='#4bfbff',green='#36ef51',yellow='#ffd700',ink='#070a0b'
 function path(d,c,w=2,fill='none'){return '<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="'+fill+'"/>'}
@@ -401,18 +426,18 @@ function horizon(f,cx){
  g+='</g>'+path('M-108 31L0 0 108 31 0 12Z','#381f05',2,'#ffda15')+path('M-108 31L0 12 108 31 0 7Z','none',0,'#926318')+path('M-184 -5h38l12 10h-50Z M184 -5h-38l-12 10h50Z','#342805',2,yellow)
  return s+group(cx,284,g)
 }
-function tapes(f,cx){
+function tapes({f,ias},cx){
  let left=cx-292,right=cx+246,bad=f===7,altitude=aircraft().alt
  let s=box(left,116,82,336,'#0e203caa')+box(right,116,108,336,'#0e203caa')+box(right+110,136,45,296,'#0e203c88')
  s+=box(right,80,108,34,'#111820')+text(right+54,105,setAlt,cyan,23)
  if(bad)return s+X(left,116,82,336)+X(right,116,108,336)+X(right+110,136,45,296)+box(left,453,90,25,ink)+X(left,453,90,25)+box(left+24,456,42,19,ink)+text(left+45,472,'TAS',white,16)
- for(let n=Math.floor((sim.ias-30)/5)*5;n<=sim.ias+30;n+=5){
- let y=284+5.4*(sim.ias-n);if(y<117||y>449)continue
+ for(let n=Math.floor((ias-30)/5)*5;n<=ias+30;n+=5){
+ let y=284+5.4*(ias-n);if(y<117||y>449)continue
  s+=box(left+50+(n%10?9:0),y,22-(n%10?9:0),2,white)
  if(!(n%10)&&Math.abs(y-284)>30)s+=text(left+29,y+7,n,white,20)
  }
  for(const [a,b,color,w] of [[20,53,warn,9],[53,58,yellow,9],[58,129,lime,9],[129,178,yellow,9],[178,250,warn,9],[58,91,white,5]]){
- const py=n=>clamp(284+(sim.ias-n)*5.4,116,452)
+ const py=n=>clamp(284+(ias-n)*5.4,116,452)
  if(py(a)>py(b))s+=box(left+81-w,py(b),w,py(a)-py(b),color)
  }
  for(let j=-15;j<=15;j++){
@@ -424,9 +449,9 @@ function tapes(f,cx){
  for(let j=-2;j<=2;j++){let y=284+j*70;s+=box(right+110,y,12,2,white);if(j)s+=text(right+138,y+6,Math.abs(j),white,17)}
  let vy=284-sim.vs*.07
  s+=path('M'+(right+110)+' '+vy+'l17 -11h48v22h-48Z',white,1,'#111')+text(right+149,vy+5,sim.vs,white,14)
- s+=path('M'+left+' 259h60l16 25 -16 25h-60Z',white,1,ink)+text(left+33,294,sim.ias,white,29)
+ s+=path('M'+left+' 259h60l16 25 -16 25h-60Z',white,1,ink)+text(left+33,294,ias,white,29)
  s+=path('M'+right+' 284l15 -25h93v50h-93Z',white,1,ink)+text(right+60,294,altitude,white,29)
- s+=box(left,453,90,25,ink)+text(left+45,472,'TAS '+Math.round(sim.ias*(1+altitude*.000017))+'KT',white,16)+box(right,453,108,25,ink)+text(right+54,472,baro.toFixed(2)+' IN',cyan,17)
+ s+=box(left,453,90,25,ink)+text(left+45,472,'TAS '+Math.round(ias*(1+altitude*.000017))+'KT',white,16)+box(right,453,108,25,ink)+text(right+54,472,baro.toFixed(2)+' IN',cyan,17)
  let by=clamp(284+(altitude-setAlt)*.55,120,444)
  return s+path('M'+right+' '+by+'v-10h19l-8 10 8 10h-19Z',cyan,1,'#28728e')
 }
@@ -450,17 +475,20 @@ function compass(f,cx){
 }
 function alerts(v){
  let list=[]
+ if(v.f===17)list.push(['STARTER ENGD',warn])
+ if(v.f===18)list.push(['DOOR OPEN',warn])
+ if(v.f===19)list.push(['PITOT FAIL',yellow])
  if(!v.bad&&v.psi<25)list.push(['OIL PRES LO',warn])
  if(!v.bad&&v.fp>35)list.push(['FUEL PRES HI',warn])
  if(!v.bad&&v.qty[0]<3)list.push(['L FUEL LOW',yellow])
  if(!v.bad&&v.fp<14)list.push(['FUEL PRES LO',warn])
- if([3,5].includes(v.f))list.push(['ALTERNATOR',warn])
+ if([3,5,20].includes(v.f))list.push(['ALTERNATOR',warn])
  if(!v.bad&&v.volt<24)list.push(['LOW VOLTS',yellow])
  return list
 }
 function primary(v,combo,side){
  let cx=combo?517:459,bad=v.f===7
- let s=horizon(v.f,cx)+tapes(v.f,cx)+compass(v.f,cx)
+ let s=horizon(v.f,cx)+tapes(v,cx)+compass(v.f,cx)
  if(combo)s+=compact(v,rev[side],side)
  if(inset&&!combo)s+='<svg x="6" y="480" width="267" height="226" viewBox="190 92 834 642" preserveAspectRatio="none">'+chart+'</svg>'
  let left=combo?151:0
@@ -474,11 +502,16 @@ function primary(v,combo,side){
 let former=false,schoolPage=''
 $('profile').onchange=()=>{page='MAIN';schoolPage='';lev=false;render()}
 const school=()=>$('profile').value==='school'
-const failed=f=>f===9||f===10?f:Number($('loss').value)
+// Two cases change which units have power while they run.
+const ESS_AT=12,OFF_AT=11
+const essOn=()=>k===20&&t>=ESS_AT,dead=()=>k===21&&t>=OFF_AT,audioOff=()=>essOn()||dead()
+let audioWasOff=false
+// the number of the dark screen. ESS BUS ON leaves the MFD without power, like a failed MFD
+const failed=f=>f===9||f===10?f:essOn()?10:Number($('loss').value)
 $('loss').onchange=()=>{rev=['',''];setLayout('both');render()}
 function clearCase(){
  closeMenu();routePanel='';
- $('loss').value='0';if([9,10].includes(k))setLayout('both');
+ $('loss').value='0';if([9,10,20,21].includes(k))setLayout('both');
  rev=['',''];cyl=[-1,-1];assist=[false,false];lev=false;alertOpen=false;back=false
  if(page==='MAP')page='MAIN'
 }
@@ -496,7 +529,7 @@ function audio(){
  ;[['COM1','MIC 1'],['COM2','MIC 2'],['COM3','MIC 3'],['PA','TEL'],['SPKR','PLAY'],['MKR','HI SENS'],['NAV1','NAV2'],['ADF','DME'],['AUX','MAN SQ'],['PILOT','COPLT']].forEach((r,j)=>r.forEach((a,i)=>{
  let x=44+70*i,y=82+j*55
  const id=j<2?(i?'mic:':'listen:')+j:j===6?'listen:'+(i+2):''
- s+=key(x,y,a,59,30,id)+box(x-7,y-24,14,5,(j<2?(i?mic===j:listen[j]):j===6&&listen[i+2])?lime:'#101010')
+ s+=key(x,y,a,59,30,id)+box(x-7,y-24,14,5,!audioOff()&&(j<2?(i?mic===j:listen[j]):j===6&&listen[i+2])?lime:'#101010')
  }))
  s+=knob(79,693,49,'VOL / SQ')+text(79,778,'DISPLAY',white,16)+text(79,800,'BACKUP',white,16)
  s+='<g role="button" aria-label="Red display backup" tabindex="0" data-key="BACKUP">'+circle(79,851,39,'#0b0b0c','#555',3)+circle(79,851,32,'#aa0b05','#fc6740',2)+circle(77,846,27,'#ee2618')+'</g>'
@@ -506,7 +539,7 @@ const fuelKeys={9:'DEC FUEL',10:'INC FUEL',11:'RST FUEL'}
 function keys(i,combo){
  if(combo&&rev[i])return {0:'ENGINE',1:'LEAN',2:'SYSTEM',...(rev[i]==='LEAN'?{4:'CYL SLCT',5:'ASSIST'}:rev[i]==='SYSTEM'?{4:'DEC FUEL',5:'INC FUEL',6:'RST FUEL'}:{}),10:'BACK'}
  if((!i||combo)&&xpKeys())return xpKeys()
- if(!i||combo)return {0:combo?'ENGINE':'',1:combo?'':'INSET',3:'PFD',5:'CDI',6:'ADF/DME',7:'XPDR',8:'IDENT',9:'TMR/REF',10:'NRST',11:'ALERTS'}
+ if(!i||combo)return {0:combo?'ENGINE':'',1:combo?'':'INSET',3:'PFD',5:'CDI',6:'ADF',7:'XPDR',8:'IDENT',9:'TMR/REF',10:'NRST',11:'ALERTS'}
  if(school()&&schoolPage)return {0:'ENGINE',1:'LEAN',2:'SYSTEM',...(schoolPage==='SYSTEM'?{4:'DEC FUEL',5:'INC FUEL',6:'RST FUEL'}:schoolPage==='LEAN'?{4:'CYL SLCT',5:'ASSIST'}:{}),10:'BACK'}
  if(page==='ENGINE')return {0:'ENGINE',5:'LEAN',...fuelKeys}
  if(page==='MAP')return {1:'TERRAIN',4:'ROADS',10:'BACK'}
@@ -523,14 +556,14 @@ function softRow(i,combo,v){
 }
 function drawDeck(state,combo){
  const v=powerData(state),f=v.f
- $('loss').disabled=blind||k===9||k===10
+ $('loss').disabled=blind||[9,10,20,21].includes(k)
  $('loss').options[0].textContent=$('loss').disabled?'Case controls screens':'Both online'
  if(former!==combo){closeMenu();routePanel='';rev=['',''];former=combo;alertOpen=false}
  let sig=[range,declutter,terrain,roads,aircraft().hdg,destination].join()
  if(cache!==sig){chart=mapView();cache=sig}
  for(let i=0;i<2;i++){
  let screen=$(i?'mfd':'pfd')
- if(failed(f)===9+i){screen.previousFrame=null;screen.innerHTML=box(0,0,1024,768,'#030405');continue}
+ if(dead()||failed(f)===9+i){screen.previousFrame=null;screen.innerHTML=box(0,0,1024,768,'#030405');continue}
  let pfd=!i||combo
  let face=pfd?primary(v,combo,i):page==='ENGINE'?enginePage(v):chart+compact(v,schoolPage,1)
  if(routePanel&&routeSide===i&&!combo)face+=routeWindow()
@@ -541,7 +574,7 @@ function drawDeck(state,combo){
  let bar=''
  const touchSide=(!combo&&(menu||$('deck').dataset.layout==='pfd'))?0:owner
  const labels=keys(touchSide,combo)
- if(!combo||rev[owner]||menu||innerWidth<=1000)for(let [id,label] of Object.entries(labels)){
+ if(!dead()&&(!combo||rev[owner]||menu||innerWidth<=1000))for(let [id,label] of Object.entries(labels)){
  if(!label||label==='ENGINE')continue
  bar+='<button data-side="'+touchSide+'" data-action="key'+id+'">'+label+'</button>'
  }
@@ -550,11 +583,12 @@ function drawDeck(state,combo){
 }
 function act(side,key){
  let f=values(t).f,combo=back||!!failed(f)
- if(failed(f)===9+side&&!/^(mic|listen):/.test(key))return
+ if(dead()||failed(f)===9+side&&!/^(mic|listen):/.test(key))return
  let n=key.startsWith('key')?keys(side,combo)[+key.slice(3)]:key
  if(!n)return
  if(radioKey(n)){render();return}
  if(n.startsWith('listen:')||n.startsWith('mic:')){
+ if(audioOff())return
  let i=Number(n.split(':')[1])
  if(n.startsWith('mic:')){if(mic!==i)listen[mic]=false;mic=i;listen[i]=true}
  else if(i!==mic)listen[i]=!listen[i]
@@ -582,7 +616,7 @@ function act(side,key){
  else if(n==='ROADS')roads=!roads
  else if(n==='INSET')inset=!inset
  else if(n==='ALERTS')alertOpen=!alertOpen
- else if(n==='CDI'){source=(source+1)%3;if(source)rx.NAV.tune=source-1}
+ else if(n==='CDI'){source=(source+1)%(failed(f)===10?2:3);if(source)rx.NAV.tune=source-1}
  else if(n==='IN'||n==='OUT')range=clamp(range+(n==='IN'?-1:1),0,4)
  else if(n.startsWith('DCLTR'))declutter=(declutter+1)%4
  else if(n==='RST FUEL'){fuelEst=40.2;spent=0}
@@ -662,7 +696,7 @@ $('closeModel').onclick=close3d;$('modelsBox').oncancel=close3d
  const b=document.createElement('button');b.textContent=label;$('models').append(b)
  b.onclick=async()=>{
  playing=false;sweep=false;render();let f=blind?0:values(t).f
- const cmds=[['[data-view=panel]','[data-case="'+([3,5].includes(f)?2:1)+'"]'],['[data-view=cut]','[data-burn="'+(f===4?4:0)+'"]'],['[data-view=system]'],['[data-view=hub]']][i]
+ const cmds=[['[data-view=panel]','[data-case="'+([3,5,20].includes(f)?2:1)+'"]'],['[data-view=cut]','[data-burn="'+(f===4?4:0)+'"]'],['[data-view=system]'],['[data-view=hub]']][i]
  const frame=document.createElement('iframe')
  frame.title=label
  frame.onload=()=>{if(!frame.isConnected||!frame.hasAttribute('srcdoc'))return;let doc=frame.contentDocument,tries=0
