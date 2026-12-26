@@ -63,6 +63,8 @@ def marker(path, offset, t, tank, pump, throttle, mixture):
     value = air if key == "air" else flow
     if (key == "left" and tank != -1) or (key == "right" and tank != 1):
         value = 0
+    if "side" in path:
+        value = flow if tank == path["side"] else 0  # a bench tank vent
     if key == "spray" and path["points"][0][1] < -8000:
         value = 0  # the bench drain is closed in the tour
     if key == "charge":

@@ -4,6 +4,7 @@ import { Vector3, Box3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { rig, SECONDS, FPS, atFrame } from '../web/motion.js';
+import { controls } from '../web/data.js';
 const [UP, DOWN] = process.env.DA40_PROFILE === 'published' ? [23, 16] : [18, 17];
 const input = await readFile('aircraft/assets/DA40-180.glb');
 const gltf = await new GLTFLoader()
@@ -37,7 +38,7 @@ for (const track of clip.tracks) {
   const err = (s) => Math.hypot(...a.map((x, i) => x - s * b[i]));
   assert.ok(err(1) < 1e-5 || (size === 4 && err(-1) < 1e-5), track.name + ' open loop');
 }
-assert.equal(ids.size, 131);
+assert.equal(ids.size, 133);
 root.updateMatrixWorld(true);
 let size = new Box3().setFromObject(root, true).getSize(new Vector3());
 near(size.x, 11.94, 0.005, 'Span');
@@ -52,6 +53,16 @@ const def = (name) =>
     Math.asin(Math.min(1, Math.hypot(...node(name).quaternion.toArray().slice(0, 3)))) *
     180) /
   Math.PI;
+// The actuator is left of the centreline. Its fixed-length spindle pulls out of the gearbox face,
+// and the fork stays on the idler pin. Model millimetres (x, y, z) are (x, z, -y) here.
+const face = new Vector3(-0.08, 0.612, 3.06);
+function flapDrive() {
+  root.updateMatrixWorld(true);
+  const end = node('Flap_jackscrew').localToWorld(new Vector3(0, 0.24, 0)),
+    pin = node('Flap_drive').localToWorld(new Vector3(-0.092, -0.032, 0));
+  near(end.distanceTo(pin), 0, 0.001, 'spindle on idler pin');
+  return end.distanceTo(face);
+}
 for (let i = 0; i <= SECONDS * FPS; i++) {
   const time = i / FPS;
   model.pose(time);
@@ -78,6 +89,8 @@ for (let i = 0; i <= SECONDS * FPS; i++) {
   }
   near(def('Flap_L'), v.flaps * 42, 0.01, 'flap L');
   near(def('Flap_R'), v.flaps * 42, 0.01, 'flap R');
+  near(def('Flap_torsion_tube'), v.flaps * 42, 0.01, 'torsion tube');
+  flapDrive();
   near(def('Aileron_R'), -v.roll * (v.roll >= 0 ? 20 : 13), 0.01, 'right aileron');
   near(def('Aileron_L'), v.roll * (v.roll <= 0 ? 20 : 13), 0.01, 'left aileron');
   near(def('Elevator'), -v.pitch * (v.pitch >= 0 ? UP : DOWN), 0.01, 'pitch');
@@ -102,9 +115,37 @@ for (const [k, c] of Object.entries(curves)) {
     let x = lo + ((hi - lo) * i) / 16;
     model.set(k, x);
     model.apply();
-    near(atFrame(c, model.times[k] * FPS), x, 1e-6, 'manual ' + k);
+    // The selector is posed by its value, not by a time in the clip.
+    near(k === 'selector' ? model.times[k] : atFrame(c, model.times[k] * FPS), x, 1e-6, 'manual ' + k);
   }
 }
+const reach = (flaps) => {
+  model.set('flaps', flaps);
+  model.apply();
+  return flapDrive();
+};
+const up = reach(0),
+  takeoff = reach(20 / 42),
+  landing = reach(1);
+assert.ok(up < takeoff && takeoff < landing);
+assert.ok(landing - up > 0.05 && landing - up < 0.075, 'spindle travel ' + (landing - up));
+for (const n of ['Flap_motor', 'Flap_jackscrew', 'Flap_switches', 'Flap_cam'])
+  for (const flaps of [0, 1]) {
+    reach(flaps);
+    assert.ok(new Box3().setFromObject(node(n), true).max.x < 0, n + ' is left of the centreline');
+  }
+// Three selector stops, OFF past RIGHT.
+assert.deepEqual(
+  controls.power.find((c) => c[0] === 'selector').slice(2),
+  [['LEFT', 'RIGHT', 'OFF'], [-1, 1, 3]],
+);
+for (const v of [-1, 1, 3]) {
+  model.set('selector', v);
+  model.apply();
+  const pointer = new Vector3(0, 0, -1).applyQuaternion(node('Fuel_selector').quaternion);
+  near(Math.atan2(pointer.x, -pointer.z), rad(55 * v), 0.001, 'selector angle ' + v);
+}
+assert.ok(node('Pitot_static_probe') && node('Stall_warning_opening'));
 model.pose(0);
 model.set('roll', 1);
 model.set('flaps', 20 / 42);

@@ -36,20 +36,20 @@ def pose(o, d, t, f):
     pitch, error, target, measured = program(t)
     up = LIFT * error
     shift = travel(pitch)
-    preload = (target - 2300) * 0.119
+    seat = preload(target)
     keys = []
     if d in ["valve", "speeder", "preload"]:
         o.location.z = U * (
             {"valve": 0, "speeder": 115, "preload": 247}[d]
-            + (-preload if d == "preload" else up)
+            + (-seat if d == "preload" else up)
         )
         keys = ["location"]
         if d == "speeder":
-            o.scale.z = (120 - up - preload) / 120
+            o.scale.z = (120 - up - seat) / 120
             keys.append("scale")
     if d == "lever" or d.startswith("weight") or d.startswith("pump"):
         o.rotation_euler.y = (
-            radians(19 * (target - 2300) / 200)
+            lever(target)
             if d == "lever"
             else (
                 t * TAU * 0.35 * (1 if d == "pump0" else -1)

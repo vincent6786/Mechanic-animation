@@ -223,7 +223,7 @@ function routeStep() {
     [
       ['outL', 'outR'],
       'Compare the wheel lines',
-      'Select Release and lift both toes. Both wheel lines return to their resting state.',
+      'Select Release and the wheel lines relax. In the aircraft, press the toe pedals, then push the lever up.',
     ],
     [
       ['wheelL', 'wheelR', 'caliper'],
@@ -306,7 +306,7 @@ function lesson() {
     if (t >= 25.65)
       return [
         'Release · pressure falls',
-        'The lever moves up. With both feet off the pedals, pressure falls and the linings release the discs.',
+        'The lever moves up and pressure falls. In the aircraft, press the toe pedals before you move it.',
       ];
   }
   if (view === 'master')
@@ -349,7 +349,7 @@ function lesson() {
   if (lock > 0.001 && lock < 0.999 && target === 0)
     return [
       'Releasing pressure',
-      'The lever moves up, opening the return paths. Wheel pressure falls as the brakes release.',
+      'The lever moves up and opens the return paths. In the aircraft, press the toe pedals first.',
     ];
   if (held && lock > 0.001)
     return [
@@ -425,7 +425,7 @@ function display() {
     master: 'Select Pilot and move Left toe. Compare the pushrod and the volume ahead of the piston.',
     disc: 'Move Left toe slowly. Watch the two linings approach opposite faces of the disc.',
     taxi: 'Compare Left, Both and Right. Watch the white fork and the direction of the nosewheel.',
-    park: 'Choose Feet off, Lock, then Pump both. Compare the toe sliders with the pressure bars. Try Release.',
+    park: 'Choose Feet off, Lock, then Pump both. Compare the toe sliders with the pressure bars. Then try Release.',
   }[view];
   all('[data-seat]').forEach((b) => on(b, +b.dataset.seat === co));
   all('[data-lock]').forEach((b) => on(b, +b.dataset.lock === (demo ? Math.round(lock) : target)));

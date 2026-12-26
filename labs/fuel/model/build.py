@@ -107,7 +107,7 @@ for action in bpy.data.actions:
 s.frame_set(1)
 for sec, title in [
     (0, "Left tank"),
-    (2, "Boost"),
+    (2, "Electric pump"),
     (3, "Right tank"),
     (4, "Feed"),
     (8, "Throttle"),

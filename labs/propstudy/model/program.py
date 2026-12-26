@@ -1,6 +1,6 @@
 """Slow illustrative response. Dimensions in mm. Angles read at 75% of blade radius."""
 
-from math import sin, cos, pi, radians
+from math import sin, cos, pi, radians, asin
 
 FPS = 24
 DURATION = 20
@@ -11,6 +11,11 @@ R = 67
 PIN_MID = 20.25
 VALVE = -96
 LIFT = 60 * sin(radians(15))
+# RPM lever. It turns on a shaft beside the spring axis and presses on the spring seat with a roller.
+CRUISE = 2400
+PIVOT = (GX - 55, 0, 286)
+ARM = 55  # mm from the shaft to the roller
+SEAT = 0.036  # mm of seat travel per RPM
 # Each marker crosses the metering port and the shared hollow-shaft path.
 TRUNK = [
     (GX, -41, VALVE),
@@ -71,9 +76,18 @@ def program(t):
     d, j, l = phase(17, 3)
     pitch = 18 + 6 * (a - b) - 5 * (c - d)
     error = f - g - h + j
-    target = 2300 + 200 * (k - l) + 60 * (h - j)
-    measured = target + 120 * error
+    target = CRUISE + 300 * (k - l) + 90 * (h - j)
+    measured = target + 180 * error
     return pitch, error, target, measured
+
+
+def preload(target):
+    """How far the lever pushes the spring seat down, in mm."""
+    return (target - CRUISE) * SEAT
+
+
+def lever(target):
+    return asin(preload(target) / ARM)
 
 
 def travel(pitch):

@@ -167,7 +167,7 @@ dialog{max-width:min(600px,94vw);max-height:88dvh;border:1px solid #385269;backg
 <h3>Which arm are we measuring?</h3>
 <p>A station arm runs from the datum to the item. Weight × arm gives its moment. Divide the sum of the moments by total weight to find the CG arm.</p>
 <p>The <strong>tail arm</strong> runs from the CG to the tail force line. Moving the CG forward lengthens it, but also increases the moment from the wing lift. The tail must generally push down harder to balance the airplane.</p>
-<p class="fine">DA40 FCTM Rev. 10 §§1.6–1.7 · FAA Pilot’s Handbook, Ch. 5 · FAA Weight &amp; Balance Handbook, Ch. 1. These are qualitative trends. Check the current AFM and aircraft-specific weight and balance for flight.</p>
+<p class="fine">DA40 FCTM Rev. 10 §§1.6–1.7 [UNVERIFIED — check p.11–12] · FAA Pilot’s Handbook, Ch. 5 · FAA Weight &amp; Balance Handbook, Ch. 1. These are qualitative trends. Check the current AFM and aircraft-specific weight and balance for flight.</p>
 </dialog>
 <dialog id="about"><div class="row"><h2>About this experiment</h2><button id="close" title="Close"></button></div>
 <div id="detail"></div>
@@ -211,7 +211,7 @@ const lessons=[
  ['spin','Stall & spin','Stall & spin awareness','Compare a symmetric stall with a yawed stall. Watch the two wings lose lift and gain drag unevenly.','Left and right wings · local AOA','orbit',
  [aoa,bias],
  [['Attached',9,0],['Stall',17,0],['Left rotation',19,-65],['Right rotation',19,65]],
- 'Illustrative rotation. The 15° threshold is a model assumption. See FCTM Rev. 10 §1.8, pp. 12–13.',
+ 'Illustrative rotation. The 15° threshold is a model assumption. See FCTM Rev. 10 §1.8 [UNVERIFIED — check p.12–13].',
  'A spin requires a stall and yaw. The descending wing can be more deeply stalled, with more drag and less lift. Rotation and descent are a possible outcome, not a prediction. The yaw slider stands in for a developing asymmetry. Local angles, the 15° threshold, rotation and descent path are illustrative. FAA Airplane Flying Handbook Ch. 5, Spin Awareness.'],
  ['ground','Ground effect','Ground effect','Bring the wing closer to the runway. Compare induced drag at the same lift and speed with the free-air value.','Induced drag · fraction of free air','chase',
  [['Wing height / span',.07,1.5,.01,v=>fmt(v,2)+' b','Near ground','Clear'],['Arrival speed ratio',1,1.3,.01,mult,'Reference','30% faster']],
@@ -227,17 +227,17 @@ const lessons=[
  [['Bank / slip input',-15,15,1,deg,'Left wing low','Right wing low'],['Crosswind',-15,15,1,v=>!v?'Calm':Math.abs(v)+' kt from '+(v>0?'L':'R'),'From right','From left']],
  [['Forward slip',-11,0],['Sideslip',-8,10],['Drift',0,10]],
  'Angles and wind are an example vector triangle. Bank and slip angle are separate quantities.',
- 'In the forward-slip example, the heading changes while the ground track follows the centerline. In sideslip mode the nose stays parallel to the runway. The air velocity plus wind gives ground velocity. This simplified illustration uses a fixed 70 kt horizontal airspeed and maps bank input to a lateral airspeed of 1.25 kt per degree. It does not prescribe a control input. DA40 FCTM Rev. 10 §4.8.7 and FAA Airplane Flying Handbook Ch. 9.'],
+ 'In the forward-slip example, the heading changes while the ground track follows the centerline. In sideslip mode the nose stays parallel to the runway. The air velocity plus wind gives ground velocity. This simplified illustration uses a fixed 70 kt horizontal airspeed and maps bank input to a lateral airspeed of 1.25 kt per degree. It does not prescribe a control input. DA40 FCTM Rev. 10 [UNVERIFIED — check §4.8.7] and FAA Airplane Flying Handbook Ch. 9.'],
  ['cg','Stability','Stability & CG','Compare the same weight at different CG arms. Drag the dot or change weight to test the limits.','Flight CG · in aft of datum','side',
  [['CG arm',92,104,.1,v=>fmt(v,1)+' in','Forward','Aft'],['Flight weight',1720,2646,1,v=>v+' lb'],['AOA disturbance',-6,6,.5,v=>fmt(v,1)+'°','Decrease','Increase']],
  [['Middle',99,2400,3],['Forward',96.5,2400,3],['Aft',101.5,2400,3],['Too forward',95,2400,3],['Too aft',102.6,2400,3],['Trimmed',99,2400,0]],
- 'DA40 FCTM Rev. 10 §§1.6–1.7, pp. 11–12. Normal category example. Other limits still apply, including a maximum landing weight of 2,407 lb, or 2,535 lb with MÄM 40-123 or OÄM 40-283 (AFM 2.7). Check the current AFM and aircraft records.',
+ 'DA40 FCTM Rev. 10 §§1.6–1.7 [UNVERIFIED — check p.11–12]. Normal category example. Other limits still apply, including a maximum landing weight of 2,407 lb, or 2,535 lb with MÄM 40-123 or OÄM 40-283 (AFM [UNVERIFIED — check p.2-12]). Check the current AFM and aircraft records.',
  'CG arm = total moment ÷ total weight. A station arm is measured from the datum. The tail moment arm is measured from the CG to the line of action of the tail force. Those two distances have different origins. For a fixed wing force location, a forward CG increases the nose-down lever arm of the wing lift. The tail arm also grows, but more tail downforce is still needed to balance moments. In level flight the wing must carry both weight and that downforce. The model magnifies the CG travel and tail arrow. The solid dot shows the selected loading. In a case, the hollow ring marks the other loading. In Pitch response, cyan shows the selected response and the thinner gray lines give comparison slopes. The pitch graph shows a relative restoring moment, not measured DA40 stability derivatives.'],
  ['load','Load factor','Load factor','Increase bank in a coordinated level turn. Find when the requested lift exceeds what the wing can produce.','Level turn · stall speed multiplier','chase',
  [['Bank angle',0,60,1,deg],speed,['One-g reference stall speed',40,70,1,v=>v+' kt']],
  [['Level',0,1.55,50],['Steep turn',45,1.55,50],['Two g',60,1.55,50],['Accelerated stall',55,1.2,50]],
  'Generic example speeds. Lift vectors show the requirement to hold altitude.',
- 'For a coordinated, constant-altitude turn, n = 1 / cos(bank). At fixed weight and configuration the stall speed at load n is Vₛ × √n. Apparent weight is n times the one-g weight if the turn can be sustained. Below the required speed the displayed load is a demand, not an achieved load. FCTM Rev. 10 §5.4.3 and FAA PHAK Ch. 5.'],
+ 'For a coordinated, constant-altitude turn, n = 1 / cos(bank). At fixed weight and configuration the stall speed at load n is Vₛ × √n. Apparent weight is n times the one-g weight if the turn can be sustained. Below the required speed the displayed load is a demand, not an achieved load. FCTM Rev. 10 [UNVERIFIED — check §5.4.3] and FAA PHAK Ch. 5.'],
  ['power','Power & drag','Power & drag curves','Move the speed marker. Compare minimum drag, minimum power and the power available for level flight.','Normalized drag and power · V / Vₛ','side',
  [['Speed / reference Vₛ',1,2.5,.01,v=>mult(v)+' Vₛ'],['Power available',.65,2.1,.01,mult],['Weight / reference',.75,1.15,.01,mult]],
  [['Cruise',1.95,1.5,1],['Best glide',1.50,1,1],['Endurance',1.14,.88,1],['Slow',1.02,.86,1]],
@@ -252,7 +252,7 @@ const dragGE=x=>{
  }return 1
 }
 const polar=(v,w)=>{let u=v/1.5,d=(u*u+w*w/(u*u))/2;return [d,d*u]}
-// DA40 FCTM Rev 10 §1.7. Compare against the unrounded forward boundary.
+// DA40 FCTM Rev. 10 [UNVERIFIED — check §1.7]. Compare against the unrounded forward boundary.
 const cgLimit=w=>94.5+3.1*clamp((w-2161)/485)
 let pitchPlot=false
 function calculate(id,v,variant){

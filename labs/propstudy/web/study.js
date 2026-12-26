@@ -1,26 +1,92 @@
 export const cases = {
-  tach: { target: 2100, indication: 2300 },
+  tach: { target: 2100, indication: 2400 },
   cycle: { target: 2100 },
   powerUp: { power: 0.75 },
   powerDown: { power: -0.7 },
   slow: { tas: 68 },
   fast: { tas: 150 },
-  more: { target: 2500 },
+  more: { target: 2700 },
   less: { target: 2100 },
-  fine: { target: 2500, power: -1 },
-  coarse: { target: 2100, power: 1 },
+  fine: { target: 2700, power: -1 },
+  coarse: { target: 1900, power: 1 },
   loss: { fault: 'loss' },
   jam: { fault: 'jam', power: 0.75 },
 };
-// Lever position in the run-up check, in RPM: high, pulled to low, then forward again.
+// Propeller check of the run-up. The aircraft stands still, the throttle holds 2,000 RPM and the lever is at
+// HIGH RPM, so the blades rest on the fine stop.
+export const ground = { target: 2700, actual: 2000, pitch: 11, tas: 0, power: -347.5 / 525 };
+// Lever position in RPM while the check is shown: back, wait for the drop, forward, wait. Three times.
 export function runUp(seconds) {
-  const move = (start) => Math.max(0, Math.min(1, (seconds - start) / 1.2));
-  return Math.round(2500 - 400 * (move(1.2) - move(6)));
+  const s = Math.max(0, seconds - 2.4),
+    cycle = Math.min(2, Math.floor(s / 8)),
+    move = (start, length) => Math.max(0, Math.min(1, (s - cycle * 8 - start) / length));
+  return Math.round((2700 - 1100 * (move(0, 1.5) - move(4.2, 1.2))) / 10) * 10;
+}
+// Follows the check. A cycle counts when RPM has fallen by 250 to 500 and has come back.
+export class RunUp {
+  cycles = 0;
+  low = 2000;
+  last = '';
+  step(rpm) {
+    this.low = Math.min(this.low, rpm);
+    const fall = 2000 - this.low;
+    if (rpm < 1985 || fall < 40) return;
+    this.last = fall < 250 ? 'short' : fall > 500 ? 'deep' : 'good';
+    if (this.last === 'good') this.cycles++;
+    this.low = 2000;
+  }
+  text({ target, actual }, shown) {
+    const fall = Math.round((2000 - actual) / 10) * 10,
+      down = 'RPM is down ' + fall + '. ';
+    if (target < 1990) {
+      if (fall < 250)
+        return (
+          'The lever asks for less than 2,000 RPM. Oil goes to the hub and turns the blades coarser. ' +
+          (fall > 0 ? down : '')
+        );
+      if (fall > 500) return down + 'That is more than 500. Push the lever fully forward.';
+      return (
+        down +
+        'That is within 250 to 500. Check manifold pressure, RPM and oil pressure' +
+        (shown ? '.' : ', then push the lever fully forward.')
+      );
+    }
+    if (actual < 1985)
+      return 'The lever is forward again. Oil leaves the hub, the blades turn finer and RPM comes back.';
+    if (target < 2690)
+      return 'No change yet. The lever still asks for more than 2,000 RPM, so the blades stay on the fine stop.';
+    if (this.cycles >= 3)
+      return 'Three cycles done and RPM is back at 2,000. Leave the lever at HIGH RPM. Next: throttle to idle, then 1,000 RPM.';
+    const note = {
+      short: 'That drop was below 250 and does not count. ',
+      deep: 'That drop was above 500 and does not count. ',
+    };
+    return (
+      (note[this.last] ?? 'The throttle holds 2,000 RPM. The blades rest on the fine stop. ') +
+      (shown ? 'Watch the blue lever.' : 'Pull the blue lever back until RPM falls by 250 to 500.')
+    );
+  }
 }
 const questions = [
   [
+    'Which RPM do you select for take-off, climb, cruise and landing?',
+    'HIGH RPM for take-off: 2,700. The school sets 2,400 at 1,000 ft above the ground and keeps it in cruise. Before landing the lever goes to HIGH RPM again. School procedures [UNVERIFIED — check p.8–10].',
+  ],
+  [
+    'What do you do with the RPM lever in the run-up, and what do you look for?',
+    'At 2,000 RPM the lever comes back until RPM has fallen by 250 to 500, then goes fully forward. Three times. RPM must fall and come back. Manifold pressure rises a little, oil pressure dips a little, and no oil may leak. It shows that the governor moves the blades and brings warm oil into the hub. AFM 4A [UNVERIFIED — check p.4A-22].',
+  ],
+  [
+    'Why does nothing happen during the first part of the lever travel in the run-up?',
+    'With the lever forward the governor asks for 2,700 RPM. The throttle gives only 2,000, so the blades already rest on the fine stop. The governor acts once the lever asks for less than 2,000.',
+  ],
+  [
+    'Engine oil pressure is lost in flight. What do the blades and the tachometer do?',
+    'The return spring and the twisting force turn the blades toward fine pitch. RPM rises and can pass the 2,700 limit. Less throttle or less airspeed brings it down. This propeller does not feather.',
+  ],
+  [
     'Both cases show a constant RPM number. How can you tell what is happening?',
-    'Compare Frozen RPM display with Pitch jam. A frozen indication can stay at 2,300 while shaft speed and pitch change. With pitch jammed and added power the blade angle stays constant while shaft RPM changes. These examples isolate one fault at a time.',
+    'Compare Frozen RPM display with Pitch jam. A frozen indication can stay at 2,400 while shaft speed and pitch change. With pitch jammed and added power the blade angle stays constant while shaft RPM changes. These examples isolate one fault at a time.',
   ],
   [
     'If the control is moved toward lower RPM, why might you briefly see “Overspeed”?',
@@ -184,8 +250,8 @@ export function draw(el, view, s, t, station, w, h) {
     const charts = [
       [
         'RPM',
-        1600,
-        3200,
+        1400,
+        3000,
         400,
         [
           ['target', sky],
@@ -216,6 +282,10 @@ export function draw(el, view, s, t, station, w, h) {
         line(xx, y, xx, y + dy, grid, 1, [2, 4]);
         if (j) label(i ? '−' + i + ' s' : 'Now', xx, y + dy + 17, dim, fs - 1);
       }
+      if (!j) {
+        line(x, ymap(2700), right, ymap(2700), '#f0626b', 1.5, [6, 4]);
+        label('Limit 2,700', x + 6, ymap(2700) - 9, '#ff8f96', fs - 2, 'left');
+      }
       for (const [key, color] of curves) {
         c.save();
         c.beginPath();
@@ -229,7 +299,7 @@ export function draw(el, view, s, t, station, w, h) {
         c.restore();
         c.fillStyle = color;
         c.beginPath();
-        c.arc(right, ymap(s[key]), 3.8, 0, 7);
+        c.arc(right, ymap(Math.max(lo, Math.min(hi, s[key]))), 3.8, 0, 7);
         c.fill();
       }
     });

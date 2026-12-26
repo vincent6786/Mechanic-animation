@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio, Streams } from '../../kit/index.js';
 import binary from '../assets/DA40-Fuel.glb';
 import program from '../assets/motion.json';
-import { motion, sample, rates, clamp, phase, fuelled, valveAngle } from './control.js';
+import { motion, sample, rates, clamp, phase, fuelled, feeds, valveAngle } from './control.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -41,18 +41,25 @@ const amber = { type: 'liquid', color: 0xffa51f, core: 0xfff2c8, grow: 0.8, peri
   mist = { type: 'spray', color: 0x48e8c0, core: 0xffffff, count: 150, drop: 0.42, spread: 3.2, period: 0.55 },
   haze = { type: 'spray', color: 0x9af2da, core: 0xffffff, count: 340, drop: 0.46, spread: 6, period: 5 },
   charge = { type: 'spray', color: 0x7fdcff, core: 0xffffff, count: 120, drop: 0.36, spread: 3, period: 1 },
-  water = { type: 'spray', color: 0x6fc4ff, core: 0xffffff, count: 26, drop: 0.95, spread: 1.6, period: 0.7 };
+  water = { type: 'spray', color: 0x6fc4ff, core: 0xffffff, count: 26, drop: 0.95, spread: 1.6, period: 0.7 },
+  tankFuel = { ...water, color: 0xffa51f, core: 0xfff2c8 },
+  // Air through a bench tank vent: a narrow bundle, small enough for the valve.
+  sip = { type: 'air', color: 0x2f9dff, core: 0xe4f3ff, grow: 0.75, lines: 5, reach: 9, period: 1 };
 // Supply bench: the stretches from the selector to the engine, in the order they run dry.
-const supplyOrder = { feed: 0, gas: 1, approach: 1, pumpin: 2, pump: 3, bypass: 3, pumpout: 4, mid: 4, chamber: 5, out: 6 };
+// prettier-ignore
+const supplyOrder = { feed: 0, gas: 1, approach: 1, pumpin: 2, pump: 3, bypass: 3, pumpout: 4, mid: 4,
+  chamber: 5, out: 6, meter: 6, toservo: 6 };
 const stretches = 7;
-const bowls = { Bench_gascolator_fuel: 1, Bench_boost_fill: 3, Bench_pump_fill: 5 };
+const bowls = { Bench_gascolator_fuel: 1, Bench_boost_fill: 3, Bench_pump_fill: 5, Bench_meter_fill: 6 };
+const drains = ['drain', 'drainL', 'drainR'];
 // Translucent bench materials: clear pipe walls, fuel and water that show the parts inside.
 const seeThrough = { 'Bench glass': 0.2, 'Bench fuel': 0.75, 'Bench bowl fuel': 0.34, 'Bench tank fuel': 0.55, Water: 0.62 };
 let dry = 0,
-  drainUntil = 0,
   seen = 0;
+const drainUntil = {};
 const style = (kind, key) => {
-  if (key.startsWith('Bench_drain')) return water;
+  if (key.startsWith('Bench_drain')) return /drain[LR]/.test(key) ? tankFuel : water;
+  if (key.startsWith('Bench_vent')) return sip;
   if (key === 'Port_mist') return haze;
   if (kind === 'air') return breeze;
   if (kind === 'spray') return mist;
@@ -155,7 +162,8 @@ function buildLabels() {
   $('tags').replaceChildren();
   $('leaders').replaceChildren();
   marks.length = 0;
-  for (const [key, side, py] of layout[view]) {
+  // dx moves a label of side 0 sideways, as a share of the stage width.
+  for (const [key, side, py, dx = 0] of layout[view]) {
     const [title, name, pos] = anchors[key];
     const button = document.createElement('button');
     button.className = 'tag';
@@ -184,6 +192,7 @@ function buildLabels() {
       key,
       side,
       py,
+      dx,
       pos: V(pos[0], pos[2], -pos[1]).multiplyScalar(0.001),
       node: name ? root.getObjectByName(name) : null,
     });
@@ -195,7 +204,7 @@ function updateLabels() {
   $('leaders').style.display = onScreen ? 'block' : 'none';
   if (!onScreen) return;
   const compact = w < 625 || h < 350;
-  for (const { button, path, pt, key, side, py, pos, node } of marks) {
+  for (const { button, path, pt, key, side, py, dx, pos, node } of marks) {
     const p = pos.clone();
     if (node) p.applyMatrix4(node.matrixWorld);
     p.project(camera);
@@ -210,7 +219,8 @@ function updateLabels() {
     const tw = button.offsetWidth,
       edge = w < 600 ? 5 : 18;
     // Side -1 and 1 are the two label columns. Side 0 sits straight above or below its part.
-    const left = side < 0 ? edge : side > 0 ? w - edge - tw : clamp(x - tw / 2, 4, w - tw - 4);
+    const left =
+      side < 0 ? edge : side > 0 ? w - edge - tw : clamp(x + (compact ? 0 : dx * w) - tw / 2, 4, w - tw - 4);
     let by = ty;
     if (compact) by = small[view].indexOf(key) % 2 ? h - pad - 11 : pad + 12;
     button.style.left = left + 'px';
@@ -270,7 +280,7 @@ function lesson() {
     const side = tank < 0 ? 'Left' : 'Right';
     if (pump)
       return [
-        side + ' tank · boost on',
+        side + ' tank · electric pump on',
         'The lit band marks the electric pump. Follow the fuel from the selected wing into the common line.',
       ];
     return [
@@ -389,24 +399,16 @@ function manual() {
 function edit(k, v) {
   manual();
   state[k] = v;
-  // The bench handle remembers which side it left, so it turns back the same way.
-  if (k === 'tank' && v) state.side = v;
   display();
 }
-// The bench selector handle stops at OFF (0 or 360 degrees), left (140) and right (220).
+// The bench selector handle stops at left (220 degrees), right (140) and OFF (0).
 function turnValve(v) {
-  // A click past the last stop goes on to LEFT, because 360 and 0 are the same place.
-  if (v === 0 && state.tank === 0 && state.side > 0) v = 140;
-  manual();
-  state.tank = v === 140 ? -1 : v === 220 ? 1 : 0;
-  state.side = state.tank || (v > 180 ? 1 : -1);
-  display();
+  edit('tank', v === 220 ? -1 : v === 140 ? 1 : 0);
 }
-function openDrain(open) {
-  manual();
-  state.drain = open;
-  drainUntil = open ? performance.now() + 2600 : 0;
-  display();
+// A drain stays open for a moment and then closes by itself.
+function openDrain(key, open) {
+  edit(key, open);
+  drainUntil[key] = open ? performance.now() + 2600 : 0;
 }
 function zoom(k) {
   camera.zoom = clamp(camera.zoom * k, 0.3, 10);
@@ -453,32 +455,36 @@ function grips() {
       at: [104, -48, 0],
       key: 'valve',
       label: 'Fuel selector',
-      range: [0, 360],
-      steps: 36,
-      stops: [0, 140, 220, 360],
-      format: (v) => (v > 90 && v < 180 ? 'Left' : v >= 180 && v < 290 ? 'Right' : 'Off'),
+      range: [0, 220],
+      steps: 22,
+      stops: [220, 140, 0],
+      format: (v) => (v > 180 ? 'Left' : v > 70 ? 'Right' : 'Off'),
       get: () => valveAngle(state),
       pose: (v) => ({ ...state, valve: v }),
       set: turnValve,
     },
-    {
+    ...[
+      ['drain', 'Bench_drain', [0, -24, -16], 'Gascolator drain'],
+      ['drainL', 'Bench_tankdrain_L', [0, -15, -9], 'Left tank drain'],
+      ['drainR', 'Bench_tankdrain_R', [0, -15, -9], 'Right tank drain'],
+    ].map(([key, node, at, label]) => ({
       views: ['supply'],
-      node: 'Bench_drain',
-      at: [0, -24, -16],
-      label: 'Gascolator drain',
+      node,
+      at,
+      label,
       stops: [0, 1],
       format: (v) => (v > 0.5 ? 'Open' : 'Closed'),
-      get: () => +!!state.drain,
-      pose: (v) => ({ ...state, drain: v > 0.5 }),
-      set: (v, done) => done && openDrain(v > 0.5),
-    },
+      get: () => +!!state[key],
+      pose: (v) => ({ ...state, [key]: v > 0.5 }),
+      set: (v, done) => done && openDrain(key, v > 0.5),
+    })),
     ...[
-      ['left', 'emptyL', 215, 'Left tank'],
-      ['right', 'emptyR', -215, 'Right tank'],
+      ['left', 'emptyL', -215, 'Left tank'],
+      ['right', 'emptyR', 215, 'Right tank'],
     ].map(([role, key, z, label]) => ({
       views: ['supply'],
       roles: [role],
-      at: [-736, -9004, 930 + z],
+      at: [-772, -9004, 900 + z],
       label,
       stops: [0, 1],
       format: (v) => (v > 0.5 ? 'Empty' : 'Has fuel'),
@@ -590,7 +596,14 @@ function starve(real) {
 const wet = (stretch) => dry <= (stretch + 0.5) / stretches;
 // Strength of the fuel in one stretch of the bench.
 function benchFlow(name) {
+  // An empty tank gives nothing at its drain.
+  if (name.startsWith('drainL')) return state.drainL && !state.emptyL ? 1 : 0;
+  if (name.startsWith('drainR')) return state.drainR && !state.emptyR ? 1 : 0;
   if (name.startsWith('drain')) return state.drain ? 1 : 0;
+  if (name.startsWith('vent')) {
+    const side = name.endsWith('L') ? -1 : 1;
+    return feeds(state, side) ? rates(state).flow : 0;
+  }
   const fuel = rates({ ...state, tank: 1, emptyR: false }).flow;
   if (name.endsWith('left')) return state.tank === -1 && !state.emptyL ? fuel : 0;
   if (name.endsWith('right')) return state.tank === 1 && !state.emptyR ? fuel : 0;
@@ -645,11 +658,12 @@ function step(now) {
     }
     if (orbit.enableDamping) orbit.update();
     if (starve(real)) dirty = true;
-    if (state.drain && drainUntil && now > drainUntil) {
-      state.drain = false;
-      drainUntil = 0;
-      dirty = true;
-    }
+    for (const key of drains)
+      if (state[key] && drainUntil[key] && now > drainUntil[key]) {
+        state[key] = false;
+        drainUntil[key] = 0;
+        dirty = true;
+      }
     if (dirty) {
       apply(state, clock, kit.ease);
       for (const [mesh, info] of coloured) {

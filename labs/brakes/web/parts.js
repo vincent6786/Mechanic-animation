@@ -16,7 +16,7 @@ export const parts = {
   ],
   valve: [
     'Parking brake valve',
-    'Two separate passages share a lever. Lock allows pressure from the toe pedals to stay at each caliper after you lift your feet.',
+    'It has two check valves, one per circuit, at the bottom of the control bulkhead. One lever operates both. In lock, toe pressure stays at each caliper after you lift your feet.',
   ],
   caliper: [
     'Main-wheel brake',
@@ -36,7 +36,7 @@ export const parts = {
   ],
   fluid: [
     'Brake fluid',
-    'Pressure is transmitted through the liquid. Brightness indicates pressure in this example. There is no continuous circulation.',
+    'The real fluid is red (MIL-H-5606A); blue and amber here only separate the two circuits. It transmits pressure and does not circulate. Brightness indicates pressure.',
   ],
   spring: ['Return spring', 'The spring represents the master piston’s return as you relax pedal force.'],
   disc: [

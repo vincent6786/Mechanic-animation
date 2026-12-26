@@ -451,32 +451,43 @@ aside {
 .chain output {
   color: var(--state);
 }
+/* RPM tape from 1,400 to 3,000: green up to 2,700, red above. The blue bug is the lever, the dot the engine. */
 #bar {
   height: 5px;
   position: relative;
-  background: #304356;
-  margin-top: -6px;
+  background: linear-gradient(to right, #2f8a62 0 81.25%, #d9515c 81.25%);
+  margin: -6px 0 11px;
   border-radius: 4px;
   flex: none;
 }
-#bar:before,
-#needle {
-  content: '';
+#bar i {
   position: absolute;
-  left: 50%;
-  top: -4px;
-  height: 13px;
-  width: 2px;
+}
+#bug {
+  width: 3px;
+  height: 15px;
+  margin-left: -1.5px;
+  top: -5px;
+  border-radius: 2px;
   background: var(--blue);
+  box-shadow: 0 0 0 1.5px #0d1c29;
 }
 #needle {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  margin-left: -5px;
-  top: -2.5px;
+  margin-left: -5.5px;
+  top: -3px;
   background: var(--state);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--state) 32%, transparent);
+  box-shadow: 0 0 0 1.5px #0d1c29;
+}
+#bar small {
+  position: absolute;
+  left: 81.25%;
+  top: 9px;
+  transform: translateX(-50%);
+  font: 11px var(--mono);
+  color: #ff9aa1;
 }
 .inputs {
   display: grid;
@@ -683,6 +694,16 @@ option {
   color: #b8ccdb;
   line-height: 1.62;
   margin: 7px 0 14px;
+}
+#guide li {
+  font-size: 13px;
+  color: #b8ccdb;
+  line-height: 1.55;
+  margin: 3px 0;
+}
+#guide ul {
+  margin: 7px 0 14px;
+  padding-left: 18px;
 }
 #guide h3 {
   font-weight: 600;

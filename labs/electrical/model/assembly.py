@@ -431,7 +431,7 @@ def loads():
             "av",
             "AVIONICS",
             431,
-            ["GPS  /  NAV  /  COM 2", "AUDIO  ·  GMA 1347", "DATALINK *", "DME *", "ADF *"],
+            ["GPS  /  NAV  /  COM 2", "AUDIO  ·  GMA 1347", "DATALINK *", "ADF"],
         ),
     ]
     for key, title, x, names in rows:

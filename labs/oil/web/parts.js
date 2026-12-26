@@ -36,7 +36,7 @@ export const parts = {
   ],
   governor: [
     'Propeller governor',
-    'The governor boosts engine oil pressure to change the propeller blade angle. Oil that it does not use returns to the sump.',
+    'The governor boosts engine oil pressure to change the propeller blade angle. Oil that it does not use returns to the sump. If oil pressure is lost, the blades go to fine pitch and RPM rises.',
   ],
   gallery: [
     'Main oil gallery',

@@ -506,7 +506,7 @@ function start(k,n=0,nextMode='set',notify=true){
  $('intro').textContent=l[2];$('chapter').textContent=l[3]
  $('cases').innerHTML=l[5].map(([name],j)=>'<option value="'+j+'">'+(j+1)+' / '+l[5].length+'   ·   '+name+'</option>').join('')
  $('cases').value=which
- $('read').innerHTML='<h2>How it works</h2><p>'+l[4]+'</p><h3 id="caseTitleRead">'+l[5][which][0]+'</h3><p>'+l[5][which][5]+'</p><p class="small">'+l[3]+'</p>'
+ $('read').innerHTML='<h2>How it works</h2><p>'+l[4]+'</p><h3 id="caseTitleRead">'+l[5][which][0]+'</h3><p>'+l[5][which][5]+'</p><p class="small">'+l[3]+' [UNVERIFIED — check these pages]</p>'
  Array.from($('tabs').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(j===idx)))
  const tab=$('tabs').children[idx]
  $('tabs').scrollLeft=tab.offsetLeft-$('tabs').offsetLeft-($('tabs').clientWidth-tab.clientWidth)/2
@@ -533,7 +533,7 @@ function index(){
 }
 function guide(){
  const l=lessons[idx]
- dialog('How to use the lab','<h3>'+l[1]+'</h3><p>'+l[4]+'</p><p class="small">'+l[3]+'</p>'+guideText)
+ dialog('How to use the lab','<h3>'+l[1]+'</h3><p>'+l[4]+'</p><p class="small">'+l[3]+' [UNVERIFIED — check these pages]</p>'+guideText)
 }
 const noDME='This DA40 has no DME; the bearing window shows GPS distance to the station.'
 function tune(section){

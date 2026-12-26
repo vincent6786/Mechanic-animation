@@ -10,8 +10,9 @@ export function driver(g) {
       if (index < 0) continue;
       let v = state[index];
       if (obj.name === 'Flap_switch') v = state[5];
-      const frame = index * 96 + (index === 3 ? 96 - 33 * v : 48 - 24 * v);
-      obj[prop].fromArray(sample.evaluate(frame / 24));
+      const frame = index * 96 + (index === 3 ? 96 - 30 * v : 48 - 24 * v);
+      // Frame 0 of the motion table is Blender frame 1, at 1/24 s in the clip.
+      obj[prop].fromArray(sample.evaluate((frame + 1) / 24));
     }
   };
 }

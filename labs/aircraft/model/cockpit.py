@@ -198,6 +198,48 @@ def pilot_controls():
             hinge(br, "brakeR" if d > 0 else "brakeL", X, lambda v: radians(-19 * v))
 
 
+def fuel_selector():
+    """LEFT, RIGHT and OFF. The pointer turns -55 degrees per unit, so OFF (3) points aft."""
+    hub = S(0, 2470, 947)
+
+    def toward(v, r, h):
+        a = radians(-55 * v)
+        return S(0, 2470, h) + Vector((-sin(a), cos(a), 0)) * r
+
+    p = Part("Fuel_selector_plate", PANEL, "Fuel selector plate")
+    p.tube(S(0, 2470, 936), "z", 100, 4, "Bezel", 48, bevel=1)
+    p.tube(S(0, 2470, 937), "z", 100, 3, "Nickel", 48, inner=96)
+    for v in (-1, 1, 3):
+        p.bar(toward(v, 63, 940), toward(v, 74, 940), 3.5, "Display white", 10)
+    p.finish()
+    # Words read from the pilot seats, which look forward and down.
+    for v, word, x, t in [
+        (-1, "LEFT", -52, 2408),
+        (1, "RIGHT", 52, 2408),
+        (3, "OFF", 24, 2549),
+    ]:
+        label(
+            "Fuel_selector_" + word.lower(),
+            word,
+            PANEL,
+            "Placard",
+            S(x, t, 940),
+            Matrix.Identity(3),
+            22 if v < 3 else 24,
+            "Display white" if v < 3 else "Vermilion",
+        )
+    p = Part("Fuel_selector", RIG, "Fuel selector")
+    p.tube((0, 0, -1), "z", 22, 14, "Vermilion", 24, bevel=2)
+    p.block((0, 18, 8), (20, 40, 10), "Vermilion", 4, 2)
+    p.solid((0, 44, 8), "z", [(-13, -9), (13, -9), (0, 15)], 10, "Display white")  # pointer
+    p.block((0, -25, 8), (24, 20, 10), "Vermilion", 6, 2)
+    handle = p.finish(hub)
+    hinge(handle, "selector", Z, lambda v: radians(-55 * v))
+    catch = Part("Fuel_selector_catch", RIG, "Fuel selector")
+    catch.tube((0, 0, 17), "z", 9, 9, "Nickel", 18, bevel=2.5)
+    catch.finish().parent = handle
+
+
 def console():
     p = Part("Center_console", PANEL, "Center console")
     p.block(S(0, 2174, 826), (156, 820, 208), "Leather", 27, 9)
@@ -226,10 +268,7 @@ def console():
         p.tube(S(s * 40, 2441, 937), "z", 6, 4, "Display white", 12)
     p.block(S(0, 2190, 923), (51, 174, 25), "Hose", 10, 3)
     p.finish()
-    p = Part("Fuel_selector", RIG, "Fuel selector")
-    p.bar((0, -28, 0), (0, 51, 0), 11, "Vermilion", 12)
-    p.tube((0, 0, 0), "z", 17, 22, "Vermilion", 18, bevel=2)
-    hinge(p.finish(S(0, 2470, 947)), "selector", Z, lambda v: radians(-55 * v))
+    fuel_selector()
     p = Part("Pitch_trim_wheel", RIG, "Pitch trim wheel")
     p.tube((0, 0, 0), "x", 79, 32, "Graphite", 42, bevel=3)
     for a in samples(0, TAU, 28)[:-1]:

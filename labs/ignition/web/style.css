@@ -611,6 +611,16 @@ option {
   line-height: 1.62;
   margin: 7px 0 14px;
 }
+#guide li {
+  font-size: 13px;
+  color: #b8ccdb;
+  line-height: 1.55;
+  margin: 3px 0;
+}
+#guide ul {
+  margin: 7px 0 14px;
+  padding-left: 18px;
+}
 #guide h3 {
   font-weight: 600;
   font-size: 15px;

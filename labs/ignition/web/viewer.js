@@ -341,7 +341,7 @@ function lesson() {
     if (demo && t >= 24.75 && fault === 'normal')
       return [
         '100 and 120 RPM · 20 RPM apart',
-        'Study values at 2,000 RPM are 175 RPM per side and 50 RPM difference. See the guide for the annotation on p. 167.',
+        'School limits at 2,000 RPM: a drop of at most 175 RPM and a difference of at most 50.',
       ];
     if (key === 'BOTH')
       return [

@@ -71,6 +71,31 @@ def wing_axis(side, flap):
     return u, ((v - u) * side).normalized()
 
 
+def left_wing_sensors():
+    """Pitot-static probe and stall warning opening. Positions are illustrative."""
+    base = foil(-3300, 0.3, -1)
+    head = base - Z * 135
+    p = Part("Pitot_static_probe", LOWER, "Pitot-static probe")
+    p.block(base - Z * 3, (64, 130, 8), "Aluminum", 20, 2)
+    p.block(base - Z * 70 - Y * 4, (15, 52, 134), "Steel", 7, 3)
+    p.bar(head - Y * 26, head + Y * 150, 13, "Nickel", 20, e=4)
+    p.tube(head + Y * 162, "y", 9, 26, "Nickel", 18, bevel=6)
+    p.tube(head + Y * 176, "y", 4, 3, "Graphite", 10)  # pitot hole in the nose
+    for s in (-1, 1):
+        p.tube(head + Y * 88 + X * s * 13, "x", 3.5, 2, "Graphite", 10)  # static holes
+    p.finish()
+    # On the lower part of the leading edge, where the air pressure falls near the stall.
+    at = foil(-2100, 0.006, -1)
+    along = foil(-2100, 0.011, -1) - foil(-2100, 0.002, -1)
+    out = X.cross(along).normalized()
+    if out.y < 0:
+        out = -out
+    p = Part("Stall_warning_opening", LOWER, "Stall warning opening")
+    p.tube(at + out * 0.5, out, 19, 7, "Nickel", 28, inner=11, bevel=2)
+    p.tube(at + out * 0.5, out, 11.5, 4, "Graphite", 24)
+    p.finish()
+
+
 def wing(side):
     s = side
     tag = "R" if s == 1 else "L"
@@ -109,15 +134,6 @@ def wing(side):
     up.tube(v + Z * 10, "z", 54, 9, "Nickel", 32, bevel=3)
     up.block(v + Z * 16, (62, 16, 7), "Steel", 6, 1)
     if s == -1:
-        low.bar(foil(-3730, 0.32, -1), foil(-3730, 0.32, -1) - Z * 153, 11, "Steel", 14)
-        low.bar(
-            foil(-3730, 0.32, -1) - Z * 153,
-            foil(-3730, 0.32, -1) - Z * 153 + Y * 213,
-            9,
-            "Nickel",
-            16,
-            4,
-        )
         lamp = foil(-4430, 0, 1)
         low.block(lamp, (258, 48, 71), "Graphite", 30, 4, "y")
         for i in [-1, 1]:
@@ -125,6 +141,8 @@ def wing(side):
             low.tube(lamp + X * 62 * i + Y * 38, "y", 24, 4, "Landing light", 24)
     up.finish()
     low.finish()
+    if s == -1:
+        left_wing_sensors()
     p = Part("Upturned_tip_" + tag, LOWER, "Winglet and position light")
     rings = []
     t, c, z = wing_station(5812)

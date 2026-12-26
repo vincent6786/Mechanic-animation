@@ -17,8 +17,9 @@ npm run prop:build
 Open **dist/DA40-Propeller.html** in a browser with WebGL 2. The file includes the model, fonts, meshoptimizer decoder and Three.js. The reference links require a connection.
 
 - Select **Overspeed**, then press **Play**. Watch the oil enter the piston chamber. Try **Underspeed** to watch the same passage carry oil the other way. These labels compare actual RPM with the selected RPM. They do not refer to an aircraft redline.
-- Drag the timeline to compare **0 s** and **6 s**. In this example the governor holds 2,300 RPM at 18° initially and at 24° after the power increase.
+- Drag the timeline to compare **0 s** and **6 s**. In this example the governor holds 2,400 RPM, the cruise setting, at 18° initially and at 24° after the power increase. At 14 s the lever goes to HIGH RPM, 2,700.
 - Choose **Governor** to see the flyweights and spring act on the pilot valve. Choose **Hub** to follow the yoke and the offset pins. Select **Propeller** to see all three blades, then toggle **Spin shaft**. The cutaway holds shaft rotation still to reveal pitch motion.
+- The RPM lever runs from 1,400 RPM to HIGH RPM, 2,700. The tape above the sliders is green up to 2,700 and red above. The blue mark is the lever, the dot is the engine.
 - Select a part or label to read what it does. Drag to orbit, scroll or pinch to zoom and use the framing button to restore the camera.
 - Select **Reset** and move either slider to switch to the live model. Try changing power with the blue control fixed. Next move only the blue control and watch the spring preload. **Play** returns to the guided example. Space toggles playback when focus is outside the controls.
 
@@ -63,6 +64,6 @@ For reduced noise on low-sample renders, install NumPy and pyoidn, then pass `--
 
 ## References
 
-- [Diamond DA 40-180 AFM, document 6.01.01-E, Rev. 10, §2.4, p. 2-6](https://www.mfu-pilotenclub.at/wp-content/uploads/2025/03/dge-poh.pdf#page=47) lists the MTV-12-B/180-17 and 180-17f, the nominal 1.80 m diameter and a pitch range of 10.5° to 30° at 0.75 R.
+- The aircraft shown carries the MTV-12-B/183-59b: 1.83 m, 11° to 30° at 0.75 R, 2,700 RPM for take-off and continuous use. This rests on the propeller supplement to the flight manual [UNVERIFIED — check p. 2–3]. The base flight manual, section 2.4, lists the older 1.80 m propeller [UNVERIFIED — check p. 2-6].
 - [MT-Propeller E-1048, §§3–4, figures 7 and 9](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf#page=19) describes the pump, pilot valve, flyweights and oil flow in the pressure-to-increase-pitch configuration.
 - [MT-Propeller hydraulic propellers](https://www.mt-propeller.com/mt-us/en/products/propeller-systems/hydraulic-propellers-1085/) describes how eccentric pins convert piston displacement to blade rotation.

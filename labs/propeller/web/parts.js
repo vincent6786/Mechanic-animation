@@ -1,5 +1,8 @@
 export const parts = {
-  lever: ['RPM lever', 'Moving the blue control changes spring preload. More preload asks for higher RPM.'],
+  lever: [
+    'RPM lever',
+    'The blue lever in the cockpit moves this arm. Its roller presses on the spring. More preload asks for higher RPM. Fully forward is HIGH RPM, 2,700.',
+  ],
   spring: [
     'Speeder spring',
     'The spring presses down on the pilot valve. Flyweight lift acts against it. Their balance sets the on-speed position.',
@@ -77,7 +80,7 @@ export const parts = {
 };
 // Labels use local positions in moving parts or world anchors for static details.
 export const anchors = {
-  lever: ['RPM lever', 'Speed_lever', [119, 0, 47]],
+  lever: ['RPM lever', 'Speed_lever', [125, 0, 41]],
   spring: ['Speeder spring', null, [-336, 181, 24]],
   flyweights: ['Flyweights', 'Flyweight_L', [0, 83, 26]],
   valve: ['Pilot valve', 'Valve_stem', [0, -96, 25]],

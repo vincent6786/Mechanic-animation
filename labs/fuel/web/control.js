@@ -14,15 +14,15 @@ export function rates(st) {
   const air = 0.19 + 0.81 * st.throttle;
   return { air, flow: fuelled(st) ? air * st.mixture : 0 };
 }
-// Selector handle on the supply bench, in degrees on screen: 0 and 360 are both OFF, 140 left, 220 right.
-// Left and right change over without passing OFF. side is the last tank used.
-export const valveAngle = (st) =>
-  st.valve ?? (st.tank < 0 ? 140 : st.tank > 0 ? 220 : st.side > 0 ? 360 : 0);
-// Catch tongues lift while the handle comes near OFF and drop behind it once it is there.
-export const catchLift = (angle) => {
-  const near = Math.min(angle, 360 - angle);
-  return clamp((75 - near) / 20) * clamp((near - 4) / 14);
-};
+// A tank feeds while it is selected and fuel leaves it. side is -1 for left, 1 for right.
+export const feeds = (st, side) => st.tank === side && rates(st).flow > 0;
+// Selector handle on the supply bench, in degrees on screen: 220 left, 140 right, 0 off. The handle stays
+// between 0 and 220, so the way from LEFT to OFF leads past RIGHT, clockwise.
+export const valveAngle = (st) => st.valve ?? (st.tank < 0 ? 220 : st.tank > 0 ? 140 : 0);
+// The same order on the aircraft, seen from above: left, right, then off, always turning one way.
+export const selectorTurn = (tank) => (tank < 0 ? Math.PI : tank > 0 ? 0 : -Math.PI / 2);
+// The catch lifts while the handle comes from RIGHT and drops behind it once it is at OFF.
+export const catchLift = (angle) => clamp((75 - angle) / 20) * clamp((angle - 4) / 14);
 // Engine-driven pump. One stroke takes 1.6 s of model time. d is the diaphragm travel in mm.
 export function pumpCycle(t) {
   const c = (t * Math.PI * 2) / 1.6;
@@ -69,13 +69,13 @@ export function motion(root, program) {
     const pumping = pumpCycle(t),
       valve = soft('valve', valveAngle(st)),
       power = soft('power', pump ? 1 : 0),
-      drain = soft('drain', st.drain ? 1 : 0);
+      opened = (key) => soft(key, st[key] ? 1 : 0),
+      vent = (key, side) => soft(key, feeds(st, side) ? 1 : 0);
     for (const o of parts) {
       const { drive, base, home } = o.userData;
       switch (drive) {
         case 'selector':
-          // Left, off and right are a quarter turn apart.
-          o.rotation.set(0, ((soft('tank', tank) - 1) * Math.PI) / 2, 0);
+          o.rotation.set(0, soft('selector', selectorTurn(tank)), 0);
           break;
         case 'boost':
           o.scale.setScalar(pump ? 1 : 0.001);
@@ -124,8 +124,29 @@ export function motion(root, program) {
           break;
         }
         case 'drain':
-          o.position.y = home.y - 0.018 * drain;
+          o.position.y = home.y - 0.018 * opened(drive);
           break;
+        case 'drainL':
+        case 'drainR':
+          o.position.y = home.y - 0.01 * opened(drive);
+          break;
+        // Vent check valves: the ball leaves its seat toward the tank.
+        case 'ventL':
+        case 'ventR':
+          o.position.x = home.x + 0.009 * vent(drive, drive === 'ventL' ? -1 : 1);
+          break;
+        case 'ventSpringL':
+        case 'ventSpringR':
+          o.scale.x = 1 - (9 * vent(drive.replace('Spring', ''), drive.endsWith('L') ? -1 : 1)) / 19;
+          break;
+        case 'turbine': {
+          // Turns with the flow and keeps its angle when the flow stops.
+          const step = t - (o.userData.seen ?? t);
+          if (Math.abs(step) < 0.5) o.userData.turn = (o.userData.turn ?? 0) + 10 * flow * step;
+          o.userData.seen = t;
+          o.rotation.z = o.userData.turn ?? 0;
+          break;
+        }
         case 'rotor':
           // The angle is kept when the power goes off, so the rotor stops where it is.
           if (pump) o.userData.turn = -t * 7;
@@ -175,7 +196,9 @@ export function motion(root, program) {
       const { kind, lengths, points } = path;
       let rate = kind === 'air' ? air : flow;
       if ((kind === 'left' && tank !== -1) || (kind === 'right' && tank !== 1)) rate = 0;
-      if (kind === 'spray' && path.points[0][1] < -8000) rate = drain; // drops from the bench drain
+      if (path.side) rate = feeds(st, path.side) ? flow : 0; // a bench tank vent
+      const tap = o.userData.path.match(/^Bench_(drain[LR]?)_/); // drops below a bench drain
+      if (tap) rate = opened(tap[1]);
       if (kind === 'charge') rate *= intake;
       const u = (t * (['air', 'spray', 'charge'].includes(kind) ? 1 : 0.5) + o.userData.offset) % 1;
       const dist = u * lengths.at(-1);

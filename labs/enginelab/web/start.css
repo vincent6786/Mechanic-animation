@@ -372,3 +372,13 @@ dialog h2 {
 #pick .kit-actions button {
   min-height: 30px;
 }
+#guide ul {
+  padding-left: 18px;
+}
+#guide li {
+  margin: 3px 0;
+}
+#guide li {
+  color: #c3d4e2;
+  line-height: 1.5;
+}

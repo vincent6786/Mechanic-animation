@@ -288,6 +288,16 @@ p {
   stroke-width: 1;
   opacity: 0.85;
 }
+#lines .edge {
+  stroke: #07121d;
+  stroke-width: 5;
+  opacity: 0.8;
+}
+#lines circle {
+  stroke: #07121d;
+  stroke-width: 5;
+  paint-order: stroke;
+}
 #labels button {
   position: absolute;
   transform: translateY(-50%);

@@ -1,8 +1,10 @@
-import { cases, oral, record, history, draw, runUp } from './study.js';
+import { cases, oral, record, history, draw, ground, runUp, RunUp } from './study.js';
 import { governorOil } from '../../propeller/web/oil.js';
 let shell = true,
   paused = false,
-  cycle = false;
+  cycle = false,
+  check = null, // the propeller run-up check, while it runs
+  showing = false; // true while the page moves the lever itself
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,7 +12,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Propeller-Study.glb';
 import program from '../assets/motion.json';
-import { animator, sample, advance, clamp, direction, flows } from './control.js';
+import { animator, sample, advance, clamp, direction, flows, CRUISE, HIGH } from './control.js';
 import { parts, anchors, layout, views } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -37,8 +39,7 @@ let demo = true,
   t = 0,
   clock = 0,
   state = sample(program, 0),
-  example = 0,
-  test = '';
+  example = 0;
 const objects = [],
   marks = [],
   meshes = new Map();
@@ -238,7 +239,7 @@ function slider(el, n) {
 }
 function phase(t) {
   return t < 2
-    ? 'Steady power'
+    ? 'Cruise at 2,400 RPM'
     : t < 6
       ? 'Power increases'
       : t < 8
@@ -248,10 +249,11 @@ function phase(t) {
           : t < 14
             ? 'New balance'
             : t < 17
-              ? 'Select higher RPM'
-              : 'Select lower RPM';
+              ? 'Select HIGH RPM'
+              : 'Back to 2,400 RPM';
 }
 const read = (v) => Math.round(v).toLocaleString('en-US');
+const rpmText = (v) => (v >= HIGH - 5 ? 'HIGH RPM' : read(Math.round(v / 10) * 10) + ' RPM');
 function display() {
   const { target, actual, pitch, power, stop } = state;
   const dir = direction(state),
@@ -281,36 +283,34 @@ function display() {
     msg = 'The governor holds the original RPM at a coarser blade angle. The blades now absorb more power.';
   if (demo && t >= 14 && dir < 0)
     msg =
-      'The blue lever increases spring preload. The valve opens the return passage and finer pitch lets RPM rise.';
+      'The lever goes to HIGH RPM and loads the spring. The valve opens the return passage. Finer blades let RPM rise to 2,700.';
   if (demo && t >= 17 && dir > 0)
     msg =
-      'Less spring preload lets the flyweights lift the valve. Oil drives the blades coarser, bringing RPM down.';
+      'The lever comes back and unloads the spring. The flyweights lift the valve and oil turns the blades coarser. RPM falls to 2,400.';
   if (!demo && $('test').value === 'cycle' && dir)
     msg =
       dir > 0
         ? 'Lower spring preload lets the weights lift the pilot valve. Oil enters the hub. Pitch increases and RPM falls.'
         : 'Restored preload pushes the valve down. Oil leaves the hub, pitch decreases and RPM rises.';
-  if (test === 'runup')
-    msg =
-      'Run-up check, throttle fixed. ' +
-      (dir > 0
-        ? 'The lever is pulled back. Oil goes to the hub and RPM falls.'
-        : dir < 0
-          ? 'The lever goes forward. Oil drains from the hub and RPM comes back.'
-          : target < 2300
-            ? 'RPM holds at the low setting. The blades are coarser.'
-            : 'RPM holds at the high setting. Watch RPM and hub oil.');
   if (stop)
     msg =
       stop === 'fine'
-        ? 'The blades cannot turn any finer. The simulated RPM remains below the setting with this power.'
-        : 'The blades cannot turn any coarser. This power exceeds the simulated governing range at the selected RPM.';
+        ? 'The blades cannot turn any finer. RPM stays below the setting. Now it depends on throttle and airspeed only.'
+        : 'The blades cannot turn any coarser. RPM stays above the setting. Less throttle or less airspeed brings it down.';
+  if (check) {
+    msg = check.text(state, showing);
+    $('event').textContent =
+      'RUN-UP CHECK   /   ' + (check.cycles < 3 ? 'CYCLE ' + (check.cycles + 1) + ' OF 3' : 'COMPLETE');
+  }
   if (state.fault === 'loss') {
     $('state').textContent = 'Hub pressure lost';
     msg =
       (stop ? 'At the fine stop. ' : 'Spring and twisting force drive pitch finer. ') +
       (dir > 0
-        ? 'The valve calls for oil, but pressure is unavailable. RPM tends high.'
+        ? 'The valve calls for oil, but there is no pressure. ' +
+          (actual > HIGH + 5
+            ? 'RPM is above the 2,700 limit. Less throttle or less airspeed brings it down.'
+            : 'RPM tends high.')
         : 'The hub cannot build pressure. RPM now depends on power and airspeed.');
   } else if (state.fault === 'jam') {
     $('state').textContent = 'Pitch locked';
@@ -319,15 +319,18 @@ function display() {
   }
   if (state.fault) $('event').textContent = 'FAULT   /   ' + comparison.toUpperCase() + ' TARGET';
   if (state.indication) {
-    $('event').textContent = 'INDICATION FAULT   /   EIS  2,300 RPM';
+    $('event').textContent = 'INDICATION FAULT   /   EIS  2,400 RPM';
     msg =
-      'Display stuck at 2,300 RPM. Move the blue lever and compare Actual RPM. The governor still senses shaft speed.';
+      'Display stuck at 2,400 RPM. Move the blue lever and compare Actual RPM. The governor still senses shaft speed.';
   }
   $('caption').textContent = msg;
   document.documentElement.style.setProperty('--state', colors[i]);
   $('target').textContent = read(target);
   $('actual').textContent = read(actual);
-  $('needle').style.left = clamp(50 + (actual - target) * 0.278, 1.5, 98.5) + '%';
+  // The tape runs from 1,400 to 3,000 RPM.
+  const place = (rpm) => clamp((rpm - 1400) / 16, 0.8, 99.2) + '%';
+  $('bug').style.left = place(target);
+  $('needle').style.left = place(actual);
   $('degrees').textContent = pitch.toFixed(1) + '°';
   $('foil').setAttribute('transform', 'rotate(' + -pitch + ' 77 38)');
   const a = (pitch * Math.PI) / 180;
@@ -350,8 +353,14 @@ function display() {
   slider($('lever'), target);
   slider($('power'), power * 100);
   slider($('time'), t);
-  $('command').textContent = read(target);
-  $('amount').textContent = Math.abs(power) < 0.01 ? 'Reference' : power > 0 ? 'Higher' : 'Lower';
+  $('command').textContent = rpmText(target);
+  $('amount').textContent = check
+    ? 'Set for 2,000 RPM'
+    : Math.abs(power) < 0.01
+      ? 'Reference'
+      : power > 0
+        ? 'Higher'
+        : 'Lower';
   $('clock').innerHTML = demo
     ? t.toFixed(1).padStart(4, '0') + ' s<span> / 20.0 s</span>'
     : clock.toFixed(1) + ' s';
@@ -371,7 +380,7 @@ function playIcon() {
 }
 function seek(value, run = false, snapshot = null) {
   cycle = false;
-  test = '';
+  check = null;
   paused = false;
   history.length = 0;
   $('test').value = '';
@@ -396,9 +405,13 @@ function edit(id, value) {
     playIcon();
   }
   cycle = false;
-  test = '';
+  // Taking the lever during the run-up check hands it over to the student.
+  if (check && id === 'target') {
+    showing = false;
+    $('test').value = 'practise';
+  } else check = null;
   state[id] = value;
-  if (!state.fault && !state.indication) $('test').value = '';
+  if (!check && !state.fault && !state.indication) $('test').value = '';
   if (!paused) advance(state, 0.001);
   dirty = true;
   display();
@@ -414,10 +427,10 @@ function grips() {
     {
       views: ['system', 'governor'],
       node: 'Speed_lever',
-      at: [119, 0, 47],
+      at: [125, -41, 0],
       label: 'RPM lever',
-      range: [2100, 2500],
-      format: (v) => Math.round(v / 10) * 10 + ' RPM',
+      range: [Number($('lever').min), HIGH],
+      format: rpmText,
       get: () => state.target,
       pose: (v) => ({ ...state, target: v }),
       set: (v) => edit('target', Math.round(v / 10) * 10),
@@ -444,6 +457,7 @@ function bind() {
     if (name === 'restore') {
       state.indication = null;
       cycle = false;
+      check = null;
       state.fault = '';
       state.stop = '';
       $('test').value = '';
@@ -452,7 +466,8 @@ function bind() {
       return;
     }
     cycle = name === 'cycle';
-    test = name;
+    showing = name === 'runup';
+    check = showing || name === 'practise' ? new RunUp() : null;
     choose(null);
     demo = false;
     playing = false;
@@ -461,9 +476,9 @@ function bind() {
     t = clock = 0;
     history.length = 0;
     state = sample(program, 0);
+    if (check) Object.assign(state, ground);
     record(0, state);
-    // The run-up check starts settled at the high RPM setting.
-    Object.assign(state, name === 'runup' ? { target: 2500, actual: 2500, pitch: 13 } : cases[name]);
+    if (!check) Object.assign(state, cases[name]);
     advance(state, 0.001);
     last = performance.now();
     playIcon();
@@ -542,19 +557,17 @@ function step(now) {
     }
     if (!demo && !paused) {
       clock += dt;
-      if (test === 'runup') {
-        state.target = runUp(clock);
-        if (clock >= 11) test = '';
-      }
+      if (check && showing) state.target = runUp(clock);
       if (cycle && clock >= 5) {
-        state.target = 2300;
+        state.target = CRUISE;
         cycle = false;
       }
       advance(state, dt);
+      check?.step(state.actual);
       dirty = true;
     }
     if (spin && !paused) {
-      rot = (rot + (1.28 * dt * state.actual) / 2300) % (2 * Math.PI);
+      rot = (rot + (1.28 * dt * state.actual) / CRUISE) % (2 * Math.PI);
       dirty = true;
     }
     if (orbit.enableDamping) orbit.update();

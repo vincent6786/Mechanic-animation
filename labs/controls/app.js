@@ -176,26 +176,9 @@ function annotate() {
     el.style.left = left + 'px';
     el.style.top = by + 'px';
     const xx = j ? left : left + el.offsetWidth;
-    lines +=
-      '<path d="M' +
-      xx +
-      ' ' +
-      by +
-      ' L' +
-      (xx + (j ? -15 : 15)) +
-      ' ' +
-      by +
-      ' L' +
-      x +
-      ' ' +
-      y +
-      '"/><circle cx="' +
-      x +
-      '" cy="' +
-      y +
-      '" r="3.4" fill="' +
-      colors[axis] +
-      '"/>';
+    const line = `M${xx} ${by} L${xx + (j ? -15 : 15)} ${by} L${x} ${y}`;
+    // The dark edge keeps the line readable in front of a part with the same colour.
+    lines += `<path class="edge" d="${line}"/><path d="${line}"/><circle cx="${x}" cy="${y}" r="4" fill="${colors[axis]}"/>`;
   });
   $('lines').innerHTML = lines;
 }

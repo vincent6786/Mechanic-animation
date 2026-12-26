@@ -20,7 +20,7 @@ export const parts = {
   ],
   lever: [
     'Alternate air lever',
-    'A cockpit lever on the left side of the center console moves a Bowden cable. It is drawn beside the valve so both motions are visible.',
+    'A cockpit lever on the left side of the center console moves a Bowden cable. Pull it to open alternate air. It is drawn beside the valve so both motions are visible.',
   ],
   cable: [
     'Bowden cable',

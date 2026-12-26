@@ -6,10 +6,11 @@ Open DA40-Propeller-Study.html directly in a WebGL 2 browser. The scripts, decod
 
 1. Pause at Overspeed. Trace the amber chevrons from the governor through the crankshaft to the hub. Select Underspeed. At both snapshots the 75% station reads 21°. Look for the change in flyweights, pilot valve and flow direction.
 2. Select On speed and open Pump. Follow the oil in the bypass loop. With the hub port covered, the governor pump can circulate oil back to its inlet. Green oil in the underspeed example traces a different path from the hub to the sump.
-3. Choose Root and run Cycle RPM selection. A lower command initially puts actual RPM above target. The piston moves the yoke. Each offset pin turns its root in the bearing. The command then returns to the reference setting. This deliberately slow demonstration does not specify a run-up method.
+3. Choose Root and run Cycle RPM selection. A lower command initially puts actual RPM above target. The piston moves the yoke. Each offset pin turns its root in the bearing. The command then returns to the reference setting.
 4. In Airflow compare 40% and 90% radius at the same instant. Change TAS and watch how the local relative wind changes. The four blade sections use the twist built into the model.
-5. In Trends compare Reach fine stop and Reach coarse stop. Look for a persistent RPM error after blade angle stops changing. Freeze the model and open Hub to find the mint travel index.
-6. Compare the three fault cases below. Use Oral for 14 questions with answers. The information icon opens the model guide and source links.
+5. Run **Run-up check · watch**, then **Run-up check · your turn**. The aircraft stands still, the throttle holds 2,000 RPM and the lever is at HIGH RPM. Pull the lever back until RPM falls by 250 to 500, then push it fully forward, three times. A smaller or larger drop does not count. The first part of the travel changes nothing, because the blades rest on the fine stop.
+6. In Trends compare Reach fine stop and Reach coarse stop. Look for a persistent RPM error after blade angle stops changing. Freeze the model and open Hub to find the mint travel index.
+7. Compare the three fault cases below. Use Oral for 18 questions with answers. The information icon opens the model guide and source links.
 
 ## Read the evidence
 
@@ -17,7 +18,7 @@ Open DA40-Propeller-Study.html directly in a WebGL 2 browser. The scripts, decod
 | --- | --- |
 | Hub pressure loss | The hub is assumed free to drain. In this oil-to-coarse design, pitch moves toward fine. The governor can request coarse pitch without obtaining it. RPM depends on power and airspeed. |
 | Pitch jam + power | All roots are held at the starting pitch. Additional power raises shaft RPM. Watch how the valve demand changes while the angle stays fixed. |
-| Frozen RPM display | The example instrument remains at 2,300 RPM. The separate Actual RPM number is the model's shaft speed. It follows the new selection with a functioning governor. |
+| Frozen RPM display | The example instrument remains at 2,400 RPM. The separate Actual RPM number is the model's shaft speed. It follows the new selection with a functioning governor. |
 
 The other scenarios change power, airspeed or selected RPM. Each case starts from a common balance. Clear simulated fault retains the existing state and restores governor authority. Reset returns to the initial snapshot. Selecting a timeline position or one of the three condition snapshots also exits a live exercise. Freeze stops a live response. The play button returns to the demonstration. Spin turns the carrier or shaft independently at a slow inspection speed.
 
@@ -27,11 +28,11 @@ This instructional reconstruction uses the DA40-180 with a Lycoming IO-360-M1A a
 
 The 3D model is schematic. Internal dimensions, retention hardware, blade profile, twist, fastener counts, oil passages, travel index and governor layout are illustrative. The governor is enlarged, the pump and valve are separated for visibility and the shaft is held in cutaway views. The bearing balls and relief valve are static. Moving oil runs highlight the selected path. The bypass may also carry surplus oil when the governor is adjusting pitch. The return spring and centrifugal twisting moment bias the blades toward fine. The displayed control law uses a simplified speed error and pitch rate. It does not integrate actual hydraulic pressures, torsional loads or engine performance.
 
-Overspeed in this viewer means above selected RPM. Neither the sliders nor the plotted RPM values define an approved limit. Climb and descent presets vary only true airspeed. The blade-section diagram uses geometric inflow with no induced velocity, slipstream swirl or asymmetric inflow. It cannot predict thrust, stall or aircraft performance. There is no feathering or reverse range, engine damage, system diagnosis or emergency checklist. Use the approved AFM, aircraft equipment records and school procedures for flight or maintenance decisions.
+Overspeed in this viewer means above selected RPM. The red line at 2,700 RPM is the limit for take-off and continuous use with this propeller [UNVERIFIED — check propeller supplement p. 2–3]. The RPM values of the response itself are illustrative. Climb and descent presets vary only true airspeed. The blade-section diagram uses geometric inflow with no induced velocity, slipstream swirl or asymmetric inflow. It cannot predict thrust, stall or aircraft performance. There is no feathering or reverse range, engine damage, system diagnosis or emergency checklist. Use the approved AFM, aircraft equipment records and school procedures for flight or maintenance decisions.
 
 ## References
 
-- DA40 FCTM Rev 10 §1.3, pp. 8–9 for the school propeller configuration.
+- FCTM 1.3 for the propeller of the school's aircraft [UNVERIFIED — check p. 8–9]. The school's operating procedures for the run-up and the RPM settings [UNVERIFIED — check p. 6, 8–10].
 - [EASA DA 40 type certificate](https://www.easa.europa.eu/en/downloads/44254/en#page=5) for installation applicability.
 - [MT E-1048, §§3 and 4, especially figure 7](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf#page=19) for the single-acting governor, bypass and oil flow.
 - [MT hydraulic propellers](https://www.mt-propeller.com/mt-us/en/products/propeller-systems/hydraulic-propellers-1085/) for general blade construction, retention and pitch linkage.

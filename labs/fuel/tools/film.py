@@ -35,7 +35,7 @@ aside{position:absolute;bottom:0;right:182px;display:block;padding:0 28px;width:
 """
 INIT = """
 () => {
- document.body.insertAdjacentHTML('afterbegin','<div id="readings"><h1><em>DA40-180</em>Fuel injection</h1><b><small>TANK</small><span></span></b><b><small>BOOST PUMP</small><span></span></b><b><small>THROTTLE</small><span></span></b><b><small>MIXTURE</small><span></span></b></div><div id="progress"></div>')
+ document.body.insertAdjacentHTML('afterbegin','<div id="readings"><h1><em>DA40-180</em>Fuel injection</h1><b><small>TANK</small><span></span></b><b><small>ELECTRIC PUMP</small><span></span></b><b><small>THROTTLE</small><span></span></b><b><small>MIXTURE</small><span></span></b></div><div id="progress"></div>')
 }
 """
 FRAME = """

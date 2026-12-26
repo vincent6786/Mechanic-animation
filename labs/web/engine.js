@@ -101,7 +101,7 @@ export const catalog = {
     filter: ['Oil filter', 'The spin-on filter is mounted at the back of the engine.'],
     starter: [
       'Starter motor',
-      'The starter drives the toothed ring during cranking. Engagement is outside this animation.',
+      'It sits at the lower front left of the crankcase. It drives the toothed ring during cranking. Engagement is outside this animation.',
     ],
   },
 };

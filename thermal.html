@@ -16,7 +16,8 @@
 @keyframes travel{to{stroke-dashoffset:-50}}
 .paused .flow{animation-play-state:paused}
 #guide{max-height:85dvh;overflow:auto}
-#guide p{font-size:13px}
+#guide p,#guide li{font-size:13px}
+#guide li{color:#b9ccdb;line-height:1.55}
 #model{touch-action:none}
 #controlHead h1{font-size:21px}#controlHead .eyebrow{letter-spacing:1.1px}
 #tray .sectionswitch{display:flex}
@@ -55,8 +56,24 @@
 <p>Each inlet can be restricted independently. The assumed restriction and relative contribution of each inlet are illustrative. The oil cooler and auxiliary paths respond to the right restriction. The battery tracer marks a destination only. Its detailed routing is unverified.</p>
 <h3>Compare the two lessons</h3>
 <p>Choose a muffler crack in Scenarios, then select Exchanger. Move the shroud halves apart and inspect the wall. Return to the assembly and follow the heater air with cabin heat open and closed. The companion lesson carries over the fault. In cooling, compare the inlet restriction with a gap in the seal and watch Monitor.</p>
+<section id="factsCooling">
+<h3>Numbers</h3>
+<ul>
+ <li>Cylinder head temperature: green 150–475 °F.</li>
+ <li>Yellow 476–500 °F.</li>
+ <li>Red above 500 °F. AFM [UNVERIFIED — check p.2-6]</li>
+</ul>
+</section>
+<section id="factsCabin">
+<h3>In the aircraft</h3>
+<ul>
+ <li>Suspected carbon monoxide: cabin heat OFF.</li>
+ <li>Open the fresh air vents.</li>
+ <li>Open the emergency windows. AFM [UNVERIFIED — check p.3-29]</li>
+</ul>
+</section>
 <h3>Scope and references</h3>
-<p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, Lycoming installation. See 21-00-00 pp. 1–4 and fig. 4 on p. 211, 24-31-00 p. 1, 71-00-00 pp. 2–4 and 203–204, 71-10-00 pp. 1–2, 71-60-00 p. 1, 75-00-00 pp. 1–2, 78-00-00 pp. 1–2 and 79-00-00 fig. 2. This model depicts the standard left stub-wing ventilation system. The optional additional inlets are omitted. Duct bends, clearances, joints and component dimensions are illustrative. Exploded parts move apart for inspection.</p>
+<p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, Lycoming installation. See 21-00-00 pp. 1–4 and fig. 4 on p. 211, 24-31-00 p. 1, 71-00-00 pp. 2–4 and 203–204, 71-10-00 pp. 1–2, 71-60-00 p. 1, 75-00-00 pp. 1–2, 78-00-00 pp. 1–2 and 79-00-00 fig. 2 [UNVERIFIED — check these pages]. This model depicts the standard left stub-wing ventilation system. The optional additional inlets are omitted. Duct bends, clearances, joints and component dimensions are illustrative. Exploded parts move apart for inspection.</p>
 <p>Carbon monoxide is colorless and odorless. Red traces show one potential route through a failed muffler wall. No detector readings, exposure levels or clearance times are calculated. Valve or vent position cannot establish safe cabin air. Read <a href="https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-32B.pdf" target="_blank" rel="noopener">FAA AC 20-32B ↗</a>.</p>
 <p>Animation speed, valve fractions, airflow and cylinder head temperature (CHT) response are qualitative. The model combines the fresh outlets into a single control. It omits mixture, oil temperature simulation, detailed pressure fields and aircraft performance. Use approved aircraft documents for flight or maintenance.</p>
 </guide>
@@ -752,7 +769,7 @@ function update(){
    body='Looking at the nose, aircraft right is on your left. Follow the three right-hand outlets and the main left-hand duct. The lower intake supplies induction air.'
  }else if(s.leak&&mode!=='inlets'){
    title=q.risk?'Possible CO entry':'Heater air diverted'
-   body=q.risk?'The simulated crack lets exhaust enter the heater stream. An open heat valve can carry that mixture into the cabin. Fresh vents cannot establish safe air.':'The valve diverts this stream below the cowling. The exhaust fault remains. Closing heat does not establish safe cabin air.'
+   body=q.risk?'The simulated crack lets exhaust enter the heater stream. An open heat valve can carry that mixture into the cabin. Fresh vents cannot establish safe air. In the aircraft: cabin heat OFF, fresh air and emergency windows open.':'The valve diverts this stream below the cowling. The exhaust fault remains. Closing heat does not establish safe cabin air.'
  }else if(mode==='inlets'){
    const info={
     inlets:['Facing the nose','Aircraft right is on your left. The aircraft-left duct feeds engine cooling. The right splits three ways. The lower center opening supplies induction air. Select Section to remove the cowling.'],
@@ -851,6 +868,8 @@ function tell(view){
  if(window.parent&&window.parent!==window)window.parent.postMessage({view},location.origin==='null'?'*':location.origin)
 }
 function setupLesson(){
+ // The two pages share one guide. Each shows its own aircraft facts.
+ $('factsCabin').hidden=!cabin;$('factsCooling').hidden=cabin
  document.title=cabin?'DA40-180 · Cabin heat, ventilation & CO':'DA40-180 · Engine cooling & exhaust'
  document.querySelector('h1').textContent=cabin?'Cabin air':'Cooling & exhaust'
  document.querySelector('.wordmark span').textContent=cabin?'CABIN HEAT & AIR':'COOLING & EXHAUST'

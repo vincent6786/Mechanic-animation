@@ -1,6 +1,13 @@
 // Illustrative, deliberately slow teaching model. Numbers in the response law
 // are animation parameters, not measured engine or governor performance.
 const rad = Math.PI / 180;
+// Balance used as the reference: cruise at 2,400 RPM with the blades at 18°. HIGH RPM is 2,700.
+export const CRUISE = 2400,
+  HIGH = 2700;
+const LOAD = 60, // RPM lost for each degree of coarser pitch
+  POWER = 525, // RPM gained from the reference to full power, at a fixed pitch
+  SPEED = 4.5, // RPM gained for each knot of airspeed
+  FULL = 180; // RPM error that opens the valve fully
 export const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
 export function sample(program, t) {
   const n = clamp(t, 0, program.duration) * program.fps,
@@ -20,11 +27,11 @@ export function advance(state, seconds) {
   while (t > 0) {
     const dt = Math.min(1 / 120, t);
     t -= dt;
-    const bias = state.power * 350 + ((state.tas ?? 105) - 105) * 3;
-    const free = 2300 + bias - 40 * (state.pitch - 18);
+    const bias = state.power * POWER + ((state.tas ?? 105) - 105) * SPEED;
+    const free = CRUISE + bias - LOAD * (state.pitch - 18);
     state.actual += (free - state.actual) * (1 - Math.exp(-dt / 0.275));
     const delta = state.actual - state.target;
-    state.signal = clamp(delta / 120, -1, 1);
+    state.signal = clamp(delta / FULL, -1, 1);
     if (state.fault) {
       if (state.fault === 'loss') state.pitch = Math.max(11.0, state.pitch - 3 * dt);
       state.stop = state.pitch <= 11.0 ? 'fine' : state.pitch >= 30 ? 'coarse' : '';
@@ -34,7 +41,7 @@ export function advance(state, seconds) {
     state.stop =
       state.pitch <= 11.0 && delta < -0.5 ? 'fine' : state.pitch >= 30 && delta > 0.5 ? 'coarse' : '';
     if (!state.stop && Math.abs(delta) < 0.35 && Math.abs(free - state.target) < 0.35) {
-      state.pitch = clamp(18 + (2300 + bias - state.target) / 40, 11.0, 30);
+      state.pitch = clamp(18 + (CRUISE + bias - state.target) / LOAD, 11.0, 30);
       state.actual = state.target;
       state.signal = 0;
     }
@@ -75,11 +82,11 @@ export function animator(gltf) {
     const { pitch, signal: e, target } = state;
     const up = 0.06 * Math.sin(15 * rad) * e,
       dx = 0.067 * Math.sin((pitch - 20.25) * rad),
-      seat = 0.000119 * (target - 2300);
+      seat = 0.000036 * (target - CRUISE); // the roller sits 55 mm from the lever shaft
     for (const o of drives) {
       switch (o.userData.drive) {
         case 'lever':
-          o.rotation.z = (-19 * rad * (target - 2300)) / 200;
+          o.rotation.z = -Math.asin(seat / 0.055);
           break;
         case 'preload':
           o.position.y = 0.247 - seat;

@@ -7,7 +7,7 @@ export const views = {
 export const parts = {
   battery: [
     'Ship battery · 24 V',
-    'With the battery master on, the battery relay connects the ship battery to Essential. In normal operation the alternator can recharge it through the tie.',
+    'It sits in the engine compartment, on the right side of the firewall. With the battery master on, the battery relay connects it to Essential. In normal operation the alternator can recharge it.',
   ],
   alternator: [
     'Belt-driven alternator · 28 V, 70 A',
@@ -70,7 +70,7 @@ export const parts = {
   ],
   reserve: [
     'Independent emergency pack',
-    'Separate from the ship battery. It can power the standby attitude gyro and floodlight through the emergency switch. It cannot run either G1000 screen.',
+    'A separate, non-rechargeable pack, not the ship battery. With the emergency switch, it powers the standby attitude gyro and floodlight for about 1 h 30 min. It cannot run either G1000 screen.',
   ],
   feed: [
     'Normal standby feed',
@@ -101,7 +101,7 @@ const groups = {
     ['GIA 1', 'The first GPS, navigation receiver and COM radio are on Essential.'],
     [
       'Transponder and starter',
-      'AFMS Rev 9, p. 20 lists the transponder and starter on Essential. Circuit availability does not indicate adequate charge for starting.',
+      'The G1000 supplement lists the transponder and starter on Essential [UNVERIFIED — check p.20]. Circuit availability does not indicate adequate charge for starting.',
     ],
     [
       'Flaps and pitot heat',
@@ -125,8 +125,7 @@ const groups = {
     ['GIA 2', 'GPS 2, NAV 2 and COM 2 depend on avionics bus power.'],
     ['GMA 1347 audio panel', 'Main avionics bus, AUDIO breaker. With the avionics master off or ESS BUS on it loses power and fails safe to COM1 on the pilot headset, with no speaker.'],
     ['Datalink', 'Optional GDL 69 equipment.'],
-    ['DME', 'Optional distance measuring equipment.'],
-    ['ADF', 'Optional automatic direction finder.'],
+    ['ADF', 'The automatic direction finder shows the direction to a non-directional radio beacon (NDB).'],
   ],
 };
 for (const [key, rows] of Object.entries(groups)) rows.forEach((v, i) => (parts[key + i] = v));

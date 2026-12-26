@@ -22,7 +22,102 @@ def arm(name, ctrl, mat, at, axis, angle, *ends):
     return [socket(e) for e in ends]
 
 
+FLAP_INPUT = {"L": Vector((37, -92, 0)), "R": Vector((-23, -92, 0))}
 FLAP_OUTPUT = {"L": Vector((122.26, -11.5, 14.01)), "R": Vector((131.56, 12.44, 13.95))}
+
+
+# Electric flap actuator under the left rear seat (AMM 27-50). Sizes are representative.
+MOTOR_FACE = S(-80, 3060, 612)  # the spindle leaves the gearbox here
+SPINDLE = 240  # fixed length: the threads do not stretch, more of them comes out
+
+
+def flap_drive():
+    """Idler on a vertical pivot: a forward arm for both flap rods, a left arm for the spindle."""
+    m = S(0, 2905, 644)
+    drive, crank = arm(
+        "Flap_drive",
+        "flaps",
+        "Flaps",
+        m,
+        Z,
+        lambda v: radians(-43 * v),
+        m + Y * 70 + Z * 8,
+        m - X * 92 - Z * 32,
+    )
+    p = Part("Flap_idler_mount", SYSTEM, "Flap idler bearing")
+    p.tube(m + Z * 49, "z", 9, 46, "Steel", 14)
+    p.block(m + Z * 70, (66, 66, 5), "Aluminum", 6, 1)
+    p.finish()["channel"] = "flaps"
+
+    face = MOTOR_FACE
+    p = Part("Flap_motor", SYSTEM, "Electric flap actuator")
+    p.block(face - Y * 20, (54, 40, 52), "Steel", 10, 3, "y")
+    p.tube(face - Y * 90, "y", 27, 100, "Flaps", 24, bevel=3)
+    for t in (44, 134):
+        p.tube(face - Y * t, "y", 29, 8, "Steel", 24, bevel=1)
+    p.tube(face - Y * 146, "y", 15, 12, "Graphite", 18, bevel=2)
+    p.block(face - Y * 112 - X * 28, (10, 26, 16), "Graphite", 3, 1)  # cable terminal
+    for t in (65, 125):  # straps up to the cabin floor
+        p.block(face - Y * t + Z * 66, (14, 12, 76), "Aluminum", 2)
+        p.block(face - Y * t + Z * 103, (46, 18, 4), "Aluminum", 2)
+    p.finish()["channel"] = "flaps"
+
+    def along(distance):
+        return lambda v: crank(v) - (crank(v) - face).normalized() * distance
+
+    def slide(obj, v, distance):
+        obj.location = along(distance)(v) * U
+        obj.rotation_mode = "QUATERNION"
+        obj.rotation_quaternion = Z.rotation_difference((crank(v) - face).normalized())
+
+    def travel(obj, distance):
+        return animate(obj, "flaps", lambda o, v: slide(o, v, distance), ("location", "rotation_quaternion"))
+
+    # Origin at the tail inside the gearbox, fork on the idler pin at z = SPINDLE.
+    p = Part("Flap_jackscrew", SYSTEM, "Flap spindle")
+    p.tube((0, 0, 110), "z", 7, 220, "Chromium", 14)
+    for i in range(22):
+        p.tube((0, 0, 8 + 9.6 * i), "z", 10, 3.4, "Steel", 14, bevel=1.2)
+    p.block((0, 0, SPINDLE - 20), (16, 48, 7), "Nickel", 3, 1)
+    for y in (-22, 22):
+        p.block((0, y, SPINDLE - 3), (16, 5, 34), "Nickel", 2, 1)
+    p.tube((0, 0, SPINDLE), "y", 5, 52, "Steel", 12)
+    travel(p.finish(), SPINDLE)
+    # A tab on the spindle runs past the five micro switches.
+    p = Part("Flap_cam", SYSTEM, "Switch cam")
+    p.tube((0, 0, 0), "z", 13, 7, "Vermilion", 18, bevel=1)
+    p.block((-17, 0, 0), (16, 5, 6), "Vermilion", 2)
+    travel(p.finish(), 45)
+    p = Part("Flap_switches", SYSTEM, "Flap micro switches")
+    spots = [along(45)(v) - X * 33 for v in (0, 0.25, 20 / 42, 0.74, 1)]
+    for q in spots:
+        p.block(q, (14, 11, 20), "Graphite", 2, 1)
+        p.tube(q + X * 8, "x", 3, 4, "Porcelain", 10)
+        p.tube(q - Z * 13, "z", 2, 7, "Brass", 8)
+    rail = [q - X * 10 - Z * 4 for q in spots]
+    for a, b in zip(rail, rail[1:]):
+        p.bar(a, b, 4, "Aluminum", 8)
+    p.hose([rail[0], rail[0] - Y * 26, S(-112, 3062, 605), S(-100, 3064, 607)], 4, "Aluminum", 8)
+    p.finish()["channel"] = "flaps"
+    torsion_tube()
+    return drive
+
+
+def torsion_tube():
+    """One tube joins the inner ends of both flaps, so they cannot split (AMM 27-50)."""
+    left, right = wing_axis(-1, True)[0], wing_axis(1, True)[0]
+    mid = (left + right) / 2
+    p = Part("Flap_torsion_tube", SYSTEM, "Flap torsion tube")
+    p.bar(left + X * 12, right - X * 12, 13, "Flaps", 18)
+    for x in (-360, 360):
+        p.tube(mid + X * x, "x", 17, 22, "Nickel", 18, bevel=2)
+    for s, end in ((-1, left), (1, right)):
+        root = end - X * s * 12
+        tip = root - Y * 48 - Z * 7
+        p.tube(root, "x", 18, 14, "Steel", 18, bevel=2)
+        p.bar(root, tip, 9, "Steel", 12)
+        p.bar(tip - X * s * 6, tip + X * s * 22, 6, "Nickel", 10)  # into the inner flap rib
+    hinge(pivot(p, mid), "flaps", X, flap_ang)
 
 
 def wings():
@@ -49,15 +144,7 @@ def wings():
         p.tube(S(0, t, 741), "y", 22, 40, "Nickel", 14)
     hinge(pivot(p, S(0, 2110, 741)), "roll", Y, roll)
     mixer = arm("Aileron_drive", "roll", "Roll", S(0, 3005, 741), Y, roll, S(0, 3005, 635))[0]
-    m = S(0, 2905, 644)
-    drive, crank = arm("Flap_drive", "flaps", "Flaps", m, Y, fl, m + Z * 70, m + X * 92)
-    p = Part("Flap_motor", SYSTEM, "Electric flap actuator")
-    p.bar(S(93, 2610, 610), S(93, 2760, 610), 37, "Flaps", 18)
-    p.tube(S(93, 2622, 610), "y", 40, 26, "Steel", 18)
-    p.finish()
-    link(
-        "Flap_jackscrew", SYSTEM, "Jackscrew", "flaps", lambda v: S(93, 2720, 610), crank, 16, "Chromium"
-    )
+    drive = flap_drive()
     for s, tag in [(-1, "L"), (1, "R")]:
         for flap, x, pin, ctrl, mat, name in [
             (False, 3890, mixer, "roll", "Roll", "Aileron"),
@@ -69,10 +156,10 @@ def wings():
             # Hinge horn, cranked output and two moving pushrods per surface.
             horn = arm(name + "_horn_" + tag, ctrl, mat, at, axis, angle, at + Y * 36 - Z * 64)[0]
             pivot0 = foil(x * s, 0.623, 0)
-            inpin = pivot0 - Y * 92
+            inpin = pivot0 + (FLAP_INPUT[tag] if flap else -Y * 92)
             # One idler drives both flap rods the same way and both flaps move alike,
-            # so the two flap cranks turn together and their output arms are not
-            # mirrored. Their proportions are solved to keep each short rod's length
+            # so the two flap cranks turn together and their arms are not
+            # mirrored. Their proportions are solved to keep each rod's length
             # within 1 mm. Ailerons move oppositely and keep mirrored arms.
             outpin = pivot0 + (FLAP_OUTPUT[tag] if flap else X * 91 * s)
             ang = (lambda v: radians(31 * v)) if flap else (lambda v: radians(-19 * v))
@@ -138,8 +225,8 @@ def tail_controls():
     p.hose(
         [
             S(-29, 2200, 887),
-            S(-63, 2395, 598),
-            S(-78, 3100, 601),
+            S(-40, 2395, 590),
+            S(-36, 3100, 576),
             S(-68, 4430, 852),
             S(-41, 5680, 935),
             S(-23, 7040, 1047),

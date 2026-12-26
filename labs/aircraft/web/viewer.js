@@ -6,7 +6,7 @@ import bytes from '../assets/DA40-180.glb';
 import curves from '../assets/channels.json';
 import { attach, finish, isSoftware, studio, Look, Streams } from '../../kit/index.js';
 import { parts as engineCatalog } from '../../web/engine.js';
-import { rig, controlTime, SECONDS } from './motion.js';
+import { rig, controlTime, timeOf, SECONDS } from './motion.js';
 import {
   views,
   cameras,
@@ -185,7 +185,7 @@ function describe(o) {
         : '';
   const title = (ref ? ref[0] : role || o.name.replaceAll('_', ' ')) + loc;
   if (!catalog.has(title)) {
-    const text = ref ? ref[1] : partText[pathway(o)] || '';
+    const text = ref ? ref[1] : partText[role] || partText[pathway(o)] || '';
     catalog.set(title, { title, text, category: o.userData.layer.slice(2).trim().toUpperCase() });
     parts[title] = [title, text];
   }
@@ -215,9 +215,14 @@ function visible(o) {
   const f = filters.cutaway;
   if (focus && [20, 16].includes(l) && k !== focus && !(focus === 'trim' && o.name === 'Elevator'))
     return false;
-  if (f === 'fuel') return [25, 21, 14, 26, 3].includes(l) || o.name === 'Fuel_selector';
+  if (f === 'fuel') return [25, 21, 14, 26, 3].includes(l) || o.name.startsWith('Fuel_selector');
   if (f === 'structure') return [3, 4, 2, 1, 14, 16, 18, 19, 20, 21, 22, 24, 25, 26].includes(l);
   return [1, 2, 3, 5, 14, 16, 19, 20, 22, 24, 26].includes(l);
+}
+// Which tank the selector draws from. Past RIGHT it is OFF and nothing feeds.
+function feedSide() {
+  const v = model.values.selector;
+  return v > 2 ? '' : v >= 0 ? 'R' : 'L';
 }
 function appearance() {
   pickable.length = 0;
@@ -244,12 +249,14 @@ function appearance() {
       }
       if (layer === 16 && isColor(k)) m.color.lerp(new T.Color(colored[k]), 0.91);
       if (layer === 25 && owner.name.startsWith('Wing_tank') && filters.cutaway === 'fuel') {
-        let feed = model.values.selector >= 0 ? 'R' : 'L';
-        if (owner.name.endsWith(feed)) {
+        const feed = feedSide();
+        if (feed && owner.name.endsWith(feed)) {
           m.emissive.set(0x13be8c);
           m.emissiveIntensity = 0.28;
         }
       }
+      // With the selector OFF the line to the engine carries nothing, so its green goes dark.
+      if (m.name === 'Fuel feed' && filters.cutaway === 'fuel' && !feedSide()) m.color.multiplyScalar(0.18);
     }
     if (focus && k === focus && colored[focus]) {
       m.emissive.set(colored[focus]);
@@ -471,7 +478,7 @@ function format(key, n) {
     case 'engine':
       return deg(n * 720);
     case 'selector':
-      return n === -1 ? 'Left' : n === 1 ? 'Right' : 'Moving';
+      return n === -1 ? 'Left' : n === 1 ? 'Right' : n === 3 ? 'Off' : 'Moving';
     default:
       return pct;
   }
@@ -714,8 +721,8 @@ function loop(now) {
     if (orbit.enableDamping) orbit.update();
     if (redraw) {
       model.apply();
-      if (mode === 'cutaway' && filters.cutaway === 'fuel' && lastSide !== Math.sign(model.values.selector)) {
-        lastSide = Math.sign(model.values.selector);
+      if (mode === 'cutaway' && filters.cutaway === 'fuel' && lastSide !== feedSide()) {
+        lastSide = feedSide();
         appearance();
       }
       const near = clamp(camera.position.distanceTo(orbit.target) * 0.015, 0.004, 0.22);
@@ -733,7 +740,7 @@ function loop(now) {
 }
 // Parts that can be operated in the 3D view. The fields are explained in kit/hands.js.
 function grips() {
-  const times = (key, v) => ({ ...model.times, [key]: controlTime(curves[key], v) });
+  const times = (key, v) => ({ ...model.times, [key]: timeOf(curves[key], key, v) });
   const lever = (views, tab, node, key, label, at, more) => ({
     views,
     tab,
@@ -822,7 +829,8 @@ function grips() {
     lever(['cockpit'], 'power', 'Governor_lever', 'governor', 'Propeller lever', [0, 0, 190]),
     lever(['cockpit'], 'power', 'Mixture_lever', 'mixture', 'Mixture lever', [0, 0, 190]),
     lever(['cockpit'], 'power', 'Fuel_selector', 'selector', 'Fuel selector', [0, 45, 0], {
-      stops: [-1, 1],
+      range: [-1, 3], // OFF lies past RIGHT, outside the demonstration
+      stops: [-1, 1, 3],
     }),
     lever(['gear'], 'ground', 'Caster_fork', 'caster', 'Nose fork', [0, -200, 0]),
   ];

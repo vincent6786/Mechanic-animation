@@ -29,5 +29,5 @@ for t, pitch, signal in [(0, 18, 0), (4, 21, 1), (6, 24, 0), (10, 21, -1), (12, 
         name = "Blade_root_" + str(n)
         verify(s.objects[name].rotation_euler.z, radians(pitch - 20.25), name)
     if t == 17:
-        verify(s.objects["Speeder_seat"].location.z, 0.247 - 0.0238, "preload")
+        verify(s.objects["Speeder_seat"].location.z, 0.247 - 0.0108, "preload")
 print("Blender scene verified.", len(bpy.data.actions), "actions and four view layers.")

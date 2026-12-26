@@ -376,7 +376,7 @@ function lesson() {
           ? 'All three buses powered'
           : 'Avionics supply off',
       iso
-        ? 'The first radio, transponder, ADC, AHRS and engine interface keep power. The MFD, second radio and electric fuel pump lose it.'
+        ? 'The first radio, transponder, ADC, AHRS and engine interface keep power. The MFD, second radio, audio panel and fuel pump lose it.'
         : 'Green lamps show an available electrical feed. Select a row for details. Asterisks mark optional equipment.',
     ];
   if (iso)

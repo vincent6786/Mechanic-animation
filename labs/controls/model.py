@@ -10,7 +10,7 @@ from body import cowl, glazing, fuselage
 from foils import wing, tail, RUD, RUD_AXIS
 from installation import powerplant, undercarriage
 from cockpit import interior
-from controls import wings, tail_controls
+from controls import wings, tail_controls, MOTOR_FACE
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -30,7 +30,7 @@ for i, key in enumerate(channels):
             (k + 15, 20 / 42),
             (k + 30, 20 / 42),
             (k + 48, 1),
-            (k + 63, 1),
+            (k + 66, 1),
             (k + 96, 0),
         ]
     CURVES[key] = ([(0, 0)] if k else []) + keys + ([(480, 0)] if k < 384 else [])
@@ -62,25 +62,28 @@ o = link(
     "Trim",
 )
 o.parent = bpy.data.objects["Elevator"]
-p = Part("Actuator_drive", SYSTEM, "Flap spindle")
-p.tube((0, 0, 0), "y", 25, 52, "Steel", 32, bevel=2)
+p = Part("Actuator_drive", SYSTEM, "Flap spindle nut")
+p.tube((0, 0, 0), "y", 20, 28, "Steel", 32, inner=11, bevel=2)
 for i in range(6):
     a = TAU * i / 6
-    p.tube((18 * sin(a), 0, 18 * cos(a)), "y", 4, 56, "Flaps", 12)
-hinge(p.finish(S(93, 2781, 610)), "flaps", Y, lambda v: v * TAU * 2)
+    p.tube((15.5 * sin(a), 0, 15.5 * cos(a)), "y", 3, 30, "Flaps", 12)
+hinge(p.finish(MOTOR_FACE + Y * 15), "flaps", Y, lambda v: v * TAU * 2)
+# From the flap switch across the front, then under the floor to the motor on the left.
+FLAP_WIRE = [
+    S(*q)
+    for q in [
+        (86, 1799, 1018),
+        (20, 1772, 962),
+        (-92, 1812, 850),
+        (-148, 1930, 690),
+        (-152, 2600, 690),
+        (-142, 3000, 676),
+        (-124, 3168, 640),
+        (-110, 3172, 612),
+    ]
+]
 p = Part("Flap_command_wire", SYSTEM, "Flap switch circuit")
-p.hose(
-    [
-        S(86, 1799, 1018),
-        S(127, 1814, 958),
-        S(164, 1900, 654),
-        S(142, 2260, 617),
-        S(93, 2610, 610),
-    ],
-    5,
-    "Flaps",
-    10,
-)
+p.hose(FLAP_WIRE, 5, "Flaps", 10)
 p.finish()
 
 
@@ -95,8 +98,8 @@ keep(
         S(*q)
         for q in [
             (-29, 2200, 887),
-            (-63, 2395, 598),
-            (-78, 3100, 601),
+            (-40, 2395, 590),
+            (-36, 3100, 576),
             (-68, 4430, 852),
             (-41, 5680, 935),
             (-23, 7040, 1047),
@@ -107,10 +110,7 @@ keep(
         ]
     ],
 )
-keep(
-    bpy.data.objects["Flap_command_wire"],
-    [S(86, 1799, 1018), S(127, 1814, 958), S(164, 1900, 654), S(142, 2260, 617), S(93, 2610, 610)],
-)
+keep(bpy.data.objects["Flap_command_wire"], FLAP_WIRE)
 
 # The rudder cables cross in the rear fuselage. A cable only pulls, so the cable on the left side
 # starts at a right pedal and ends on the right arm of the rudder horn, and the other the reverse.

@@ -12,15 +12,15 @@ export const path = [
   'Stick → torque tube → wing pushrods → ailerons',
   'Stick → pushrods → tail bellcrank → elevator',
   'Pedals → crossed steel cables → rudder horn',
-  'Selector → motor → spindle → pushrods → flaps',
+  'Selector → motor → spindle → idler lever → pushrods → flaps',
   'Trim wheel → Bowden cable → elevator trim tab',
 ];
 export const details = [
   'The sticks move together. A torque tube drives rods in the wings. Bellcranks turn that movement to the aileron horns. The rising aileron travels farther than the lowering one.',
   'The stick moves rods along the fuselage. The tail bellcrank turns the movement up the fin. Pulling aft raises the elevator trailing edge.',
   'The pedal sets are interconnected. One cable pulls while the other pays out. The cables cross in the rear fuselage. The rudder moves toward the pressed pedal.',
-  'The selector commands an electric motor. A geared spindle moves both flaps. During travel, two neighbouring lights are on. The pressed button shows your command.',
-  'Roll the wheel aft for nose-up trim. The cable moves the tab down. Air on the tab lifts the elevator trailing edge. You need less back pressure.',
+  'The motor sits under the left passenger seat. Its spindle turns an idler lever with two push rods. A torsion tube joins the flaps. Limits: T/O 108 KIAS, LDG 91 KIAS.',
+  'Wheel forward is nose down. Wheel aft is nose up. The cable moves the tab. Air on the tab moves the elevator, so you need less stick force.',
 ];
 // What each selectable part is: [name, what it does, control axis].
 export const parts = {
@@ -51,7 +51,10 @@ export const parts = {
   fairlead: ['Cable guide', 'Holds the rudder cable in its path.', 2],
   tie: ['Pedal interconnect', 'Links the pedals of the two seats.', 2],
   quadrant: ['Rudder horn', 'One cable pulls one arm. The other arm pays out the other cable.', 2],
-  motor: ['Flap motor and spindle', 'An electric motor turns a threaded spindle. The spindle moves the flap linkage.', 3],
+  motor: ['Flap motor and spindle', 'Under the left passenger seat. It moves the idler lever through a threaded spindle. If travel goes too far, the flap breaker trips.', 3],
+  idler: ['Flap idler lever', 'The spindle turns this lever. Its forward arm carries both flap push rods.', 3],
+  torsion: ['Flap torsion tube', 'Joins the two flaps through the fuselage. Both flaps always move together.', 3],
+  micro: ['Micro switches', 'Five switches on the actuator. They stop the motor at UP, T/O and LDG.', 3],
   flapcrank: ['Flap bellcrank', 'Changes the direction of the flap rod movement.', 3],
   flaprod: ['Flap push rod', 'Both flaps are driven from one actuator, so they stay together.', 3],
   wire: ['Selector wiring', 'Carries the command from the flap selector to the motor. It is not a mechanical link.', 3],
@@ -65,7 +68,9 @@ export function partOf(name) {
     [/^Pedal_arm_._R/, 'pedalR'],
     [/^Toe_brake/, 'toe'],
     [/^Pitch_trim_wheel/, 'wheel'],
-    [/^Flap_switch/, 'selector'],
+    [/^Flap_switch$/, 'selector'],
+    [/^Flap_(switches|cam)/, 'micro'],
+    [/^Flap_torsion/, 'torsion'],
     [/^Aileron_L/, 'aileronL'],
     [/^Aileron_R/, 'aileronR'],
     [/^Elevator$/, 'elevator'],
@@ -88,7 +93,8 @@ export function partOf(name) {
     [/^Pedal_tie/, 'tie'],
     [/^Rudder_quadrant/, 'quadrant'],
     [/^(Flap_motor|Flap_jackscrew|Actuator_drive)/, 'motor'],
-    [/^(Flap_drive|Flap_horn|Flap_crank)/, 'flapcrank'],
+    [/^Flap_(drive|idler)/, 'idler'],
+    [/^Flap_(horn|crank)/, 'flapcrank'],
     [/^Flap_(span|short)/, 'flaprod'],
     [/^Flap_command_wire/, 'wire'],
     [/^(Throttle|Governor|Mixture|Fuel_selector)/, 'engine'],
@@ -108,7 +114,7 @@ export function camera(v, i) {
       [[3.89, 1, 3.05], [0.65, 0.95, 0.75], 0.96, 0.79],
       [[0.01, 1.1, 7.29], [1, 0.25, 0.15], 0.94, 0.8],
       [[0, 1.03, 7.4], [0.3, 1, 0.5], 1.03, 0.78],
-      [[0, 0.67, 2.84], [0.74, 0.45, 0.89], 1.05, 0.74],
+      [[-0.06, 0.63, 2.99], [-0.78, -0.48, 0.4], 0.54, 0.42],
       [[-0.02, 1.91, 7.88], [1, -0.2, 0.42], 0.74, 0.48],
     ][i];
   return [
@@ -155,8 +161,8 @@ const close = [
     ['Rudder horn', 0.08, 1.03, 7.56],
   ],
   [
-    ['Drive arm', 0, 0.66, 2.905],
-    ['Motor', 0.093, 0.61, 2.65],
+    ['Idler lever', 0, 0.65, 2.905],
+    ['Motor', -0.08, 0.64, 3.14],
   ],
   [
     ['Cable end', -0.018, 1.92, 7.771],
@@ -181,7 +187,7 @@ export function marks(v, i) {
       ],
       [
         ['Flap rod', -0.73, 0.71, 3.04],
-        ['Motor', 0.093, 0.61, 2.66],
+        ['Motor', -0.08, 0.64, 3.14],
       ],
       [
         ['Trim cable', -0.03, 1.2, 7.18],

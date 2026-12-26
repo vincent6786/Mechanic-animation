@@ -323,7 +323,7 @@ function bind() {
         tell(mode ? caseLinks[mode] : i ? stageLinks[i] : '');
       }),
   );
-  $('data').innerHTML = ['Fuel pump', 'Mixture', 'Starter', 'Spark', 'Crankshaft', 'Oil pressure']
+  $('data').innerHTML = ['Fuel pump', 'Throttle', 'Mixture', 'Starter', 'Spark', 'Crankshaft', 'Oil pressure']
     .map((x) => '<div>' + x + '<b></b></div>')
     .join('');
   $('time').oninput = (e) => seek(+e.target.value);
@@ -356,7 +356,8 @@ function draw() {
     dead = mode === 4,
     wet = mode === 2,
     miss = mode === 3,
-    ok = mode < 2,
+    // A flooded engine starts too, with its own lever positions and without priming.
+    ok = mode < 3,
     caught = ok && t >= 11,
     cranking = !dead && t >= 8 && t < 11,
     prime = !dead && !wet && t < (mode === 1 ? 1.5 : 3.2),
@@ -437,16 +438,21 @@ function draw() {
       m.material.emissiveIntensity = 0.65;
     }
   }
+  const limits = 'Starter: at most 10 s, then 20 s to cool.';
   let text = [
     [
       mode === 1 ? 'Warm engine · shorter prime' : 'Fuel reaches the intake ports',
       mode === 1
-        ? 'This warm-engine example uses a shorter priming pulse. The fuel runs stop before the starter turns.'
-        : 'The electric pump supplies pressure. Fuel passes through the divider and injector lines to the intake ports before the crank moves.',
+        ? 'Strobe ON, pump ON, throttle 3 cm. Mixture RICH for 1 to 3 seconds, then LEAN.'
+        : 'Strobe ON, pump ON, throttle 3 cm. Mixture RICH for 3 to 5 seconds, then LEAN.',
     ],
     [
       'The starter relay closes',
-      'The school SOP turns the electric fuel pump off before START. The AFM supplement keeps it on until oil pressure is green. START energizes the relay. Battery power reaches the starter solenoid. The red cable carries the heavy feed.',
+      (mode === 1
+        ? 'Throttle stays at 3 cm. Turn the pump OFF, then START.'
+        : 'Set the throttle back to 1 cm. Turn the pump OFF, then START.') +
+        ' The relay sends battery power to the starter solenoid. ' +
+        limits,
     ],
     [
       'The pinion engages',
@@ -459,18 +465,31 @@ function draw() {
     [
       t < 12 ? 'The first charge fires' : 'The starter disengages',
       t < 12
-        ? 'A spark ignites a compressed charge. The amber pulse marks a power stroke. Fresh fuel sustains the next combustion events.'
-        : 'The engine now runs on its own. Release the key from START: the solenoid loses power and the pinion withdraws. Move the mixture rapidly to RICH. In the aircraft the pinion stays in mesh until the key is released.',
+        ? 'A spark ignites the charge. Move the mixture rapidly to RICH, then release the key.'
+        : 'Release the key. The pinion stays in mesh until you do. Then the solenoid loses power and it withdraws.',
     ],
     [
       'Combustion keeps the crank turning',
-      'Successive power strokes drive the crankshaft. The engine-driven pump supplies fuel and oil pressure builds in this example. The starter is clear.',
+      'Set 1,000 RPM. Oil pressure must be green within 15 s. Then switch the alternator ON.',
     ],
   ][k];
-  if (wet && k === 0)
+  if (wet && k < 2)
     text = [
-      'Excess fuel is already present',
-      'This example begins with a flooded intake. The charge is too rich to light reliably. No additional priming pulse is shown.',
+      [
+        'Excess fuel is already present',
+        'Flooded start: pump OFF, mixture LEAN, throttle half open. Do not prime.',
+      ],
+      ['The starter relay closes', 'START with the pump OFF and the mixture LEAN. ' + limits],
+    ][k];
+  if (wet && k === 3)
+    text = [
+      'Cranking clears the excess fuel',
+      'The mixture is LEAN and the throttle is half open. More air enters until the charge can burn.',
+    ];
+  if (wet && k === 4 && t < 12)
+    text = [
+      'The first charge fires',
+      'Bring the throttle toward idle. Move the mixture rapidly to RICH, then release the key.',
     ];
   if (dead)
     text =
@@ -483,24 +502,19 @@ function draw() {
             'No crank',
             'The switch moves but the relay receives no power. The pinion stays clear, so neither the crankshaft nor the magnetos turn.',
           ];
-  if ((wet || miss) && k >= 3)
-    text = wet
-      ? [
-          'Spark present · no sustained burn',
-          'The starter turns the crankshaft. A spark is available, but the excess fuel leaves too little air for this charge to ignite.',
-        ]
-      : [
-          'Cranking without spark',
-          'The crankshaft turns and compresses the charge. Ignition energy is absent in this example, so there is no power stroke.',
-        ];
+  if (miss && k === 3)
+    text = [
+      'Cranking without spark',
+      'The crankshaft turns and compresses the charge. Ignition energy is absent in this example, so there is no power stroke.',
+    ];
   if (!ok && k >= 4)
     text = [
       'Attempt ended · engine stopped',
-      dead
-        ? 'No starter movement occurred. The supply was absent in this example.'
-        : wet
-          ? 'The crankshaft turned and spark was present. The overly rich charge kept the engine from catching in this example.'
-          : 'The crankshaft turned, but neither plug fired in this example. The flooded example also cranks without starting, for a different reason.',
+      (dead
+        ? 'No starter movement occurred. The supply was absent in this example. '
+        : 'The crankshaft turned, but neither plug fired in this example. ') +
+        limits +
+        ' After 6 tries, wait 30 minutes.',
     ];
   const set = (id, v) => {
     if ($(id).textContent !== v) $(id).textContent = v;
@@ -522,8 +536,13 @@ function draw() {
       train: 'Amber pulses mark power strokes',
     }[view],
   );
+  // Throttle positions of the school's start. Idle after the start is set by RPM.
+  let throttle = mode === 1 || t < 3.2 ? '3 cm' : '1 cm';
+  if (wet) throttle = caught ? 'Toward idle' : 'Half';
+  if (k === 5 && ok) throttle = '1,000 RPM';
   const data = [
     pump ? 'On' : 'Off',
+    throttle,
     dead ? '—' : prime ? 'Rich · prime' : caught ? 'Rich' : 'Lean',
     s.motor ? 'Powered' : s.mesh > 0 ? 'Shifting' : 'Off',
     fire ? 'Available' : miss && cranking ? 'Missing' : '—',
@@ -542,7 +561,7 @@ function draw() {
   all('#steps button').forEach((b, i) => {
     on(b, i === k);
     b.lastChild.textContent =
-      !ok && i >= 4 ? (i === 4 ? 'No start' : 'Stopped') : i === 0 && wet ? 'Flooded' : names[i];
+      !ok && i >= 4 ? (i === 4 ? 'No start' : 'Stopped') : i === 0 && wet ? 'Set up' : names[i];
   });
   set('play', playing ? 'Pause' : t >= 22 ? 'Replay' : 'Play');
   $('time').value = t;

@@ -25,7 +25,7 @@ assert sc.objects["Trim_tab"].parent == sc.objects["Elevator"]
 assert sc.objects["Nose_wheel"].parent.parent["channel"] == "caster"
 assert sc.objects["Toe_brake_L_R"].parent["channel"] == "yaw"
 animated = [o for o in sc.objects if o.animation_data and o.animation_data.action]
-assert len(animated) == 131
+assert len(animated) == 133
 assert len(set(o["channel"] for o in animated)) == 18
 for i in range(0, 481, 30):
     sc.frame_set(i + 1)

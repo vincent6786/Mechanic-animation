@@ -6,7 +6,7 @@ import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import { governorOil } from './oil.js';
 import binary from '../assets/DA40-Propeller.glb';
 import program from '../assets/motion.json';
-import { animator, sample, advance, clamp, direction, flows } from './control.js';
+import { animator, sample, advance, clamp, direction, flows, CRUISE, HIGH } from './control.js';
 import { parts, anchors, layout, views } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -219,7 +219,7 @@ function slider(el, n) {
 }
 function phase(t) {
   return t < 2
-    ? 'Steady power'
+    ? 'Cruise at 2,400 RPM'
     : t < 6
       ? 'Power increases'
       : t < 8
@@ -229,10 +229,11 @@ function phase(t) {
           : t < 14
             ? 'New balance'
             : t < 17
-              ? 'Select higher RPM'
-              : 'Select lower RPM';
+              ? 'Select HIGH RPM'
+              : 'Back to 2,400 RPM';
 }
 const read = (v) => Math.round(v).toLocaleString('en-US');
+const rpmText = (v) => (v >= HIGH - 5 ? 'HIGH RPM' : read(Math.round(v / 10) * 10) + ' RPM');
 function display() {
   const { target, actual, pitch, power, stop } = state;
   const dir = direction(state),
@@ -256,20 +257,23 @@ function display() {
     msg = 'The governor holds the original RPM at a coarser blade angle. The blades now absorb more power.';
   if (demo && t >= 14 && dir < 0)
     msg =
-      'The blue lever increases spring preload. The valve opens the return passage and finer pitch lets RPM rise.';
+      'The lever goes to HIGH RPM and loads the spring. The valve opens the return passage. Finer blades let RPM rise to 2,700.';
   if (demo && t >= 17 && dir > 0)
     msg =
-      'Less spring preload lets the flyweights lift the valve. Oil drives the blades coarser, bringing RPM down.';
+      'The lever comes back and unloads the spring. The flyweights lift the valve and oil turns the blades coarser. RPM falls to 2,400.';
   if (stop)
     msg =
       stop === 'fine'
-        ? 'The blades cannot turn any finer. The simulated RPM remains below the setting with this power.'
-        : 'The blades cannot turn any coarser. This power exceeds the simulated governing range at the selected RPM.';
+        ? 'The blades cannot turn any finer. RPM stays below the setting. Now the throttle alone sets it.'
+        : 'The blades cannot turn any coarser. RPM stays above the setting. Less throttle brings it down.';
   $('caption').textContent = msg;
   document.documentElement.style.setProperty('--state', colors[i]);
   $('target').textContent = read(target);
   $('actual').textContent = read(actual);
-  $('needle').style.left = clamp(50 + (actual - target) * 0.278, 1.5, 98.5) + '%';
+  // The tape runs from 1,400 to 3,000 RPM.
+  const place = (rpm) => clamp((rpm - 1400) / 16, 0.8, 99.2) + '%';
+  $('bug').style.left = place(target);
+  $('needle').style.left = place(actual);
   $('degrees').textContent = pitch.toFixed(1) + '°';
   $('foil').setAttribute('transform', 'rotate(' + -pitch + ' 77 38)');
   const a = (pitch * Math.PI) / 180;
@@ -284,7 +288,7 @@ function display() {
   slider($('lever'), target);
   slider($('power'), power * 100);
   slider($('time'), t);
-  $('command').textContent = read(target);
+  $('command').textContent = rpmText(target);
   $('amount').textContent = Math.abs(power) < 0.01 ? 'Reference' : power > 0 ? 'Higher' : 'Lower';
   $('clock').innerHTML = t.toFixed(1).padStart(4, '0') + ' s<span> / 20.0 s</span>';
   $('run').textContent = demo ? (playing ? 'Guided demo' : 'Paused') : 'Live model';
@@ -336,10 +340,10 @@ function grips() {
     {
       views: ['system', 'governor'],
       node: 'Speed_lever',
-      at: [119, 0, 47],
+      at: [125, -41, 0],
       label: 'RPM lever',
-      range: [2100, 2500],
-      format: (v) => Math.round(v / 10) * 10 + ' RPM',
+      range: [Number($('lever').min), HIGH],
+      format: rpmText,
       get: () => state.target,
       pose: (v) => ({ ...state, target: v }),
       set: (v) => edit('target', Math.round(v / 10) * 10),
@@ -423,7 +427,7 @@ function step(now) {
       dirty = true;
     }
     if (view === 'prop' && spin) {
-      rot = (rot + (1.28 * dt * state.actual) / 2300) % (2 * Math.PI);
+      rot = (rot + (1.28 * dt * state.actual) / CRUISE) % (2 * Math.PI);
       dirty = true;
     }
     if (orbit.enableDamping) orbit.update();

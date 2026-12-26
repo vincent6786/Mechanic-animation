@@ -31,7 +31,8 @@ for (const tr of clip.tracks) {
 for (let frame = 0; frame <= 480; frame++) {
   const t = frame / 24,
     st = sample(motion, t);
-  if (t <= 14) assert.equal(st.target, 2300);
+  if (t <= 14) assert.equal(st.target, 2400);
+  assert.ok(st.target < 2700.5, 'the tour stays within the limit');
   if (t >= 10) assert.equal(st.power, 0);
   if (t >= 4 && t <= 8) near(st.power, 240 / 350, 1e-6, 'power held');
   a.baked(t);
@@ -41,7 +42,10 @@ for (let frame = 0; frame <= 480; frame++) {
     near(pin.x, 0.193 + obj('Pitch_yoke').position.x, 0.000003, 'pin ' + n);
   }
   near(obj('Piston').position.x - 0.398, obj('Pitch_yoke').position.x, 0.000003, 'piston');
-  near(st.signal * 120, st.actual - st.target, 0.00001, 'rpm error');
+  near(st.signal * 180, st.actual - st.target, 0.00001, 'rpm error');
+  // The roller of the lever stays on the spring seat.
+  const roller = obj('Speed_lever').localToWorld(new Vector3(0.055, 0, 0));
+  near(roller.y - obj('Speeder_seat').getWorldPosition(new Vector3()).y, 0.039, 0.00001, 'roller on the seat');
   const poses = drives.map((o) => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
   a.manual(st, t);
   drives.forEach((d, i) => {
@@ -58,11 +62,11 @@ for (let frame = 0; frame <= 480; frame++) {
     assert.equal(Math.sign(st.pitch - sample(motion, t - 1 / 24).pitch), direction(st));
   }
 }
-for (let target of [2100, 2200, 2300, 2500]) {
+for (let target of [1400, 2100, 2400, 2700]) {
   for (let power of [-1, -0.32, 0, 0.42, 1]) {
     const state = { ...sample(motion, 0), target, power };
     advance(state, 16);
-    const pitch = 18 + (2300 + power * 350 - target) / 40;
+    const pitch = 18 + (2400 + power * 525 - target) / 60;
     if (pitch < 11) assert.equal(state.stop, 'fine');
     else if (pitch > 30) assert.equal(state.stop, 'coarse');
     else near(state.actual, target, 1, 'governed rpm');
