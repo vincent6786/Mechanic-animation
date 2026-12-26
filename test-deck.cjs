@@ -3,7 +3,7 @@ const fs=require('node:fs')
 const html=fs.readFileSync('public/systems/DA40-Architecture.html','utf8')
 const deck=JSON.parse(html.split("$('cockpit').srcdoc=")[1].split('\n</script>')[0])
 const elements={},mock=()=>({style:{setProperty(){}},options:[{}],classList:{add(){},remove(){},toggle(){}},dataset:{layout:'both'},querySelectorAll(){return []},value:'',setAttribute(){},append(){},addEventListener(){},click(){this.onclick()},insertAdjacentHTML(){}})
-const parent={deckView(){}},document={getElementById:k=>elements[k]??=mock(),querySelectorAll:()=>[],createElement:()=>mock(),addEventListener(){}},window={},innerWidth=1400,requestAnimationFrame=()=>{},setInterval=()=>{},addEventListener=()=>{}
+const parent={postMessage(){}},document={getElementById:k=>elements[k]??=mock(),querySelectorAll:()=>[],createElement:()=>mock(),addEventListener(){}},window={},innerWidth=1400,requestAnimationFrame=()=>{},setInterval=()=>{},addEventListener=()=>{}
 eval(deck.split("<script>")[1].split("</script>")[0] + "\n" + run.toString()+"\nrun()")
 function run(){
 const assert=require('node:assert/strict')

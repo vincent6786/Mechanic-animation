@@ -321,6 +321,24 @@ const parts={
   await p.waitForSelector('#all article')
   assert.equal(await wide(),0)
  },
+ // Another site may show a lab in a sandboxed frame. There a page cannot reach into its inner frame.
+ async sandbox({p,base}){
+  await p.route(base+'box',r=>r.fulfill({contentType:'text/html',body:'<iframe sandbox="allow-scripts" width=1200 height=800 src="systems/DA40-Architecture.html"></iframe>'}))
+  await p.goto(base+'box')
+  await p.waitForFunction(()=>document.querySelector('iframe'))
+  const outer=p.frames().find(f=>f.url().includes('Architecture'))
+  await outer.waitForSelector('#board')
+  let inner
+  for(let i=0;i<50&&!inner;i++){inner=p.frames().find(f=>f.parentFrame()===outer);await p.waitForTimeout(100)}
+  await inner.waitForFunction(()=>document.getElementById('pfd')?.innerHTML.length>999)
+  assert.equal(await inner.$eval('#deck',e=>e.dataset.layout),'stack')
+  await outer.selectOption('#case','pfd')
+  await inner.waitForFunction(()=>!/TAS /.test(document.getElementById('pfd').innerHTML))
+  await outer.click('#reset')
+  await inner.waitForFunction(()=>/TAS /.test(document.getElementById('pfd').innerHTML))
+  await inner.evaluate(()=>document.getElementById('backup').onclick())
+  await outer.waitForFunction(()=>document.getElementById('backup').textContent==='Exit backup')
+ },
  // The G1000 signal paths: a unit fails on the diagram, the loss reaches the displays, the exercise can be solved.
  async signals({p,base}){
   await p.goto(base+'#lab/architecture')

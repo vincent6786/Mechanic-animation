@@ -21,6 +21,8 @@ body>*:not(#wrap):not(svg){display:none!important}
 change('<script>',"""<script>
 let state={att:true,hdg:true,temp:true,air:true,alt:true,eis:true,rad:[1,2],nav:[1,2],off:[]}
 const out=id=>state.off.includes(id),lost=type=>out(type==='mp'?'map':type)
+// The lesson around the displays listens for these messages: backup, view, notice.
+const up=(deck,value)=>parent.postMessage({deck,value},'*')
 """)
 change('function drawDeck(state,combo){','function drawDeck(stimulus,combo){')
 change('const v=powerData(state),f=v.f','const v=powerData(stimulus),f=v.f')
@@ -75,17 +77,17 @@ change("let y=314+53*i","let bad=v.bad||lost(typ),y=314+53*i")
 change("let y=i<6?342","let bad=v.bad||lost(typ)||!typ&&out('ff'),y=i<6?342")
 change("bad?'×':calc[i]","bad||out('ff')?'×':calc[i]")
 change("'FF '+v.fuel.toFixed(1)+' GPH'","out('ff')?'FF ×':'FF '+v.fuel.toFixed(1)+' GPH'")
-change("$('backup').onclick=()=>{back=!back;rev=['',''];render()}","$('backup').onclick=()=>parent.deckBackup()")
+change("$('backup').onclick=()=>{back=!back;rev=['',''];render()}","$('backup').onclick=()=>up('backup')")
 change("if(key===' '){e.preventDefault();$('play').click()}","if(key===' ')e.preventDefault()")
 change("if(innerWidth<680)setLayout('pfd')\n\nbezel","bezel")
-change(" $('deck').dataset.layout=name"," $('deck').dataset.layout=name;parent.deckView(name)")
+change(" $('deck').dataset.layout=name"," $('deck').dataset.layout=name;up('view',name)")
 change("if(layout!=='both'&&layout!==(side","if(!['both','stack'].includes(layout)&&layout!==(side")
 change("if(combo){closeMenu();rev[side]='ENGINE'}","if(combo){closeMenu();rev[side]=rev[side]==='ENGINE'?'':'ENGINE'}")
 change('render();openAt();requestAnimationFrame(tick)','render()')
 # The lesson names its own views, so the displays inside it stay silent.
 change("function tell(){if(parent!==window)parent.postMessage({view:linkNames[$('deck').dataset.layout]},location.origin==='null'?'*':location.origin)}",'function tell(){}')
-change("else {$('prompt').textContent=n+' is a visual reference only. See Guide for supported controls.';return}","else {parent.deckNotice(n+' is a visual reference in this trainer.');return}")
-change("if(routeAction(n,side))","if(!state.nav.length&&['D→','FPL','NRST'].includes(n)){parent.deckNotice('Route practice is disabled without GPS position.');return}\n if(routeAction(n,side))")
+change("else {$('prompt').textContent=n+' is a visual reference only. See Guide for supported controls.';return}","else {up('notice',n+' is a visual reference in this trainer.');return}")
+change("if(routeAction(n,side))","if(!state.nav.length&&['D→','FPL','NRST'].includes(n)){up('notice','Route practice is disabled without GPS position.');return}\n if(routeAction(n,side))")
 src+="""
 window.applyState=next=>{
  state=next
@@ -97,12 +99,19 @@ window.applyState=next=>{
 
  if(out('gtx')||!next.rad.length)closeMenu()
  if(out('gma')){mic=0;listen=[true,false,false,false]}
- setLayout(next.layout)
+ $('deck').dataset.layout=next.layout
  audio()
  if(out('gma'))$('audio').insertAdjacentHTML('beforeend',box(6,46,146,565,'#080e14ed')+text(79,307,'AUDIO',yellow,23)+text(79,343,'FAIL',yellow,23))
  render()
 }
 window.engine=()=>$('engineKey').click()
+addEventListener('message',e=>{
+ if(e.source!==parent)return
+ const {deck,value}=e.data??{}
+ if(deck==='apply')applyState(value)
+ if(deck==='engine')engine()
+ if(deck==='reset')resetDeck()
+})
 window.resetDeck=()=>{closeMenu();schoolPage='';rev=['',''];page='MAIN';lev=false;routePanel='';inset=false;source=0;resetXP();hdg=220;setAlt=3500;baro=29.92;range=2;declutter=0;roads=terrain=true;rx=makeRadios();mic=0;listen=[true,false,true,false];winds=false;brg=[false,false];destination=2;fuelEst=32;spent=8.2;cyl=[-1,-1];assist=[false,false]}
 </script></html>"""
 prefix=target.read_text().split("$('cockpit').srcdoc=")[0]
