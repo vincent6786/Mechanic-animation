@@ -1,4 +1,5 @@
 // Schematic instruments only. Attitude and air data illustrate availability, not a flight model.
+import { alerts } from './monitor.js';
 export function glass(canvas, j, s, i, g) {
   const x = canvas.getContext('2d'),
     w = '#ebf4ff',
@@ -52,8 +53,10 @@ export function glass(canvas, j, s, i, g) {
       const l = k ? width - 68 : 11;
       fill(l, 112, 71, 138, '#101925db');
       txt(l + 35, 140, k ? 'ALT' : 'IAS', a, 18, 'center');
-      if (s.adc) cross(l + 4, 150, 62, 90);
-      else txt(l + 35, 194, s.flight ? (k ? '3500' : '100') : k ? '100' : '0', w, 23, 'center');
+      if (s.adc) {
+        cross(l + 4, 150, 62, 90);
+        txt(l + 35, 140, k ? 'ALT' : 'IAS', '#ffe05a', 18, 'center');
+      } else txt(l + 35, 194, s.flight ? (k ? '3500' : '100') : k ? '100' : '0', w, 23, 'center');
     }
     txt(mid, 312, s.ahrs ? 'HDG' : '220°', s.ahrs ? '#ffe05a' : w, 23, 'center');
   }
@@ -62,36 +65,42 @@ export function glass(canvas, j, s, i, g) {
       sz = combined ? 18 : 21;
     const rows = [
       ['RPM', Math.round(s.rpm)],
-      ['OIL PSI', Math.round(g.oil)],
+      ['OIL PSI', g.oil === null ? null : Math.round(g.oil)],
       ['FF GPH', g.ff.toFixed(1)],
-      ['FUEL PSI', i.pressure ? 25 : 0],
+      ['MAN IN HG', s.manifold.toFixed(1)],
       ['BUS V', g.volts.toFixed(1)],
       ['ALT A', g.amps],
+      ['CHT °F', Math.round(Math.max(...s.temperatures.map((t) => t.cht)))],
       ['L / R GAL', (s.empty ? 0 : s.left).toFixed(1) + ' / ' + s.right.toFixed(1)],
     ];
     rows.forEach(([label, value], k) => {
-      const y = 80 + 38 * k;
+      const y = 73 + 34 * k;
       txt(l, y, label, w, sz);
-      if (!combined && k < 6) {
+      if (value === null) {
+        cross(505, y - 19, 80, 20);
+        return;
+      }
+      if (!combined && k < 7) {
         fill(187, y - 13, 214, 7, '#233648');
-        fill(187, y - 13, 214 * Math.min(1, value / [2800, 100, 20, 38, 32, 75][k]), 7, m);
+        fill(187, y - 13, 214 * Math.min(1, value / [2800, 100, 20, 32, 32, 75, 500][k]), 7, m);
       }
       txt(
         590,
         y,
         value,
-        (k === 1 && value < 25) || (k === 3 && !i.pressure) || (!k && value > 2700) ? r : m,
+        (k === 1 && value < 25) || (k === 1 && value > 97) || (!k && value > 2780) ? r : m,
         sz,
         'right',
       );
     });
   }
   fill(0, 338, 608, 46, b);
-  let warnings = [
-    !i.gen && 'ALT',
-    g.oil < 25 && 'OIL PRES LO',
-    !i.pressure && 'FUEL PRES LO',
-    s.empty && 'L FUEL LOW',
-  ].filter(Boolean);
-  txt(304, 367, warnings.join('  ·  ') || 'SYNTHETIC DATA', warnings.length ? r : a, 18, 'center');
+  const { red, yellow } = alerts(s, i, g);
+  const line = (list, y, color) => {
+    let msg = list.join('  ·  ');
+    txt(304, y, msg, color, Math.min(17, Math.floor(950 / msg.length)), 'center');
+  };
+  if (!red.length && !yellow.length) txt(304, 367, 'SYNTHETIC DATA', a, 18, 'center');
+  if (red.length) line(red, yellow.length ? 355 : 366, r);
+  if (yellow.length) line(yellow, red.length ? 377 : 366, '#ffda75');
 }

@@ -270,7 +270,7 @@ export async function scene(canvas, onPick) {
         delivery: rate,
       };
       pump(v, view === 'cylinder' ? t : s.angle / 180);
-      if (view === 'cylinder') chamber(t, c.feed, c.hot, i.rot, c.top, c.bottom);
+      if (view === 'cylinder') chamber(t, c.charge, c.burn, i.rot, c.flameTop, c.flameBottom, c.air, c.spark);
       streams.update(s.time, (kind, key) => {
         if (key.startsWith('Bench_')) {
           if (

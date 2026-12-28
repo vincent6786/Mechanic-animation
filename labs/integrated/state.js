@@ -1,3 +1,4 @@
+import { initMonitor, tickMonitor } from './monitor.js';
 // A qualitative causal model. Seconds are demonstration time. Angular motion is
 // deliberately slowed and feed/thermal response constants are illustrative.
 const sat = (v, a = 0, b = 1) => Math.max(a, Math.min(v, b));
@@ -21,6 +22,9 @@ export const faults = {
   miss: 'No. 1 injector blocked',
   oil: 'Oil pressure loss',
   sensor: 'Oil sender reads low',
+  oilLost: 'Oil pressure data lost',
+  egtLost: 'No. 1 EGT data lost',
+  pitotFail: 'Pitot heater failed',
   pfd: 'PFD dark',
   mfd: 'MFD dark',
   gear: 'Propeller locked',
@@ -31,8 +35,8 @@ export const faults = {
 };
 export function inputs(s) {
   const charge = s.bat && !s.flat && s.energy > 0;
-  const rot = s.rpm > 1;
-  const gen = s.alt && s.bat && !s.ess && !s.alternator && s.rpm > 750 && s.energy > 0 && !s.flat;
+  const rot = s.rpm > 1 && !s.gear;
+  const gen = rot && s.alt && s.bat && !s.ess && !s.alternator && s.rpm > 750 && s.energy > 0 && !s.flat;
   const essential = charge || gen,
     main = essential && !s.ess,
     av = main && s.av;
@@ -44,8 +48,8 @@ export function inputs(s) {
   const pressure = !!(supply && (mechanical || boost));
   const air = !s.filter || s.alternate;
   const meter = pressure && air && s.mix > 0;
-  const L = !s.noSpark && ['BOTH', 'L'].includes(s.mag);
-  const R = !s.noSpark && ['BOTH', 'R'].includes(s.mag);
+  const L = !s.noSpark && (starter || ['BOTH', 'L'].includes(s.mag));
+  const R = !s.noSpark && (starter || ['BOTH', 'R'].includes(s.mag));
   const spark = L || R;
   const live = meter && spark && !s.gear && s.rpm >= 135 && s.mix > 0.08;
   const pfd = essential && !s.pfd,
@@ -57,6 +61,8 @@ export function inputs(s) {
     main,
     av,
     starter,
+    booster: starter,
+    pitotHeat: essential && s.pitot && !s.pitotFail,
     wind,
     boost,
     mechanical,
@@ -80,8 +86,56 @@ export function cylinder(s, n, i = inputs(s)) {
     bottom = i.rot && (odd ? i.L : i.R);
   const feed = i.meter && !(n === 1 && s.miss);
   const hot = !!(i.live && feed && (top || bottom));
-  const fired = hot && f.a >= 335 && f.a < 540;
-  return { ...f, top, bottom, feed, hot, fired, spark: hot && f.a >= 335 && f.a < 345 };
+  if (!s.chambers) return { ...f, charge: feed, burn: hot, flameTop: top, flameBottom: bottom, air: true };
+  // Current nozzle and magneto states can change after the valves close.
+  // Hold the charge captured at intake BDC and the ignition result of that cycle.
+  const memo = i.rot ? s.chambers?.[n] : null;
+  const trapped = f.a >= 180 ? memo?.trapped : null;
+  const charge = trapped?.fuel ?? (i.rot && feed);
+  const air = trapped?.air ?? (i.rot && i.air);
+  const ignition = f.a >= 335 ? memo?.ignition : null;
+  const flash = ignition?.flash ?? (i.rot && (top || bottom));
+  const lit = ignition?.lit ?? (charge && air && flash && (trapped?.rich ?? s.mix > 0.08) && s.rpm >= 135);
+  const burn = !!(i.rot && lit && f.a >= 335);
+  const fired = burn && f.a < 540;
+  return {
+    ...f,
+    top,
+    bottom,
+    feed,
+    hot,
+    air,
+    charge,
+    burn,
+    fired,
+    flameTop: ignition?.top ?? top,
+    flameBottom: ignition?.bottom ?? bottom,
+    spark: flash && f.a >= 335 && f.a < 345,
+  };
+}
+// The pedagogical angular clock is slower than the mean engine torque model.
+// A time step spans less than 4 degrees. Capture every crossed valve/spark event.
+function trackCycle(s, i, oldAngle) {
+  if (!s.rpm) {
+    s.chambers = {};
+    return;
+  }
+  for (const n of order) {
+    const a = phase(s, n),
+      prev = wrap(oldAngle - order.indexOf(n) * 180 + 360);
+    if (a < prev) delete s.chambers[n];
+    const memo = s.chambers[n] ?? (s.chambers[n] = {});
+    if (a >= 180 && !memo.trapped)
+      memo.trapped = { fuel: i.meter && !(n === 1 && s.miss), air: i.air, rich: s.mix > 0.08 };
+    if (a >= 335 && !memo.ignition) {
+      const z = cylinder(s, n, i);
+      memo.ignition = { lit: z.burn, flash: z.top || z.bottom, top: z.top, bottom: z.bottom };
+    }
+  }
+}
+export function inspectAngle(s, a) {
+  s.angle = wrap(a);
+  s.chambers = {};
 }
 export function make(mode = 'run') {
   const parked = mode === 'park',
@@ -89,6 +143,7 @@ export function make(mode = 'run') {
     idle = off || parked;
   const s = {
     mode,
+    chambers: {},
     angle: idle ? 0 : 456,
     time: 0,
     rpm: idle ? 0 : 2200,
@@ -139,6 +194,7 @@ export function make(mode = 'run') {
     s.throttle = 0.59;
     s.rpm = 2000;
   }
+  initMonitor(s, inputs(s));
   return s;
 }
 export function describe(s, i = inputs(s)) {
@@ -151,7 +207,10 @@ export function describe(s, i = inputs(s)) {
       'Restoring fuel or spark alone cannot rotate a stationary crank. Choose Ready to crank, then hold the starter.',
     ];
   if (i.starter)
-    return ['Cranking', 'Battery energy turns the starter. The crank drives the cam, pumps and magnetos.'];
+    return [
+      'Cranking',
+      'Starter relay energized. The SlickSTART booster receives power during cranking. Both magnetos are live at START unless ignition is lost.',
+    ];
   let why = !i.supply
     ? 'No selected fuel supply'
     : !i.pressure
@@ -191,9 +250,9 @@ export function indications(s, i = inputs(s)) {
   const ff = i.meter ? (i.rot ? 1.9 + s.throttle * 12 : 0.65) * s.mix * (s.miss ? 0.75 : 1) : 0;
   return {
     ff,
-    oil: s.sensor ? Math.min(12, s.oilP) : s.oilP,
+    oil: s.oilLost ? null : s.sensor ? Math.min(12, s.oilP) : s.oilP,
     volts: i.gen ? 28.1 : i.essential ? 22 + 2.9 * s.energy : 0,
-    amps: i.gen ? 12 + 9 * i.boost + 8 * s.light + 6 * s.pitot : 0,
+    amps: i.gen ? 12 + 9 * i.boost + 8 * s.light + 6 * i.pitotHeat : 0,
     power: i.live ? (0.12 + 0.88 * s.throttle) * (s.miss || (s.plug && !i.L) ? 0.75 : 1) : 0,
   };
 }
@@ -218,10 +277,13 @@ export function advance(s, dt) {
     const old = s.rpm;
     s.rpm = s.gear ? 0 : ease(old, target, i.starter ? 3.8 : target ? 2.9 : 3.25);
     if (s.rpm < 8 && !target) s.rpm = 0;
+    const oldAngle = s.angle;
     s.angle = wrap(s.angle + (s.gear ? 0 : (old + s.rpm) / 2) * d * 0.075);
     s.spin += d * (i.boost ? 1 : 0);
     s.flowTurns += d * g.ff * 0.9;
     s.time += d;
+    trackCycle(s, i, oldAngle);
+    tickMonitor(s, i, g, d);
     s.oilP = ease(s.oilP, s.oil ? 0 : Math.min(76, s.rpm * 0.07), 3);
     if (!s.rpm && s.oilP < 0.5) s.oilP = 0;
     s.blade = ease(s.blade, s.oilP > 20 ? sat((free - limit) / 800) * sat(s.rpm / limit) : 0, 2);
@@ -230,7 +292,7 @@ export function advance(s, dt) {
     if (i.essential)
       s.energy = sat(
         s.energy +
-          d * (i.gen ? 0.006 : -0.001 * (1 + i.av + 0.8 * i.boost + 5 * i.starter + s.pitot + s.light)),
+          d * (i.gen ? 0.006 : -0.001 * (1 + i.av + 0.8 * i.boost + 5 * i.starter + i.pitotHeat + s.light)),
       );
     if (i.supply && g.ff) {
       let key = s.tank === 'L' ? 'left' : 'right';

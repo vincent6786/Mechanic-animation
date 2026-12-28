@@ -11,6 +11,10 @@ import {
   faults,
   wrap,
 } from './state.js';
+import { available, startLean } from './monitor.js';
+import { setupPanel, paintMonitor, setVariable } from './trends.js';
+import { inspectAngle } from './state.js';
+import { practice } from './practice.js';
 import { scene } from './scene.js';
 import { glass } from './glass.js';
 const $ = (id) => document.getElementById(id),
@@ -21,6 +25,7 @@ const views = {
   engine: 'Engine',
   cylinder: 'Cylinder',
   fuel: 'Fuel',
+  monitor: 'Monitor',
   cockpit: 'Cockpit',
   power: 'Electrical',
 };
@@ -37,6 +42,7 @@ const titles = {
   controls: 'Flight controls',
   power: 'Power distribution',
   deck: 'Display comparison',
+  monitor: 'Engine trends',
 };
 const related = {
   aircraft: ['cutaway', 'gear'],
@@ -51,6 +57,7 @@ const related = {
   cockpit: ['deck', 'power'],
   deck: ['cockpit', 'power'],
   power: ['deck', 'cockpit'],
+  monitor: ['cylinder', 'deck'],
 };
 const parent = { servo: 'fuel', gear: 'aircraft', controls: 'cutaway', drive: 'engine', deck: 'cockpit' };
 const btn = (attrs, t) => '<button ' + attrs + '>' + t + '</button>';
@@ -154,7 +161,10 @@ const tabs = {
     ),
   Faults: () =>
     block('ENGINE & FEED', toggles('mechanical empty filter noSpark plug miss gear')) +
-    block('POWER & INDICATIONS', toggles('alternator flat oil sensor pfd mfd adc ahrs')) +
+    block(
+      'POWER & INDICATIONS',
+      toggles('alternator flat oil sensor oilLost egtLost pfd mfd adc ahrs pitotFail'),
+    ) +
     btn('id="clear"', 'Clear faults'),
 };
 const dials = [
@@ -232,6 +242,7 @@ function tools(k) {
       if (e.type === 'keydown' && ![' ', 'Enter'].includes(e.key)) return;
       e.preventDefault();
       if (e.pointerId != null) e.target.setPointerCapture(e.pointerId);
+      s.mag = 'BOTH';
       s.start = true;
       playing = true;
       sync();
@@ -258,11 +269,20 @@ function show(v) {
   $('pick').hidden = true;
   all('#views button').forEach((b) => active(b, b.dataset.view === (parent[v] || v)));
   $('viewid').textContent =
-    { deck: 'G1000 · SCHEMATIC', power: 'BUS LOGIC', cylinder: 'CYLINDER ' + selected }[v] || 'INTERACTIVE 3D';
+    {
+      monitor: 'STUDY · 20 S HISTORY',
+      deck: 'G1000 · SCHEMATIC',
+      power: 'BUS LOGIC',
+      cylinder: 'CYLINDER ' + selected,
+    }[v] || 'INTERACTIVE 3D';
   $('viewname').textContent = titles[v];
   $('power').hidden = v !== 'power';
   $('instruments').hidden = v !== 'deck';
-  $('air').hidden = $('zoom').hidden = ['deck', 'power'].includes(v);
+  $('monitor').hidden = $('alertbar').hidden = v !== 'monitor';
+  $('scene').classList.toggle('chartOpen', v === 'monitor');
+  $('main').classList.toggle('hasChart', v === 'monitor');
+  $('notice').style.display = ['deck', 'power', 'monitor'].includes(v) ? 'none' : '';
+  $('air').hidden = $('zoom').hidden = ['deck', 'power', 'monitor'].includes(v);
   $('options').innerHTML = related[v]
     .map((a) =>
       btn(
@@ -272,6 +292,7 @@ function show(v) {
       ),
     )
     .join('');
+  if (v === 'monitor') $('options').insertAdjacentHTML('beforeend', btn('id="practice"', 'Oral drills ↗'));
   if (!$('air').hidden) world?.select(v);
 }
 function load(v) {
@@ -279,13 +300,14 @@ function load(v) {
   selected = 1;
   playing = true;
   $('preset').value = v;
+  savedDebrief = null;
   caseActive = false;
   tools('Power');
   show(key);
 }
 function inspect(a) {
   playing = false;
-  s.angle = wrap(a - 360 + order.indexOf(selected) * 180);
+  inspectAngle(s, a - 360 + order.indexOf(selected) * 180);
   sync();
 }
 $('angle').oninput = (e) => inspect(+e.target.value);
@@ -306,12 +328,22 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.view) show(d.view);
+  if (b.id === 'egtChoice' || b.id === 'chtChoice') setVariable(b.id.slice(0, 3));
+  else if (b.id === 'lean') {
+    if (s.lean) s.lean = null;
+    else if (available(s, inputs(s))) {
+      startLean(s, inputs(s));
+      setVariable('egt');
+    }
+  } else if (d.view) show(d.view);
   else if (d.tab) tools(d.tab);
   else if (d.toggle) {
     const k = d.toggle;
     s[k] = !s[k];
-    if (k === 'gear' && s.gear) s.rpm = 0;
+    if (k === 'gear' && s.gear) {
+      s.rpm = 0;
+      s.chambers = {};
+    }
     if (k === 'standby' || k === 'backup') show(k === 'backup' ? 'deck' : 'power');
   } else if (d.select) s[d.select] = d.select === 'flapTarget' ? Number(d.v) : d.v;
   else if (d.cyl) {
@@ -391,6 +423,18 @@ function explain(i, c) {
     return i.boost && i.supply
       ? 'The electric pump has power. It can pressurize the supply without shaft rotation. The piston, valves and engine pump are still.'
       : 'No shaft rotation. The piston and cam hold their last positions. The inspection slider can still move the mechanism by hand.';
+  if (c.burn && !c.hot)
+    return 'The last charge ignited earlier in this cycle. Watch the burned gas leave through the exhaust. New combustion depends on the next charge and spark.';
+  if (c.spark && !c.burn)
+    return 'The plugs are firing but no combustible charge ignites. Compare the nozzle, trapped charge and EGT trend.';
+  if (!c.air && c.j !== 0 && i.air)
+    return 'The inlet is open again. This cylinder must take in a new charge on its next intake stroke.';
+  if (!c.charge && c.j !== 0 && c.feed)
+    return 'The nozzle is flowing again, but this cylinder missed its intake. Watch the next intake stroke before looking for a burn.';
+  if (c.charge && !c.feed && c.j === 1)
+    return 'Delivery has stopped. An earlier intake left a charge behind the closed valve. Watch the ignition event.';
+  if (!c.burn && c.j >= 2 && c.hot)
+    return 'Ignition or delivery returned after the spark event. The charge did not burn. Watch the next cycle.';
   if (!i.air)
     return 'The filter is blocked and the alternate inlet is closed. No fresh charge enters. The crank may still move from inertia or airflow at the propeller.';
   if (!c.hot)
@@ -400,6 +444,8 @@ function explain(i, c) {
       (!c.top && !c.bottom ? 'Neither plug can fire. ' : '') +
       'No combustion is modeled in this cylinder. The piston follows the crank.'
     );
+  if (c.burn && c.j === 3)
+    return 'The exhaust valve opens and releases the previous burn. The piston pushes spent gas out while fresh fuel may collect behind the intake valve.';
   if (c.spark)
     return (
       'Spark begins before compression top dead center. Flame spreads from ' +
@@ -421,6 +467,8 @@ function update(time) {
   const dt = last ? Math.min(0.12, (time - last) / 1000) * Number($('speed').value) : 0;
   last = time;
   if (playing && !document.hidden && !$('dialog').open) advance(s, dt);
+  if (s.lean && (!available(s, inputs(s)) || s.lean.throttle !== s.throttle || s.mix > s.lean.mix + 0.001))
+    s.lean = null;
   const i = inputs(s),
     g = indications(s, i),
     c = cylinder(s, selected, i);
@@ -429,11 +477,12 @@ function update(time) {
     lastPaint = time;
     const [title, why] = describe(s, i);
     write($('runstatus'), title);
+    write($('drill'), caseActive ? '← Debrief' : 'Stage check ↗');
     $('runstatus').classList.toggle('caution', !i.live || !i.gen);
     const values = [
       Math.round(s.rpm),
       g.ff.toFixed(1),
-      Math.round(g.oil),
+      g.oil === null ? '✕' : Math.round(g.oil),
       g.volts.toFixed(1),
       g.amps,
       Math.round(s.empty ? 0 : s.left) + ' / ' + Math.round(s.right),
@@ -443,8 +492,17 @@ function update(time) {
       write(o.querySelector('strong'), String(values[k]));
       o.classList.toggle('warn', warnings[k]);
       o.querySelector('b').style.width =
-        100 * Math.min(1, k === 5 ? ((s.empty ? 0 : s.left) + s.right) / 40 : values[k] / dials[k][2]) + '%';
+        100 *
+          Math.min(
+            1,
+            k === 5 ? ((s.empty ? 0 : s.left) + s.right) / 40 : values[k] === '✕' ? 0 : values[k] / dials[k][2],
+          ) +
+        '%';
     });
+    if (key === 'monitor') {
+      $('alertbar').hidden = !i.pfd && !i.mfd;
+      paintMonitor(s, i, g, selected);
+    }
     if (key === 'deck') [$('pfd'), $('mfd')].forEach((can, k) => glass(can, k, s, i, g));
     if (key === 'power' && force) power(i);
     if (key === 'power' && lastPaint - (update.power || 0) > 200) {
@@ -478,13 +536,26 @@ function update(time) {
     write($('eyebrow'), 'CYL ' + selected + '  /  ' + String(Math.floor(c.a)).padStart(3, '0') + '°');
     write(
       $('phase'),
-      !i.rot && playing ? 'Stopped' : c.spark ? 'Ignition' : c.j === 2 && c.hot ? 'Power' : stages[c.j],
+      !i.rot && playing
+        ? 'Stopped'
+        : c.spark
+          ? c.burn
+            ? 'Ignition'
+            : 'Spark only'
+          : c.j === 2 && c.burn
+            ? 'Power'
+            : stages[c.j],
     );
     $('phase').style.color = c.hot ? colors[c.j] : '#c5d7ec';
     $('angle').value = Math.floor(c.a);
     $('pointer').style.left = c.a / 7.2 + '%';
     all('#strokes button').forEach((b, j) => (b.style.color = j === c.j ? colors[j] : ''));
-    write($('lesson'), explain(i, c));
+    write(
+      $('lesson'),
+      key === 'monitor' && !i.mfd && !i.pfd
+        ? 'Ship displays are unavailable. The six readouts below the plot are independent teaching instruments.'
+        : explain(i, c),
+    );
     if ($('bank'))
       for (const num of order) {
         const z = cylinder(s, num, i),
@@ -494,11 +565,11 @@ function update(time) {
           : z.spark
             ? 'Spark'
             : z.j === 2
-              ? z.hot
+              ? z.burn
                 ? 'Power'
                 : 'No burn'
               : ['Intake', 'Compress', '', 'Exhaust'][z.j];
-        cell.style.color = !i.rot ? '#97abbb' : z.j === 2 && !z.hot ? '#ffc2c2' : colors[z.j];
+        cell.style.color = !i.rot ? '#97abbb' : z.j === 2 && !z.burn ? '#ffc2c2' : colors[z.j];
         write(cell.querySelector('span'), label);
       }
     $('cycleinfo').hidden = key !== 'cylinder';
@@ -511,7 +582,7 @@ function update(time) {
             ? 'Exhaust open'
             : 'Both valves closed';
     const plugs = !c.top && !c.bottom ? 'None' : c.top && c.bottom ? 'Both' : c.top ? 'Upper' : 'Lower';
-    write($('cycleinfo'), valve + ' · Active plugs ' + plugs + ' · Nozzle ' + (c.feed ? 'flowing' : 'off'));
+    write($('cycleinfo'), valve + ' · Plugs ' + plugs + ' · Nozzle ' + (c.feed ? 'flowing' : 'off'));
     const cause =
       key === 'power' || tab === 'Systems'
         ? i.gen
@@ -520,21 +591,28 @@ function update(time) {
             ? 'Battery supplying loads'
             : 'Ship power offline'
         : title;
-    const more =
-      key === 'power' || tab === 'Systems'
-        ? (i.rev
-            ? 'The surviving display combines engine and flight information. '
-            : !i.pfd && !i.mfd
-              ? 'Both displays are dark. '
-              : '') +
-          (i.boost ? 'Boost pump powered. ' : 'Boost pump off. ') +
-          (s.ess ? 'The tie is open. ' : '') +
-          'Magnetos are shaft driven.'
-        : s.oil
-          ? 'Actual model pressure is falling. Progressive engine damage and seizure are outside this simulation.'
-          : s.sensor
-            ? 'Only the oil pressure indication has changed. The model still supplies oil to the governor.'
-            : why;
+    const more = i.starter
+      ? 'The START key energizes the starter relay. The starter also supplies the SlickSTART booster. The running spark angle on this model is illustrative during cranking.'
+      : s.oilLost
+        ? 'Oil pressure data is unavailable. A crossed field cannot establish actual oil pressure.'
+        : key === 'monitor' && s.egtLost
+          ? 'No. 1 EGT is unavailable. Compare its CHT with the other cylinders.'
+          : key === 'monitor' && s.lean
+            ? 'Dashed marks show captured EGT peaks. The synthetic engine curves illustrate display behavior only.'
+            : key === 'power' || tab === 'Systems'
+              ? (i.rev
+                  ? 'The surviving display combines engine and flight information. '
+                  : !i.pfd && !i.mfd
+                    ? 'Both displays are dark. '
+                    : '') +
+                (i.boost ? 'Boost pump powered. ' : 'Boost pump off. ') +
+                (s.ess ? 'The tie is open. ' : '') +
+                'Magnetos are shaft driven.'
+              : s.oil
+                ? 'Actual model pressure is falling. Progressive engine damage and seizure are outside this simulation.'
+                : s.sensor
+                  ? 'Only the oil pressure indication has changed. The model still supplies oil to the governor.'
+                  : why;
     const html =
       '<strong>' +
       cause +
@@ -547,11 +625,22 @@ function update(time) {
   requestAnimationFrame(update);
 }
 let savedDebrief = null;
+function reopenDebrief() {
+  if (savedDebrief) {
+    $('modal').replaceChildren(savedDebrief);
+    savedDebrief = null;
+  }
+  $('dialog').classList.toggle('oral', !!$('oral'));
+  $('dialog').showModal();
+  $('debrief')?.scrollIntoView({ block: 'nearest' });
+}
+
 const modal = (html) => {
   release();
   $('modal').innerHTML = html;
   if (!$('dialog').open) $('dialog').showModal();
   $('dialog').scrollTop = 0;
+  $('dialog').classList.toggle('oral', !!$('oral'));
 };
 $('guide').onclick = () => {
   if (caseActive && !savedDebrief) {
@@ -560,6 +649,20 @@ $('guide').onclick = () => {
   }
   modal(document.getElementById('study').innerHTML);
 };
+setupPanel();
+const startPractice = practice(modal, (sample, view) => {
+  $('dialog').close();
+  s = sample;
+  playing = false;
+  caseActive = true;
+  savedDebrief = null;
+  $('preset').value = s.mode;
+  selected = 1;
+  setVariable('egt');
+  tools('Faults');
+  show(view);
+  sync();
+});
 import { questions } from './questions.js';
 function quiz() {
   const q = questions[index];
@@ -570,7 +673,9 @@ function quiz() {
       questions.length +
       ' &nbsp; · &nbsp; ' +
       score +
-      ' CORRECT</small><h2>' +
+      ' CORRECT</small>' +
+      (index === 0 ? btn('id="oralQuiz" class="drillLink"', 'Try instrument-only oral drills ↗') : '') +
+      '<h2>' +
       q[0] +
       '</h2><p>' +
       q[1] +
@@ -603,6 +708,10 @@ function debrief(q, k) {
     btn('id="forward" class="accent"', index === questions.length - 1 ? 'See score' : 'Next question →');
 }
 $('drill').onclick = () => {
+  if (caseActive) {
+    reopenDebrief();
+    return;
+  }
   index = score = 0;
   savedDebrief = null;
   answered = false;
@@ -613,6 +722,16 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('button');
   if (!el) return;
   const q = questions[index];
+  if (['oralNext', 'retry', 'again'].includes(el.id)) {
+    caseActive = false;
+    savedDebrief = null;
+  }
+  if (el.id === 'practice' || el.id === 'oralQuiz') {
+    caseActive = false;
+    savedDebrief = null;
+    startPractice();
+    return;
+  }
   if (el.dataset.answer && !answered) debrief(q, +el.dataset.answer);
   if (el.id === 'trycase') {
     savedDebrief = null;
@@ -625,14 +744,7 @@ document.addEventListener('click', (e) => {
     tools(q[11] || 'Power');
     sync();
   }
-  if (el.id === 'return') {
-    if (savedDebrief) {
-      $('modal').replaceChildren(savedDebrief);
-      savedDebrief = null;
-    }
-    $('dialog').showModal();
-    $('debrief').scrollIntoView({ block: 'nearest' });
-  }
+  if (el.id === 'return') reopenDebrief();
   if (el.id === 'forward') {
     caseActive = false;
     answered = false;

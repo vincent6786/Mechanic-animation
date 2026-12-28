@@ -11,6 +11,8 @@ export function gas(root, port = true) {
       t: { value: 0 },
       hot: { value: 0 },
       rich: { value: 0 },
+      air: { value: 1 },
+      flash: { value: 0 },
       plugs: { value: new T.Vector2() },
     },
     transparent: true,
@@ -19,7 +21,7 @@ export function gas(root, port = true) {
     vertexShader: `varying vec3 pos;
    void main(){pos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `varying vec3 pos;
-   uniform float t,hot,rich,orientation;
+   uniform float t,hot,rich,orientation,air,flash;
    uniform vec2 plugs;
    void main(){
     vec2 p=vec2(pos.y,-pos.x);
@@ -37,7 +39,9 @@ export function gas(root, port = true) {
     col=mix(col,mix(fresh,vec3(.64,.74,.84),hot),smoothstep(2.72,3.10,cycle));
     float whorl=sin(19.*length(p-vec2(.18,.27))+cycle*13.+sin(6.*p.y-cycle*8.));
     float rim=smoothstep(.67,1.,abs(p.y));
-    gl_FragColor=vec4(col*(.91+whorl*.07)+.12*rim,.51+.23*rim+.09*burn);
+    float arc=flash*(1.-smoothstep(.02,.135,flame));
+    vec3 gasColor=mix(vec3(.18,.23,.30),col*(.91+whorl*.07)+.12*rim,air);
+    gl_FragColor=vec4(mix(gasColor,vec3(.95,.99,1.),arc),min(1.,.17+air*(.34+.23*rim+.09*burn)+arc));
    }`,
   });
   const body = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 48), mat);
@@ -45,7 +49,7 @@ export function gas(root, port = true) {
   body.renderOrder = 2;
   group.add(body);
   // Rotate the two idealized flame origins into the cut plane for readability.
-  return function (t, piston, feed, fire, top = true, bottom = true) {
+  return function (t, piston, feed, fire, top = true, bottom = true, air = true, flash = false) {
     const wall = port ? -0.097 : 0.31438,
       end = port ? piston : piston + 0.051;
     const length = Math.abs(wall - end),
@@ -56,6 +60,8 @@ export function gas(root, port = true) {
     u.t.value = wrap(t, 4);
     u.rich.value = Number(feed);
     u.hot.value = Number(fire);
+    u.air.value = Number(air);
+    u.flash.value = Number(flash);
     u.plugs.value.set(+top, +bottom);
     group.visible = length > 0.0005;
   };
@@ -81,10 +87,10 @@ export function portGas(root) {
   exhaust.frustumCulled = false;
   mount.add(exhaust);
   const o = new T.Object3D();
-  return function (t, feed, burn, turn = true, top = true, bottom = true) {
+  return function (t, feed, burn, turn = true, top = true, bottom = true, air = true, flash = false) {
     t = wrap(t, 4);
-    fill(t, crown.position.x, feed, burn, top, bottom);
-    exhaust.visible = turn && t >= 3;
+    fill(t, crown.position.x, feed, burn, top, bottom, air, flash);
+    exhaust.visible = turn && air && t >= 3;
     if (!exhaust.visible) return;
     exhaust.material.color.set(burn ? colors[3] : colors[0]);
     for (let k = 0; k < exhaust.count; k++) {
@@ -166,7 +172,7 @@ export function engineGas(body) {
       holder.visible = visible;
       if (!visible) return;
       const c = cylinder(s, n, i);
-      fill(c.a / 180, Math.abs(node.position.x), c.feed, c.hot, c.top, c.bottom);
+      fill(c.a / 180, Math.abs(node.position.x), c.charge, c.burn, c.flameTop, c.flameBottom, c.air, c.spark);
     };
   });
 }

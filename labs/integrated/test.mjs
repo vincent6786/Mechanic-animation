@@ -150,3 +150,147 @@ test('Sweep every pair of fault switches in each preset', () => {
         for (const n of order) assert(!cylinder(s, n, i).hot || i.live);
       }
 });
+import { startLean, temperature, alerts, available } from './monitor.js';
+import { sampleCase, cases } from './practice.js';
+import { inspectAngle } from './state.js';
+test('Combustion cannot be turned on retroactively by restoring ignition during expansion', () => {
+  const s = setup({ mag: 'OFF' }, 'flight');
+  inspectAngle(s, 330 - 360);
+  advance(s, 0.21);
+  assert.equal(cylinder(s, 1).j, 2);
+  assert(!cylinder(s, 1).burn);
+  s.mag = 'BOTH';
+  advance(s, 0.12);
+  assert(inputs(s).live);
+  assert(!cylinder(s, 1).burn);
+  inspectAngle(s, 90);
+  assert(cylinder(s, 1).burn);
+});
+test('A charge captured at intake closure can burn after the nozzle stops', () => {
+  const s = make('flight');
+  inspectAngle(s, 172 - 360);
+  advance(s, 0.1);
+  assert.equal(cylinder(s, 1).j, 1);
+  s.miss = true;
+  const z = cylinder(s, 1);
+  assert(!z.feed && z.charge);
+  advance(s, 1.3);
+  assert(cylinder(s, 1).burn);
+  s.mag = 'OFF';
+  assert(cylinder(s, 1).burn);
+  s.mag = 'BOTH';
+  for (let k = 0; k < 400; k++) {
+    advance(s, 0.02);
+    if (cylinder(s, 1).j === 1) break;
+  }
+  assert.equal(cylinder(s, 1).j, 1);
+  assert(!cylinder(s, 1).charge);
+  advance(s, 1.3);
+  assert(!cylinder(s, 1).burn);
+});
+test('Spark without delivered fuel does not produce a flame', () => {
+  const s = setup({ miss: true });
+  inspectAngle(s, -25);
+  assert(cylinder(s, 1).spark && !cylinder(s, 1).burn);
+  s.mag = 'OFF';
+  assert(!cylinder(s, 1).spark);
+  s.gear = true;
+  s.mag = 'BOTH';
+  assert(!cylinder(s, 1).spark);
+});
+test('SlickSTART only has power while the modeled starter is engaged', () => {
+  const s = setup({ start: true, mag: 'L' }, 'park');
+  const cranking = inputs(s);
+  assert(cranking.L && cranking.R && cranking.booster);
+  advance(s, 2);
+  assert(!inputs(s).booster);
+  s.start = false;
+  s.bat = false;
+  assert(inputs(s).L && !inputs(s).R && inputs(s).live);
+});
+test('A single interrupted EGT signal produces a gap instead of a zero', () => {
+  const s = run({ egtLost: true });
+  assert.equal(temperature(s, 1).egt, null);
+  assert(s.temperatures[0].egt > 1000 && temperature(s, 1).cht > 200);
+  assert.equal(s.history.at(-1).values[0].egt, null);
+  assert(temperature(s, 2).egt > 1000);
+  s.egtLost = false;
+  advance(s, 0.4);
+  assert(s.history.at(-1).values[0].egt > 1000);
+  assert(s.history.some((p) => p.values[0].egt === null));
+});
+test('Recorder captures at most 20 seconds and respects missing power', () => {
+  const s = run({}, 'run', 34);
+  assert.equal(s.history.length, 101);
+  assert(Math.abs(s.history.at(-1).at - s.history[0].at - 20) < 0.001);
+  s.bat = false;
+  advance(s, 0.5);
+  assert(s.history.at(-1).values.every((v) => v === null));
+});
+test('Cooling and spin-down use separate clocks', () => {
+  const s = make(),
+    t = s.temperatures[0];
+  const a = t.egt,
+    b = t.cht;
+  s.miss = true;
+  advance(s, 3);
+  assert(t.egt / a < 0.2 && t.cht / b > 0.75);
+  assert(s.temperatures[1].egt > 1000);
+  s.mix = 0;
+  advance(s, 3);
+  assert.equal(s.rpm, 0);
+  assert(t.cht > 65);
+});
+test('Lean assist records distinct peaks then clears on enrichment or reversion', () => {
+  const s = make();
+  startLean(s, inputs(s));
+  for (let j = 100; j > 47; j--) {
+    s.mix = j / 100;
+    advance(s, 0.3);
+  }
+  assert.deepEqual(s.lean.peaks, [1, 3, 2, 4]);
+  assert(s.lean.max.every((v, k) => v > s.temperatures[k].egt));
+  s.mix = 0.9;
+  advance(s, 0.1);
+  assert(!s.lean);
+  startLean(s, inputs(s));
+  s.pfd = true;
+  advance(s, 0.1);
+  assert(!s.lean && !available(s, inputs(s)));
+});
+test('Unavailable oil pressure is not interpreted as a low indication', () => {
+  const s = run({ oilLost: true });
+  const check = () => alerts(s, inputs(s), indications(s));
+  assert.equal(indications(s).oil, null);
+  assert(!check().red.includes('OIL PRES LO'));
+  s.oilLost = false;
+  s.sensor = true;
+  assert(check().red.includes('OIL PRES LO') && s.oilP > 60);
+  s.pitotFail = true;
+  assert(check().yellow.includes('PITOT OFF'));
+  s.pitot = true;
+  assert(check().yellow.includes('PITOT FAIL') && !inputs(s).pitotHeat);
+  s.pitotFail = false;
+  assert(inputs(s).pitotHeat);
+  s.canopy = true;
+  assert(check().red.includes('DOOR OPEN'));
+  s.bat = false;
+  assert.deepEqual(check(), { red: [], yellow: [] });
+});
+test('Every oral snapshot uses the same simulated indications as its model', () => {
+  assert.equal(cases.length, 10);
+  for (const q of cases) {
+    const s = sampleCase(q),
+      i = inputs(s),
+      g = indications(s, i);
+    assert(q.choices[q.answer] && q.why && q.ref && q.next);
+    assert(Math.abs(s.time - 20) < 0.0001);
+    assert.equal(s.history.length, 101);
+    if (s.miss) assert(s.temperatures[0].egt < 100 && s.temperatures[1].egt > 1000);
+    if (s.mfd) assert(i.rev && i.pfd && !i.mfd);
+    if (s.alternator) assert(g.amps === 0 && i.main);
+    if (s.egtLost) assert.equal(temperature(s, 1).egt, null);
+    if (s.oilLost) assert.equal(g.oil, null);
+    if (s.mag === 'OFF') assert(i.wind && !i.live && i.rot);
+  }
+});

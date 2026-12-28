@@ -13,7 +13,7 @@ The classroom home page links to `public/integrated.html`. This self-contained H
 
 `state.js` owns energy sources, fuel, control inputs, failure flags, timing and indications. `scene.js` renders the two rigs. `charge.js` contains the common volumetric gas shader and the standalone bench controls. `glass.js` draws the study displays. `questions.js` contains the scenarios, source pointers and expected starting conditions.
 
-The shared state angle starts at No. 1 power TDC, following the baked clip. The inspection slider starts at the selected cylinder’s intake TDC. For cylinder n, its local phase is (shaft angle − 180° × firing-order index + 360°) modulo 720°. This teaching model uses ideal 180° strokes. The valve, spark, flame and flow effects use the same local phase. Flow and illumination react to controls immediately. No gas transport or combustion chemistry is calculated.
+The shared state angle starts at No. 1 power TDC, following the baked clip. The inspection slider starts at the selected cylinder’s intake TDC. For cylinder n, its local phase is (shaft angle − 180° × firing-order index + 360°) modulo 720°. This teaching model uses ideal 180° strokes. The valve, spark, flame and flow effects use the same local phase. Playback captures the charge at intake closure and the ignition event later in the same cycle. Scrubbing resets that history. The slower crank animation is distinct from the mean torque and thermal models. No gas transport or combustion chemistry is calculated.
 
 Physical shaft motion comes from starter input, torque, windmilling or inertia. Electric fuel pump rotation follows the energized pump switch. Flow transducer travel integrates modeled flow. Manual crank inspection overrides the pose while paused. The independent fuel and induction tour sequences reload examples. Manual operation requires a separate restart once stopped.
 
@@ -32,3 +32,9 @@ This runs the state tests and the engine, aircraft, fuel and induction verificat
 ## Scope
 
 For systems study and oral practice only. The guide lists the model assumptions and reference material. Controls and readings are illustrative. No flight dynamics, equipment approval, start procedure, airworthiness determination, endurance prediction or secondary damage calculation is implied. Verify aircraft serial number, equipment, current AFM and supplements, and school procedures independently before operational use.
+
+## Engine monitor and oral drills
+
+The trend recorder in `monitor.js` stores 101 samples from a moving 20-second window. A missing temperature creates a gap. The state retains the physical model value while the display channel is invalid. The four curves are synthetic. `trends.js` draws the auto-scaling recorder and highlights the first peak in lean assist. Re-enrichment, a change of throttle and loss of compatible display or ignition conditions reset the peak detector.
+
+`practice.js` generates ten instrument-only snapshots from the same simulation. The evidence comes from eight seconds of normal simulation followed by twelve seconds with one injected condition. Inspecting an answer opens a frozen copy of the actual snapshot. Returning to the debrief preserves the quiz. The replay queue holds only missed cases. Nothing is uploaded or stored between sessions.
