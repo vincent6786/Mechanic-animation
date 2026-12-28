@@ -1,0 +1,677 @@
+import {
+  make,
+  inputs,
+  indications,
+  advance,
+  cylinder,
+  describe,
+  colors,
+  order,
+  stages,
+  faults,
+  wrap,
+} from './state.js';
+import { scene } from './scene.js';
+import { glass } from './glass.js';
+const $ = (id) => document.getElementById(id),
+  all = (q) => [...document.querySelectorAll(q)];
+const views = {
+  aircraft: 'Aircraft',
+  cutaway: 'Cutaway',
+  engine: 'Engine',
+  cylinder: 'Cylinder',
+  fuel: 'Fuel',
+  cockpit: 'Cockpit',
+  power: 'Electrical',
+};
+const titles = {
+  aircraft: 'DA40-180 Diamond Star',
+  cutaway: 'Structure & linkage',
+  engine: 'Lycoming IO-360-M1A',
+  cylinder: 'Intake port & combustion',
+  fuel: 'Pumps & selector',
+  servo: 'Injection servo',
+  cockpit: 'Flight deck',
+  drive: 'Direct drive · MT propeller',
+  gear: 'Main & nose gear',
+  controls: 'Flight controls',
+  power: 'Power distribution',
+  deck: 'Display comparison',
+};
+const related = {
+  aircraft: ['cutaway', 'gear'],
+  cutaway: ['controls', 'aircraft'],
+  controls: ['cutaway', 'gear'],
+  gear: ['aircraft', 'controls'],
+  engine: ['drive', 'cylinder'],
+  drive: ['engine', 'aircraft'],
+  cylinder: ['engine', 'servo'],
+  servo: ['fuel', 'cylinder'],
+  fuel: ['servo', 'cylinder'],
+  cockpit: ['deck', 'power'],
+  deck: ['cockpit', 'power'],
+  power: ['deck', 'cockpit'],
+};
+const parent = { servo: 'fuel', gear: 'aircraft', controls: 'cutaway', drive: 'engine', deck: 'cockpit' };
+const btn = (attrs, t) => '<button ' + attrs + '>' + t + '</button>';
+let s = make(),
+  key = 'aircraft',
+  tab = 'Power',
+  selected = 1,
+  playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+  world,
+  last = 0,
+  force = true,
+  score = 0,
+  index = 0,
+  answered = false,
+  caseActive = false;
+const toggle = (k) =>
+  btn(
+    'data-toggle="' + k + '" class="toggle ' + (k in faults ? 'fault' : '') + '"',
+    (faults[k] ||
+      {
+        pump: 'Electric fuel pump',
+        alternate: 'Alternate air',
+        av: 'Avionics master',
+        ess: 'ESS BUS · isolate',
+        bat: 'BAT master',
+        alt: 'Alternator switch',
+        light: 'Landing light',
+        pitot: 'Pitot heat',
+        backup: 'Display backup',
+        standby: 'Emergency horizon pack',
+        wind: 'Allow windmilling',
+        canopy: 'Open canopy',
+        door: 'Open rear door',
+      }[k]) + '<i></i>',
+  );
+const group = (name, values, labels = values) =>
+  '<div class="group">' +
+  values.map((v, j) => btn('data-select="' + name + '" data-v="' + v + '"', labels[j])).join('') +
+  '</div>';
+const range = (k, t, c, min = 0) =>
+  '<div class="range" style="--c:' +
+  c +
+  '"><label>' +
+  t +
+  '<output id="out' +
+  k +
+  '"></output></label><input aria-label="' +
+  t +
+  '" type="range" data-range="' +
+  k +
+  '" min="' +
+  min +
+  '" max="100" step="1"></div>';
+const block = (t, html) => '<div class="block"><small>' + t + '</small>' + html + '</div>';
+const toggles = (keys) => keys.split(' ').map(toggle).join('');
+const tabs = {
+  Power: () =>
+    block(
+      'ENGINE CONTROLS',
+      range('throttle', 'Throttle', '#d1e4f8') +
+        range('prop', 'Propeller · RPM', '#64baff') +
+        range('mix', 'Mixture', '#ff8478'),
+    ) +
+    block(
+      'FUEL SELECTOR',
+      group('tank', ['L', 'R', 'OFF'], ['LEFT', 'RIGHT', 'OFF']) + toggle('pump') + toggle('alternate'),
+    ) +
+    block('IGNITION', group('mag', ['OFF', 'L', 'R', 'BOTH']) + btn('id="start"', 'Hold to crank')) +
+    block(
+      'CYLINDERS · SELECT TO INSPECT',
+      '<div id="bank">' +
+        order
+          .map((n) => btn('data-cyl="' + n + '" id="cyl' + n + '"', '<b>' + n + '</b><span></span>'))
+          .join('') +
+        '</div>',
+    ),
+  Systems: () =>
+    block('ELECTRICAL POWER', toggles('bat alt av ess')) +
+    block('LOADS & BACKUP', toggles('light pitot backup standby')) +
+    block('MOTION', s.flight ? toggle('wind') : 'Use the in-flight setup to compare coasting and windmilling.'),
+  Controls: () =>
+    block(
+      'PRIMARY CONTROLS',
+      range('roll', 'Ailerons', '#5dc8ff', -100) +
+        range('pitch', 'Elevator', '#ffac77', -100) +
+        range('yaw', 'Rudder', '#ef99c9', -100) +
+        range('trim', 'Pitch trim', '#c6adff', -100) +
+        btn('id="center"', 'Center controls'),
+    ) +
+    block(
+      'FLAPS · ELECTRIC',
+      group('flapTarget', [0, 20 / 42, 1], ['UP', 'T/O', 'LDG']) + '<p id="flapinfo" class="txt"></p>',
+    ) +
+    block(
+      'MECHANICAL',
+      s.flight
+        ? 'Cabin controls locked for this exercise.'
+        : toggles('canopy door') +
+            range('brakeL', 'Left brake', '#ffac77') +
+            range('brakeR', 'Right brake', '#ffac77'),
+    ),
+  Faults: () =>
+    block('ENGINE & FEED', toggles('mechanical empty filter noSpark plug miss gear')) +
+    block('POWER & INDICATIONS', toggles('alternator flat oil sensor pfd mfd adc ahrs')) +
+    btn('id="clear"', 'Clear faults'),
+};
+const dials = [
+  ['Shaft', 'RPM', 2800],
+  ['Fuel flow', 'GPH', 20],
+  ['Oil press', 'PSI', 100],
+  ['Bus', 'V', 32],
+  ['ALT', 'A', 75],
+  ['Fuel L / R · gal', '', 1],
+];
+$('readouts').innerHTML = dials
+  .map(
+    ([t, u]) =>
+      '<div class="dial"><small>' +
+      t.toUpperCase() +
+      '</small><strong>—</strong><span class="unit">' +
+      u +
+      '</span><i><b></b></i></div>',
+  )
+  .join('');
+$('views').innerHTML = Object.entries(views)
+  .map(([k, v]) => btn('data-view="' + k + '"', v))
+  .join('');
+$('tabs').innerHTML = Object.keys(tabs)
+  .map((t) => btn('data-tab="' + t + '"', t))
+  .join('');
+$('picks').innerHTML =
+  '<small>FIRING ORDER</small>' +
+  order.map((n) => btn('data-cyl="' + n + '" title="Follow cylinder ' + n + '"', n)).join('');
+$('strokes').innerHTML = stages.map((t, k) => btn('data-stage="' + k + '"', t)).join('');
+function active(b, v) {
+  b.setAttribute('aria-pressed', !!v);
+}
+function sync() {
+  force = true;
+  for (const b of all('[data-toggle]')) active(b, s[b.dataset.toggle]);
+  for (const b of all('[data-select]')) active(b, String(s[b.dataset.select]) === b.dataset.v);
+  for (const b of all('[data-cyl]')) active(b, Number(b.dataset.cyl) === selected);
+  for (const b of all('[data-range]')) {
+    const k = b.dataset.range,
+      v = Math.round(s[k] * 100);
+    b.value = v;
+    $('out' + k).textContent =
+      k === 'mix'
+        ? v === 0
+          ? 'Cutoff'
+          : v === 100
+            ? 'Rich'
+            : v + '%'
+        : k === 'prop'
+          ? v === 100
+            ? 'High'
+            : v + '%'
+          : b.min === '-100'
+            ? v === 0
+              ? 'Neutral'
+              : Math.abs(v) +
+                '% ' +
+                (['pitch', 'trim'].includes(k) ? (v < 0 ? 'down' : 'up') : v < 0 ? 'left' : 'right')
+            : v + '%';
+  }
+  const count = Object.keys(faults).filter((k) => s[k]).length;
+  document.querySelector('[data-tab=Faults]').textContent = 'Faults' + (count ? ' · ' + count : '');
+  $('play').textContent = playing ? 'Ⅱ  Pause' : '▶  Play';
+  $('play').setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
+  $('playinfo').textContent = playing ? 'Slowed shaft' : 'Inspection · frozen';
+}
+function tools(k) {
+  s.start = false;
+  tab = k;
+  $('tools').innerHTML = tabs[k]();
+  all('[data-tab]').forEach((b) => active(b, b.dataset.tab === tab));
+  if ($('start')) {
+    const down = (e) => {
+      if (e.type === 'keydown' && ![' ', 'Enter'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.pointerId != null) e.target.setPointerCapture(e.pointerId);
+      s.start = true;
+      playing = true;
+      sync();
+    };
+    $('start').onpointerdown = $('start').onkeydown = down;
+    $('start').onpointerup =
+      $('start').onpointercancel =
+      $('start').onlostpointercapture =
+      $('start').onkeyup =
+      $('start').onblur =
+        release;
+  }
+  sync();
+}
+function release() {
+  s.start = false;
+  force = true;
+}
+window.addEventListener('blur', release);
+document.addEventListener('visibilitychange', release);
+function show(v) {
+  key = v;
+  force = true;
+  $('pick').hidden = true;
+  all('#views button').forEach((b) => active(b, b.dataset.view === (parent[v] || v)));
+  $('viewid').textContent =
+    { deck: 'G1000 · SCHEMATIC', power: 'BUS LOGIC', cylinder: 'CYLINDER ' + selected }[v] || 'INTERACTIVE 3D';
+  $('viewname').textContent = titles[v];
+  $('power').hidden = v !== 'power';
+  $('instruments').hidden = v !== 'deck';
+  $('air').hidden = $('zoom').hidden = ['deck', 'power'].includes(v);
+  $('options').innerHTML = related[v]
+    .map((a) =>
+      btn(
+        'data-view="' + a + '"',
+        { drive: 'Propeller', servo: 'Servo', controls: 'Controls', gear: 'Gear', deck: 'Displays' }[a] ||
+          views[a],
+      ),
+    )
+    .join('');
+  if (!$('air').hidden) world?.select(v);
+}
+function load(v) {
+  s = make(v);
+  selected = 1;
+  playing = true;
+  $('preset').value = v;
+  caseActive = false;
+  tools('Power');
+  show(key);
+}
+function inspect(a) {
+  playing = false;
+  s.angle = wrap(a - 360 + order.indexOf(selected) * 180);
+  sync();
+}
+$('angle').oninput = (e) => inspect(+e.target.value);
+$('play').onclick = () => {
+  playing = !playing;
+  sync();
+};
+$('next').onclick = () => inspect(((cylinder(s, selected).j + 1) % 4) * 180 + 90);
+$('reset').onclick = () => load(s.mode);
+$('preset').onchange = (e) => load(e.target.value);
+$('plus').onclick = () => world?.zoom(1.22);
+$('minus').onclick = () => world?.zoom(1 / 1.22);
+$('home').onclick = () => world?.fit();
+$('pick').onclick = () => {
+  $('pick').hidden = true;
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.view) show(d.view);
+  else if (d.tab) tools(d.tab);
+  else if (d.toggle) {
+    const k = d.toggle;
+    s[k] = !s[k];
+    if (k === 'gear' && s.gear) s.rpm = 0;
+    if (k === 'standby' || k === 'backup') show(k === 'backup' ? 'deck' : 'power');
+  } else if (d.select) s[d.select] = d.select === 'flapTarget' ? Number(d.v) : d.v;
+  else if (d.cyl) {
+    selected = Number(d.cyl);
+    if (b.closest('#bank') || key === 'cylinder') show('cylinder');
+  } else if (d.stage) inspect(+d.stage * 180 + 90);
+  else if (b.id === 'center') s.roll = s.pitch = s.yaw = s.trim = 0;
+  else if (b.id === 'clear') for (const k of Object.keys(faults)) s[k] = false;
+  sync();
+});
+$('tools').oninput = (e) => {
+  const k = e.target.dataset.range;
+  if (k) {
+    s[k] = +e.target.value / 100;
+    sync();
+  }
+};
+function power(i) {
+  const wire = (d, on) =>
+    '<path d="' + d + '" stroke="' + (on ? '#64e8c1' : '#425b70') + '" stroke-width="4" fill="none"/>';
+  function box(x, y, w, label, desc, on) {
+    return (
+      '<g transform="translate(' +
+      x +
+      ' ' +
+      y +
+      ')"><rect width="' +
+      w +
+      '" height="67" rx="8" fill="' +
+      (on ? '#123939' : '#122637') +
+      '" stroke="' +
+      (on ? '#65dcbf' : '#4d6376') +
+      '"/><text x="' +
+      w / 2 +
+      '" y="26" font-size="17" fill="' +
+      (on ? '#89f9d6' : '#94acbf') +
+      '">' +
+      label +
+      '</text><text x="' +
+      w / 2 +
+      '" y="49" font-size="14" fill="#c9d8e6">' +
+      desc +
+      '</text></g>'
+    );
+  }
+  $('power').innerHTML =
+    '<svg viewBox="0 0 820 344" text-anchor="middle" font-family="Inter,sans-serif">' +
+    wire('M167 51H276', i.essential) +
+    wire('M167 164H276', i.gen) +
+    wire('M382 84V131', i.main) +
+    wire('M382 198V244', i.av) +
+    wire('M490 51H563', i.essential) +
+    wire('M490 164H563', i.main) +
+    wire('M490 278H563', i.av) +
+    box(
+      5,
+      18,
+      162,
+      'Battery',
+      s.flat || !s.energy ? 'Depleted' : s.bat ? 'Connected' : 'Off',
+      s.bat && i.essential,
+    ) +
+    box(5, 131, 162, 'Alternator', i.gen ? 'Generating' : 'Offline', i.gen) +
+    box(276, 18, 214, 'Essential', s.ess ? 'Tie open' : 'Tie closed', i.essential) +
+    box(276, 131, 214, 'Main', i.main ? 'Powered' : 'Offline', i.main) +
+    box(276, 244, 214, 'Avionics', s.av ? 'Master on' : 'Master off', i.av) +
+    box(563, 18, 250, 'PFD · GIA 1 · flaps', 'ADC · AHRS · engine data', i.essential) +
+    box(563, 131, 250, 'MFD · boost pump', 'Position lights · strobes', i.main) +
+    box(563, 244, 250, 'COM 2 · NAV 2', 'GPS 2', i.av) +
+    box(5, 244, 210, 'Emergency pack', 'Standby gyro + flood', s.standby) +
+    '<text x="410" y="338" fill="#bdd0e2" font-size="13">Green = supply available · selected loads only · equipment failures shown on Displays</text></svg>';
+}
+function explain(i, c) {
+  if (!i.rot && c.feed && i.boost)
+    return 'Battery power drives the electric pump. Fuel can reach the stationary intake port in this example. There is no intake stroke or burn.';
+  if (!i.rot)
+    return i.boost && i.supply
+      ? 'The electric pump has power. It can pressurize the supply without shaft rotation. The piston, valves and engine pump are still.'
+      : 'No shaft rotation. The piston and cam hold their last positions. The inspection slider can still move the mechanism by hand.';
+  if (!i.air)
+    return 'The filter is blocked and the alternate inlet is closed. No fresh charge enters. The crank may still move from inertia or airflow at the propeller.';
+  if (!c.hot)
+    return (
+      (i.wind && !i.live ? 'Air is turning the propeller. ' : '') +
+      (c.feed ? 'The intake port receives fuel. ' : 'No burnable fuel charge is shown. ') +
+      (!c.top && !c.bottom ? 'Neither plug can fire. ' : '') +
+      'No combustion is modeled in this cylinder. The piston follows the crank.'
+    );
+  if (c.spark)
+    return (
+      'Spark begins before compression top dead center. Flame spreads from ' +
+      (c.top && c.bottom ? 'both plugs.' : 'the remaining plug.')
+    );
+  return [
+    'The open intake valve admits fresh charge. Fuel sprays into the port, upstream of the valve. The piston moves away from the head.',
+    'Both valves close. The violet charge compresses as the piston approaches the head. Fuel continues to spray into the intake port.',
+    'The burning charge expands and drives the piston. The crankshaft transmits torque directly to the propeller.',
+    'The exhaust valve opens and the piston expels spent gas. Fuel continues to enter the intake port behind the closed intake valve.',
+  ][c.j];
+}
+function write(el, str) {
+  if (el.textContent !== str) el.textContent = str;
+}
+const gauges = all('.dial');
+let lastPaint = 0;
+function update(time) {
+  const dt = last ? Math.min(0.12, (time - last) / 1000) * Number($('speed').value) : 0;
+  last = time;
+  if (playing && !document.hidden && !$('dialog').open) advance(s, dt);
+  const i = inputs(s),
+    g = indications(s, i),
+    c = cylinder(s, selected, i);
+  if (!$('air').hidden) world?.render(s, i, selected, g, force);
+  if (force || time - lastPaint > 60) {
+    lastPaint = time;
+    const [title, why] = describe(s, i);
+    write($('runstatus'), title);
+    $('runstatus').classList.toggle('caution', !i.live || !i.gen);
+    const values = [
+      Math.round(s.rpm),
+      g.ff.toFixed(1),
+      Math.round(g.oil),
+      g.volts.toFixed(1),
+      g.amps,
+      Math.round(s.empty ? 0 : s.left) + ' / ' + Math.round(s.right),
+    ];
+    const warnings = [s.rpm > 2700, !g.ff, g.oil < 25, g.volts < 24, !i.gen, !i.supply];
+    gauges.forEach((o, k) => {
+      write(o.querySelector('strong'), String(values[k]));
+      o.classList.toggle('warn', warnings[k]);
+      o.querySelector('b').style.width =
+        100 * Math.min(1, k === 5 ? ((s.empty ? 0 : s.left) + s.right) / 40 : values[k] / dials[k][2]) + '%';
+    });
+    if (key === 'deck') [$('pfd'), $('mfd')].forEach((can, k) => glass(can, k, s, i, g));
+    if (key === 'power' && force) power(i);
+    if (key === 'power' && lastPaint - (update.power || 0) > 200) {
+      power(i);
+      update.power = time;
+    }
+    if ($('start')) {
+      write(
+        $('start'),
+        s.start
+          ? 'Release starter'
+          : s.gear
+            ? 'Shaft locked'
+            : !i.essential
+              ? 'Starter · no power'
+              : s.rpm > 450
+                ? 'Engine rotating'
+                : s.flight
+                  ? 'Ground exercise only'
+                  : 'Hold to crank',
+      );
+      $('start').disabled = !s.start && (!i.essential || s.rpm > 450 || s.gear || s.flight);
+    }
+    if ($('flapinfo'))
+      write(
+        $('flapinfo'),
+        Math.round(s.flaps * 42) +
+          '° · ' +
+          (!i.essential ? 'Motor unpowered' : s.flaps === s.flapTarget ? 'At selection' : 'In transit'),
+      );
+    write($('eyebrow'), 'CYL ' + selected + '  /  ' + String(Math.floor(c.a)).padStart(3, '0') + '°');
+    write(
+      $('phase'),
+      !i.rot && playing ? 'Stopped' : c.spark ? 'Ignition' : c.j === 2 && c.hot ? 'Power' : stages[c.j],
+    );
+    $('phase').style.color = c.hot ? colors[c.j] : '#c5d7ec';
+    $('angle').value = Math.floor(c.a);
+    $('pointer').style.left = c.a / 7.2 + '%';
+    all('#strokes button').forEach((b, j) => (b.style.color = j === c.j ? colors[j] : ''));
+    write($('lesson'), explain(i, c));
+    if ($('bank'))
+      for (const num of order) {
+        const z = cylinder(s, num, i),
+          cell = $('cyl' + num);
+        const label = !i.rot
+          ? 'Still'
+          : z.spark
+            ? 'Spark'
+            : z.j === 2
+              ? z.hot
+                ? 'Power'
+                : 'No burn'
+              : ['Intake', 'Compress', '', 'Exhaust'][z.j];
+        cell.style.color = !i.rot ? '#97abbb' : z.j === 2 && !z.hot ? '#ffc2c2' : colors[z.j];
+        write(cell.querySelector('span'), label);
+      }
+    $('cycleinfo').hidden = key !== 'cylinder';
+    const valve =
+      c.lift < 0.005
+        ? 'Both valves closed'
+        : c.j === 0
+          ? 'Intake open'
+          : c.j === 3
+            ? 'Exhaust open'
+            : 'Both valves closed';
+    const plugs = !c.top && !c.bottom ? 'None' : c.top && c.bottom ? 'Both' : c.top ? 'Upper' : 'Lower';
+    write($('cycleinfo'), valve + ' · Active plugs ' + plugs + ' · Nozzle ' + (c.feed ? 'flowing' : 'off'));
+    const cause =
+      key === 'power' || tab === 'Systems'
+        ? i.gen
+          ? 'Alternator supplying buses'
+          : i.essential
+            ? 'Battery supplying loads'
+            : 'Ship power offline'
+        : title;
+    const more =
+      key === 'power' || tab === 'Systems'
+        ? (i.rev
+            ? 'The surviving display combines engine and flight information. '
+            : !i.pfd && !i.mfd
+              ? 'Both displays are dark. '
+              : '') +
+          (i.boost ? 'Boost pump powered. ' : 'Boost pump off. ') +
+          (s.ess ? 'The tie is open. ' : '') +
+          'Magnetos are shaft driven.'
+        : s.oil
+          ? 'Actual model pressure is falling. Progressive engine damage and seizure are outside this simulation.'
+          : s.sensor
+            ? 'Only the oil pressure indication has changed. The model still supplies oil to the governor.'
+            : why;
+    const html =
+      '<strong>' +
+      cause +
+      '</strong>' +
+      more +
+      (caseActive ? '<button id="return">Return to debrief</button>' : '');
+    if ($('feedback').innerHTML !== html) $('feedback').innerHTML = html;
+    force = false;
+  }
+  requestAnimationFrame(update);
+}
+let savedDebrief = null;
+const modal = (html) => {
+  release();
+  $('modal').innerHTML = html;
+  if (!$('dialog').open) $('dialog').showModal();
+  $('dialog').scrollTop = 0;
+};
+$('guide').onclick = () => {
+  if (caseActive && !savedDebrief) {
+    savedDebrief = document.createDocumentFragment();
+    savedDebrief.append(...$('modal').childNodes);
+  }
+  modal(document.getElementById('study').innerHTML);
+};
+import { questions } from './questions.js';
+function quiz() {
+  const q = questions[index];
+  modal(
+    '<small>STAGE CHECK · ' +
+      (index + 1) +
+      ' / ' +
+      questions.length +
+      ' &nbsp; · &nbsp; ' +
+      score +
+      ' CORRECT</small><h2>' +
+      q[0] +
+      '</h2><p>' +
+      q[1] +
+      '</p>' +
+      q[2].map((v, k) => btn('class="option" data-answer="' + k + '"', v)).join('') +
+      '<div id="debrief"></div>',
+  );
+}
+function debrief(q, k) {
+  const ok = k === q[3];
+  answered = true;
+  if (ok) score++;
+  all('.option').forEach((b, n) => {
+    b.disabled = true;
+    if (n === q[3]) b.classList.add('good');
+    else if (n === k) b.classList.add('bad');
+  });
+  $('debrief').innerHTML =
+    '<p><b>' +
+    (ok ? 'Correct. ' : 'Review. ') +
+    '</b>' +
+    q[4] +
+    '</p><small>' +
+    q[5] +
+    '</small><p>Explain aloud — ' +
+    q[6] +
+    '</p>' +
+    btn('id="trycase"', 'Try in model') +
+    ' ' +
+    btn('id="forward" class="accent"', index === questions.length - 1 ? 'See score' : 'Next question →');
+}
+$('drill').onclick = () => {
+  index = score = 0;
+  savedDebrief = null;
+  answered = false;
+  caseActive = false;
+  quiz();
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('button');
+  if (!el) return;
+  const q = questions[index];
+  if (el.dataset.answer && !answered) debrief(q, +el.dataset.answer);
+  if (el.id === 'trycase') {
+    savedDebrief = null;
+    $('dialog').close();
+    load(q[7]);
+    Object.assign(s, q[8]);
+    selected = q[10] || 1;
+    caseActive = true;
+    show(q[9]);
+    tools(q[11] || 'Power');
+    sync();
+  }
+  if (el.id === 'return') {
+    if (savedDebrief) {
+      $('modal').replaceChildren(savedDebrief);
+      savedDebrief = null;
+    }
+    $('dialog').showModal();
+    $('debrief').scrollIntoView({ block: 'nearest' });
+  }
+  if (el.id === 'forward') {
+    caseActive = false;
+    answered = false;
+    if (++index === questions.length)
+      modal(
+        '<small>SESSION COMPLETE</small><h2>' +
+          score +
+          ' / ' +
+          questions.length +
+          ' correct</h2><p>Revisit the system views and describe the causes in your own words. This score is for practice only.</p>',
+      );
+    else quiz();
+  }
+});
+tools(tab);
+show(key);
+scene($('air'), (name, role) => {
+  const copy = /camshaft/i.test(name)
+    ? 'One revolution per two crankshaft turns.'
+    : /piston/i.test(name)
+      ? 'Follows the crank even without combustion when externally driven.'
+      : /tank/i.test(name)
+        ? 'Only the selected tank feeds the common supply.'
+        : /magneto/i.test(name)
+          ? 'Engine rotation supplies ignition energy.'
+          : role;
+  $('pick').replaceChildren();
+  const b = document.createElement('b');
+  b.textContent = name + '  ×';
+  $('pick').append(b, copy);
+  $('pick').hidden = false;
+})
+  .then((w) => {
+    world = w;
+    show(key);
+    $('notice').hidden = true;
+  })
+  .catch((e) => {
+    console.error(e);
+    $('notice').textContent = '3D needs WebGL 2. Open Electrical or Displays to use the other simulations.';
+  });
+requestAnimationFrame(update);

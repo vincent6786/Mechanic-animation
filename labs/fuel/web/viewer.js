@@ -1,3 +1,8 @@
+import { bench,portGas } from '../../integrated/charge.js'
+const shaft=bench('fuel')
+let chamber
+const supplied=()=>fuelled(state) && state.mixture > 0
+shaft.button.onclick=()=>{if(supplied()){shaft.reset(); manual()}}
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -263,18 +268,20 @@ function slider(el, n) {
   el.style.setProperty('--n', n + '%');
 }
 function lesson() {
+  if (!shaft.state.speed) return ['Shaft stopped',supplied()?'Supply restored. Restart model represents a separate starter input.':'No combustion. The piston, valves and mechanical drive have stopped. Restore the supply, then restart the model.'];
+  if(!supplied())return ['Coasting','Combustion has stopped. The crankshaft is losing speed.'];
   const { tank, pump, mixture } = state;
   if (!tank)
     return [
       'Selector off',
       view === 'supply'
-        ? 'The core connects neither tank. The lines run dry from the selector to the engine. The engine pump moves without fuel.'
+        ? 'The core connects neither tank. The lines run dry from the selector to the engine. The mechanical pump stops with the shaft.'
         : 'Both wing tanks are isolated, so fuel flow stops. A running engine would stop from fuel starvation.',
     ];
   if (!fuelled(state))
     return [
       'Selected tank empty',
-      'No fuel leaves this tank. The lines run dry and the engine pump moves without fuel. Select the other tank.',
+      'No fuel leaves this tank. The lines run dry and the drive coasts to rest. Select the other tank.',
     ];
   if (mixture === 0)
     return [
@@ -314,7 +321,9 @@ function lesson() {
       stroke + ' stroke',
       stroke === 'Intake'
         ? 'The intake valve is open. Air carries the spray and the waiting mist into the cylinder.'
-        : 'The intake valve is closed. Fuel still sprays, so mist collects in the port.',
+        : stroke==='Compression'?'Both valves close. The violet charge compresses. Spark starts the burn before top dead center.':
+          stroke==='Power'?'Hot orange gas expands against the piston. The fuel nozzle still sprays into the intake port.':
+          'The piston pushes spent gas through the open exhaust valve. Fresh fuel waits in the intake port.',
     ];
   }
   if (demo && t >= 23)
@@ -344,7 +353,7 @@ function lesson() {
 }
 function display() {
   const { tank, pump, throttle, mixture } = state;
-  const { air, flow } = rates(state);
+  const { air, flow } = shaft.state.speed ? rates(state) : {air:0,flow:0};
   const [title, caption] = (view === 'supply' && sampleText()) || lesson();
   $('state').textContent = title;
   $('caption').textContent = caption;
@@ -388,6 +397,7 @@ function seek(value, run = false) {
   playing = run;
   clock = t;
   state = sample(program, t);
+  shaft.reset();if(!supplied())shaft.state.speed=0;
   if (view !== phase(t)) setView(phase(t));
   last = performance.now();
   dirty = true;
@@ -735,10 +745,12 @@ function step(now) {
     if (playing) {
       if (demo) {
         t = (t + dt) % program.duration;
-        clock = t;
         state = sample(program, t);
+        // Tour cuts between running examples. Restoring a feed in Manual never restarts the shaft.
+        if(supplied()){shaft.state.speed=1;clock=t;shaft.state.electric+=dt}
+        else clock+=shaft.step(dt,false);
         if (view !== phase(t)) setView(phase(t));
-      } else clock += dt;
+      } else clock += shaft.step(dt,supplied());
       dirty = true;
     }
     if (orbit.enableDamping) orbit.update();
@@ -751,7 +763,9 @@ function step(now) {
       }
     if (pour(real, now)) dirty = true;
     if (dirty) {
-      apply(state, clock, kit.ease);
+      const running=!!shaft.state.speed;
+      shaft.show(view==='port',clock,supplied(),demo)
+      apply({...state,delivery:running?undefined:0,electric:shaft.state.electric}, clock, kit.ease);
       for (const [mesh, info] of coloured) {
         const active = info.side === state.tank;
         mesh.material.color.set(active ? 0xd4751d : 0x10616b);
@@ -761,7 +775,10 @@ function step(now) {
         intake = clock % 4 < 1 ? Math.sin(clock * Math.PI) ** 2 : 0;
       if (view === 'supply') benchFills();
       bendSpray(intake);
-      flow.update(clock, (kind, key) => {
+      flow.update(shaft.state.electric, (kind, key) => {
+        if(!running && !key.startsWith('Bench_drain'))return 0;
+        if(key.startsWith('Breath_'))return rate.air*intake;
+        if(!supplied()&&kind!=='air')return 0;
         if (key.startsWith('Bench_')) return benchFlow(key.slice(6));
         if (key === 'Port_mist') return rate.flow ? waiting() : 0;
         if (kind === 'air') return rate.air;
@@ -769,6 +786,7 @@ function step(now) {
         if (kind === 'right') return state.tank === 1 ? rate.flow : 0;
         return kind === 'charge' ? rate.air * intake : rate.flow;
       });
+      if(view==='port')chamber(clock,supplied()&&running,supplied()&&running,running)
       kit.render();
       updateLabels();
       display();
@@ -853,6 +871,7 @@ async function start() {
     hold: manual,
     handles: grips(),
   });
+  chamber=portGas(root);
   bind();
   resize();
   setView(view);

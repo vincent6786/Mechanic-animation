@@ -1,0 +1,13 @@
+// Run from labs after npm ci. Preserve the existing portal and the other labs.
+import { execFileSync } from 'node:child_process';
+import { copyFile } from 'node:fs/promises';
+const run = (file) => execFileSync(process.execPath, [file], { stdio: 'inherit' });
+run('integrated/test.mjs');
+for (const dir of ['', 'aircraft/', 'fuel/', 'induction/']) {
+  run(dir + 'tools/' + (['', 'aircraft/'].includes(dir) ? 'verify' : 'check') + '.mjs');
+  run(dir + 'tools/build.mjs');
+}
+run('integrated/build.mjs');
+for (const name of ['engine', 'DA40-180', 'DA40-Fuel', 'DA40-Induction'])
+  await copyFile('dist/' + name + '.html', '../public/systems/' + name + '.html');
+await copyFile('dist/DA40-Integrated.html', '../public/integrated.html');

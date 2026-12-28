@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0a141e" />
+    <title>DA40-180 · Integrated systems</title>
+    <style>
+      /*STYLES*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          width="42"
+          height="40"
+          viewBox="0 0 44 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+        >
+          <path d="m1 21 18-7 1-9q2-7 4 0l1 9 18 7v3l-18-3-1 11 5 3v2l-7-1-7 1v-2l5-3-1-11-18 3z" />
+          <path d="M5 14a18 18 0 0 1 10-10m14 0a18 18 0 0 1 10 10M8 29l4 5m24-5-4 5" />
+        </svg>
+        <div>
+          <small>DA40-180 <em>/</em> SYSTEMS LAB</small>
+          <h1>Integrated aircraft</h1>
+        </div>
+      </div>
+      <div class="setup">
+        <label for="preset">Setup</label
+        ><select id="preset">
+          <option value="run">Ground · running</option>
+          <option value="check">Run-up example</option>
+          <option value="flight">In flight · cruise</option>
+          <option value="park">Ready to crank</option>
+          <option value="cold">Parked · all off</option>
+        </select>
+        <button id="reset" title="Reload the selected setup" aria-label="Reset">↺</button>
+      </div>
+      <div class="actions">
+        <button id="guide">Guide</button><button class="accent" id="drill">Stage check <span>↗</span></button>
+      </div>
+    </header>
+    <main>
+      <section id="main">
+        <div id="views"></div>
+        <div id="scene">
+          <canvas
+            id="air"
+            aria-label="Interactive DA40. Drag to orbit, pinch or scroll to zoom. Select a component to inspect."
+          ></canvas>
+          <div id="notice">Loading aircraft…</div>
+          <div id="instruments" hidden>
+            <div id="pair">
+              <canvas width="608" height="384" id="pfd"></canvas
+              ><canvas width="608" height="384" id="mfd"></canvas>
+            </div>
+            <div class="note">Display study · fixed flight data · live engine and electrical state</div>
+          </div>
+          <div id="power" hidden></div>
+          <div id="corner"><small id="viewid"></small><b id="viewname"></b></div>
+          <div id="runstatus" class="status"></div>
+          <div id="cycleinfo" hidden></div>
+          <div id="options"></div>
+          <div id="zoom">
+            <button id="minus" aria-label="Zoom out">−</button
+            ><button id="home" aria-label="Reset view">⌖</button
+            ><button id="plus" aria-label="Zoom in">+</button>
+          </div>
+          <div id="pick" hidden></div>
+        </div>
+        <div id="readouts"></div>
+        <div id="timeline">
+          <div class="between">
+            <div id="timename"><small id="eyebrow">CYLINDER 1</small><strong id="phase"></strong></div>
+            <div id="picks"></div>
+          </div>
+          <div id="bar">
+            <div id="pointer"></div>
+            <input
+              id="angle"
+              aria-label="Inspection crank position from intake in degrees"
+              type="range"
+              min="0"
+              max="719"
+              value="0"
+            />
+          </div>
+          <div id="strokes"></div>
+          <div id="lesson"></div>
+        </div>
+        <footer>
+          <button id="play" aria-label="Pause animation"></button
+          ><button id="next" title="Pause on the next stroke">Step ›</button
+          ><select id="speed" aria-label="Demonstration speed">
+            <option value=".25">¼×</option>
+            <option value=".5">½×</option>
+            <option selected value="1">1×</option>
+            <option value="2">2×</option></select
+          ><span id="playinfo">Slowed shaft</span><span class="end">STUDY ONLY · ILLUSTRATIVE VALUES</span>
+        </footer>
+      </section>
+      <aside>
+        <div id="tabs"></div>
+        <div id="tools"></div>
+        <div id="feedback"></div>
+      </aside>
+    </main>
+    <dialog id="dialog">
+      <form method="dialog"><button aria-label="Close" class="close">×</button></form>
+      <div id="modal"></div>
+    </dialog>
+    <script>
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>

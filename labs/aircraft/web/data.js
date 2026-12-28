@@ -138,7 +138,7 @@ export const partText = {
   'Electric flap actuator': 'Under the left rear seat. Its spindle moves a lever that drives both flaps. It has its own circuit breaker.',
   'Flap torsion tube': 'Joins the two flaps. They always move together.',
   'Emergency locator transmitter':
-    'Emergency locator transmitter. It sits behind the baggage compartment and sends a distress signal after a crash. In flight its switch is at ARM. Before a forced landing: ON. Monthly test: in the first 5 minutes of an hour, three sweeps at most. ELT supplement [UNVERIFIED — check p.9-S4-11]',
+    'Emergency locator transmitter. The transmitter sits behind the baggage compartment. Consult the installed ELT supplement for activation and testing.',
   'Flap micro switches': 'Five switches. They stop the motor at UP, T/O and LDG.',
 };
 export const labels = {

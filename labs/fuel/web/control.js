@@ -12,7 +12,7 @@ export function sample(program, t) {
 export const fuelled = (st) => (st.tank < 0 ? !st.emptyL : st.tank > 0 && !st.emptyR);
 export function rates(st) {
   const air = 0.19 + 0.81 * st.throttle;
-  return { air, flow: fuelled(st) ? air * st.mixture : 0 };
+  return { air, flow: st.delivery ?? (fuelled(st) ? air * st.mixture : 0) };
 }
 // A tank feeds while it is selected and fuel leaves it. side is -1 for left, 1 for right.
 export const feeds = (st, side) => st.tank === side && rates(st).flow > 0;
@@ -66,7 +66,7 @@ export function motion(root, program) {
     const lift = Math.sin(theta) ** 2;
     const intake = t % 4 < 1 ? lift : 0,
       exhaust = t % 4 >= 3 ? lift : 0;
-    const pumping = pumpCycle(t),
+    const pumping = pumpCycle(st.driveClock ?? t),
       valve = soft('valve', valveAngle(st)),
       power = soft('power', pump ? 1 : 0),
       opened = (key) => soft(key, st[key] ? 1 : 0),
@@ -144,12 +144,13 @@ export function motion(root, program) {
           const step = t - (o.userData.seen ?? t);
           if (Math.abs(step) < 0.5) o.userData.turn = (o.userData.turn ?? 0) + 10 * flow * step;
           o.userData.seen = t;
-          o.rotation.z = o.userData.turn ?? 0;
+          o.rotation.z = st.flowTurns ?? o.userData.turn ?? 0;
           break;
         }
         case 'rotor':
           // The angle is kept when the power goes off, so the rotor stops where it is.
-          if (pump) o.userData.turn = -t * 7;
+          if (st.rotorAngle != null) o.userData.turn=st.rotorAngle;
+          else if (pump) o.userData.turn = -(st.electric ?? t) * 7;
           o.rotation.x = o.userData.turn ?? 0;
           break;
         case 'lamp':

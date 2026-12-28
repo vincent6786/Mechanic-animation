@@ -1,3 +1,5 @@
+import {engineGas} from '../../integrated/charge.js'
+let cylinders=[]
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -226,6 +228,7 @@ function feedSide() {
   const v = model.values.selector;
   return v > 2 ? '' : v >= 0 ? 'R' : 'L';
 }
+const canRun=()=>!!feedSide() && model.values.mixture>0;
 function appearance() {
   pickable.length = 0;
   for (const o of objects) o.visible = visible(o);
@@ -514,6 +517,7 @@ function set(key, v, direct) {
     motor = false;
     model.set(key, 8 * v);
   } else if (flapGoal === null || key !== 'flaps') model.set(key, v);
+  if(!canRun())motor=false;
   if (key === 'selector') appearance();
   redraw = true;
   display();
@@ -540,11 +544,12 @@ function section(key) {
       const b = button($('tray'), 'switch', name, () => {
         const running = manual ? (id === 'spin' ? motor : rolling) : playing;
         manualMode();
-        if (id === 'spin') motor = !running;
+        if (id === 'spin') motor = canRun() && !running;
         else rolling = !running;
         redraw = true;
         display();
       });
+      if(id==='spin')updates.push(()=>{b.disabled=!canRun();b.title=canRun()?'Turn the engine':'Select a tank and move mixture out of cutoff'});
       b.dataset.control = id;
       make('i', b);
       updates.push(() => active(b, manual ? (id === 'spin' ? motor : rolling) : playing));
@@ -614,7 +619,7 @@ function demo(t, run) {
 function display() {
   for (const fn of updates) fn();
   fillBar($('time'), time);
-  $('event').textContent = manual ? 'Play to resume' : chapters.filter(([t]) => time >= t).at(-1)[1];
+  $('event').textContent = !canRun() ? 'Drive off · check fuel / mixture' : manual ? 'Play to resume' : chapters.filter(([t]) => time >= t).at(-1)[1];
   $('clock').innerHTML = '<b>' + time.toFixed(1).padStart(4, '0') + ' s</b><span> / 16.0 s</span>';
 }
 function wire() {
@@ -700,7 +705,9 @@ function loop(now) {
   if (!document.hidden) {
     if (playing) {
       time = (time + dt) % SECONDS;
+      const held=model.times.engine;
       model.pose(time);
+      if(!canRun())model.set('engine', held);
       redraw = true;
     } else if (flapGoal !== null) {
       // The flaps are motor driven, so they travel and do not jump.
@@ -712,6 +719,7 @@ function loop(now) {
       redraw = true;
     }
     if (!playing && manual && (motor || rolling)) {
+      if (!canRun())motor=false;
       if (motor) model.set('engine', (model.times.engine + dt) % SECONDS);
       if (rolling)
         for (const side of ['L', 'R', 'N']) {
@@ -723,6 +731,10 @@ function loop(now) {
     if (orbit.enableDamping) orbit.update();
     if (redraw) {
       model.apply();
+      const enabled=canRun()&&(!manual||motor)
+      const snapshot={angle:model.times.engine*90}
+      const source={rot:enabled,meter:enabled,live:enabled,R:enabled,L:enabled}
+      for(const showGas of cylinders)showGas(snapshot,source,(mode==='engine'&&filters.engine==='cut')||(mode==='cutaway'&&filters.cutaway==='rig'))
       if (mode === 'cutaway' && filters.cutaway === 'fuel' && lastSide !== feedSide()) {
         lastSide = feedSide();
         appearance();
@@ -920,6 +932,7 @@ async function start() {
     redraw = true;
   });
   prepare();
+  if(!lesson)cylinders=engineGas(root);
   if (lesson) return window.thermalLesson(runtime());
   wire();
   kit = attach({

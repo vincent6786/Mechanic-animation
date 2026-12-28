@@ -2,7 +2,7 @@
 export const stations = [null, [1, -0.151], [-1, -0.061], [1, 0.061], [-1, 0.151]];
 export const order = [1, 3, 2, 4];
 export const phases = ['Power', 'Exhaust', 'Intake', 'Compression'];
-export const colors = ['#ff8057', '#b8a3f7', '#62ccfa', '#f7ca67'];
+export const colors = ['#ffad52', '#a9b9ce', '#50daff', '#a599ff'];
 export const stroke = (angle, cylinder) =>
   Math.floor(((angle - 180 * order.indexOf(cylinder) + 720) % 720) / 180);
 export const catalog = {

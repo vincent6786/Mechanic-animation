@@ -77,7 +77,7 @@ export const parts = {
   ],
   servo: [
     'Injection servo',
-    'It meters fuel to suit the airflow and mixture. Fuel pressure is measured at its inlet: 14 to 35 PSI. The Servo view shows the inside.',
+    'It meters fuel to suit the airflow and mixture. Use the applicable flight manual for pressure limits. The Servo view shows the inside.',
   ],
   divider: [
     'Flow divider',

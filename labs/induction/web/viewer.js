@@ -1,3 +1,8 @@
+import { bench,portGas } from '../../integrated/charge.js'
+const shaft=bench('air')
+let chamber
+const supplied=()=>rates(state,clock).main > .001
+shaft.button.onclick=()=>{if(supplied()){shaft.reset(); manual()}}
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -278,6 +283,8 @@ function trace(i) {
 }
 const strokes = ['Intake', 'Compression', 'Power', 'Exhaust'];
 function lesson() {
+  if (!shaft.state.speed) return ['Shaft stopped',supplied()?'Supply restored. Restart model represents a separate starter input.':'No combustion. The piston, valves and mechanical drive have stopped. Restore the supply, then restart the model.'];
+  if(!supplied())return ['Coasting','Combustion has stopped. The crankshaft is losing speed.'];
   if (stepIndex >= 0) return routeStep().slice(1);
   const { alt, block } = state,
     f = rates(state, clock);
@@ -303,7 +310,7 @@ function lesson() {
   if (f.main < 0.001)
     return [
       'Normal inlet blocked',
-      'The blocked filter cuts off the normal supply. Try Open to see the bypass. The mechanism keeps moving for inspection.',
+      'The blocked filter cuts off the normal supply. Try Open to see the bypass. After a full stop, use Restart model to turn the shaft.',
     ];
   if (view === 'servo')
     return [
@@ -357,6 +364,7 @@ function lesson() {
 function display() {
   const { alt, block, throttle } = state,
     flow = rates(state, clock);
+  if (!shaft.state.speed)flow.main=0;
   const status = alt === 0 ? 'Closed' : alt === 1 ? 'Open' : 'Moving';
   const filter = block === 0 ? 'Clear' : block === 1 ? 'Blocked' : 'Restricted';
   const source =
@@ -369,7 +377,7 @@ function display() {
           : 'Both paths';
   const [title, caption] = lesson();
   $('viewname').textContent = views[view][0].toUpperCase();
-  if (view === 'engine') $('viewname').textContent = 'INTAKE · NO. ' + flow.active;
+  if (view === 'engine') $('viewname').textContent = shaft.state.speed ? 'INTAKE · NO. ' + flow.active : 'SHAFT STOPPED';
   $('state').textContent = title;
   $('caption').textContent = caption;
   $('event').textContent =
@@ -395,8 +403,9 @@ function display() {
           : alt === 0
             ? 'Alternate ports closed'
             : 'Valve moving';
+  if(!shaft.state.speed)$('verdict').textContent='Shaft stopped';
   $('why').textContent =
-    flow.main < 0.001
+    !shaft.state.speed ? caption : flow.main < 0.001
       ? 'No open supply path. The engine animation is illustrative.'
       : alt > 0.01
         ? 'The alternate source does not pass through the paper filter.'
@@ -436,6 +445,7 @@ function seek(value, run = false) {
   playing = run;
   clock = t;
   state = sample(program, t);
+  shaft.reset();if(!supplied())shaft.state.speed=0;
   if (view !== phase(t)) setView(phase(t));
   last = performance.now();
   dirty = true;
@@ -644,11 +654,13 @@ function step(now) {
     if (playing) {
       if (demo) {
         t = (t + dt) % program.duration;
-        clock = t;
         state = sample(program, t);
+        // Tour cuts between running examples. Restoring a feed in Manual never restarts the shaft.
+        if(supplied()){shaft.state.speed=1;clock=t;shaft.state.electric+=dt}
+        else clock+=shaft.step(dt,false);
         if (view !== phase(t)) setView(phase(t));
       } else {
-        clock += dt;
+        clock += shaft.step(dt,supplied());
         if (target !== null) {
           state.alt += clamp(target - state.alt, -dt * 0.82, dt * 0.82);
           if (Math.abs(target - state.alt) < 0.0001) {
@@ -661,11 +673,13 @@ function step(now) {
     }
     if (orbit.enableDamping) orbit.update();
     if (dirty) {
+      const running=!!shaft.state.speed;
+      shaft.show(view==='port',clock+2,supplied(),demo)
       apply(state, clock);
       const rate = rates(state, clock);
       // A restricted filter passes only a few of the lines.
       flow.update(clock, (kind, key) =>
-        kind === 'outside' && state.block > 0.4 && Number(key.split('_')[1]) > 1 ? 0 : rate[kind],
+        !running || !supplied() || kind === 'outside' && state.block > 0.4 && Number(key.split('_')[1]) > 1 ? 0 : rate[kind],
       );
       // Air from the engine bay is warmer, and the mix keeps its colour on the way to the cylinders.
       shade.set(0x36c9ff).lerp(hot, rate.bay / Math.max(0.01, rate.bay + rate.outside));
@@ -676,11 +690,12 @@ function step(now) {
       }
       if (!selected && stepIndex < 0)
         for (const { mesh, route, base } of routes) {
-          const n = rate[route] || 0;
+          const n = running ? rate[route] || 0 : 0;
           mesh.material.color.copy(base).multiplyScalar(0.4 + 0.7 * n);
           mesh.material.emissive.set(0x28b6ee).lerp(hot, rate.bay);
           mesh.material.emissiveIntensity = 0.04 + 0.72 * n;
         }
+      if(view==='port')chamber(clock+2,supplied()&&running,supplied()&&running,running)
       kit.render();
       updateLabels();
       display();
@@ -756,6 +771,7 @@ async function start() {
     hold: manual,
     handles: grips(),
   });
+  chamber=portGas(root);
   bind();
   resize();
   setView(view);

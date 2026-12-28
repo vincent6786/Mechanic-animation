@@ -1,3 +1,4 @@
+import {gas} from '../integrated/charge.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -111,17 +112,12 @@ function updatePhase() {
       c.querySelector('.status').textContent = phases[i];
       c.style.setProperty('--stroke', colors[i]);
       c.classList.toggle('firing', !i);
-      vol.material.color.set(colors[i]);
+
     }
-    const [side, axial] = stations[n];
-    const face = Math.abs(pistons[n].position.x) + 0.051,
-      deck = 0.31438;
-    const len = Math.max(0.0001, deck - face);
-    vol.scale.y = len;
-    vol.position.set(side * (face + len / 2), 0, axial);
-    const progress = (theta % 180) / 180;
-    vol.material.opacity = [0.59 - 0.35 * progress, 0.19, 0.32, 0.26 + 0.18 * progress][i];
-    vol.visible =
+    // The standalone lab uses power TDC as zero. The chamber starts at intake TDC.
+    const sinceIntake = ((theta - order.indexOf(n) * 180 + 1080) % 720) / 180;
+    vol.fill(sinceIntake, Math.abs(pistons[n].position.x), true, true);
+    vol.holder.visible =
       chargeOn &&
       !selection &&
       (mode === 'mechanism' || (mode === 'cutaway' && n <= 2)) &&
@@ -427,17 +423,11 @@ function setupParts() {
     $('cylinders').append(btn);
     if (n !== 4)
       $('cylinders').insertAdjacentHTML('beforeend', '<i class="cellArrow">' + icon('arrow') + '</i>');
-    const geo = new T.CylinderGeometry(0.064, 0.064, 1, 56);
-    const mat = new T.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0.3,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    const m = new T.Mesh(geo, mat);
-    m.rotation.z = Math.PI / 2;
-    scene.add(m);
-    volumes[n] = m;
+    const holder = new T.Group();
+    holder.position.z = stations[n][1];
+    if(stations[n][0] < 0)holder.rotation.y = Math.PI;
+    scene.add(holder);
+    volumes[n] = {holder, fill:gas(holder,false)};
   }
 }
 
