@@ -13,6 +13,13 @@ const data = await new GLTFLoader()
 const root = data.scene,
   apply = motion(root, program),
   clip = data.animations[0];
+// The local axial station must coincide with its crank throw, even before animation.
+for(const [i,z] of [-.151,-.061,.061,.151].entries()){
+  for(const name of ['Piston_', 'Rod_']){
+    const node=root.getObjectByName(name+(i+1));
+    assert.ok(Math.abs(node.position.z-z)<1e-6, node.name+' at wrong station');
+  }
+}
 assert.equal(clip.duration, 28);
 assert.equal(data.animations.length, 1);
 for (const marks of Object.values(layout))
@@ -75,3 +82,6 @@ console.log(
   markers.length,
   'tracers at 12 Hz plus 18 manual configurations.',
 );
+
+for(const block of [true,false])for(const w of [0,.5,1])
+  assert.deepEqual(rates({w,block,a:.73,stopped:true}),{core:0,short:0,air:.73,relief:0,exchange:0});

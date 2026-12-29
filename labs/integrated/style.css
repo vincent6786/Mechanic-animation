@@ -1185,3 +1185,8 @@ dialog.oral {
     font-size: 18px;
   }
 }
+
+.labGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px}
+#modal .labGrid a{display:block;color:#8cecd9;line-height:1.35;text-decoration:none;background:#122738;border:1px solid #2e4f63;border-radius:10px;font-size:15px;padding:16px}
+#modal .labGrid a:is(:hover,:focus-visible){border-color:#85e3da}
+#modal .labGrid small{display:block;margin-top:6px;font:400 12px/1.45 Inter,sans-serif;letter-spacing:0;color:#b5cad9;text-transform:none}

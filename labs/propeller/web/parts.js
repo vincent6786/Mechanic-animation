@@ -34,7 +34,7 @@ export const parts = {
   ],
   piston: [
     'Hub piston',
-    'More oil moves this piston forward. The attached yoke moves the blade-root pins together.',
+    'More oil moves this piston forward. Sliding blocks transfer this motion to three blade pins.',
   ],
   chamber: [
     'Oil chamber',
@@ -45,8 +45,8 @@ export const parts = {
     'The spring and blade twisting moment tend toward fine pitch as oil drains from this installation.',
   ],
   yoke: [
-    'Pitch-change yoke',
-    'The yoke travels with the piston. Its forks push eccentric pins on the three blade roots.',
+    'Pitch-change block',
+    'The blocks travel with the piston and push eccentric blade pins.',
   ],
   pin: [
     'Offset pin',
@@ -88,11 +88,11 @@ export const anchors = {
   drain: ['Oil return', null, [-555, -179, 10]],
   shaft: ['Hollow shaft', null, [-52, -30, 27]],
   piston: ['Hub piston', 'Piston', [1, 38, 55]],
-  returnSpring: ['Return spring', null, [451, -25, 26]],
-  chamber: ['Hub oil', null, [357, 32, 26]],
-  pin: ['Offset pin', 'Blade_root_1', [0, 79, 67]],
-  yoke: ['Yoke', 'Pitch_yoke', [154, 0, 22]],
-  bearing: ['Bearing', null, [193, 143, 71]],
+  returnSpring: ['Return spring', null, [249, -23, 25]],
+  chamber: ['Hub oil', null, [106, 30, 26]],
+  pin: ['Offset pin', 'Blade_root_1', [0, 47, 36]],
+  yoke: ['Pitch block', 'Pitch_yoke', [208, 47, 47]],
+  bearing: ['Bearing', null, [193, 91, 57]],
   blade: ['Blade root', 'Blade_root_1', [0, 248, 22]],
   hub: ['Hub', null, [196, 0, 0]],
 };
@@ -119,18 +119,37 @@ export const layout = {
   ],
   hub: [
     ['blade', -1, 0.119],
-    ['pin', -1, 0.285],
-    ['yoke', -1, 0.71],
+    ['pin', -1, 0.326],
+    ['yoke', 1, 0.36],
     ['bearing', 1, 0.205],
-    ['piston', 1, 0.365],
-    ['chamber', 1, 0.64],
-    ['returnSpring', 1, 0.82],
+    ['piston', -1, 0.535],
+    ['chamber', -1, 0.755],
+    ['returnSpring', 1, 0.72],
   ],
   prop: [['hub', 1, 0.18]],
 };
 export const views = {
   system: ['System cutaway', [-0.014, 0, 0], [0.155, 0.14, 1], 1.145, 0.675],
   governor: ['Governor', [-0.39, 0.002, 0], [0.13, 0.095, 1], 0.455, 0.667],
-  hub: ['Hub & linkage', [0.264, 0.035, 0], [0.4, -0.19, 1], 0.6, 0.622],
+  hub: ['Hub & linkage', [0.179, 0.03, 0], [0.18, 0.09, 1], 0.55, 0.525],
   prop: ['Three-blade propeller', [0.2, 0, 0], [1, 0.2, 0.52], 1.91, 1.94],
 };
+
+Object.assign(parts,{
+  piston:['Servo piston','Oil admitted through the shaft acts on the piston inside the hub. Its forward movement compresses the return spring and increases pitch.'],
+  yoke:['Pitch-change block','Each polymer block transmits axial piston travel to a blade-root pin. Its sliding fit accommodates the arc of the pin.'],
+  pin:['Offset pin','The pin sits off the pitch axis. Axial force here turns the blade in its bearing.'],
+  blade:['Composite blade','A wood core and glass-fibre covering form the blade. The leading edge has inboard protection and an outboard steel sheath. The displayed pitch is measured at 75% radius.'],
+  stops:['Pitch limits','The sleeve and external check nuts limit travel. The study model uses the FCTM range of 11° to 30° at 75% radius.'],
+  spinner:['Spinner dome','Three root cutouts allow pitch changes. The dome rotates with the hub and is supported at the front and rear.'],
+  support:['Front spinner support','The front support is carried by the hub. It supports the dome ahead of the blade roots.'],
+  backplate:['Spinner bulkhead','The rear plate supports the aft edge of the spinner and turns with the hub.'],
+  race:['Retention bearing','The balls retain the blade against centrifugal load. The outer race is in the one-piece hub. The split inner race follows the ferrule. Ball size and count are illustrative.'],
+  ferrule:['Blade ferrule','The metal ferrule attaches to the blade root and carries the inner bearing race. Both turn with the blade when pitch changes.'],
+  hub:['One-piece hub','Aluminum alloy carries the blade sockets, bearing races and servo bore. A window is cut away here to show the piston.']
+});
+anchors.spinner=['Spinner','Spinner_dome',[378,42,79]];
+anchors.support=['Front support','Front_support',[264,123,80]];
+anchors.backplate=['Rear bulkhead','Rear_bulkhead',[81,-121,121]];
+anchors.race=['Retention balls',null,[193,89,49]];
+anchors.ferrule=['Ferrule',null,[193,122,47]];

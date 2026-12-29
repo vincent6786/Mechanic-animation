@@ -22,8 +22,9 @@ export function phase(t) {
             : 'system';
 }
 // How far the pressure relief valve is open. Cold, thick oil raises the pressure, so it opens more.
-export const spill = ({ w }) => 1 - 0.75 * w;
-export function rates({ w, a, block }) {
+export const spill = ({ w, stopped }) => stopped ? 0 : 1 - 0.75 * w;
+export function rates({ w, a, block, stopped }) {
+  if(stopped) return {core:0,short:0,air:a,exchange:0,relief:0};
   const core = block ? 0 : 0.2 + 0.8 * w,
     short = block ? 1 : 1 - w;
   return { core, short, air: a, exchange: w * core * a, relief: spill({ w }) };

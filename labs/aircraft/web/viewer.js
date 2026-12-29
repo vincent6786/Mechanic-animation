@@ -1,3 +1,5 @@
+import {install} from '../../propeller/web/install.js';
+let setPitch;
 import {engineGas} from '../../integrated/charge.js'
 let cylinders=[]
 import * as T from 'three';
@@ -187,7 +189,7 @@ function describe(o) {
         : '';
   const title = (ref ? ref[0] : role || o.name.replaceAll('_', ' ')) + loc;
   if (!catalog.has(title)) {
-    const text = ref ? ref[1] : partText[role] || partText[pathway(o)] || '';
+    const text = ref ? ref[1] : o.userData.detail || partText[role] || partText[pathway(o)] || '';
     catalog.set(title, { title, text, category: o.userData.layer.slice(2).trim().toUpperCase() });
     parts[title] = [title, text];
   }
@@ -732,6 +734,7 @@ function loop(now) {
     if (redraw) {
       model.apply();
       const enabled=canRun()&&(!manual||motor)
+      setPitch?.(enabled?1-model.values.governor:0,mode==='cutaway');
       const snapshot={angle:model.times.engine*90}
       const source={rot:enabled,meter:enabled,live:enabled,R:enabled,L:enabled}
       for(const showGas of cylinders)showGas(snapshot,source,(mode==='engine'&&filters.engine==='cut')||(mode==='cutaway'&&filters.cutaway==='rig'))
@@ -922,6 +925,7 @@ async function start() {
     .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
   root = gltf.scene;
   model = rig(gltf, curves);
+  if(!lesson)setPitch=await install(root);
   scene.add(root);
   orbit = new OrbitControls(camera, canvas);
   orbit.minDistance = 0.095;

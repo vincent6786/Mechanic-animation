@@ -30,6 +30,13 @@ export function phase(t) {
 }
 // External power is used with the engine stopped.
 export const extAllowed = (src) => src === 0 || src === 3;
+// A failed alternator or depleted ship battery alone does not stop an operating engine.
+// Entering the external-power ground example does. Disconnecting a cable cannot restart it.
+export function selectExternal(s, enabled) {
+  s.ext = +(enabled && extAllowed(s.src));
+  if(s.ext) s.parked=true;
+}
+export const turning = s => s.src !== 0 && !s.parked && !(s.ext && extAllowed(s.src));
 export function rates(s) {
   const { src, av, iso, emg } = s,
     ext = !!s.ext && extAllowed(src),

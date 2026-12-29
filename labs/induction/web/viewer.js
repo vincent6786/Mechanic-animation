@@ -1,6 +1,6 @@
-import { bench,portGas } from '../../integrated/charge.js'
+import { bench,portGas,bankGas } from '../../integrated/charge.js'
 const shaft=bench('air')
-let chamber
+let chamber,bank
 const supplied=()=>rates(state,clock).main > .001
 shaft.button.onclick=()=>{if(supplied()){shaft.reset(); manual()}}
 import * as T from 'three';
@@ -284,7 +284,7 @@ function trace(i) {
 const strokes = ['Intake', 'Compression', 'Power', 'Exhaust'];
 function lesson() {
   if (!shaft.state.speed) return ['Shaft stopped',supplied()?'Supply restored. Restart model represents a separate starter input.':'No combustion. The piston, valves and mechanical drive have stopped. Restore the supply, then restart the model.'];
-  if(!supplied())return ['Coasting','Combustion has stopped. The crankshaft is losing speed.'];
+  if(!supplied())return ['Coasting','No new fuel-air charge enters. A trapped charge can complete its cycle as the shaft slows.'];
   if (stepIndex >= 0) return routeStep().slice(1);
   const { alt, block } = state,
     f = rates(state, clock);
@@ -320,8 +320,10 @@ function lesson() {
   if (view === 'engine')
     return [
       'Four runners share one plenum',
-      'The common induction passage feeds four pipes. One lights up on each intake stroke in the sequence 1 → 3 → 2 → 4.',
+      'Each runner brightens on intake in the sequence 1 → 3 → 2 → 4. Blue draws in, violet compresses, orange expands and gray leaves.',
     ];
+  if(view==='port' && f.stroke===2 && !shaft.cycle(clock+2,supplied()).lit)
+    return ['Expansion without combustion','Air was unavailable at intake closure. New air enters on the next intake stroke.'];
   if (view === 'port')
     return [
       [
@@ -482,7 +484,7 @@ function grips() {
     set: (v) => {
       if (demo || playing) manual();
       playing = false;
-      clock = v;
+      clock = v; shaft.resetCycle();
       dirty = true;
       playIcon();
       display();
@@ -541,6 +543,7 @@ function grips() {
 }
 function bind() {
   $('advance').onclick = () => {
+    if(!shaft.state.speed)return;
     manual();
     // Stop at the next mid-stroke sample while preserving source and throttle.
     clock = Math.floor(clock + 0.500001) + 0.5;
@@ -656,7 +659,7 @@ function step(now) {
         t = (t + dt) % program.duration;
         state = sample(program, t);
         // Tour cuts between running examples. Restoring a feed in Manual never restarts the shaft.
-        if(supplied()){shaft.state.speed=1;clock=t;shaft.state.electric+=dt}
+        if(supplied()){if (!shaft.state.speed) shaft.resetCycle();shaft.state.speed=1;clock=t;shaft.state.electric+=dt}
         else clock+=shaft.step(dt,false);
         if (view !== phase(t)) setView(phase(t));
       } else {
@@ -674,12 +677,15 @@ function step(now) {
     if (orbit.enableDamping) orbit.update();
     if (dirty) {
       const running=!!shaft.state.speed;
-      shaft.show(view==='port',clock+2,supplied(),demo)
+      $('advance').disabled=!running;
+      const t1=clock+2;
+      const charge=shaft.cycle(t1,supplied());
+      shaft.show(view==='port',t1,supplied(),demo,charge)
       apply(state, clock);
       const rate = rates(state, clock);
       // A restricted filter passes only a few of the lines.
       flow.update(clock, (kind, key) =>
-        !running || !supplied() || kind === 'outside' && state.block > 0.4 && Number(key.split('_')[1]) > 1 ? 0 : rate[kind],
+        kind==='charge' || kind==='exhaust' || !running || !supplied() || kind === 'outside' && state.block > 0.4 && Number(key.split('_')[1]) > 1 ? 0 : rate[kind],
       );
       // Air from the engine bay is warmer, and the mix keeps its colour on the way to the cylinders.
       shade.set(0x36c9ff).lerp(hot, rate.bay / Math.max(0.01, rate.bay + rate.outside));
@@ -695,7 +701,12 @@ function step(now) {
           mesh.material.emissive.set(0x28b6ee).lerp(hot, rate.bay);
           mesh.material.emissiveIntensity = 0.04 + 0.72 * n;
         }
-      if(view==='port')chamber(clock+2,supplied()&&running,supplied()&&running,running)
+      if(view==='port') chamber(t1,charge.fuel,charge.lit,running,true,true,charge.air,charge.spark,rate.bay/Math.max(.001,rate.bay+rate.outside),rate.main);
+      for(const [index,n] of [1,3,2,4].entries()){
+        const local=t1-index;
+        const z=n===1?charge:shaft.cycle(local,supplied(),n);
+        if(view==='engine')bank[n-1](local,z);
+      }
       kit.render();
       updateLabels();
       display();
@@ -772,10 +783,24 @@ async function start() {
     handles: grips(),
   });
   chamber=portGas(root);
+  bank=bankGas(root);
+  // Ghost the barrel walls so the new gas volumes remain visible from below.
+  for(const [mesh,info] of meshes) if(/^Cylinder_(Full|Lower)/.test(info.owner.name)){
+    mesh.material.transparent=true;mesh.material.opacity=.19;mesh.material.depthWrite=false;
+    mesh.castShadow=false;
+  }
   bind();
   resize();
   setView(view);
   seek(0, playing);
+  if(location.hash==='#port'){
+    manual();
+    clock=2.5;
+    setView('port');
+    playing=!reduce;
+    $('rate').value='.5';
+    playIcon();
+  }
   $('loader').hidden = true;
   step(performance.now());
 }

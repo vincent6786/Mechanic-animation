@@ -18,7 +18,7 @@ Open **dist/DA40-Propeller.html** in a browser with WebGL 2. The file includes t
 
 - Select **Overspeed**, then press **Play**. Watch the oil enter the piston chamber. Try **Underspeed** to watch the same passage carry oil the other way. These labels compare actual RPM with the selected RPM. They do not refer to an aircraft redline.
 - Drag the timeline to compare **0 s** and **6 s**. In this example the governor holds 2,400 RPM, the cruise setting, at 18° initially and at 24° after the power increase. At 14 s the lever goes to HIGH RPM, 2,700.
-- Choose **Governor** to see the flyweights and spring act on the pilot valve. Choose **Hub** to follow the yoke and the offset pins. Select **Propeller** to see all three blades, then toggle **Spin shaft**. The cutaway holds shaft rotation still to reveal pitch motion.
+- Choose **Governor** to see the flyweights and spring act on the pilot valve. Choose **Hub** to follow the sliding blocks and the offset pins. Select **Propeller** to see all three blades, then toggle **Spin shaft**. The cutaway holds shaft rotation still to reveal pitch motion.
 - The RPM lever runs from 1,400 RPM to HIGH RPM, 2,700. The tape above the sliders is green up to 2,700 and red above. The blue mark is the lever, the dot is the engine.
 - Select a part or label to read what it does. Drag to orbit, scroll or pinch to zoom and use the framing button to restore the camera.
 - Select **Reset** and move either slider to switch to the live model. Try changing power with the blue control fixed. Next move only the blue control and watch the spring preload. **Play** returns to the guided example. Space toggles playback when focus is outside the controls.
@@ -27,11 +27,11 @@ Open **dist/DA40-Propeller.html** in a browser with WebGL 2. The file includes t
 
 | Actual RPM | Governor | Hub and blades |
 | --- | --- | --- |
-| Above selected | Flyweights move outward and the pilot valve rises. | Pressurized oil enters the hub. The piston moves the yoke, which turns the pins toward coarser pitch and increases propeller load. |
+| Above selected | Flyweights move outward and the pilot valve rises. | Pressurized oil enters the hub. The piston moves the blocks, which turn the pins toward coarser pitch and increases propeller load. |
 | At selected | Flyweight force balances the speeder spring and the valve closes the hub port. | Oil stays in the chamber. Blade angle holds while pump output recirculates through the relief circuit. |
 | Below selected | The weights come inward and spring force lowers the pilot valve. | Oil returns to the sump. The return spring and blade twisting moment move the blades toward finer pitch, reducing load. |
 
-The animation uses an enlarged governor, shortened blades in section, a schematic passage through the shaft, and a simplified pin-and-yoke mechanism. The pump bypass and many installation details are omitted. Amber oil runs to the hub and green oil returns to the sump. The angle display shows blade chord relative to the plane of rotation at 75% radius.
+The animation uses an enlarged governor, shortened blades in section, a schematic passage through the shaft, and a simplified pin-and-block mechanism. The pump bypass and many installation details are omitted. Amber oil runs to the hub and green oil returns to the sump. The angle display shows blade chord relative to the plane of rotation at 75% radius.
 
 The numerical response, relative power slider, control range, dimensions and timing are illustrative. The live model uses a simplified load law, lag, feedback and travel limits. The two pitch stops can leave RPM away from the setting. Airspeed and detailed fluid dynamics are outside the model. Other propeller designs can use the opposite direction of oil pressure. Consult approved documentation for the specific aircraft for operations and maintenance.
 
@@ -62,8 +62,13 @@ ffmpeg -framerate 24 -i build/film/%04d.png -vcodec libx264 -pix_fmt yuv420p -cr
 
 For reduced noise on low-sample renders, install NumPy and pyoidn, then pass `--denoise` to the composition command. The 2.5-second opening shows a slowed shaft rotation before the 20-second governor sequence.
 
+## Propeller inspection
+
+**Explode** separates the rear bulkhead, front support and spinner along the shaft. **Spinner** toggles the dome. **Hub** sections the housing and omits the nearest blade assembly to expose the mechanism. Both propeller labs build from `labs/blender/mtv12.py`. Use `#prop` and `#hub` to open the corresponding views directly.
+
 ## References
 
-- The aircraft shown carries the MTV-12-B/183-59b: 1.83 m, 11° to 30° at 0.75 R, 2,700 RPM for take-off and continuous use. This rests on the propeller supplement to the flight manual [UNVERIFIED — check p. 2–3]. The base flight manual, section 2.4, lists the older 1.80 m propeller [UNVERIFIED — check p. 2-6].
+- EVA FCTM Rev. 10 §1.3, pp. 8–9 specifies the MTV-12-B/183-59b, 1.83 m and 11°–30° at 75% radius. The run-up example on p. 167 provides the three cycles at 2,000 RPM. The model counts a drop followed by recovery for study. It does not grade a real run-up.
+- [MT E-124 §§4.1–4.5 and MTV-12-B section](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=102) guides the one-piece aluminum hub, sliding blocks, pins, retention, piston, spring, stop sleeve, nuts and spinner supports. Diamond AMM 6.02.01 Rev. 7, 61-10 and 61-20 describe the shared mechanism on different blade variants. The 59b blade sections, finish, internal dimensions and timing are illustrative.
 - [MT-Propeller E-1048, §§3–4, figures 7 and 9](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf#page=19) describes the pump, pilot valve, flyweights and oil flow in the pressure-to-increase-pitch configuration.
 - [MT-Propeller hydraulic propellers](https://www.mt-propeller.com/mt-us/en/products/propeller-systems/hydraulic-propellers-1085/) describes how eccentric pins convert piston displacement to blade rotation.

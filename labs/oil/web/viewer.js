@@ -1,3 +1,5 @@
+import { bankGas } from '../../integrated/charge.js';
+let bank, flowTime=0;
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -381,7 +383,10 @@ function display() {
         : flow.exchange < 0.72
           ? 'Moderate'
           : 'High';
-  const [title, caption] = lesson();
+  const [title, caption] = state.stopped ?
+    ['Shaft stopped','The engine-driven pump and crankshaft are stationary. The airflow control represents an independent airstream through the cooler.'] : lesson();
+  $('shaft').textContent=state.stopped?'Run shaft':'Stop shaft';
+  $('trace').disabled=!!state.stopped;
   $('viewname').textContent = views[view][0].toUpperCase();
   $('state').textContent = title;
   $('caption').textContent = caption;
@@ -416,6 +421,12 @@ function display() {
         : 'Cooler in circuit';
   document.documentElement.style.setProperty('--state', block ? '#ffa387' : 'var(--mint)');
   all('[data-key]').forEach((b) => on(b, b.dataset.key === temp));
+  if(state.stopped){
+    $('verdict').textContent='No pump delivery';
+    $('path').textContent='No flow';
+    $('why').textContent='A warm valve can stay seated after the pump stops. Oil retained in passages and residual drainage are simplified.';
+    $('heat').textContent='No circulation';
+  }
   $('time').value = t;
   $('time').style.setProperty('--n', (100 * t) / 28 + '%');
   $('clock').innerHTML = demo ? t.toFixed(1).padStart(4, '0') + ' s<span> / 28 s</span>' : 'Live';
@@ -439,7 +450,7 @@ function seek(value, run = false) {
   t = clamp(value, 0, 28);
   demo = true;
   playing = run;
-  clock = t;
+  clock = flowTime = t;
   state = sample(program, t);
   if (view !== phase(t)) setView(phase(t));
   last = performance.now();
@@ -568,6 +579,13 @@ function bind() {
     on($('label'), labels);
     choose(null);
   };
+  $('shaft').onclick=()=>{
+    manual();
+    stepIndex=-1;
+    state={...state,stopped:!state.stopped};
+    highlight();
+    display();
+  };
   $('reset').onclick = () => {
     seek(0, false);
     setView('system');
@@ -610,18 +628,25 @@ function step(now) {
         clock = t;
         state = sample(program, t);
         if (view !== phase(t)) setView(phase(t));
-      } else clock += dt;
+      } else if(!state.stopped) clock += dt;
+      flowTime=demo?clock:flowTime+dt;
       dirty = true;
     }
     if (orbit.enableDamping) orbit.update();
     if (dirty) {
       apply(state, clock);
       const rate = rates(state);
-      flow.update(clock, (kind, key) => (key === 'Relief_return' ? rate.relief : rate[kind]));
-      for (const g of gears) g.update();
+      flow.update(flowTime, (kind,key)=>state.stopped && kind!=='air' ? 0 : key==='Relief_return'?rate.relief:rate[kind]);
+      if(view==='engine'){
+        for(const [i,n] of [1,3,2,4].entries()){
+          const t=clock+2-i, phase=((t%4)+4)%4, running=!state.stopped;
+          bank[n-1](t,{air:running,fuel:running,lit:running && phase>=335/180,spark:running && phase>=335/180 && phase<345/180});
+        }
+      }
+      for (const g of gears){g.mesh.visible=!state.stopped;g.update();}
       for (const { mesh, route, base } of routes) {
-        mesh.material.color.copy(base).multiplyScalar(0.11 + 0.89 * (rate[route] ?? 1));
-        if (!selected && stepIndex < 0) mesh.material.emissiveIntensity = 0.18 * (rate[route] ?? 1);
+        mesh.material.color.copy(base).multiplyScalar(0.11 + 0.89 * (state.stopped && route!=='air'?0:rate[route] ?? 1));
+        if (!selected && stepIndex < 0) mesh.material.emissiveIntensity = 0.18 * (state.stopped && route!=='air'?0:rate[route] ?? 1);
       }
       // Oil gives its heat to the cooling air on the way through the core.
       for (const { key, kind, points } of flow.list) {
@@ -718,6 +743,13 @@ async function start() {
     hold: manual,
     handles: grips(),
   });
+  bank=bankGas(root);
+  for(const [mesh,info] of meshes) if(/^Cylinder_(Full|Lower)/.test(info.owner.name)){
+    mesh.material.transparent=true;
+    mesh.material.opacity=.19;
+    mesh.material.depthWrite=false;
+    mesh.castShadow=false;
+  }
   bind();
   resize();
   setView(view);

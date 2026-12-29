@@ -33,6 +33,8 @@ const titles = {
   aircraft: 'DA40-180 Diamond Star',
   cutaway: 'Structure & linkage',
   engine: 'Lycoming IO-360-M1A',
+  intake:'Filter, alternate air & throttle',
+  runners:'Plenum & four cylinders',
   cylinder: 'Intake port & combustion',
   fuel: 'Pumps & selector',
   servo: 'Injection servo',
@@ -49,9 +51,11 @@ const related = {
   cutaway: ['controls', 'aircraft'],
   controls: ['cutaway', 'gear'],
   gear: ['aircraft', 'controls'],
-  engine: ['drive', 'cylinder'],
+  engine: ['drive','intake','runners'],
+  intake:['runners','servo'],
+  runners:['intake','cylinder'],
   drive: ['engine', 'aircraft'],
-  cylinder: ['engine', 'servo'],
+  cylinder: ['intake','runners','servo'],
   servo: ['fuel', 'cylinder'],
   fuel: ['servo', 'cylinder'],
   cockpit: ['deck', 'power'],
@@ -59,10 +63,10 @@ const related = {
   power: ['deck', 'cockpit'],
   monitor: ['cylinder', 'deck'],
 };
-const parent = { servo: 'fuel', gear: 'aircraft', controls: 'cutaway', drive: 'engine', deck: 'cockpit' };
+const parent = { intake:'engine', runners:'engine', servo: 'fuel', gear: 'aircraft', controls: 'cutaway', drive: 'engine', deck: 'cockpit' };
 const btn = (attrs, t) => '<button ' + attrs + '>' + t + '</button>';
 let s = make(),
-  key = 'aircraft',
+  key = ['intake','runners','drive','cylinder'].includes(location.hash.slice(1))?location.hash.slice(1):'aircraft',
   tab = 'Power',
   selected = 1,
   playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -287,11 +291,12 @@ function show(v) {
     .map((a) =>
       btn(
         'data-view="' + a + '"',
-        { drive: 'Propeller', servo: 'Servo', controls: 'Controls', gear: 'Gear', deck: 'Displays' }[a] ||
+        { intake:'Induction', runners:'Runners', drive: 'Propeller', servo: 'Servo', controls: 'Controls', gear: 'Gear', deck: 'Displays' }[a] ||
           views[a],
       ),
     )
     .join('');
+  if(v==='drive') $('options').insertAdjacentHTML('beforeend',btn('id="section"',s.section?'Fit spinner':'Expose hub'));
   if (v === 'monitor') $('options').insertAdjacentHTML('beforeend', btn('id="practice"', 'Oral drills ↗'));
   if (!$('air').hidden) world?.select(v);
 }
@@ -572,7 +577,7 @@ function update(time) {
         cell.style.color = !i.rot ? '#97abbb' : z.j === 2 && !z.burn ? '#ffc2c2' : colors[z.j];
         write(cell.querySelector('span'), label);
       }
-    $('cycleinfo').hidden = key !== 'cylinder';
+    $('cycleinfo').hidden = !['cylinder','runners','intake','drive'].includes(key);
     const valve =
       c.lift < 0.005
         ? 'Both valves closed'
@@ -582,7 +587,10 @@ function update(time) {
             ? 'Exhaust open'
             : 'Both valves closed';
     const plugs = !c.top && !c.bottom ? 'None' : c.top && c.bottom ? 'Both' : c.top ? 'Upper' : 'Lower';
-    write($('cycleinfo'), valve + ' · Plugs ' + plugs + ' · Nozzle ' + (c.feed ? 'flowing' : 'off'));
+    write($('cycleinfo'),key==='drive'?'MTV-12-B/183-59b · '+(11+19*s.blade).toFixed(1)+'° at 75% radius':
+      key==='runners'?(!i.rot||!i.air?'No intake flow':'Intake order  1 · 3 · 2 · 4   /   No. '+order[Math.floor(((s.angle/180)+2)%4)]):
+      key==='intake'?(!i.rot?'Shaft stopped · no suction':!i.air?'Intake blocked':s.alternate?(s.filter?'Alternate air only':'Filtered + alternate air'):'Filtered outside air'):
+      valve + ' · Mags ' + plugs + ' · Nozzle ' + (c.feed ? 'flowing' : 'off'));
     const cause =
       key === 'power' || tab === 'Systems'
         ? i.gen
@@ -642,12 +650,12 @@ const modal = (html) => {
   $('dialog').scrollTop = 0;
   $('dialog').classList.toggle('oral', !!$('oral'));
 };
-$('guide').onclick = () => {
+for(const id of ['guide','labList']) $(id).onclick = () => {
   if (caseActive && !savedDebrief) {
     savedDebrief = document.createDocumentFragment();
     savedDebrief.append(...$('modal').childNodes);
   }
-  modal(document.getElementById('study').innerHTML);
+  modal(document.getElementById(id==='guide'?'study':'labLinks').innerHTML);
 };
 setupPanel();
 const startPractice = practice(modal, (sample, view) => {
@@ -721,6 +729,7 @@ $('drill').onclick = () => {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('button');
   if (!el) return;
+  if(el.id==='section'){s.section=!s.section;show('drive');return;}
   const q = questions[index];
   if (['oralNext', 'retry', 'again'].includes(el.id)) {
     caseActive = false;
@@ -762,7 +771,7 @@ document.addEventListener('click', (e) => {
 tools(tab);
 show(key);
 scene($('air'), (name, role) => {
-  const copy = /camshaft/i.test(name)
+  const copy = key==='drive' && role?.length>40 ? role : /camshaft/i.test(name)
     ? 'One revolution per two crankshaft turns.'
     : /piston/i.test(name)
       ? 'Follows the crank even without combustion when externally driven.'

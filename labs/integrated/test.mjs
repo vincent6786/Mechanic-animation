@@ -294,3 +294,32 @@ test('Every oral snapshot uses the same simulated indications as its model', () 
     if (s.mag === 'OFF') assert(i.wind && !i.live && i.rot);
   }
 });
+
+import {recorder, passage} from './breath.js';
+test('Intake and exhaust only cross their own open valve, clear of the piston',()=>{
+  for(let deg=0;deg<720;deg++){
+    const t=deg/180, x=.065-.14*Math.cos(Math.PI*t);
+    const p=passage(t,x,true,true,true);
+    const flowing=deg>0 && deg<180 || deg>540;
+    assert.equal(p.lift>1e-10,flowing);
+    if(flowing)assert.equal(p.intake,deg<180);
+    assert.ok(p.end<=x);
+    assert.equal(passage(t,x,false,true,true).lift,0);
+    assert.equal(passage(t,x,true,false,true).lift,0);
+  }
+});
+test('A trapped charge survives cutoff and a dead shaft cannot replay combustion',()=>{
+  const sample=recorder();
+  assert.equal(sample(.5,true,true,true).lit,false);
+  assert.equal(sample(1.1,true,true,true).fuel,true);
+  assert.equal(sample(1.7,true,false,true).fuel,true);
+  assert.equal(sample(1.88,true,false,true).spark,true);
+  assert.equal(sample(2.6,true,false,true).lit,true);
+  assert.equal(sample(3.6,true,false,true).lit,true);
+  assert.equal(sample(4.1,true,false,true).fuel,false);
+  assert.equal(sample(6.1,true,false,true).lit,false);
+  assert.deepEqual(sample(6.1,true,true,false),{air:false,fuel:false,lit:false,spark:false});
+  assert.equal(sample(8.1,false,true,true).fuel,false);
+  assert.equal(sample(9.1,false,true,true).fuel,false);
+  assert.equal(sample(10.1,true,true,true).lit,false);
+});

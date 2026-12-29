@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import { motion, sample, rates, phase, presets, branches, closed } from '../web/control.js';
+import { motion, sample, rates, phase, presets, branches, closed, selectExternal, turning } from '../web/control.js';
 import { anchors, layout, links, parts } from '../web/parts.js';
 
 const program = JSON.parse(await readFile('electrical/assets/motion.json', 'utf8'));
@@ -92,3 +92,13 @@ console.log(
   tracks.length,
   'tracks and 769 samples per track.',
 );
+
+for(const src of [0,1,2,3]){
+  const source={...all,src};
+  assert.equal(turning(source),src!==0);
+  selectExternal(source,true);
+  assert.equal(!!rates(source).ext,src===0||src===3);
+  assert.equal(turning(source),src===1||src===2);
+  selectExternal(source,false);
+  assert.equal(turning(source),src===1||src===2);
+}

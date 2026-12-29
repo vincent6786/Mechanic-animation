@@ -73,7 +73,7 @@ export function animator(gltf) {
   function manual(state, clock) {
     const { pitch, signal: e, target } = state;
     const up = 0.06 * Math.sin(15 * rad) * e,
-      dx = 0.067 * Math.sin((pitch - 20.25) * rad),
+      dx = 0.036 * Math.sin((pitch - 20.25) * rad),
       seat = 0.000036 * (target - CRUISE); // the roller sits 55 mm from the lever shaft
     for (const o of drives) {
       switch (o.userData.drive) {
@@ -106,17 +106,17 @@ export function animator(gltf) {
           o.rotation.y = rad * (pitch - 20.25);
           break;
         case 'hubSpring':
-          o.position.x = 0.417 + dx;
-          o.scale.x = (0.062 - dx) / 0.062;
+          o.position.x = 0.222 + dx;
+          o.scale.x = (0.052 - dx) / 0.052;
           break;
         case 'piston':
-          o.position.x = 0.398 + dx;
+          o.position.x = 0.130 + dx;
           break;
         case 'yoke':
           o.position.x = dx;
           break;
         case 'volume':
-          o.scale.x = (0.0495 + dx) / 0.05;
+          o.scale.x = (0.032 + dx) / 0.032;
           break;
         default:
           throw new Error('Unrecognized ' + o.name);

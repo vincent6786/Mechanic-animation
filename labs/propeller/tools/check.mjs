@@ -38,10 +38,10 @@ for (let frame = 0; frame <= 480; frame++) {
   a.baked(t);
   root.updateMatrixWorld();
   for (let n = 1; n <= 3; n++) {
-    const pin = obj('Blade_root_' + n).localToWorld(new Vector3(0, 0.078, 0.067));
+    const pin = obj('Blade_root_' + n).localToWorld(new Vector3(0, 0.047, 0.036));
     near(pin.x, 0.193 + obj('Pitch_yoke').position.x, 0.000003, 'pin ' + n);
   }
-  near(obj('Piston').position.x - 0.398, obj('Pitch_yoke').position.x, 0.000003, 'piston');
+  near(obj('Piston').position.x - 0.130, obj('Pitch_yoke').position.x, 0.000003, 'piston');
   near(st.signal * 180, st.actual - st.target, 0.00001, 'rpm error');
   // The roller of the lever stays on the spring seat.
   const roller = obj('Speed_lever').localToWorld(new Vector3(0.055, 0, 0));

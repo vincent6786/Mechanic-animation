@@ -1,3 +1,5 @@
+let split=false;
+let shell=true;
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -21,7 +23,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kit, renderer, orbit, root, rotor, motion, software;
 let w = 0,
   h = 0,
-  view = 'system',
+  view = ['prop','hub','governor'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'system',
   labels = true,
   spin = false,
   rot = 0,
@@ -60,7 +62,8 @@ function lights() {
   sun(0xaaccff, 0.6, -1, -0.7, 0.2);
 }
 function frame() {
-  const [, center, axis, x, y] = views[view];
+  const [, center, normal, x, y] = views[view];
+  const axis=view==='prop' && split ? [.28,.155,1] : normal;
   const narrow = w < 635;
   const margin = h < 295 ? 61 : h < 450 ? 85 : 99;
   const vertical = Math.max(
@@ -89,6 +92,8 @@ function resize() {
   frame();
 }
 function visible(o) {
+  if (['hub','system','root'].includes(view) && ['Blade_station_2','Slide_station_2'].includes(o.name)) return false;
+  if (mkey(o) === 'spinner' && !shell) return false;
   const layer = parseInt(o.userData.layer);
   if (view === 'system') return layer !== 8;
   if (view === 'governor') return layer <= 4;
@@ -134,6 +139,12 @@ function buildLabels() {
           : '#d5e4ee';
     button.style.setProperty('--tag', color);
     pt.style.fill = color;
+    const pin=name?root.getObjectByName(name):null;
+    const point=V(...pos).multiplyScalar(.001);
+    if(pin && ['spinner','support','backplate'].includes(key)){
+      point.x-=pin.userData.homeX;
+      point.divide(pin.scale);
+    }
     marks.push({
       button,
       path,
@@ -141,7 +152,7 @@ function buildLabels() {
       key,
       side,
       py,
-      pos: V(...pos).multiplyScalar(0.001),
+      pos: point,
       node: name ? root.getObjectByName(name) : null,
     });
   }
@@ -196,7 +207,18 @@ function setView(id) {
   const moved = kit && view !== id;
   if (moved) kit.cut();
   view = id;
-  spin = view === 'prop' && !reduce;
+  const apart=view==='prop' && split;
+  spin = view === 'prop' && !reduce && !apart;
+  $('shell').hidden = $('split').hidden = view !== 'prop';
+  on($('shell'),shell);
+  on($('split'),apart);
+  for(const [name,dx] of [['Spinner_dome',.55],['Front_support',.155],['Rear_bulkhead',-.235]])
+  {
+    const o=rotor.getObjectByName(name);
+    o.userData.homeX??=o.position.x;
+    o.position.x=o.userData.homeX+(apart?dx:0);
+  }
+  layout.prop=apart?[['backplate',-1,.66],['support',1,.29],['spinner',1,.61]]:[[shell?'spinner':'hub',1,.18]];
   $('spin').hidden = view !== 'prop';
   on($('spin'), spin);
   $('viewname').textContent = views[id][0].toUpperCase();
@@ -374,8 +396,23 @@ function bind() {
     on($('label'), labels);
     choose(null);
   };
+  $('split').onclick = () => {
+    split = !split;
+    shell = true;
+    if(split)rot=0;
+    setView('prop');
+  };
+  $('shell').onclick = () => {
+    split=false;
+    const active = spin;
+    shell = !shell;
+    setView('prop');
+    spin = active;
+    on($('spin'), spin);
+  };
   $('spin').onclick = () => {
     spin = !spin;
+    if(spin && demo && !playing){playing=true;playIcon();}
     on($('spin'), spin);
     dirty = true;
   };
@@ -426,7 +463,7 @@ function step(now) {
       advance(state, dt);
       dirty = true;
     }
-    if (view === 'prop' && spin) {
+    if (view === 'prop' && spin && (!demo || playing)) {
       rot = (rot + (1.28 * dt * state.actual) / CRUISE) % (2 * Math.PI);
       dirty = true;
     }
@@ -435,7 +472,7 @@ function step(now) {
       if (demo) motion.baked(t);
       else motion.manual(state, clock);
       rotor.rotation.x = view === 'prop' ? rot : 0;
-      moveOil(state, dt, shown);
+      moveOil(state, demo&&!playing ? 0 : dt, shown);
       kit.render();
       updateLabels();
       display();

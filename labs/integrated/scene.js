@@ -1,7 +1,12 @@
+import {install} from '../propeller/web/install.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
+import intakebytes from '../induction/assets/DA40-Induction.glb';
+import passages from '../induction/assets/motion.json';
+import {motion as airMotion,rates as airRates,around} from '../induction/web/control.js';
+import {bankGas} from './charge.js';
 import bytes from '../aircraft/assets/DA40-180.glb';
 import fuelbytes from '../fuel/assets/DA40-Fuel.glb';
 import curves from '../aircraft/assets/channels.json';
@@ -19,6 +24,8 @@ const load = async (b) =>
     .setMeshoptDecoder(MeshoptDecoder)
     .parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '');
 export const cameras = {
+  intake: [[0,.035,0],[.067,.12,1],1.34,.72],
+  runners: [[0,-.105,1.355],[.045,-1,.29],1.17,.94],
   aircraft: [[0, 1.06, 3.72], [-0.76, 0.5, -1.05], 12.2, 6.8],
   cutaway: [[0, 1, 3.8], [0.14, 1.3, 0.82], 13.4, 8.6],
   engine: [[0, 1.12, 0.69], [0.27, 1.4, -0.49], 1.3, 1.08],
@@ -67,12 +74,28 @@ export async function scene(canvas, onPick) {
   });
   orbit.minZoom = 0.55;
   orbit.maxZoom = 7;
-  const [air, fu] = await Promise.all([load(bytes), load(fuelbytes)]);
+  const [air, fu, induction] = await Promise.all([load(bytes), load(fuelbytes), load(intakebytes)]);
+  const intake=induction.scene;
+  const applyAir=airMotion(intake,passages),volumes=bankGas(intake);
+  const lines=new Streams(intake,passages,(kind,key)=>({type:'air',color:kind==='bay'?0xffad49:0x36c9ff,core:0xf2faff,grow:.39,lines:5,reach:17,period:1.3}));
+  const layers=[], runners=[];
+  intake.traverse(o=>{
+    if(o.userData.layer)layers.push(o);
+    if(!o.isMesh||o.material.isShaderMaterial)return;
+    let owner=o;
+    while(owner&&!owner.userData.layer)owner=owner.parent;
+    if(!owner)return;
+    const m=o.material=o.material.clone();
+    if(/^Cylinder_(Full|Lower)/.test(owner.name)){m.transparent=true;m.opacity=.19;m.depthWrite=false}
+    if(owner.userData.route?.startsWith('runner'))runners.push([m,owner.userData.route]);
+  });
+  world.add(intake);
   const body = air.scene,
     bench = fu.scene,
     airmotion = rig(air, curves),
     pump = motion(bench, program);
   const streams = new Streams(bench, program, look);
+  const pitch=await install(body);
   world.add(body, bench);
   studio(renderer, world, 0.72);
   for (const [c, k, x, y, z] of [
@@ -150,7 +173,12 @@ export async function scene(canvas, onPick) {
     fit();
     const layer = { fuel: 38, cylinder: 37, servo: 36 }[view];
     bench.visible = !!layer;
-    body.visible = !layer;
+    intake.visible = view==='intake'||view==='runners';
+    body.visible = !layer && !intake.visible;
+    for(const o of layers){
+      const n=parseInt(o.userData.layer);
+      o.visible=view==='intake'?n>=61 && n<=63:n===64;
+    }
     for (const o of groups) {
       const n = parseInt(o.userData.layer);
       o.visible =
@@ -205,7 +233,7 @@ export async function scene(canvas, onPick) {
     });
     let h = ray.intersectObjects(list, false)[0]?.object;
     while (h && !h.userData.role) h = h.parent;
-    if (h) onPick(h.name.replaceAll('_', ' '), h.userData.role);
+    if (h) onPick(h.name.replaceAll('_', ' '), h.userData.detail || h.userData.role);
   });
   new ResizeObserver(() => fit(false)).observe(canvas);
   let last = -1,
@@ -217,7 +245,22 @@ export async function scene(canvas, onPick) {
     const a = phase(s, n),
       t = a / 180,
       c = cylinder(s, n, i);
-    if (body.visible) {
+    if (intake.visible){
+      const st={alt:+s.alternate,block:+s.filter,throttle:s.throttle},time=s.angle/180;
+      applyAir(st,time);
+      const q=airRates(st,time);
+      const tint=new T.Color(0x36c9ff).lerp(new T.Color(0xffad49),q.bay/Math.max(.001,q.bay+q.outside));
+      for(const {key,kind} of lines.list){
+        if(kind==='main'||kind.startsWith('runner'))lines.tint(key,tint);
+        const side=passages.paths[key].throat;
+        if(side)lines.warp(key,s.throttle,p=>p.setY(around(side,s.throttle,p.x)));
+      }
+      lines.update(s.time,kind=>!i.rot||!i.air||kind==='charge'||kind==='exhaust'?0:q[kind]??0);
+      for(const [m,k] of runners){m.emissive.copy(tint);m.emissiveIntensity=i.rot?q[k]*.87:0}
+      if(view==='runners')volumes.forEach((fill,k)=>{
+        const z=cylinder(s,k+1,i);fill(z.a/180,{fuel:z.charge,air:z.air,lit:z.burn,spark:z.spark});
+      });
+    } else if (body.visible) {
       for (const k of [
         'pitch',
         'roll',
@@ -245,8 +288,7 @@ export async function scene(canvas, onPick) {
         );
       }
       airmotion.apply();
-      for (let k = 1; k <= 3; k++)
-        body.getObjectByName('MT_blade_' + k).rotation.y = ((s.blade * 17 - 7) * Math.PI) / 180;
+      pitch(s.blade, view==='cutaway'|| (view==='drive' && s.section));
       for (const f of gases) f(s, i, view === 'engine');
       if (view === 'cockpit' && (force || Math.abs(last - s.time) > 0.16)) {
         screens.forEach(({ c, tex }, j) => {
@@ -270,7 +312,8 @@ export async function scene(canvas, onPick) {
         delivery: rate,
       };
       pump(v, view === 'cylinder' ? t : s.angle / 180);
-      if (view === 'cylinder') chamber(t, c.charge, c.burn, i.rot, c.flameTop, c.flameBottom, c.air, c.spark);
+      if (view === 'cylinder') chamber(t, c.charge, c.burn, i.rot, c.flameTop, c.flameBottom, c.air, c.spark,
+        s.alternate?(s.filter?1:.38):0, .19+.81*s.throttle);
       streams.update(s.time, (kind, key) => {
         if (key.startsWith('Bench_')) {
           if (
@@ -284,7 +327,7 @@ export async function scene(canvas, onPick) {
           if (s.mechanical && !i.boost) return 0;
           return rate;
         }
-        if (key.startsWith('Breath_') || kind === 'charge') return i.rot && i.air && c.j === 0 ? c.lift : 0;
+        if (kind === 'charge') return 0; // Only the live poppet paths cross the seat.
         if (kind === 'air') return i.rot && i.air ? 0.19 + 0.81 * s.throttle : 0;
         if (view === 'cylinder' && !c.feed) return 0;
         if (key === 'Port_mist') return rate * (t < 1 ? 1 - c.p : 0.28 + 0.23 * (t - 1));

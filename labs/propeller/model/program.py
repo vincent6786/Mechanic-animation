@@ -7,7 +7,7 @@ DURATION = 20
 # Conventions: X forward toward propeller nose, Z vertical, negative Y toward the viewer.
 GX = -336
 HX = 193
-R = 67
+R = 36
 PIN_MID = 20.25
 VALVE = -96
 LIFT = 60 * sin(radians(15))
@@ -27,8 +27,8 @@ TRUNK = [
     (-133, -41, -9),
     (-111, -41, 0),
     (80, -41, 0),
-    (334, -41, 0),
-    (355, -41, 0),
+    (102, -41, 0),
+    (110, -41, 0),
 ]
 SUPPLY = [
     (-464, -41, -168),

@@ -41,7 +41,7 @@
         <button id="reset" title="Reload the selected setup" aria-label="Reset">↺</button>
       </div>
       <div class="actions">
-        <button id="guide">Guide</button><button class="accent" id="drill">Stage check <span>↗</span></button>
+        <button id="labList">Labs</button><button id="guide">Guide</button><button class="accent" id="drill">Stage check <span>↗</span></button>
       </div>
     </header>
     <main>
@@ -111,7 +111,21 @@
         <div id="feedback"></div>
       </aside>
     </main>
-    <dialog id="dialog">
+    <template id="labLinks">
+  <small>DA40-180 · SYSTEMS</small><h2>Explore the components</h2>
+  <p>Each lab opens in a separate tab with independent controls. Use Next stroke in the two intake views to inspect the cylinder at your own pace.</p>
+  <div class="labGrid">
+    <a target="_blank" rel="noopener" href="./systems/DA40-Induction.html#port">Induction &amp; alternate air ↗<small>Intake valve and cylinder</small></a>
+    <a target="_blank" rel="noopener" href="./systems/DA40-Fuel.html#port">Fuel &amp; injection ↗<small>Nozzle, port and cylinder</small></a>
+    <a target="_blank" rel="noopener" href="./systems/DA40-Propeller.html#prop">MT propeller ↗<small>Spinner and exploded view</small></a>
+    <a target="_blank" rel="noopener" href="./systems/DA40-Propeller-Study.html#hub">Governor &amp; hub ↗<small>Oil, piston and blade pins</small></a>
+    <a target="_blank" rel="noopener" href="./systems/engine.html">IO-360-M1A ↗<small>Four strokes and firing order</small></a>
+    <a target="_blank" rel="noopener" href="./systems/DA40-Oil.html">Oil system ↗<small>Circulation and cooling</small></a>
+    <a target="_blank" rel="noopener" href="./systems/DA40-180.html">Airframe ↗<small>Engine installation</small></a>
+    <a target="_blank" rel="noopener" href="./systems/DA40-Electrical.html">Electrical system ↗<small>Alternator and external power</small></a>
+  </div>
+</template>
+<dialog id="dialog">
       <form method="dialog"><button aria-label="Close" class="close">×</button></form>
       <div id="modal"></div>
     </dialog>

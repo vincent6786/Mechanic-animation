@@ -1,6 +1,6 @@
-import { bench,portGas } from '../../integrated/charge.js'
+import { bench,portGas,bankGas } from '../../integrated/charge.js'
 const shaft=bench('fuel')
-let chamber
+let chamber,bank
 const supplied=()=>fuelled(state) && state.mixture > 0
 shaft.button.onclick=()=>{if(supplied()){shaft.reset(); manual()}}
 import * as T from 'three';
@@ -253,6 +253,7 @@ function setView(id) {
   const moved = kit && view !== id;
   if (moved) kit.cut();
   view = id;
+  $('advance').hidden = view!=='port';
   $('wide').hidden = view !== 'aircraft';
   on($('wide'), wide);
   $('viewname').textContent = (view === 'aircraft' && wide ? 'DA40-180' : views[id][0]).toUpperCase();
@@ -269,7 +270,7 @@ function slider(el, n) {
 }
 function lesson() {
   if (!shaft.state.speed) return ['Shaft stopped',supplied()?'Supply restored. Restart model represents a separate starter input.':'No combustion. The piston, valves and mechanical drive have stopped. Restore the supply, then restart the model.'];
-  if(!supplied())return ['Coasting','Combustion has stopped. The crankshaft is losing speed.'];
+  if(!supplied())return ['Coasting','No new fuel-air charge enters. A trapped charge can complete its cycle as the shaft slows.'];
   const { tank, pump, mixture } = state;
   if (!tank)
     return [
@@ -316,6 +317,8 @@ function lesson() {
       'The flow divider feeds four individual lines. Each ends at a nozzle in a cylinder’s intake port.',
     ];
   if (view === 'port') {
+    const retained=shaft.cycle(clock,supplied());
+    if(!retained.fuel && clock%4>=1)return ['No trapped fuel','Delivery resumed after intake closure. This cylinder must take a fresh charge before it can fire.'];
     const stroke = ['Intake', 'Compression', 'Power', 'Exhaust'][Math.floor(clock % 4)];
     return [
       stroke + ' stroke',
@@ -525,7 +528,7 @@ function grips() {
     set: (v) => {
       if (demo || playing) manual();
       playing = false;
-      clock = v;
+      clock = v; shaft.resetCycle();
       dirty = true;
       playIcon();
       display();
@@ -641,6 +644,11 @@ function bind() {
     on($('label'), labels);
     choose(null);
   };
+  $('advance').onclick=()=>{
+    if(!shaft.state.speed)return;
+    manual();clock=Math.floor(clock+.500001)+.5; playing=false;
+    dirty=true;playIcon();display();
+  };
   $('wide').onclick = () => {
     manual();
     wide = !wide;
@@ -747,12 +755,13 @@ function step(now) {
         t = (t + dt) % program.duration;
         state = sample(program, t);
         // Tour cuts between running examples. Restoring a feed in Manual never restarts the shaft.
-        if(supplied()){shaft.state.speed=1;clock=t;shaft.state.electric+=dt}
+        if(supplied()){if (!shaft.state.speed) shaft.resetCycle();shaft.state.speed=1;clock=t;shaft.state.electric+=dt}
         else clock+=shaft.step(dt,false);
         if (view !== phase(t)) setView(phase(t));
       } else clock += shaft.step(dt,supplied());
       dirty = true;
     }
+    if(playing && state.pump)shaft.state.rotor+=dt;
     if (orbit.enableDamping) orbit.update();
     if (starve(real)) dirty = true;
     for (const key of drains)
@@ -764,8 +773,11 @@ function step(now) {
     if (pour(real, now)) dirty = true;
     if (dirty) {
       const running=!!shaft.state.speed;
-      shaft.show(view==='port',clock,supplied(),demo)
-      apply({...state,delivery:running?undefined:0,electric:shaft.state.electric}, clock, kit.ease);
+      $('advance').disabled=!running;
+      const t1=clock;
+      const charge=shaft.cycle(t1,supplied());
+      shaft.show(view==='port',t1,supplied(),demo,charge)
+      apply({...state,delivery:running?undefined:0,rotorAngle:-7*shaft.state.rotor}, clock, kit.ease);
       for (const [mesh, info] of coloured) {
         const active = info.side === state.tank;
         mesh.material.color.set(active ? 0xd4751d : 0x10616b);
@@ -777,16 +789,16 @@ function step(now) {
       bendSpray(intake);
       flow.update(shaft.state.electric, (kind, key) => {
         if(!running && !key.startsWith('Bench_drain'))return 0;
-        if(key.startsWith('Breath_'))return rate.air*intake;
+        if(kind==='charge')return 0;
         if(!supplied()&&kind!=='air')return 0;
         if (key.startsWith('Bench_')) return benchFlow(key.slice(6));
         if (key === 'Port_mist') return rate.flow ? waiting() : 0;
         if (kind === 'air') return rate.air;
         if (kind === 'left') return state.tank === -1 ? rate.flow : 0;
         if (kind === 'right') return state.tank === 1 ? rate.flow : 0;
-        return kind === 'charge' ? rate.air * intake : rate.flow;
+        return rate.flow;
       });
-      if(view==='port')chamber(clock,supplied()&&running,supplied()&&running,running)
+      if(view==='port')chamber(t1,charge.fuel,charge.lit,running,true,true,charge.air,charge.spark,0,rate.air)
       kit.render();
       updateLabels();
       display();
@@ -876,6 +888,14 @@ async function start() {
   resize();
   setView(view);
   seek(0, playing);
+  if(location.hash==='#port'){
+    manual();
+    clock=.5;
+    setView('port');
+    playing=!reduce;
+    $('rate').value='.5';
+    playIcon();
+  }
   $('loader').hidden = true;
   step(performance.now());
 }

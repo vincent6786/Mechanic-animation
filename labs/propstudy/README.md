@@ -6,9 +6,9 @@ Open DA40-Propeller-Study.html directly in a WebGL 2 browser. The scripts, decod
 
 1. Pause at Overspeed. Trace the amber chevrons from the governor through the crankshaft to the hub. Select Underspeed. At both snapshots the 75% station reads 21°. Look for the change in flyweights, pilot valve and flow direction.
 2. Select On speed and open Pump. Follow the oil in the bypass loop. With the hub port covered, the governor pump can circulate oil back to its inlet. Green oil in the underspeed example traces a different path from the hub to the sump.
-3. Choose Root and run Cycle RPM selection. A lower command initially puts actual RPM above target. The piston moves the yoke. Each offset pin turns its root in the bearing. The command then returns to the reference setting.
+3. Choose Root and run Cycle RPM selection. A lower command initially puts actual RPM above target. The piston moves the blocks. Each offset pin turns its root in the bearing. The command then returns to the reference setting.
 4. In Airflow compare 40% and 90% radius at the same instant. Change TAS and watch how the local relative wind changes. The four blade sections use the twist built into the model.
-5. Run **Run-up check · watch**, then **Run-up check · your turn**. The aircraft stands still, the throttle holds 2,000 RPM and the lever is at HIGH RPM. Pull the lever back until RPM falls by 250 to 500, then push it fully forward, three times. A smaller or larger drop does not count. The first part of the travel changes nothing, because the blades rest on the fine stop.
+5. Run **Run-up check · watch**, then **Run-up check · your turn**. Observe the RPM response as the lever moves and returns. Use the aircraft checklist for acceptance criteria.
 6. In Trends compare Reach fine stop and Reach coarse stop. Look for a persistent RPM error after blade angle stops changing. Freeze the model and open Hub to find the mint travel index.
 7. Compare the three fault cases below. Use Oral for 18 questions with answers. The information icon opens the model guide and source links.
 
@@ -28,11 +28,16 @@ This instructional reconstruction uses the DA40-180 with a Lycoming IO-360-M1A a
 
 The 3D model is schematic. Internal dimensions, retention hardware, blade profile, twist, fastener counts, oil passages, travel index and governor layout are illustrative. The governor is enlarged, the pump and valve are separated for visibility and the shaft is held in cutaway views. The bearing balls and relief valve are static. Moving oil runs highlight the selected path. The bypass may also carry surplus oil when the governor is adjusting pitch. The return spring and centrifugal twisting moment bias the blades toward fine. The displayed control law uses a simplified speed error and pitch rate. It does not integrate actual hydraulic pressures, torsional loads or engine performance.
 
-Overspeed in this viewer means above selected RPM. The red line at 2,700 RPM is the limit for take-off and continuous use with this propeller [UNVERIFIED — check propeller supplement p. 2–3]. The RPM values of the response itself are illustrative. Climb and descent presets vary only true airspeed. The blade-section diagram uses geometric inflow with no induced velocity, slipstream swirl or asymmetric inflow. It cannot predict thrust, stall or aircraft performance. There is no feathering or reverse range, engine damage, system diagnosis or emergency checklist. Use the approved AFM, aircraft equipment records and school procedures for flight or maintenance decisions.
+Overspeed in this viewer means above selected RPM. The training model marks 2,700 RPM per the engine data in the FCTM. The RPM values of the response itself are illustrative. Climb and descent presets vary only true airspeed. The blade-section diagram uses geometric inflow with no induced velocity, slipstream swirl or asymmetric inflow. It cannot predict thrust, stall or aircraft performance. There is no feathering or reverse range, engine damage, system diagnosis or emergency checklist. Use the approved AFM, aircraft equipment records and school procedures for flight or maintenance decisions.
+
+## Propeller inspection
+
+**Explode** separates the rear bulkhead, front support and spinner along the shaft. **Spinner** toggles the dome. **Hub** sections the housing and omits the nearest blade assembly to expose the mechanism. Both propeller labs build from `labs/blender/mtv12.py`. Use `#prop` and `#hub` to open the corresponding views directly.
 
 ## References
 
-- FCTM 1.3 for the propeller of the school's aircraft [UNVERIFIED — check p. 8–9]. The school's operating procedures for the run-up and the RPM settings [UNVERIFIED — check p. 6, 8–10].
+- EVA FCTM Rev. 10 §1.3, pp. 8–9 specifies the MTV-12-B/183-59b, 1.83 m and 11°–30° at 75% radius. The run-up example on p. 167 provides the three cycles at 2,000 RPM. The model counts a drop followed by recovery for study. It does not grade a real run-up.
+- [MT E-124 §§4.1–4.5 and MTV-12-B section](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=102) guides the one-piece aluminum hub, sliding blocks, pins, retention, piston, spring, stop sleeve, nuts and spinner supports. Diamond AMM 6.02.01 Rev. 7, 61-10 and 61-20 describe the shared mechanism on different blade variants. The 59b blade sections, finish, internal dimensions and timing are illustrative.
 - [EASA DA 40 type certificate](https://www.easa.europa.eu/en/downloads/44254/en#page=5) for installation applicability.
 - [MT E-1048, §§3 and 4, especially figure 7](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf#page=19) for the single-acting governor, bypass and oil flow.
 - [MT hydraulic propellers](https://www.mt-propeller.com/mt-us/en/products/propeller-systems/hydraulic-propellers-1085/) for general blade construction, retention and pitch linkage.

@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Electrical.glb';
 import program from '../assets/motion.json';
-import { motion, sample, clamp, phase, rates, presets, branches, closed, extAllowed, colour, way } from './control.js';
+import { motion, sample, clamp, phase, rates, presets, branches, closed, selectExternal, turning, extAllowed, colour, way } from './control.js';
 import { Run } from '../../enginelab/web/runs.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
@@ -413,9 +413,9 @@ function display() {
     stepIndex >= 0
       ? 'POWER PATH  /  ' + (stepIndex + 1) + ' OF 6'
       : (demo ? 'GUIDED TOUR' : 'MANUAL') + '  /  ' + views[view][0].toUpperCase();
-  $('alt').textContent = ['Stopped', 'Online', 'Failed · 0 A', 'Offline'][src];
+  $('alt').textContent = turning(state) ? ['Stopped', 'Online', 'Failed · 0 A', 'Offline'][src] : 'Stopped';
   $('alt').style.color = src === 2 ? '#ff8479' : q.alt ? 'var(--mint)' : '#b4c5d4';
-  $('bat').textContent = q.ext ? 'Standing by' : src === 3 ? 'Depleted' : src === 1 ? 'Charging' : 'Discharging';
+  $('bat').textContent = src === 3 ? 'Depleted' : q.ext ? 'Standing by' : src === 1 ? 'Charging' : 'Discharging';
   for (const k of ['ess', 'main', 'av']) {
     const b = $(k + 'B');
     b.textContent = q[k] ? 'ON' : 'OFF';
@@ -438,6 +438,7 @@ function display() {
   $('iso').title = src === 1 ? 'Choose Fail ALT to explore isolation' : 'Open or close the bus tie';
   $('why').textContent = q.ext
     ? 'Choose a preset to remove external power.'
+    : state.parked ? 'Drive stopped. Choose a new scenario to change the drive state.'
     : src === 1
       ? 'Try Fail ALT with both displays on. Then select ESS BUS.'
       : src === 3
@@ -445,7 +446,7 @@ function display() {
         : iso
           ? 'Essential stays live. Main and Avionics lose their supply.'
           : 'ESS BUS off means the tie is closed. Essential already has power.';
-  const plain = Object.keys(closed).every((k) => !state[k]);
+  const plain = !state.parked && Object.keys(closed).every((k) => !state[k]);
   all('[data-case]').forEach((b) =>
     on(b, plain && presets[+b.dataset.case].join() === [src, av, iso, emg].join()),
   );
@@ -541,7 +542,7 @@ function grips() {
       off: () => !extAllowed(state.src),
       get: () => (rates(state).ext ? 1 : 0),
       pose: () => state,
-      set: (v, done) => done && change({ ext: v }),
+      set: (v, done) => { if(done){manual();selectExternal(state,v);display();} },
     },
     flip(['system'], 'Tie_contact', [0, -17, -74], 'iso', 'Bus tie, opened by the ESS BUS switch', ['Closed', 'Open'], ['tie']),
     flip(['system'], 'avRelay_blade', [84, -8, 0], 'av', 'Avionics relay', ['Open', 'Closed'], ['avRelay']),
@@ -559,7 +560,7 @@ function grips() {
       set: (v, done) => {
         if (!done) return;
         manual();
-        state.src = v;
+        Object.assign(state,{src:v, ext:0, parked:false});
         display();
       },
     },
@@ -602,7 +603,8 @@ function bind() {
   for (const k of ['av', 'iso', 'emg', 'ext'])
     $(k).onclick = () => {
       manual();
-      state[k] = 1 - state[k];
+      if (k==='ext') selectExternal(state,!state.ext);
+      else state[k] = 1 - state[k];
       display();
     };
   all('[data-seek]').forEach((b) => {
@@ -674,7 +676,7 @@ function step(now) {
         if (view !== phase(t)) setView(phase(t));
       } else {
         clock += dt;
-        if (state.src !== 0) angle += dt * 4.8;
+        if (turning(state)) angle += dt * 4.8;
       }
       dirty = true;
     }

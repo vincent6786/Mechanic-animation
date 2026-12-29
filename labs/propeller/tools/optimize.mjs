@@ -27,7 +27,7 @@ const document = await io.read(raw);
 // The medium setting keeps animation channels in floating point. The high
 // preset applies a 12-bit exponential filter to their translation and scale.
 await document.transform(
-  resample({ tolerance: 1e-6 }),
+  resample({ tolerance: 1e-8 }),
   dedup(),
   prune({ keepExtras: true }),
   meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 16, quantizeNormal: 10 }),

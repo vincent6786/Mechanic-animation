@@ -22,59 +22,32 @@ export function runUp(seconds) {
     move = (start, length) => Math.max(0, Math.min(1, (s - cycle * 8 - start) / length));
   return Math.round((2700 - 1100 * (move(0, 1.5) - move(4.2, 1.2))) / 10) * 10;
 }
-// Follows the check. A cycle counts when RPM has fallen by 250 to 500 and has come back.
+// Small deadband only suppresses display jitter. No operational pass/fail thresholds.
 export class RunUp {
-  cycles = 0;
-  low = 2000;
-  last = '';
+  cycles=0;
+  low=2000;
   step(rpm) {
-    this.low = Math.min(this.low, rpm);
-    const fall = 2000 - this.low;
-    if (rpm < 1985 || fall < 40) return;
-    this.last = fall < 250 ? 'short' : fall > 500 ? 'deep' : 'good';
-    if (this.last === 'good') this.cycles++;
-    this.low = 2000;
+    this.low=Math.min(this.low,rpm);
+    if (rpm<1985 || 2000-this.low<40) return;
+    this.cycles++;
+    this.low=2000;
   }
-  text({ target, actual }, shown) {
-    const fall = Math.round((2000 - actual) / 10) * 10,
-      down = 'RPM is down ' + fall + '. ';
-    if (target < 1990) {
-      if (fall < 250)
-        return (
-          'The lever asks for less than 2,000 RPM. Oil goes to the hub and turns the blades coarser. ' +
-          (fall > 0 ? down : '')
-        );
-      if (fall > 500) return down + 'That is more than 500. Push the lever fully forward.';
-      return (
-        down +
-        'That is within 250 to 500. Check manifold pressure, RPM and oil pressure' +
-        (shown ? '.' : ', then push the lever fully forward.')
-      );
-    }
-    if (actual < 1985)
-      return 'The lever is forward again. Oil leaves the hub, the blades turn finer and RPM comes back.';
-    if (target < 2690)
-      return 'No change yet. The lever still asks for more than 2,000 RPM, so the blades stay on the fine stop.';
-    if (this.cycles >= 3)
-      return 'Three cycles done and RPM is back at 2,000. Leave the lever at HIGH RPM. Next: throttle to idle, then 1,000 RPM.';
-    const note = {
-      short: 'That drop was below 250 and does not count. ',
-      deep: 'That drop was above 500 and does not count. ',
-    };
-    return (
-      (note[this.last] ?? 'The throttle holds 2,000 RPM. The blades rest on the fine stop. ') +
-      (shown ? 'Watch the blue lever.' : 'Pull the blue lever back until RPM falls by 250 to 500.')
-    );
+  text({target,actual},shown) {
+    if (target<1990) return 'Coarsening the blades loads the engine. RPM drop in this demonstration is '+Math.max(0,Math.round(2000-actual))+'.';
+    if (actual<1985) return 'Oil leaves the hub. The blades turn finer and RPM recovers.';
+    if (target<2690) return 'The selected speed is above the available RPM. The blades rest on the fine stop.';
+    if (this.cycles>=3) return 'Three cycles done. The lever is back at HIGH RPM. Use the applicable checklist for the actual check.';
+    return 'Fine stop. '+(shown?'Watch the blue lever.':'Move the lever back and forward to see the RPM response.');
   }
 }
 const questions = [
   [
-    'Which RPM do you select for take-off, climb, cruise and landing?',
-    'HIGH RPM for take-off: 2,700. The school sets 2,400 at 1,000 ft above the ground and uses 1,800 to 2,400 in cruise. Before landing the lever goes to HIGH RPM again. School procedures [UNVERIFIED — check p.87 to 94].',
+    'What does the blue lever control in the governing range?',
+    'It sets the desired RPM by changing speeder spring preload. The governor adjusts oil flow to vary blade pitch as load or power changes.',
   ],
   [
-    'What do you do with the RPM lever in the run-up, and what do you look for?',
-    'At 2,000 RPM the lever comes back until RPM has fallen by at most 500, then goes fully forward. Three times. School procedures [UNVERIFIED — check p.86]. RPM must fall and come back. Manifold pressure rises a little, oil pressure dips a little, and no oil may leak. It shows that the governor moves the blades and brings warm oil into the hub. The AFM wants a drop of at least 250 [UNVERIFIED — check p.4A-22].',
+    'Why cycle the propeller during the run-up?',
+    'The change in RPM demonstrates pitch response and circulates oil through the hub. The school example uses three cycles at 2,000 RPM and returns to HIGH RPM. See EVA FCTM Rev. 10 p. 167. The simulated drop is illustrative.',
   ],
   [
     'Why does nothing happen during the first part of the lever travel in the run-up?',
@@ -82,7 +55,7 @@ const questions = [
   ],
   [
     'Engine oil pressure is lost in flight. What do the blades and the tachometer do?',
-    'The return spring and the twisting force turn the blades toward fine pitch. RPM rises and can pass the 2,700 limit. Set RPM with the throttle, and follow the steps for low oil pressure. School procedures [UNVERIFIED — check p.10, 14]. This propeller does not feather.',
+    'Without hub pressure the spring and centrifugal twisting moment bias this propeller toward fine pitch. RPM can rise if power or airspeed is sufficient. Refer to the applicable AFM for procedures.',
   ],
   [
     'Both cases show a constant RPM number. How can you tell what is happening?',
@@ -99,7 +72,7 @@ const questions = [
   ],
   [
     'Power increases while selected RPM stays fixed. Trace the correction.',
-    'RPM starts to rise. Flyweights move out and lift the pilot valve. Pump oil enters the hub through the crankshaft. The piston and yoke turn the blades coarser. Increased load brings RPM back down within the governing range.',
+    'RPM starts to rise. Flyweights move out and lift the pilot valve. Pump oil enters the hub through the crankshaft. The piston and sliding blocks turn the blades coarser. Increased load brings RPM back down within the governing range.',
   ],
   [
     'Why might both snapshots show 21° while the oil flows in opposite directions?',
@@ -131,7 +104,7 @@ const questions = [
   ],
   [
     'How can a straight piston stroke turn three blades?',
-    'A common yoke moves three offset pins. Each pin acts at a radius from the blade pitch axis. The resulting torque turns each root within its bearing.',
+    'The piston moves three sliding blocks against offset pins. Each pin acts at a radius from the blade pitch axis. The resulting torque turns each root within its bearing.',
   ],
   [
     'Is blade angle the same as angle of attack?',

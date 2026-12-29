@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "blender")]
 from parts import *
+from mtv12 import propeller
 from program import *
 
 OUT = ROOT / "build"
@@ -62,13 +63,13 @@ def pose(o, d, t, f):
         o.rotation_euler.z = radians(pitch - PIN_MID)
         keys = ["rotation_euler"]
     if d in ("yoke", "piston", "hubSpring"):
-        o.location.x = U * ({"yoke": 0, "piston": 398, "hubSpring": 417}[d] + shift)
+        o.location.x = U * ({"yoke": 0, "piston": 130, "hubSpring": 222}[d] + shift)
         keys = ["location"]
         if d == "hubSpring":
-            o.scale.x = (62 - shift) / 62
+            o.scale.x = (52 - shift) / 52
             keys.append("scale")
     if d == "volume":
-        o.scale.x = (49.5 + shift) / 50
+        o.scale.x = (32 + shift) / 32
         keys = ["scale"]
     if d == "flow":
         direction = 1 if o["path"] == "Pressure" else -1

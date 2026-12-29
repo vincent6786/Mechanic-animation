@@ -17,9 +17,9 @@ def verify(actual, expected, name):
 
 for t, pitch, signal in [(0, 18, 0), (4, 21, 1), (6, 24, 0), (10, 21, -1), (12, 18, 0), (17, 13, 0)]:
     s.frame_set(1 + t * 24)
-    x = 0.067 * sin(radians(pitch - 20.25))
+    x = 0.036 * sin(radians(pitch - 20.25))
     lift = 0.060 * sin(radians(15)) * signal
-    verify(s.objects["Piston"].location.x, 0.398 + x, "piston")
+    verify(s.objects["Piston"].location.x, 0.130 + x, "piston")
     verify(s.objects["Pitch_yoke"].location.x, x, "yoke")
     verify(s.objects["Valve_stem"].location.z, lift, "pilot valve")
     verify(s.objects["Speeder_spring"].location.z, 0.115 + lift, "spring seat")

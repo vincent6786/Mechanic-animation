@@ -343,6 +343,9 @@ def engine():
     for n, s, y, fire in CYLINDERS:
         move(conrod(n, s), "crank", "rod" + str(n))
         move(piston(n, s), "piston", "piston" + str(n))
+        # Keep each rod and piston on its own crank journal when the X/Z motion is baked.
+        for member in DRIVEN[-2:]:
+            member.location.y = y * U
         head(n, s, y)
         for o in list(bpy.context.scene.objects):
             if o.get("layer") not in (SHELL, FIXED):
