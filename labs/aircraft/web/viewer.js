@@ -1,3 +1,5 @@
+import {installGear} from '../../landing/web/airframe.js';
+import {limit as casterLimit} from '../../landing/web/physics.js';
 import {install} from '../../propeller/web/install.js';
 let setPitch;
 import {engineGas} from '../../integrated/charge.js'
@@ -481,7 +483,7 @@ function format(key, n) {
     case 'flaps':
       return deg(n * 42);
     case 'caster':
-      return center('L ' + deg(n * 33), 'R ' + deg(n * 33));
+      return center('L ' + deg(n * casterLimit), 'R ' + deg(n * casterLimit));
     case 'engine':
       return deg(n * 720);
     case 'selector':
@@ -723,11 +725,15 @@ function loop(now) {
     if (!playing && manual && (motor || rolling)) {
       if (!canRun())motor=false;
       if (motor) model.set('engine', (model.times.engine + dt) % SECONDS);
-      if (rolling)
+      if (rolling) {
+        const {brakeL,brakeR}=model.values;
+        const roll=1-(brakeL+brakeR)/2;
         for (const side of ['L', 'R', 'N']) {
-          const k = 'wheel' + side;
-          model.set(k, (model.times[k] + dt * (1 - (model.values['brake' + side] || 0))) % SECONDS);
+          const k='wheel'+side;
+          const rate=side==='N'?roll:1-model.values['brake'+side];
+          model.set(k, (model.times[k]+dt*rate)%SECONDS);
         }
+      }
       redraw = true;
     }
     if (orbit.enableDamping) orbit.update();
@@ -849,7 +855,7 @@ function grips() {
       range: [-1, 3], // OFF lies past RIGHT, outside the demonstration
       stops: [-1, 1, 3],
     }),
-    lever(['gear'], 'ground', 'Caster_fork', 'caster', 'Nose fork', [0, -200, 0]),
+    lever(['gear'], 'ground', 'Caster_fork', 'caster', 'Nose fork', [0, -110, -209]),
   ];
 }
 // Zoom to part for a perspective camera: the kit's own version assumes an orthographic one.
@@ -925,7 +931,13 @@ async function start() {
     .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
   root = gltf.scene;
   model = rig(gltf, curves);
-  if(!lesson)setPitch=await install(root);
+  if(!lesson){
+    setPitch=await install(root);
+    installGear(root,model,curves,()=>({
+      visible:mode==='exterior'||mode==='gear'||(mode==='cutaway'&&filters.cutaway!=='fuel'),
+      fair:mode==='exterior'||(mode==='gear'&&filters.gear==='covered')
+    }));
+  }
   scene.add(root);
   orbit = new OrbitControls(camera, canvas);
   orbit.minDistance = 0.095;

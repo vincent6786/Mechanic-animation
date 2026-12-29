@@ -1,3 +1,4 @@
+import {gearModel} from '../landing/web/model.js';
 import {install} from '../propeller/web/install.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -96,7 +97,8 @@ export async function scene(canvas, onPick) {
     pump = motion(bench, program);
   const streams = new Streams(bench, program, look);
   const pitch=await install(body);
-  world.add(body, bench);
+  const undercarriage = gearModel();
+  world.add(body, bench, undercarriage.root);
   studio(renderer, world, 0.72);
   for (const [c, k, x, y, z] of [
     [0xfff0de, 1.85, -3, 8, -4],
@@ -171,6 +173,7 @@ export async function scene(canvas, onPick) {
   function select(key) {
     view = key;
     fit();
+    undercarriage.root.visible=['aircraft','controls','cutaway','gear'].includes(view);
     const layer = { fuel: 38, cylinder: 37, servo: 36 }[view];
     bench.visible = !!layer;
     intake.visible = view==='intake'||view==='runners';
@@ -199,6 +202,7 @@ export async function scene(canvas, onPick) {
                       : view === 'gear'
                         ? n === 22
                         : false;
+      if (n === 22 || n === 23) o.visible=false; // replaced by the shared ATA 32 model
       if (n === 26 && (view === 'drive' || view === 'engine')) o.visible = o.name === 'Lycoming_IO_360_M1A';
     }
     tanks.length = 0;
@@ -233,7 +237,7 @@ export async function scene(canvas, onPick) {
     });
     let h = ray.intersectObjects(list, false)[0]?.object;
     while (h && !h.userData.role) h = h.parent;
-    if (h) onPick(h.name.replaceAll('_', ' '), h.userData.detail || h.userData.role);
+    if (h) onPick(h.userData.part?h.userData.role:h.name.replaceAll('_', ' '), h.userData.detail || h.userData.role);
   });
   new ResizeObserver(() => fit(false)).observe(canvas);
   let last = -1,
@@ -242,6 +246,11 @@ export async function scene(canvas, onPick) {
     if (!view || (!dirty && !force && s.time === prevTime)) return;
     dirty = false;
     prevTime = s.time;
+    // This console models static ground / airborne state. Rolling has its own timebase in the gear lab.
+    if(undercarriage.root.visible)undercarriage.pose({
+      load:s.flight?[0,0,0]:[.55,.55,.55],angle:[0,0,0],
+      pressure:[s.brakeL,s.brakeR],caster:0,defect:'none'
+    },'overview',0,view==='aircraft');
     const a = phase(s, n),
       t = a / 180,
       c = cylinder(s, n, i);

@@ -214,6 +214,17 @@ window.sheets={
    ['Before taxiing',[SCHOOL,'p.83'],['Flaps UP, T/O, LDG, T/O. Compare the light with the flaps']],
    ['Before take-off',[SCHOOL,'p.85 to 86'],['Flaps and trim at T/O','Controls free, and each one moves the right way']]],
   fails:[['Flaps do not move, or the light is wrong',[SCHOOL,'p.54'],['Look at the flaps themselves','Stay in the white arc','Try all three switch positions','Only UP or T/O works: 60 to 76 KIAS for your mass, flat approach with power','LDG works: land normally']]]},
+ landing:{
+  limits:[
+   ['Static geometry at normal load',[MAINT,'06-00-00 p.4'],[['Track','2.97 m'],['Wheelbase','1.68 m'],['Example tires','6.00-6 main, 5.00-5 nose. Verify installed configuration.']]],
+   ['Free-castering fork',[MAINT,'32-20-00 p.1'],[['Stops','30° left and right of center']]],
+   ['Tire pressure in AMM Rev. 7',[MAINT,'12-10-00 p.11'],[['Main','2.5 bar (36 psi)'],['Nose','2.0 bar (29 psi)']]]],
+  checks:[
+   ['Tire inspection',[MAINT,'12-10-00 p.11'],['Look at the tread and sidewalls','Compare the slip marks on the tire and rim']],
+   ['Trace the load paths',[MAINT,'32-10-00 and 32-20-00'],['Main axle to steel spring and the two mounts','Nose fork to swinging tube, elastomer pack and engine mount']]],
+  fails:[
+   ['Shimmy',[MAINT,'32-20-00'],['Low swivel friction is one possible cause. The fork can oscillate while rolling.']],
+   ['Loss of one brake',[MAINT,'32-40-00 p.6'],['Between the master cylinders, the copilot can lose braking on that side while the pilot retains it.','Downstream of the pilot master, a leak can affect both seats on that side.']]]},
  brakes:{
   limits:[
    ['Brakes',[MAINT,'32-40-00 p.3 to 4'],[['Fluid','MIL-H-5606A, red'],['Circuits','2, one for each main wheel'],['Reservoirs','on the copilot master cylinders']]],

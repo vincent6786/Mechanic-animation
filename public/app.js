@@ -24,6 +24,7 @@ const icons={
  controls:'M10 3h4a1 1 0 0 1 1 1v4a3 3 0 0 1-6 0V4a1 1 0 0 1 1-1Zm2 8v5m-6 5a6 5 0 0 1 12 0Z',
  electrical:'M13 2.5 5.5 13.500H12l-1 8 7.5-11H12l1-8Z',
  avionics:'M3 5h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm2.5 9 4-4 3 3 2-2 4 4M8 21h8',
+ landing:'M4 3h16M12 3v5l-6 6m6-6 6 6M3 15a3 3 0 1 1 6 0v3a3 3 0 1 1-6 0ZM15 15a3 3 0 1 1 6 0v3a3 3 0 1 1-6 0Z',
  brakes:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5.500a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM16.5 6.5 14.6 9.600m2.9 8-2.4-2.8',
  cabin:'M3 8.500h11a2.75 2.75 0 1 0-2.7-3.300M3 12.500h15.500a2.6 2.6 0 1 1-2.5 3.300M3 16.500h7.500a2.4 2.4 0 1 1-2.3 3'
 }
@@ -49,6 +50,7 @@ const systems=[
  ['pitot','Pitot-Static System','Avionics','Pressure lines, blockages and instrument faults','Pitot-Static','','ADC altimeter airspeed VSI blockage climb descent standby instruments static port alternate static probe heat drain water trap hose filter breaker PITOT OFF PITOT FAIL'],
  ['aircraft','DA40-180 Airframe','Airframe','Explore the complete aircraft in 3D','180','aircraft.webp','diamond landing gear cockpit canopy wings tail door seats spar ribs undercarriage'],
  ['controls','Flight Controls','Airframe','Ailerons, elevator, rudder, flaps and trim','Flight-Controls','','primary secondary flaps linkages stick push rod bellcrank cable pedals trim wheel'],
+ ['landing','Landing Gear','Airframe','Flex the main legs and inspect the nose fork, wheels and brakes','Landing-Gear','','undercarriage suspension touchdown strut leaf spring shock absorber elastomer shimmy tire tyre fairing caster brakes wheel bearings ATA 32'],
  ['brakes','Brake System','Airframe','Toe brakes, calipers and parking brake','Brakes','','wheel hydraulics pedal master cylinder caliper disc piston parking valve taxi differential'],
  ['cabin','Cabin Heat, Ventilation & CO','Airframe','Trace airflow and a muffler leak','Cabin','cabin.webp','carbon monoxide cabin heat exhaust fresh air ventilation defrost heat valve exchanger'],
  ['aero','Aerodynamics Lab','Aerodynamics','10 experiments and 26 student flight cases','Aerodynamics','aerodynamics.webp','student flight cases loading arm flare baggage CG balance pitch stability boundary layer laminar turbulent flow separation angle of attack AOA left turning tendencies torque gyroscopic precession spiraling slipstream P-factor adverse yaw aileron rudder coordination stall spin autorotation load factor steep turns forward slip sideslip crosswind CG center of gravity stability ground effect wingtip vortices induced drag float power curves reversed command best glide endurance'],
@@ -76,6 +78,7 @@ const views={
  pitot:{system:'System',probe:'Probe',traps:'Water traps',instruments:'Instruments'},
  aircraft:{exterior:'Exterior',cutaway:'Cutaway',cockpit:'Cockpit',engine:'Engine',gear:'Gear'},
  controls:{aircraft:'Aircraft',path:'Control path',cockpit:'Cockpit',linkage:'Linkage',surface:'Surface'},
+ landing:{overview:'Overview',main:'Main gear',nose:'Nose gear',pack:'Spring pack',wheel:'Wheel',brake:'Disc brake',taxi:'Taxi'},
  brakes:{system:'Circuit',master:'Pedal',disc:'Caliper',taxi:'Taxi',park:'Parking'},
  cabin:{whole:'Cabin',valves:'Heat',vents:'Vents',muff:'Exchanger',plan:'Diagram'},
  aero:{flow:'Airflow',prop:'Left turn',spin:'Stall & spin',ground:'Ground effect',yaw:'Adverse yaw',slip:'Slips',side:'Side stability',cg:'Stability',load:'Load factor',power:'Power & drag'},
@@ -84,7 +87,7 @@ const views={
 const groups=[
  ['Powerplant','Air, fuel, spark and oil become thrust',['engine','starting','induction','fuel','ignition','oil','cooling','drive','propeller','governor']],
  ['Electrical and avionics','Power, sensors and displays',['electrical','g1000','architecture','pitot']],
- ['Airframe','Structure, controls, brakes and cabin air',['aircraft','controls','brakes','cabin']],
+ ['Airframe','Structure, controls, landing gear, brakes and cabin air',['aircraft','controls','landing','brakes','cabin']],
  ['In flight','Forces and instrument navigation',['aero','nav']]
 ]
 // Which system works with which, and why.
@@ -103,9 +106,10 @@ const related={
  g1000:{architecture:'Where the data comes from',electrical:'Buses behind the displays',nav:'Fly on instruments'},
  architecture:{g1000:'See it on the displays',pitot:'Source of the air data'},
  pitot:{architecture:'From the probe to the display',g1000:'Faults on the PFD'},
- aircraft:{controls:'How the surfaces move',brakes:'Wheels and brakes'},
+ aircraft:{controls:'How the surfaces move',landing:'How the gear carries loads',brakes:'Wheel braking'},
  controls:{aero:'What the surfaces do in the air',brakes:'The other job of the pedals'},
- brakes:{controls:'The same pedals move the rudder',aircraft:'The landing gear'},
+ landing:{brakes:'Trace the two brake circuits',aircraft:'Gear on the airframe'},
+ brakes:{controls:'The same pedals move the rudder',landing:'Main and nose gear'},
  cabin:{cooling:'The exhaust and its heat exchanger'},
  aero:{controls:'How the surfaces move',propeller:'Blade angle and thrust'},
  nav:{g1000:'The complete panel',pitot:'Source of airspeed and altitude'}
@@ -130,8 +134,8 @@ const map=[
  {id:'avionics',name:'Avionics',color:'#7fdcff',labs:['g1000','architecture','pitot','nav'],
   text:'Two displays show data from separate sensor units. The heated probe under the left wing supplies pitot and static pressure.',
   link:{'G1000 displays':'g1000','Pitot-static probe':'pitot/probe'}},
- {id:'brakes',name:'Brakes',color:'#ff8c80',labs:['brakes'],
-  text:'Toe pedals push fluid to a disc brake on each main wheel. The parking valve holds that pressure.',
+ {id:'brakes',name:'Gear & brakes',color:'#ff8c80',labs:['brakes','landing'],
+  text:'The nose fork casters freely. Toe pedals pressurize the two main wheel brakes independently.',
   link:{'Toe pedals':'brakes/master','Parking valve':'brakes/park','Disc brake':'brakes/disc'}},
  {id:'cabin',name:'Cabin air',color:'#ffab78',labs:['cabin'],
   text:'Fresh air enters below the left wing root. Air around the exhaust muffler becomes cabin heat, so a leak there can carry carbon monoxide inside.',

@@ -91,7 +91,7 @@ export const notes = {
   ],
   ground: [
     'FIXED LANDING GEAR',
-    'The nosewheel casters freely. The two toe brakes act on the main wheels independently. Drag the caster slider to pivot the fork.',
+    'The nosewheel casters freely. The two toe brakes act on the main wheels independently. The slider demonstrates free caster through ±30°. Open the Landing Gear lab for ground contact and load transfer.',
   ],
   cabin: [
     'CABIN ACCESS',

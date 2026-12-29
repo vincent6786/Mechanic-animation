@@ -3,11 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { copyFile } from 'node:fs/promises';
 const run = (file) => execFileSync(process.execPath, [file], { stdio: 'inherit' });
 run('integrated/test.mjs');
-for (const dir of ['', 'aircraft/', 'fuel/', 'induction/', 'oil/', 'propeller/', 'propstudy/', 'electrical/']) {
+for (const dir of ['', 'aircraft/', 'fuel/', 'induction/', 'oil/', 'propeller/', 'propstudy/', 'electrical/', 'landing/']) {
   run(dir + 'tools/' + (['', 'aircraft/'].includes(dir) ? 'verify' : 'check') + '.mjs');
   run(dir + 'tools/build.mjs');
 }
 run('integrated/build.mjs');
-for (const name of ['engine', 'DA40-180', 'DA40-Fuel', 'DA40-Induction', 'DA40-Oil', 'DA40-Propeller', 'DA40-Propeller-Study', 'DA40-Electrical'])
+for (const name of ['engine', 'DA40-180', 'DA40-Fuel', 'DA40-Induction', 'DA40-Oil', 'DA40-Propeller', 'DA40-Propeller-Study', 'DA40-Electrical', 'DA40-Landing-Gear'])
   await copyFile('dist/' + name + '.html', '../public/systems/' + name + '.html');
 await copyFile('dist/DA40-Integrated.html', '../public/integrated.html');

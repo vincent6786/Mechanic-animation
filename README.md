@@ -2,9 +2,15 @@
 
 This standalone branch contains a static Vercel project. The entry point is public/index.html. Select the Other framework preset and public output directory. No installation, secrets, external data service or build command is required.
 
-Run python3 check.py to verify all 20 module files, 15 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
+Run python3 check.py to verify all 21 module files, 16 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
+
+## Landing gear
+
+Open `#lab/landing` in the portal or `integrated.html#gear` in the integrated simulator. Ground contact, steering and brake cases run independently in the gear lab. The Airframe view uses the same mesh for its caster, fairings and wheel controls. The integrated view shares the geometry, static loading and toe brake movement. It has no wheel speed input. Reference stations and assembly descriptions come from Diamond AMM 6.02.01 Rev. 7, chapters 06, 12 and 32, and DA 40 AFM 6.01.01-E §7.5. Motion, detailed geometry and relative indications are educational approximations.
+
+From `labs` after installing the locked dependencies, run `node landing/tools/check.mjs`, then `node integrated/publish.mjs` for the HTML pages. For the download run `node landing/tools/export.mjs` and `blender -b --factory-startup --python-exit-code 1 -P landing/tools/import.py`. The archive contains the exposed gear with an animated touchdown and braking sequence.
 
 ## Home page
 

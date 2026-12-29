@@ -20,9 +20,9 @@ for page in (root/'systems').glob('*.html'):
 print('Verified manufacturer references and simulator source domains.')
 source=(root/'app.js').read_text()
 rows=re.findall(r"^ \['([^']+)','[^']*','([^']+)','[^']*','([^']+)','([^']*)','[^']*'\]",source,re.M)
-assert len(rows)==len(set(r[0] for r in rows))==20
-assert len(list((root/'systems').glob('*.html')))==20
-assert len(list((root/'models').glob('*.zip')))==15
+assert len(rows)==len(set(r[0] for r in rows))==21
+assert len(list((root/'systems').glob('*.html')))==21
+assert len(list((root/'models').glob('*.zip')))==16
 assert len(list((root/'films').glob('*.mp4')))==4
 for id,cat,base,img in rows:
  name=base if base=='engine' else 'DA40-'+base
@@ -50,4 +50,4 @@ for id,cat,base,img in rows:
  if id=='nav':shown=set(re.findall(r"'(\w+)'",page.split('const topics=[')[1].split(']')[0]))
  assert shown<=names[id],(id,shown-names[id])
  if id in ['aero','nav']:assert shown==names[id],id
-print('Verified 20 system pages, all thumbnails, 15 model sets and 4 film paths.')
+print('Verified 21 system pages, all thumbnails, 16 model sets and 4 film paths.')

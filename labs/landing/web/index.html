@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1622">
+<title>DA40-180 · Landing gear</title><style>/*STYLES*/</style></head>
+<body>
+<header>
+<div class="brand"><svg width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 31L17 15H31L42 31M24 15V6M19 6H29"/><rect x="3" y="28" width="8" height="14" rx="4"/><rect x="37" y="28" width="8" height="14" rx="4"/><rect x="20" y="21" width="8" height="12" rx="4"/></svg><div><small>DA40-180 &nbsp;/&nbsp; ATA 32</small><h1>Landing gear</h1></div></div>
+<nav aria-label="Model view">
+<button data-view="overview">Overview</button><button data-view="main">Main gear</button><button data-view="nose">Nose gear</button><button data-view="pack">Spring pack</button><button data-view="wheel">Wheel</button><button data-view="brake">Disc brake</button><button data-view="taxi">Taxi</button>
+</nav>
+<div class="utility"><button id="oral">Stage check ↗</button><button id="guide" aria-label="Guide and references" title="Guide and references">ⓘ</button></div>
+</header>
+<main>
+<section id="scene">
+<div id="stage"><canvas id="model" aria-label="Interactive three-dimensional DA40 landing gear"></canvas>
+<div id="top"><small id="viewname"></small><div class="row"><button id="fair">Fairings</button><button id="cut" hidden>Section</button><button id="split" hidden>Explode</button><button id="label" aria-pressed="true">Labels</button></div></div>
+<svg id="lines"></svg><div id="tags"></div>
+<div id="bottom"><span>Drag to orbit · Select a part to inspect</span><div class="row"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="home" aria-label="Reset camera" title="Reset camera">⌖</button></div></div>
+<div id="loader">Assembling landing gear…</div></div>
+<section id="caption"><div><small id="ref"></small><h2 id="state"></h2><p id="note"></p></div><button id="dismiss" hidden aria-label="Clear selection">×</button></section>
+</section>
+<aside>
+<div class="heading"><small>Study setup</small><button id="reset">Reset</button></div>
+<div class="segments" id="modes"><button data-case="park">Static</button><button data-case="taxi">Taxi</button><button data-case="land">Landing</button><button data-case="flight">Flight</button></div>
+<div id="stageStatus"><b id="phase"></b><span id="movement"></span></div>
+<div id="readings"><div><small>Left main</small><b></b><i></i></div><div><small>Nose</small><b></b><i></i></div><div><small>Right main</small><b></b><i></i></div></div>
+<div class="block"><label for="load">Vertical load <output id="loadval"></output></label><input id="load" type="range" min="0" max="100" value="55">
+<label for="bias">Load bias <output id="biasval"></output></label><input id="bias" type="range" min="-60" max="60" value="0">
+</div>
+<div class="block"><div class="heading"><small>Toe brakes</small><div id="seats" class="segments"><button data-seat="0" aria-pressed="true">Pilot</button><button data-seat="1">Copilot</button></div></div>
+<div class="dual"><div><label for="left">Left <output id="leftval"></output></label><input id="left" type="range" min="0" max="100" value="0"></div><div><label for="right">Right <output id="rightval"></output></label><input id="right" type="range" min="0" max="100" value="0"></div></div>
+<div class="row equal"><button id="both">Press both</button><button id="feet">Feet off</button></div>
+<div class="heading park"><label>Parking valve</label><div class="segments"><button id="release">Release</button><button id="lock">Lock</button></div></div>
+<div class="output"><span>Caliper pressure</span><b id="pressure"></b></div></div>
+<div class="block"><label for="fault">Inspection case</label><select id="fault"><option value="none">Normal system</option><option value="upstream">Left leak · between seats</option><option value="leak">Left leak · after pilot master</option><option value="shimmy">Nose shimmy · low friction</option><option value="creep">Left tire · slip marks offset</option></select>
+<p id="hint"></p></div>
+</aside>
+</main>
+<footer><button id="play" aria-label="Pause"></button><button id="replay" title="Restart this setup" aria-label="Restart this setup">↻</button><div id="foottext"><b id="run">Ground model</b><small>Illustrative motion</small></div><div id="timeline"><i></i><div><button data-time="0.4">Approach</button><button data-time="1.65">Mains</button><button data-time="3.4">Nose</button><button data-time="4.9">Rollout</button></div></div><div id="facts"></div><select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select></footer>
+<dialog id="dialog"><button id="close" aria-label="Close">×</button><div id="content"></div></dialog>
+<template id="info"><small>DA40-180 · IO-360-M1A</small><h2>Landing gear study guide</h2>
+<p>Choose Landing to see main gear contact, nose settling and wheel spin-up. Select a phase on the timeline to freeze a fresh landing there with the current load and centered controls. Pause or slow the motion, then change views. Switch to Static to inspect compression. Vertical load and bias are relative inputs. The three bars show relative compression on a teaching scale.</p>
+<h3>What to trace</h3>
+<p><b>Main gear.</b> Start at the tire and follow the upward reaction through the axle, leaf, outer saddle and inner mounting. Explode separates the mount hardware. In Flight, the hanging leg reverses the mount reactions.</p>
+<p><b>Nose gear.</b> Compare two independent pivots. Pitch motion at the fuselage compresses the spring pack. A separate lower pivot permits caster. In Spring pack choose Explode to separate the elements. Spacer thickness stays constant.</p>
+<p><b>Wheel and brake.</b> Use Section to remove the tire casing and expose the tube. Explode separates the hub components and hides the tube. Choose Disc brake to isolate the inboard brake and move the left toe input. Choose Pad gap for a close look at how both linings move in. Release gaps are enlarged.</p>
+<p><b>Taxi.</b> Compare a light left input with equal inputs. Taxi supplies a small illustrative forward force, independent of engine controls. The fork follows the rolling ground path. The caster stops are ±30°. Each copilot master feeds the corresponding pilot master, then the parking valve and main caliper. Pressure from both seats can combine. The display adds relative commands up to full scale. The left leak demonstrations mirror the right-side examples on AMM 32-40-00 p. 6. Feet off resets both seats’ pedal inputs. Release opens the parking valve. A retained pressure can outlast pedal input. This model omits long-term leakage.</p>
+<h3>Configuration and source boundaries</h3>
+<p>Diamond DA 40 AFM 6.01.01-E §7.5, p. 7-10, publicly available Rev. 5 section. Fixed gear, wheel fairings, hydraulic braking and parking principle. Check the approved AFM and supplements for your actual airplane.</p>
+<p>Diamond AMM 6.02.01 Rev. 7, 06-00-00 p. 4 gives 2.97 m track and 1.68 m wheelbase at typical static load. The illustration represents one 6.00-6 main and 5.00-5 nose tire installation. Other main tire options depend on gear configuration. Section 12-10-00 p. 11 lists 2.5 bar (36 psi) for the mains and 2.0 bar (29 psi) for the nose. Check the full circumference for cuts and friction damage. The AMM calls for shop maintenance if the slip marks are misaligned. Confirm applicability before use.</p>
+<p>32-00-00 covers the complete system. 32-10-00 Figs. 1–2 cover the main mounts and axle. 32-20-00 Figs. 1–2 cover the nose assembly and Lycoming spring pack. 32-40-00 Figs. 1–5 cover the wheels, brake circuit, master cylinders, caliper and parking valve.</p>
+<p>32-40-00 p. 6 gives conflicting lever directions. This simulation uses valve states only. The lever cannot create pressure. Consult the applicable AFM and checklist for operation.</p>
+<p>EVA FCTM Rev. 10 §2.9.5 covers differential braking and rudder. The landing demonstration follows the main-wheel-first example. This isolated model omits aerodynamic rudder forces, tire skid, brake heat, long-term leakage and engine thrust calculations. Exact component shapes, clearances, pressures, load, motion, contact timing and decay rates are illustrative. No procedural or maintenance approval.</p>
+<a href="https://partners.diamondaircraft.com/s/technical-publications" target="_blank" rel="noopener">Diamond Technical Publications ↗</a></template>
+<script>/*SCRIPT*/</script></body></html>

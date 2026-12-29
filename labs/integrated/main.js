@@ -66,7 +66,7 @@ const related = {
 const parent = { intake:'engine', runners:'engine', servo: 'fuel', gear: 'aircraft', controls: 'cutaway', drive: 'engine', deck: 'cockpit' };
 const btn = (attrs, t) => '<button ' + attrs + '>' + t + '</button>';
 let s = make(),
-  key = ['intake','runners','drive','cylinder'].includes(location.hash.slice(1))?location.hash.slice(1):'aircraft',
+  key = ['intake','runners','drive','cylinder','gear'].includes(location.hash.slice(1))?location.hash.slice(1):'aircraft',
   tab = 'Power',
   selected = 1,
   playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -296,6 +296,7 @@ function show(v) {
       ),
     )
     .join('');
+  if(v==='gear') $('options').insertAdjacentHTML('beforeend','<a target="_blank" rel="noopener" style="color:#67e6d5;font-size:12px;align-self:center;padding:6px" href="./systems/DA40-Landing-Gear.html">Gear lab ↗</a>');
   if(v==='drive') $('options').insertAdjacentHTML('beforeend',btn('id="section"',s.section?'Fit spinner':'Expose hub'));
   if (v === 'monitor') $('options').insertAdjacentHTML('beforeend', btn('id="practice"', 'Oral drills ↗'));
   if (!$('air').hidden) world?.select(v);

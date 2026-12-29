@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, library, numbers, flight, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, library, numbers, landing, flight, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
@@ -51,7 +51,7 @@ const parts={
   await p.waitForSelector('#tour[aria-pressed=false]')
  },
  async library({p}){
-  assert.equal(await p.locator('.card').count(),20)
+  assert.equal(await p.locator('.card').count(),21)
   assert.equal(await p.locator('.group').count(),4)
   await p.keyboard.press('/')
   await p.keyboard.type('gascolator')
@@ -74,7 +74,7 @@ const parts={
   await p.click('.save')
   assert.match(await p.textContent('#cards'),/No saved systems yet/)
   await p.click('nav [data-page=resources]')
-  assert.equal(await p.locator('.file').count(),20)
+  assert.equal(await p.locator('.file').count(),21)
   assert.equal(await p.locator('#movies button').count(),4)
   await p.click('#movies button')
   assert(await p.isVisible('#movie video'))
@@ -83,7 +83,7 @@ const parts={
   for(const [saved,seen] of [['{}','{"oil":null}'],['5','{"oil":[1,5]}'],['"oil"','"x"'],['["oil","none"]','[]']]){
    await p.evaluate(([a,b])=>{localStorage.setItem('da40:saved',a);localStorage.setItem('da40:seen',b);location.hash=''},[saved,seen])
    await p.reload()
-   assert.equal(await p.locator('.card').count(),20)
+   assert.equal(await p.locator('.card').count(),21)
   }
   assert.equal(await p.textContent('#savedCount'),'1')
  },
@@ -201,7 +201,7 @@ const parts={
   await lab(p,'Oil System')
   assert.equal(await p.isVisible('#facts'),false)
   await p.click('#return')
-  assert.equal(await p.locator('.card').count(),20)
+  assert.equal(await p.locator('.card').count(),21)
   assert.equal(await p.isVisible('[data-page=numbers]'),false)
  },
  async frame({p,base}){
@@ -230,7 +230,7 @@ const parts={
   await p.waitForSelector('#switcher[open]')
   await p.keyboard.type('caliper')
   assert.equal(await p.getAttribute('#choices a','href'),'#lab/brakes')
-  await p.fill('#find','taxi')
+  await p.fill('#find','brake system taxi')
   await p.keyboard.press('ArrowDown')
   await p.keyboard.press('ArrowDown')
   await p.keyboard.press('Enter')
@@ -257,10 +257,42 @@ const parts={
   await p.waitForFunction(()=>!document.querySelector('iframe'))
   assert.equal(await p.evaluate(()=>document.activeElement.hash),'#lab/controls')
   assert.match(await p.textContent('#resume'),/Flight Controls/)
-  assert.match(await p.textContent('#progress'),/4 of 20/)
+  assert.match(await p.textContent('#progress'),/4 of 21/)
   await p.click('#help')
   await p.click('#forget')
   assert.equal(await p.isVisible('#resume'),false)
+ },
+ async landing({p,base}){
+  await p.goto(base+'#lab/landing/pack')
+  await lab(p,'Landing Gear')
+  const frame=p.frameLocator('#stage iframe')
+  await frame.locator('[data-view="pack"][aria-pressed="true"]').waitFor()
+  await frame.locator('#split').click()
+  assert.equal(await frame.locator('#split').getAttribute('aria-pressed'),'true')
+  await frame.locator('[data-view="main"]').click()
+  await p.waitForURL('**/#lab/landing/main')
+  await p.goto(base+'#lab/landing/brake')
+  await frame.locator('[data-view="brake"][aria-pressed="true"]').waitFor()
+  await frame.locator('[data-case="park"]').click()
+  const pressure=async()=> (await frame.locator('#pressure').textContent()).split(/\s+/).join(' ')
+  for(const id of ['both','lock','feet'])await frame.locator('#'+id).click()
+  assert.equal(await pressure(),'L 100% R 100%')
+  await frame.locator('#release').click()
+  assert.equal(await pressure(),'L 0% R 0%')
+  await frame.locator('#fault').selectOption('upstream')
+  await frame.locator('[data-seat="1"]').click()
+  await frame.locator('#both').click()
+  assert.equal(await pressure(),'L 0% R 100%')
+  await frame.locator('[data-seat="0"]').click()
+  await frame.locator('#both').click()
+  assert.equal(await pressure(),'L 100% R 100%')
+  await frame.locator('#fault').selectOption('leak')
+  assert.equal(await pressure(),'L 0% R 100%')
+  await frame.locator('[data-case="land"]').click()
+  await frame.locator('[data-time="1.65"]').click()
+  assert.equal(await frame.locator('#phase').textContent(),'Mains in contact')
+  await frame.locator('[data-time="3.4"]').click()
+  assert.equal(await frame.locator('#phase').textContent(),'Rollout')
  },
  // One flight: the steps lead through the labs, and the panel beside the lab says what to try.
  async flight({p,base}){
