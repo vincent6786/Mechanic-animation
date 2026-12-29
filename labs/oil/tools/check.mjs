@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { Matrix4, Vector3 } from 'three';
+import { Pockets } from '../../kit/flow.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { motion, sample, rates, phase } from '../web/control.js';
-import { anchors, layout, links, parts } from '../web/parts.js';
+import { anchors, layout, links, parts, views } from '../web/parts.js';
 
 const program = JSON.parse(await readFile('oil/assets/motion.json', 'utf8'));
 const bytes = await readFile('oil/assets/DA40-Oil.glb');
@@ -28,6 +30,18 @@ for (const marks of Object.values(layout))
     if (node) assert.ok(root.getObjectByName(node), node);
     assert.ok(parts[links[key] || key], key);
   }
+// Before the first pose, no unscaled gas cylinder can cover the circuit.
+const charges = [];
+root.traverse(o => {
+  if (o.isMesh && o.material.isShaderMaterial && o.material.uniforms.orientation) charges.push(o);
+});
+assert.equal(charges.length, 4);
+const visibleCharges = () => {
+  const found = [];
+  root.traverseVisible(o => { if (charges.includes(o)) found.push(o); });
+  return found;
+};
+assert.equal(visibleCharges().length, 0);
 const tracks = clip.tracks.map((track) => {
   assert.ok(track.values.every(Number.isFinite), track.name);
   const [name, property] = track.name.split('.');
@@ -39,6 +53,15 @@ for (let i = 0; i <= 672; i++) {
   const t = i / 24;
   const st = sample(program, t);
   apply(st, t);
+  // Check both ends of each fill against its own moving piston and fixed head.
+  for (const [k, body] of charges.entries()) {
+    const piston = root.getObjectByName('Piston_' + (k + 1));
+    const crown = Math.abs(piston.position.x) + .051;
+    assert.equal(body.scale.x, .063);
+    assert.equal(body.scale.z, .063);
+    assert.ok(Math.abs(body.position.x - body.scale.y / 2 - crown) < 1e-6);
+    assert.ok(Math.abs(body.position.x + body.scale.y / 2 - .31438) < 1e-6);
+  }
   for (const { obj, property, interp } of tracks) {
     if (obj.userData.drive === 'flow' && i % 2) continue;
     const a = interp.evaluate(Math.fround(t));
@@ -85,3 +108,42 @@ console.log(
 
 for(const block of [true,false])for(const w of [0,.5,1])
   assert.deepEqual(rates({w,block,a:.73,stopped:true}),{core:0,short:0,air:.73,relief:0,exchange:0});
+
+
+// Exercise the full tour including the first Circuit frame and return from Engine.
+const layers = [];
+root.traverse(o => { if (o.userData.layer) layers.push(o); });
+for (const t of [0, 3.99, 4, 8, 14, 21, 25, 0]) {
+  const view = phase(t);
+  for (const node of layers) node.visible = views[view][5].includes(parseInt(node.userData.layer));
+  apply(sample(program, t), t);
+  const visible = visibleCharges();
+  assert.equal(visible.length, ['system','engine'].includes(view) ? 4 : 0, view);
+  assert.equal(root.getObjectByName('Pump_mount').visible, view === 'pump');
+}
+apply({ ...sample(program, 0), stopped: true }, 0);
+for (const body of charges) {
+  for (const key of ['hot','rich','air','flash']) assert.equal(body.material.uniforms[key].value, 0);
+}
+
+// A front-on view must show circulating oil only around the outside of the gears.
+for (const [side, turn, phaseOffset] of [['left',1,0], ['right',-1,Math.PI / 12]]) {
+  const gear = root.getObjectByName('53_' + side + '_gear');
+  const pockets = new Pockets(gear, {teeth:12, tip:95, root:65.6, depth:53,
+    phase:phaseOffset, from:180, to:0, turn});
+  const m = new Matrix4(), scale = new Vector3();
+  for (let frame=0; frame<48; frame++) {
+    const time = frame/24;
+    apply(sample(program, time), time);
+    pockets.update();
+    for (let k=0; k<12; k++) {
+      const angle = phaseOffset + (k+.5)*Math.PI/6 - gear.rotation.z;
+      const outer = -turn * Math.sin(angle);
+      pockets.mesh.getMatrixAt(k,m);
+      scale.setFromMatrixScale(m);
+      if (outer > .3) assert.ok(scale.x > .99 && scale.y > .99);
+      if (outer < -.3) assert.ok(scale.x < .001 && scale.y < .001);
+    }
+  }
+}
+console.log('Oil circuit, bore boundaries, pump isolation, shutoff and two gear rotations passed.');

@@ -144,10 +144,10 @@ export class Desk {
   }
 
   // Keeps the old picture on top for a moment while the new view settles behind it.
-  cut() {
+  cut({ fade = true } = {}) {
     this.back = null;
     this.run = null;
-    if (this.reduce || !this.look.on || !this.ready) return;
+    if (!fade || this.reduce || !this.look.on || !this.ready) return;
     const old = this.stage.querySelector('.kit-fade');
     old?.remove();
     const c = Object.assign(document.createElement('canvas'), {

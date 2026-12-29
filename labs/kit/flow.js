@@ -398,6 +398,7 @@ export class Pockets {
     const full = Math.PI * 2,
       pitch = full / teeth,
       p = [];
+    this.midRadius = (tip + root) * 0.0005;
     this.span = (((turn * (to - from) * Math.PI) / 180) % full + full) % full;
     // Outline of one space, from the root of the gap to the casing.
     for (const [u, r] of [[-0.13, root + 0.5], [0.13, root + 0.5], [0.33, tip], [0.36, tip * 1.035], [0, tip * 1.05], [-0.36, tip * 1.035], [-0.33, tip]])
@@ -417,14 +418,18 @@ export class Pockets {
   }
   update() {
     const full = Math.PI * 2;
+    // Wrap on the inactive side so a pocket can empty smoothly at the outlet.
+    const start = (full - this.span) / 2;
     for (let i = 0; i < this.teeth; i++) {
       const u = this.phase + ((i + 0.5) * full) / this.teeth,
         w = u - this.gear.rotation.z,
-        s = (((this.turn * (w - this.from)) % full) + full * 1.5) % full - full / 2,
+        s = (((this.turn * (w - this.from)) % full) + full + start) % full - start,
         a = Math.max(0, Math.min(1, (s + 0.22) / 0.4)),
         b = Math.max(0, Math.min(1, (this.span + 0.2 - s) / 0.4)),
         k = Math.max(0.0001, a * a * (3 - 2 * a) * b * b * (3 - 2 * b));
-      this.m.makeRotationZ(-u).multiply(this.s.makeScale(1, 1, k));
+      // Reducing only depth left a bright full-size face between the meshing teeth.
+      this.s.makeScale(k, k, k).setPosition(0, this.midRadius * (1 - k), 0);
+      this.m.makeRotationZ(-u).multiply(this.s);
       this.mesh.setMatrixAt(i, this.m);
     }
     this.mesh.instanceMatrix.needsUpdate = true;

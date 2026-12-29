@@ -6,6 +6,8 @@ import * as T from 'three';
 import { wrap, colors, cylinder } from './state.js';
 export function gas(root, port = true) {
   const group = new T.Group();
+  // A unit cylinder is only a template. Show it after fill() sizes it to the bore.
+  group.visible = false;
   root.add(group);
   const mat = new T.ShaderMaterial({
     uniforms: {

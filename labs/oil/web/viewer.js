@@ -1,5 +1,3 @@
-import { bankGas } from '../../integrated/charge.js';
-let bank, flowTime=0;
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -31,6 +29,7 @@ let demo = true,
   playing = !reduce,
   t = 0,
   clock = 0,
+  flowTime = 0,
   state = sample(program, 0),
   pausedToRead = false;
 const routes = [],
@@ -198,7 +197,8 @@ function updateLabels() {
 }
 function setView(id) {
   const moved = kit && view !== id;
-  if (moved) kit.cut();
+  // A snapshot of the circuit must never cover the new close-up's labels.
+  if (moved) kit.cut({ fade: false });
   stepIndex = -1;
   view = id;
 
@@ -637,12 +637,6 @@ function step(now) {
       apply(state, clock);
       const rate = rates(state);
       flow.update(flowTime, (kind,key)=>state.stopped && kind!=='air' ? 0 : key==='Relief_return'?rate.relief:rate[kind]);
-      if(view==='engine'){
-        for(const [i,n] of [1,3,2,4].entries()){
-          const t=clock+2-i, phase=((t%4)+4)%4, running=!state.stopped;
-          bank[n-1](t,{air:running,fuel:running,lit:running && phase>=335/180,spark:running && phase>=335/180 && phase<345/180});
-        }
-      }
       for (const g of gears){g.mesh.visible=!state.stopped;g.update();}
       for (const { mesh, route, base } of routes) {
         mesh.material.color.copy(base).multiplyScalar(0.11 + 0.89 * (state.stopped && route!=='air'?0:rate[route] ?? 1));
@@ -686,7 +680,6 @@ async function start() {
     .parseAsync(binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength), '');
   root = g.scene;
   scene.add(root);
-  apply = motion(root, program);
   flow = new Streams(root, program, style);
   // The pump in the circuit is the detailed pump at 0.52 scale.
   for (const [layer, k] of [[51, 0.52], [53, 1]])
@@ -743,7 +736,8 @@ async function start() {
     hold: manual,
     handles: grips(),
   });
-  bank=bankGas(root);
+  // Mount procedural fills after registering selectable hardware and its materials.
+  apply = motion(root, program);
   for(const [mesh,info] of meshes) if(/^Cylinder_(Full|Lower)/.test(info.owner.name)){
     mesh.material.transparent=true;
     mesh.material.opacity=.19;
@@ -752,8 +746,15 @@ async function start() {
   }
   bind();
   resize();
-  setView(view);
-  seek(0, playing);
+  const requested = location.hash.slice(1);
+  if (requested !== 'system' && Object.hasOwn(views, requested)) {
+    demo = false;
+    setView(requested);
+    display();
+  } else {
+    setView(view);
+    seek(0, playing);
+  }
   $('loader').hidden = true;
   step(performance.now());
 }

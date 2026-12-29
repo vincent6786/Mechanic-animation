@@ -128,11 +128,11 @@ export function attach(o) {
       if (list && card) requestAnimationFrame(() => desk.clear(card, list));
       return look.focus(list);
     },
-    cut() {
+    cut(options) {
       desk.endFind();
       // A chart view draws no 3D picture, so the handles of the view before would stay on top of it.
       hands.update(false);
-      desk.cut();
+      desk.cut(options);
     },
     arrive: () => desk.arrive(),
     home: () => desk.home(),

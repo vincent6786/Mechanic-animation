@@ -1,3 +1,6 @@
+import { bankGas } from '../../integrated/charge.js';
+import { order, wrap } from '../../integrated/state.js';
+
 // Relative inputs drive the illustration. No calculated pressures or temperatures.
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(x, a));
 export function sample(program, t) {
@@ -38,6 +41,7 @@ export function motion(root, program) {
     else if (drive) parts.push(o);
   });
   for (const o of parts) o.userData.home = o.position.clone();
+  const bank = bankGas(root);
   return function apply(st, t) {
     const { w, block } = st,
       flow = rates(st);
@@ -62,6 +66,18 @@ export function motion(root, program) {
           o.rotation.set(0, 0, -Math.asin((s * z) / 193));
         } else o.position.x = (x + s * Math.sqrt(193 ** 2 - z ** 2)) * 0.001;
       } else throw Error('Unknown motion ' + d);
+    }
+    // Circuit and Engine share the same crankcase. Always move the gas boundary
+    // after the pistons, including the first frame, scrubbing and hand rotation.
+    for (const [index, n] of order.entries()) {
+      const time = t + 2 - index;
+      const phase = wrap(time, 4);
+      const running = !st.stopped;
+      bank[n - 1](time, {
+        air: running, fuel: running,
+        lit: running && phase >= 335 / 180,
+        spark: running && phase >= 335 / 180 && phase < 345 / 180,
+      });
     }
     for (const [o, path] of markers) {
       if (!o.visible) continue;
