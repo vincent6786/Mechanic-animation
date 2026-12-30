@@ -20,15 +20,20 @@ for page in (root/'systems').glob('*.html'):
 print('Verified manufacturer references and simulator source domains.')
 source=(root/'app.js').read_text()
 rows=re.findall(r"^ \['([^']+)','[^']*','([^']+)','[^']*','([^']+)','([^']*)','[^']*'\]",source,re.M)
-assert len(rows)==len(set(r[0] for r in rows))==21
-assert len(list((root/'systems').glob('*.html')))==21
+assert len(rows)==len(set(r[0] for r in rows))==20
+# A redirect keeps the old standalone propeller URL working.
+pages={p.stem for p in (root/'systems').glob('*.html')}
+canonical={r[2] if r[2]=='engine' else 'DA40-'+r[2] for r in rows}
+assert pages==canonical|{'DA40-Propeller'}
+assert 'location.replace("DA40-Propeller-Study.html"' in (root/'systems/DA40-Propeller.html').read_text()
+assert 'propeller' in [r[0] for r in rows] and 'governor' not in [r[0] for r in rows]
 assert len(list((root/'models').glob('*.zip')))==16
 assert len(list((root/'films').glob('*.mp4')))==4
 for id,cat,base,img in rows:
  name=base if base=='engine' else 'DA40-'+base
  assert (root/'systems'/(name+'.html')).is_file(),id
  assert (root/'images'/(img or name+'.webp')).is_file(),id
- if id in ['controls','electrical','ignition','governor']:
+ if id in ['controls','electrical','ignition','propeller']:
   assert (root/'films'/(name+'.mp4')).is_file()
  if id in ['nav','aero','architecture','g1000','starting']:continue
  if base=='engine':name='IO-360-M1A'
@@ -50,4 +55,4 @@ for id,cat,base,img in rows:
  if id=='nav':shown=set(re.findall(r"'(\w+)'",page.split('const topics=[')[1].split(']')[0]))
  assert shown<=names[id],(id,shown-names[id])
  if id in ['aero','nav']:assert shown==names[id],id
-print('Verified 21 system pages, all thumbnails, 16 model sets and 4 film paths.')
+print('Verified 20 system pages and one legacy redirect, all thumbnails, 16 model sets and 4 film paths.')

@@ -42,8 +42,7 @@ const systems=[
  ['oil','Oil System','Engine','Pump, cooler, bypass, filter and return','Oil','','lubrication pressure temperature sump screen gallery vernatherm relief valve filter dipstick'],
  ['cooling','Engine Cooling & Exhaust','Engine','Baffles, cylinder fins and exhaust flow','Cooling','cooling.webp','baffle plenum CHT cooling shroud muffler exhaust oil cooler inlet cowling'],
  ['drive','Starter & Combustion','Engine','Starter drive, detonation and preignition','Engine-Lab','','pre-ignition solenoid pinion ring gear knock flame'],
- ['propeller','Constant-Speed Propeller','Propeller','Spinner, blade pitch and hub linkage','Propeller','prop.webp','rpm hub oil prop pitch lever coarse fine'],
- ['governor','Propeller Governor','Propeller','Flyweights, oil pump, run-up and faults','Propeller-Study','','rpm constant speed flyweights hub pilot valve speeder spring gear pump piston feathering run-up'],
+ ['propeller','Propeller & Governor','Propeller','Blade pitch, oil flow, RPM control and faults','Propeller-Study','prop.webp','constant speed flyweights hub pilot valve oil pressure speeder spring gear pump piston blade pitch angle rpm lever coarse fine spinner control run-up windmill jam trends'],
  ['electrical','Electrical System','Electrical','Battery, alternator, buses and failures','Electrical','','G1000 PFD MFD failure generator voltage essential bus main bus avionics bus circuit breaker relay master switch emergency battery standby'],
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.webp','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
@@ -70,8 +69,7 @@ const views={
  oil:{system:'Circuit',pump:'Pump',valve:'Bypass',core:'Cooler',engine:'Engine'},
  cooling:{whole:'Cooling',inlets:'Inlets',seals:'Baffles',pipes:'Exhaust',muff:'Exchanger',plan:'Diagram'},
  drive:{engine:'Engine',cut:'Cutaway',train:'Valve train',starter:'Starter',mesh:'Pinion',fire:'Combustion'},
- propeller:{system:'Cutaway',governor:'Governor',hub:'Hub',prop:'Propeller'},
- governor:{system:'Cutaway',governor:'Governor',pump:'Pump',hub:'Hub',root:'Root',prop:'Propeller',air:'Airflow',trend:'Trends'},
+ propeller:{system:'Overview',prop:'Propeller',hub:'Hub',root:'Blade root',governor:'Governor',pump:'Oil pump',air:'Airflow',trend:'Trends'},
  electrical:{system:'Buses',panel:'G1000',loads:'Equipment',standby:'Standby'},
  g1000:{both:'Cockpit',primary:'PFD',multi:'MFD',dials:'Standby instruments',presets:'Flight presets'},
  architecture:{heading:'Heading loss',gps:'GPS loss',airdata:'GPS and air data',eis:'Engine data loss',pfdoff:'PFD dark',mfdoff:'MFD dark',sensor:'One engine value lost',quiz:'What failed?'},
@@ -85,7 +83,7 @@ const views={
  nav:{vor:'VOR',hsi:'HSI',ils:'ILS',gps:'GPS',hold:'Holding',arc:'Arc',track:'Intercept',wind:'Wind',compass:'Compass'}
 }
 const groups=[
- ['Powerplant','Air, fuel, spark and oil become thrust',['engine','starting','induction','fuel','ignition','oil','cooling','drive','propeller','governor']],
+ ['Powerplant','Air, fuel, spark and oil become thrust',['engine','starting','induction','fuel','ignition','oil','cooling','drive','propeller']],
  ['Electrical and avionics','Power, sensors and displays',['electrical','g1000','architecture','pitot']],
  ['Airframe','Structure, controls, landing gear, brakes and cabin air',['aircraft','controls','landing','brakes','cabin']],
  ['In flight','Forces and instrument navigation',['aero','nav']]
@@ -97,11 +95,10 @@ const related={
  induction:{fuel:'The servo measures this air',engine:'Where the air burns'},
  fuel:{induction:'Airflow sets the fuel flow',starting:'Priming and flooded starts',electrical:'Power for the electric pump'},
  ignition:{starting:'Magnetos during the start',drive:'Detonation and preignition'},
- oil:{governor:'Engine oil moves the blades',cooling:'Air for the oil cooler'},
+ oil:{propeller:'Engine oil moves the blades',cooling:'Air for the oil cooler'},
  cooling:{oil:'The oil cooler',cabin:'Heat from the muffler'},
  drive:{starting:'The start procedure',ignition:'Where the spark comes from'},
- propeller:{governor:'Inside the governor',oil:'Where the oil comes from',aero:'Left-turning tendencies'},
- governor:{propeller:'The complete propeller',oil:'Where the oil comes from'},
+ propeller:{oil:'Where the oil comes from',engine:'Where shaft power comes from',aero:'Blade angle and thrust'},
  electrical:{g1000:'Failures on the displays',architecture:'Units behind the displays',starting:'Power for the starter'},
  g1000:{architecture:'Where the data comes from',electrical:'Buses behind the displays',nav:'Fly on instruments'},
  architecture:{g1000:'See it on the displays',pitot:'Source of the air data'},
@@ -119,9 +116,9 @@ const map=[
  {id:'engine',name:'Engine',color:'#ff9d76',labs:['engine','induction','ignition','oil','cooling','starting','drive'],
   text:'Four cylinders turn air, fuel and spark into power. Oil lubricates the moving parts and carries heat away.',
   link:{'Rocker cover':'engine',Magnetos:'ignition/mag',Crankcase:'engine','Oil sump':'oil'}},
- {id:'propeller',name:'Propeller',color:'#9dbcff',labs:['propeller','governor'],
+ {id:'propeller',name:'Propeller',color:'#9dbcff',labs:['propeller'],
   text:'The lever sets RPM. The governor sends engine oil to the hub to change the blade angle and hold that RPM.',
-  link:{Blade:'propeller/prop','Hub and spinner':'propeller/hub','RPM lever':'governor/governor'}},
+  link:{Blade:'propeller/prop','Hub and spinner':'propeller/hub','RPM lever':'propeller/governor'}},
  {id:'fuel',name:'Fuel',color:'#ffc257',labs:['fuel'],
   text:'Each wing holds one tank. Fuel flows through the selector, gascolator and pumps to the servo, which meters it for the four nozzles.',
   link:{'Right tank':'fuel/aircraft','Left tank':'fuel/aircraft',Selector:'fuel/supply',Gascolator:'fuel/supply','Electric pump':'fuel/supply','Fuel servo':'fuel/servo'}},
@@ -151,8 +148,12 @@ const categories=['All systems','Engine','Propeller','Airframe','Avionics','Elec
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('da40:'+key))??fallback}catch{return fallback}}
 const store=(key,val)=>{try{localStorage.setItem('da40:'+key,JSON.stringify(val))}catch{}}
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
-const kept=read('saved',[]),opened=read('seen',{})
-let saved=new Set(Array.isArray(kept)?kept.filter(id=>byId(id)):[]),mode=read('view','grid'),category=0,page='hangar',current=null,returnPage='hangar',previousScroll=0
+const kept=read('saved',[]),opened=read('seen',{})??{}
+const canonical=id=>id==='governor'?'propeller':id
+// Preserve the newest view from either old entry without counting two visits.
+if(Number.isFinite(opened.governor?.[0])&&(!Number.isFinite(opened.propeller?.[0])||opened.governor[0]>opened.propeller[0]))
+ opened.propeller=[opened.governor[0],opened.governor[1]||'governor']
+let saved=new Set(Array.isArray(kept)?kept.map(canonical).filter(id=>byId(id)):[]),mode=read('view','grid'),category=0,page='hangar',current=null,returnPage='hangar',previousScroll=0
 // Labs opened in this browser: id → [time, last view]. Entries that make no sense are dropped.
 let seen=Object.fromEntries(Object.entries(opened).filter(([id,v])=>byId(id)&&Number.isFinite(v?.[0])).map(([id,[time,view]])=>[id,[time,typeof view==='string'?view:'']]))
 // Lessons may carry a case number, as in aero/flow/2.
@@ -670,6 +671,10 @@ function load(s,topic){
 // The address that route() has seen last.
 let routed=''
 function route(){
+ if(/^#lab\/governor(?:\/|$)/.test(location.hash)){
+  const requested=location.hash.split('/')[2]
+  history.replaceState(null,'','#lab/propeller/'+(Object.hasOwn(views.propeller,requested)?requested:'governor'))
+ }
  routed=location.hash
  const hash=routed.slice(1)
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
@@ -813,7 +818,7 @@ function shortcut(e){
 document.addEventListener('keydown',shortcut)
 
 // ------------------------------------------------------------------ resources
-for(const id of ['controls','electrical','ignition','governor']){
+for(const id of ['controls','electrical','ignition','propeller']){
  const s=byId(id)
  const btn=document.createElement('button')
  btn.innerHTML=art(s)+'<span>'+icon('play')+s.name+'</span>'
@@ -828,7 +833,7 @@ for(const id of ['controls','electrical','ignition','governor']){
 }
 $('movie').onclose=()=>{const v=$('movie').querySelector('video');v.pause();v.removeAttribute('src');v.load()}
 const dl=(href,label,name)=>'<a href="'+href+'" download aria-label="Download '+name+' '+label+'">'+icon('download')+label+'</a>'
-$('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(html(s),'HTML',s.name)+(s.model?dl('models/'+s.model+'.zip','Model ZIP',s.name):'')+'</div>').join('')
+$('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(html(s),'HTML',s.name)+(s.model?dl('models/'+s.model+'.zip',s.id==='propeller'?'Reference model ZIP':'Model ZIP',s.name):'')+'</div>').join('')
 
 // ------------------------------------------------------------------ share
 let clearNotice

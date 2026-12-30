@@ -2,7 +2,7 @@
 
 This standalone branch contains a static Vercel project. The entry point is public/index.html. Select the Other framework preset and public output directory. No installation, secrets, external data service or build command is required.
 
-Run python3 check.py to verify all 21 module files, 16 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
+Run python3 check.py to verify all 20 labs and one compatibility redirect, 16 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
 
@@ -86,3 +86,6 @@ Open `#lab/nav` from the classroom site. Topics are `vor`, `hsi`, `ils`, `gps`, 
 The viewer is an independent ground aid using the VORs around Mather at their FAA positions, a training localizer, level terrain, a simplified point-mass model, and the school DA40's equipment: two bearing pointers (BRG1: NAV1, GPS, ADF; BRG2: NAV2, GPS, ADF), ADF fitted and no DME. The bearing windows show GPS distance. TRN 365 is a training NDB, not a real station. The airplane has no autopilot, so the GFC 700 lesson is not shown. It cannot predict actual GPS integrity, provide chart data, certify an installation or supply flight guidance. The airport list is 52 public-use airports within 70 NM of SAC (FAA NASR 2026-11-26, d-TPP cycle 2612). The GPS lesson models the school's WAAS receivers (LPV capable) with a simplified integrity model: APR DWNGRADE to LNAV, LOI with ABORT APR after the final approach fix, and GPS NAV LOST.
 
 Edit the files under `nav/` and run `python3 build-navigation.py` to build the self-contained offline document. The PFD works by hand: `gripAt` in `nav/app.js` names the part under the pointer (rose, heading bug, course arrow, tapes, vertical speed, horizon) and `dragGrip` moves it. Run `node test-navigation.cjs` for cases, drags, boundary conditions and the hidden AFCS model, then `python3 check.py` to verify the catalog. With `@napi-rs/canvas`, use `NAV_PAINT=1 node test-navigation.cjs` to render every preset or `NAV_THUMB=1 node test-navigation.cjs` to also regenerate the thumbnail.
+
+### Propeller & Governor
+One procedural Three.js assembly and one simulation live in `labs/constant-speed/`. From `labs/`, run `node constant-speed/test.mjs && node constant-speed/build.mjs`. Both older viewer build entry points call this builder. The historical Blender downloads and film are reference material, separate from the new interactive assembly. The integrated aircraft retains its own engine-coupled model. The G1000 embeds the unified offline page after `python3 cockpit/rebuild.py`. Run `node integrated/publish.mjs` for the classroom pages, then copy the rebuilt cockpit from dist when updating the cockpit.
