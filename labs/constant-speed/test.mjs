@@ -91,3 +91,23 @@ test('Restoring modeled engine drive starts the shaft and pump again',()=>{
  setDrive(s,'running');after(s)
  assert(sense(s).pump);balanced(s)
 })
+import {gearProfile,gears,toothPitch,toothBevel} from './model.js'
+test('Gear faces clear each other over a full tooth period, including bevels',()=>{
+ const profile=(x,a)=>Array.from({length:14},(_,n)=>gearProfile.map(([q,r])=>[x+r*Math.cos(a+(n+q)*toothPitch),r*Math.sin(a+(n+q)*toothPitch)])).flat()
+ function edgeDistance([x,y],poly){
+   let nearest=1,inside=false
+   for(let i=0;i<poly.length;i++){
+     let [u,v]=poly[i],[p,q]=poly[(i+1)%poly.length],dx=p-u,dy=q-v
+     const t=Math.min(1,Math.max(0,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy)))
+     nearest=Math.min(nearest,Math.hypot(x-u-t*dx,y-v-t*dy))
+     if((v>y)!==(q>y)&&x<u+(y-v)*dx/dy)inside=!inside
+   }
+   return inside?-nearest:nearest
+ }
+ for(let i=0;i<140;i++){
+   const [a,b]=gears(toothPitch*i/280)
+   const l=profile(-.341,a),r=profile(.341,b)
+   const gap=Math.min(...l.filter(p=>p[0]>-.05).map(p=>edgeDistance(p,r)),...r.filter(p=>p[0]<.05).map(p=>edgeDistance(p,l)))
+   assert(gap>2*toothBevel,'tooth clearance '+gap+' at sample '+i)
+ }
+})

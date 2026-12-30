@@ -2,7 +2,7 @@ import * as T from 'three'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {twist,clamp} from './model.js'
+import {twist,clamp,gearProfile,gears,toothPitch,toothBevel} from './model.js'
 const V=(...v)=>new T.Vector3(...v),pi=Math.PI,tau=pi*2,D=pi/180
 const gx=1.45,hx=-1.42
 // X points aft. Governor enlarged and separated from the crankcase for study.
@@ -207,19 +207,30 @@ export function assembly($,select,drag) {
     cyl(pump,dark,x,-1.04,-.176,.407,.191,'z','pump')
     ring(pump,steel,x,-1.04,-.078,.409,.022,'z','pump')
  }
+ const pockets=[]
+ const oilFill=metal(0xffaa36,.28,.27)
+ oilFill.emissive.setHex(0xff8912)
  const gear=(x,k)=>{
    const p=group(pump,x,-1.04,0,k)
    const shape=new T.Shape()
-   for(let i=0;i<14;i++)for(const [f,r] of [[0,.298],[.12,.302],[.23,.378],[.46,.378],[.6,.302],[.72,.298]]){
+   for(let i=0;i<14;i++)for(const [f,r] of gearProfile){
      const a=(i+f)*tau/14;shape[i===0&&f===0?'moveTo':'lineTo'](Math.cos(a)*r,Math.sin(a)*r)
    }
    shape.closePath()
-   mesh(p,new T.ExtrudeGeometry(shape,{depth:.135,bevelThickness:.008,bevelSize:.007,bevelSegments:2}),k==='drive'?gold:silver,0,0,-.065,k)
+   mesh(p,new T.ExtrudeGeometry(shape,{depth:.135,bevelThickness:toothBevel,bevelSize:toothBevel,bevelSegments:2}),k==='drive'?gold:silver,0,0,-.065,k)
    cyl(p,steel,0,0,.075,.215,.023,'z',k)
    ring(p,bright,0,0,.087,.201,.01,'z',k)
    for(let i=0;i<6;i++){let a=i*tau/6;cyl(p,dark,.155*Math.cos(a),.155*Math.sin(a),.09,.028,.012,'z',k,12)}
    cyl(p,dark,0,0,.106,.105,.073,'z',k)
    bolt(p,0,0,.162,.063,'z')
+   // Each oil pocket stays between the same pair of teeth. It fills on
+   // the inlet side and vanishes as it empties before the gears mesh.
+   for(let i=0;i<14;i++){
+     const a=(i+.845)*toothPitch
+     const bead=ball(p,oilFill,.344*Math.cos(a),.344*Math.sin(a),.024,.033,k)
+     bead.rotation.z=a;bead.scale.set(1.23,1,1.19)
+     pockets.push({bead,a,sign:Math.sign(x)})
+   }
    return p
  }
  const drive=gear(-.341,'drive'),idler=gear(.341,'idler')
@@ -345,7 +356,13 @@ export function assembly($,select,drag) {
    control.position.y=-preload*.077
    speeder.position.y=.865+lift;speeder.scale.y=.407-lift-preload*.077
    for(const [p,sign] of weights)p.rotation.z=-sign*(.156+.33*v.lift)
-   drive.rotation.z=-s.rotation*2;idler.rotation.z=s.rotation*2+.307
+   const [driveAngle,idlerAngle]=gears(s.rotation)
+   drive.rotation.z=driveAngle;idler.rotation.z=idlerAngle
+   oilFill.emissiveIntensity=opt.trace?.85:.22
+   for(const {bead,a,sign} of pockets){
+     const angle=a+bead.parent.rotation.z
+     bead.visible=v.pump&&sign*Math.cos(angle)>-.59
+   }
    poppet.position.y=v.pump&&!v.travel?.23:.3
    for(const {o,curve,points,type,arrows} of pipes){
      const returning=type==='return'||type==='bypass'||(type==='hub'||type==='spool')&&v.flow==='drain'

@@ -86,3 +86,10 @@ export function explain(s,v=sense(s)){
   if(v.ask<0)return 'The spring pushes the valve down. Oil returns to the sump and the blades turn finer. Less load lets the shaft accelerate.'
   return 'Flyweights balance the speeder spring. The valve traps oil in the hub. Pump output recirculates through the relief valve.'
 }
+
+// Tooth and space centers are offset by half a pitch across the line of centers.
+export const toothPitch=Math.PI/7, phaseOffset=-.19*toothPitch, toothBevel=.003
+export const gearProfile=[[0,.293],[.135,.294],[.255,.373],[.435,.373],[.555,.294],[.69,.293]]
+export function gears(turn){
+ return [-turn*2,turn*2+phaseOffset]
+}
