@@ -68,8 +68,20 @@ const parts={
   await p.waitForURL('**/DA40-Propeller-Study.html#hub')
   await p.locator('[data-view=hub][aria-pressed=true]').waitFor()
  },
+ async compartment({p,base}){
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.goto(base+'#lab/compartment/oil')
+  await lab(p,'Engine Compartment')
+  const f=p.frameLocator('#stage iframe')
+  await f.locator('#v-oil[aria-pressed=true]').waitFor({timeout:60000})
+  await f.locator('#fault').selectOption('sensor')
+  await f.locator('#v-drive').click()
+  await p.waitForFunction(()=>location.hash==='#lab/compartment/drive')
+  assert.equal(await f.locator('#fault').inputValue(),'sensor')
+  assert.equal(await f.locator('#g-oil').textContent(),'12')
+ },
  async library({p}){
-  assert.equal(await p.locator('.card').count(),20)
+  assert.equal(await p.locator('.card').count(),21)
   assert.equal(await p.locator('.group').count(),4)
   await p.keyboard.press('/')
   await p.keyboard.type('gascolator')
@@ -92,7 +104,7 @@ const parts={
   await p.click('.save')
   assert.match(await p.textContent('#cards'),/No saved systems yet/)
   await p.click('nav [data-page=resources]')
-  assert.equal(await p.locator('.file').count(),20)
+  assert.equal(await p.locator('.file').count(),21)
   assert.equal(await p.locator('#movies button').count(),4)
   await p.click('#movies button')
   assert(await p.isVisible('#movie video'))
@@ -101,7 +113,7 @@ const parts={
   for(const [saved,seen] of [['{}','{"oil":null}'],['5','{"oil":[1,5]}'],['"oil"','"x"'],['["oil","none"]','[]']]){
    await p.evaluate(([a,b])=>{localStorage.setItem('da40:saved',a);localStorage.setItem('da40:seen',b);location.hash=''},[saved,seen])
    await p.reload()
-   assert.equal(await p.locator('.card').count(),20)
+   assert.equal(await p.locator('.card').count(),21)
   }
   assert.equal(await p.textContent('#savedCount'),'1')
  },
@@ -219,7 +231,7 @@ const parts={
   await lab(p,'Oil System')
   assert.equal(await p.isVisible('#facts'),false)
   await p.click('#return')
-  assert.equal(await p.locator('.card').count(),20)
+  assert.equal(await p.locator('.card').count(),21)
   assert.equal(await p.isVisible('[data-page=numbers]'),false)
  },
  async frame({p,base}){
@@ -275,7 +287,7 @@ const parts={
   await p.waitForFunction(()=>!document.querySelector('iframe'))
   assert.equal(await p.evaluate(()=>document.activeElement.hash),'#lab/controls')
   assert.match(await p.textContent('#resume'),/Flight Controls/)
-  assert.match(await p.textContent('#progress'),/4 of 20/)
+  assert.match(await p.textContent('#progress'),/4 of 21/)
   await p.click('#help')
   await p.click('#forget')
   assert.equal(await p.isVisible('#resume'),false)

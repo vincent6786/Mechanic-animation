@@ -2,7 +2,7 @@
 
 This standalone branch contains a static Vercel project. The entry point is public/index.html. Select the Other framework preset and public output directory. No installation, secrets, external data service or build command is required.
 
-Run python3 check.py to verify all 20 labs and one compatibility redirect, 16 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
+Run python3 check.py to verify all 21 labs and one compatibility redirect, 16 model archives and video references. Use python3 -m http.server 8000 --directory public for a local preview.
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
 
@@ -96,3 +96,11 @@ One procedural Three.js assembly and one simulation live in `labs/constant-speed
 From the cockpit, +X is forward, +Y up, +Z starboard. Geometry uses millimetres. Positive rotation around X carries the top blade to starboard. Positive pitch rotates its leading edge forward. The governor frame points outward from the upper left front pad. Its shaft is clockwise facing the pad at 0.947 times crank speed. See Lycoming 60297-36 sections I–II. The three-dimensional blade and the Airflow view sample the same approximate loft. The school 183-59b datum is 75% of 915 mm. Diamond AMM 6.02.01 Rev. 7 ATA 61, MT E-124 drawing P-199-1-B and E-1048 Fig. 7 inform the schematic sections. The model is for instruction only.
 
 From `labs/`, the viewer build also makes `dist/PropellerModelBuilder.html`. Open it locally and save both GLBs to `dist/` under the generated filenames. Run `blender -b --factory-startup --python-exit-code 1 -P constant-speed/pack.py` with Blender 4.3, then copy `dist/DA40-Propeller-Study.zip` to `../public/models/`. Model files are static. The offline HTML carries the motion, input, and flows.
+
+### Engine compartment
+
+Open `#lab/compartment/bay` or the self-contained `public/systems/DA40-Engine-Compartment.html`. From `labs`, run `node compartment/test.mjs && node compartment/build.mjs` after installing dependencies. Copy the resulting HTML from `dist` into `public/systems`. The regular integrated publish command includes this viewer.
+
+The installation combines the IO-360-M1A glTF with procedural hardware in millimetres, the MT assembly and the shared simulation in `integrated/state.js`. Aircraft right is +X, up is +Y and forward is −Z. The overview hides the propeller and cowl to expose the accessories. Each study view uses the same crank angle and engine state. Selecting a preset replaces that state. A cold or warm oil selection demonstrates routing independently of temperature.
+
+See Diamond AMM 6.02.01 Rev. 7, Lycoming sections of chapters 71, 73–75 and 78–80, and Lycoming publication 60297-36. Dimensions, fitting locations, air paths, fault responses and teaching rates are illustrative. The viewer is for ground study only.

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engine Compartment · DA40-180</title><style>/*STYLES*/</style></head>
+<body>
+<header>
+<div id="identity"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.85"><path d="m4 14 20-10 20 10-20 10zM4 14v21l20 10 20-10V14M24 24v21M4 24l20 11 20-11"/><path d="m14 9 20 10M14 19 34 9"/></svg><div><small>DA40-180 &nbsp; / &nbsp; IO-360-M1A</small><h1>Engine compartment</h1></div></div>
+<div class="player"><button id="play">Pause</button><button id="step" title="Pause and step 15 crank degrees">+15°</button><select aria-label="Playback speed" id="speed"><option value=".12">⅛ speed</option><option value=".25">¼ speed</option><option value=".5">½ speed</option><option value="1" selected>1× speed</option></select><button id="sources">Manuals</button></div>
+</header>
+<nav id="views" aria-label="Systems"></nav>
+<main>
+<section id="stage" aria-label="Interactive 3D compartment">
+<canvas id="model" aria-label="Rotate by dragging. Pinch or scroll to zoom. Select any component to study it." tabindex="0"></canvas>
+<svg id="leaders" aria-hidden="true"></svg><div id="tags"></div>
+<div class="top"><select id="camera" aria-label="Camera angle"><option value="">View angle</option><option value="front">Front</option><option value="left">Left</option><option value="right">Right</option><option value="aft">Rear</option><option value="above">Above</option><option value="below">Below</option></select><div><button id="labels">Labels</button><button id="flow">Flow</button></div></div>
+<div class="bottom"><div id="legend"></div><div id="zoom"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="reset" aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/></svg></button></div></div>
+<div id="loading">Assembling powerplant…</div>
+</section>
+<div id="bar"><div id="tools"></div><span id="direction"></span></div>
+<article id="inspector">
+<div><small id="section"></small><h2 id="title"></h2><p id="text"></p></div>
+<div class="steps"><button id="learn">Oral check</button><button id="next">Next view &nbsp; →</button></div>
+</article>
+<aside>
+<div id="bench"><small>Operating state</small><select id="preset" aria-label="Load engine state"><option value="">Load state…</option><option value="run">Running</option><option value="park">Ready to crank</option><option value="cold">Cold and dark</option><option value="flight">Cruise</option><option value="wind">Windmilling</option><option value="still">Stopped in flight</option></select></div>
+<div class="status"><i></i><strong id="state"></strong><span id="clock"></span></div>
+<div id="readouts"></div>
+<div class="actions"><button id="start">Hold starter</button><button id="cut">Cut mixture</button></div>
+<p id="reason"></p>
+<section id="levers"></section>
+<div id="switches"><div class="line"><label for="mag">Magnetos</label><div id="mag" role="group" aria-label="Magnetos"></div></div>
+<div id="options"></div></div>
+<div id="faults"><small>Fault study</small><select id="fault" aria-label="Select a fault"><option value="">No fault</option></select></div>
+<p class="note">Slowed teaching model · Illustrative indications<br>For study only. Use the applicable aircraft manuals for operation.</p>
+</aside>
+</main>
+<dialog id="reading"><div class="row"><small id="dialogTag"></small><button id="close" aria-label="Close dialog">×</button></div><div id="content"></div></dialog>
+<script>/*SCRIPT*/</script></body></html>

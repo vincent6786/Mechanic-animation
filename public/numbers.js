@@ -104,6 +104,12 @@ const icing=['Ice',[SCHOOL,'p.35'],['Leave the icing area','Pitot heat ON, cabin
 
 // ------------------------------------------------------------------ labs
 window.sheets={
+ compartment:{
+  limits:[
+   ['Engine installation',[MAINT,'71-20-00 p.1'],[['Firewall attachment pads','5'],['Rubber shock mounts','4']]],
+   ['Air intake',[MAINT,'71-60-00 p.1'],[['Alternate air ports','6'],['Filter element','Paper']]],
+   ['IO-360-M1A drive ratios',[LYCOMING,'p.9 to 10'],[['Propeller to crankshaft','1 to 1'],['Alternator to crankshaft','3.200 to 1']]]],
+  checks:[],fails:[]},
  engine:{
   limits:[
    ['Lycoming IO-360-M1A',[LYCOMING,'the page'],[['Power','180 hp at 2,700 RPM'],['Firing order','1 – 3 – 2 – 4'],['Spark','25° before top dead centre'],['Displacement','361 in³'],['Compression','8.5 : 1']]],

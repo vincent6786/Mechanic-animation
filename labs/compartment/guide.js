@@ -1,0 +1,57 @@
+// Camera target, direction toward observer, minimum width/height, visible labels.
+export const views={
+ bay:['Installation',[0,-49,78],[.91,.59,-1],1510,1230,['frame','baffle','flange','cooler','muffler'],'Follow the installation','Start at the propeller flange. Look aft along the cylinder banks to the four vibration isolators, tubular mount and firewall. Rotate the engine or select a part.','What carries the weight of the engine into the airframe?','Four rubber shock mounts transfer the engine loads to the tubular steel frame. The frame attaches to the firewall at five points.'],
+ cowl:['Cowling',[0,0,-295],[.78,.42,-1],1990,2030,['upper','door','lower','prop'],'Open the cowling','Remove the propeller from view to inspect the inlets. Open the oil door, then lift the upper cowling to see how the baffle seals meet the skin.','Which inlet supplies the fuel servo?','The separate lower induction duct feeds the paper element and alternate air assembly. The large paired openings feed cooling and ventilation paths.'],
+ core:['Cylinders',[0,24,-5],[.08,1,-.48],1100,850,['crank','rod','cam','piston'],'Follow one charge','Select a cylinder and step through 15° at a time. The amber spray stays in the intake port. Watch the valve admit the charge, then follow compression, expansion and exhaust.','Can a cylinder go through the expansion stroke without firing?','Yes. A windmilling crank still moves the piston. Cut off fuel and compare the compressed air with a burning charge.'],
+ fuel:['Fuel & air',[-4,-29,-9],[-.94,-.66,-1],1300,1020,['supply','meter','inlet','alternate','fuel'],'Two paths meet at the port','Follow air through the filter, alternate air assembly, servo and runners. Fuel passes through the pump, metering servo, divider and individual nozzles. Select Cylinders to follow the charge.','Does each injector wait for its intake valve to open?','No. Metered fuel flows continuously to the intake port. The intake valve determines when the charge enters a cylinder.'],
+ ignition:['Ignition',[0,10,50],[.48,.75,1],1290,1040,['magL','magR','topPlug','lowerPlug'],'Two sparks per cylinder','Watch the two leads for each ignition event. Slow the motion, foul the upper plug on No. 1, then compare the two magnetos separately.','Why can a cylinder with a fouled plug still produce power?','Each magneto normally supplies one plug in each cylinder. On BOTH the other plug can ignite that charge. The modeled No. 1 upper fault is exposed on R alone.'],
+ oil:['Oil',[34,-49,142],[.85,-.46,1],1330,1000,['filter','cooler','sump','governor','filler'],'Track oil from the sump','Switch between cold and warm. Both routes lead to the filter and pressure regulator. Follow the return to the sump. Compare an indication fault with a physical loss of pressure.','Does bypassing a cold oil cooler also bypass the filter?','No. Cold oil takes a shortcut to the filter. Filter bypass is a separate response to a restriction in the filter.'],
+ cooling:['Cooling',[0,-40,28],[.3,.82,-1],1450,1180,['baffle','duct','cooler','scat'],'Follow the cooling air','The paired openings feed the upper baffles. Air passes down through the fins and leaves at the lower rear. Trace the right-hand branches to the cooler and auxiliary ducts.','Why put rubber seals on the baffles?','They close gaps against the cowling. This directs the pressure difference across the fin passages and limits air spilling around them.'],
+ exhaust:['Exhaust',[0,-139,89],[.65,-1,-.62],1410,1200,['pipes','heater','scat','muffler'],'Separate gas from cabin air','Trace four downpipes into the muffler, then remove the heat shroud. Follow the separate air duct around the hot surface toward the firewall.','What keeps exhaust gas out of the heater air?','The intact muffler wall separates the two streams. A breach can contaminate the heater air with carbon monoxide.'],
+ drive:['Drive',[0,-20,-76],[.96,.31,-.62],2070,2050,['prop','flange','governor','alternator'],'Who turns the shaft?','Hide the propeller to see the belt. Compare a ground shutdown with a windmilling descent. Interrupt alternator output and watch the pulley and bus separately.','If the alternator stops producing current, must the propeller stop?','No. An electrical output fault can leave the belt rotating. The running engine still drives the magnetos. Compare this with a stationary crank.']
+}
+export const info={
+ exhaust:['Exhaust port','The exhaust valve opens a path from the cylinder head to its individual downpipe. Select Exhaust to see the common muffler and separate heating shroud.'],
+ starter:['Starter motor','The electric motor engages the ring gear during cranking. The starter disengages when the modeled engine catches or the starter control is released.'],
+ wall:['Firewall','The engine bay ends here. Follow the fluid connections, cable pass-throughs and electrical feeds to the airframe.'],
+ frame:['Engine mount','Welded steel tubing connects four engine isolators to five firewall attachments. The middle attachment also supports the nose gear shock pack.'],
+ mount:['Shock mounts','Rubber isolators between the engine lugs and the welded frame reduce vibration transmission.'],
+ loom:['Harness','Follow the electrical and instrument wiring along the mount to the engine. Wire positions are illustrative.'],
+ power:['Power cables','Compare the high-current path to the starter with the alternator output path back to the airframe.'],
+ cables:['Control cables','Mechanical linkages carry pilot inputs to the engine controls. The alternate air control rotates a sleeve.'],
+ breather:['Breather','Crankcase venting is separate from pressurized oil delivery. Follow the vent toward the lower rear of the bay.'],
+ upper:['Upper cowl','The upper glass-fiber shell carries a hinged access door over the oil filler. Quick fasteners secure it along the joint.'],
+ lower:['Lower cowl','The paired cooling openings and lower induction intake are part of this shell. Only the visibility of this layer changes here.'],
+ door:['Oil door','This hinged panel gives access to the dipstick and oil filler without removing the upper cowling.'],
+ prop:['MT propeller','The crankshaft drives the three blades directly. Change the RPM setting under load and watch the blades turn at their roots. See Propeller & Governor for the sectional mechanism.'],
+ baffle:['Baffle seals','Flexible strips close the gap between the metal baffles and the upper cowl. The air is directed down through the cylinder fins.'],
+ supply:['Fuel supply','The firewall feed runs to the engine-driven pump. Follow its outlet to the metering servo. The electric boost pump is upstream, outside this view.'],
+ meter:['Metered fuel','This hose carries metered fuel from the servo to the flow divider on top of the crankcase.'],
+ fuel:['Flow divider & nozzles','Four individual lines carry metered fuel from the divider to the nozzles. The nozzles spray into the intake ports upstream of the intake valves.'],
+ inlet:['Air filter','The pleated element sits in a flexible-sealed housing behind the lower induction inlet. Air passes through the paper before it reaches the servo.'],
+ alternate:['Alternate air','A cable rotates the valve body. Six windows align to admit warm, unfiltered compartment air downstream of the filter.'],
+ magL:['Left magneto','Supplies the upper plugs on the left bank and lower plugs on the right in this model. The ignition switch grounds the magneto you deselect.'],
+ magR:['Right magneto','Supplies the upper plugs on the right bank and lower plugs on the left in this model. Select R with the upper plug fault to isolate the effect on No. 1.'],
+ topPlug:['Upper plug','A shielded ignition lead runs to the plug above the cylinder. Compare its path to the second plug below.'],
+ lowerPlug:['Lower plug','This plug receives its spark from the opposite magneto to the upper plug.'],
+ filler:['Dipstick','The tube reaches the wet sump. The access panel above it is part of the top cowling.'],
+ cooler:['Oil cooler','The frame supports this heat exchanger. Oil circulates through the core when warm. Cooling air passes between the fins in a separate path.'],
+ oil:['Cooler hoses','These two hoses connect the accessory case and cooler. Choose Cold to see oil bypass the cooler and continue to the filter.'],
+ duct:['Cooler duct','The right-hand opening supplies an air path to the frame-mounted oil cooler.'],
+ pipes:['Downpipes','Each cylinder has a separate exhaust path into the common muffler. Look for the expansion joints and probe locations.'],
+ muffler:['Muffler','Four pipes feed one stainless exhaust assembly. The outlet turns down toward the right rear. The wall also supplies heat to the surrounding air.'],
+ heater:['Heat shroud','Fresh air passes around the muffler inside this shroud. Remove the shroud to expose the exhaust shell.'],
+ scat:['Heater duct','A branch from the right opening supplies the heat exchanger. A separate branch supplies the alternator. Follow the warmed air to the firewall.'],
+ pump:['Engine pump','Shaft rotation drives this pump. Disable it and compare the pressure with the electric boost pump on and off.'],
+ flange:['Propeller flange','The ring gear and drive pulley turn with the crankshaft. During start the motor supplies torque through the ring gear.'],
+ alternator:['Alternator','The belt turns this pulley whenever the crank rotates. An output failure can leave the pulley turning with no charge current.']
+}
+export const pins={
+ frame:[274,119,457],baffle:[372,166,-91],flange:[0,53,-324],cooler:[329,-169,345],muffler:[105,-405,124],
+ upper:[-150,237,23],door:[211,290,209],lower:[319,45,-327],prop:[0,8,-601],
+ crank:[0,-14,-172],rod:[-116,0,151],cam:[0,121,119],piston:[219,0,-151],
+ supply:[-115,-64,350],meter:[-160,158,-51],inlet:[-32,-222,-383],alternate:[-36,-246,-309],fuel:[0,213,57],
+ magL:[-72,70,402],magR:[72,70,402],topPlug:[282,136,-151],lowerPlug:[-282,-128,151],
+ filter:[45,-69,419],sump:[-69,-238,101],governor:[-151,172,-185],filler:[206,208,209],
+ duct:[386,-134,-190],scat:[-92,-319,254],pipes:[293,-249,-182],heater:[-93,-405,62],alternator:[185,-137,-265]
+}

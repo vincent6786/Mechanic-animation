@@ -35,6 +35,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.datase
 // id, name, category, description, page, picture, search words. This is also the study order.
 const systems=[
  ['engine','IO-360-M1A Engine','Engine','The four strokes, valve train and firing order','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway crankcase connecting rod pushrod rocker tappet valve stroke compression power exhaust firing order alternator'],
+ ['compartment','Engine Compartment','Engine','Remove the cowling and trace connected systems','Engine-Compartment','bay.webp','firewall powerplant engine bay shutdown starter alternator mount cowling windmilling cooler exhaust stage check'],
  ['starting','Engine Starting','Engine','Cold, warm and flooded starts','Starting','starter.webp','hot starter no spark crank priming mixture magneto key'],
  ['induction','Induction & Alternate Air','Engine','Air filter, alternate air and throttle','Induction','','intake bypass alternate air venturi throttle butterfly filter ice'],
  ['fuel','Fuel & Injection','Engine','Tanks, selector, pumps and injection','Fuel','','pump mechanical electric fuel flow gascolator drain electric pump boost bypass diaphragm divider nozzle mixture idle water sump selector off'],
@@ -56,11 +57,12 @@ const systems=[
  ['nav','Instrument & Navigation Lab','Avionics','9 lessons and 27 instrument flight cases','Navigation','navigation.webp','IFR instrument navigation training G1000 PFD softkeys CDI VOR HSI arc HSI bearing pointer BRG1 BRG2 ADF NDB GPS WAAS LPV LNAV integrity ILS glide slope glideslope glidepath localizer hold holding patterns direct parallel teardrop arc wind crosswind compass magnetic OBS heading radial intercept tracking transponder XPDR nearest airports inset map traffic minimums']
 ].map(([id,name,category,desc,base,img,tags])=>{
  const file=base==='engine'?'engine':'DA40-'+base
- const model=({nav:null,aero:null,architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
+ const model=({compartment:null,nav:null,aero:null,architecture:null,g1000:null,starting:null,engine:'IO-360-M1A'})[id]
  return {id,name,category,desc,file,img:img||file+'.webp',tags,model:model===undefined?file:model}
 })
 // Views a lab can open at, as in #lab/oil/pump.
 const views={
+ compartment:{bay:'Installation',cowl:'Cowling',core:'Cylinders',fuel:'Fuel & air',ignition:'Ignition',oil:'Oil',cooling:'Cooling',exhaust:'Exhaust',drive:'Drive'},
  engine:{assembled:'Assembled',cutaway:'Cutaway',mechanism:'Mechanism'},
  starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
  induction:{system:'Intake',valve:'Alternate air',servo:'Throttle',engine:'Engine',port:'Cylinder'},
@@ -83,14 +85,15 @@ const views={
  nav:{vor:'VOR',hsi:'HSI',ils:'ILS',gps:'GPS',hold:'Holding',arc:'Arc',track:'Intercept',wind:'Wind',compass:'Compass'}
 }
 const groups=[
- ['Powerplant','Air, fuel, spark and oil become thrust',['engine','starting','induction','fuel','ignition','oil','cooling','drive','propeller']],
+ ['Powerplant','Air, fuel, spark and oil become thrust',['engine','compartment','starting','induction','fuel','ignition','oil','cooling','drive','propeller']],
  ['Electrical and avionics','Power, sensors and displays',['electrical','g1000','architecture','pitot']],
  ['Airframe','Structure, controls, landing gear, brakes and cabin air',['aircraft','controls','landing','brakes','cabin']],
  ['In flight','Forces and instrument navigation',['aero','nav']]
 ]
 // Which system works with which, and why.
 const related={
- engine:{fuel:'Fuel for the cylinders',ignition:'The spark',oil:'Lubrication'},
+ compartment:{engine:'Cutaway and valve train',propeller:'Governor and blade mechanism',starting:'Starting sequence'},
+ engine:{compartment:'See the firewall and installed systems',fuel:'Fuel for the cylinders',ignition:'The spark',oil:'Lubrication'},
  starting:{drive:'Inside the starter drive',fuel:'Priming uses the fuel system',electrical:'Power for the starter'},
  induction:{fuel:'The servo measures this air',engine:'Where the air burns'},
  fuel:{induction:'Airflow sets the fuel flow',starting:'Priming and flooded starts',electrical:'Power for the electric pump'},
@@ -113,7 +116,7 @@ const related={
 }
 // Systems on the aircraft at the top of the page. link names the lab view behind a label.
 const map=[
- {id:'engine',name:'Engine',color:'#ff9d76',labs:['engine','induction','ignition','oil','cooling','starting','drive'],
+ {id:'engine',name:'Engine',color:'#ff9d76',labs:['engine','compartment','induction','ignition','oil','cooling','starting','drive'],
   text:'Four cylinders turn air, fuel and spark into power. Oil lubricates the moving parts and carries heat away.',
   link:{'Rocker cover':'engine',Magnetos:'ignition/mag',Crankcase:'engine','Oil sump':'oil'}},
  {id:'propeller',name:'Propeller',color:'#9dbcff',labs:['propeller'],
