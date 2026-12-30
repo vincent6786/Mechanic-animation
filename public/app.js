@@ -658,7 +658,10 @@ function load(s,topic){
    if(!leg)frame.contentWindow.focus()
    // A lab with a long page scrolls by itself, so it needs less height under the step on an upright screen.
    const d=frame.contentDocument
-   $('viewer').classList.toggle('long',d.scrollingElement.scrollHeight>frame.clientHeight+40&&getComputedStyle(d.body).overflowY!=='hidden')
+   // Keep the propeller model and its mobile RPM lever together above the lesson.
+   // Only the text below the mechanism needs to scroll within that lab.
+   const modelWithLever=!!d.querySelector('#stage canvas')&&!!d.querySelector('#mobileBar #quick')
+   $('viewer').classList.toggle('long',!modelWithLever&&d.scrollingElement.scrollHeight>frame.clientHeight+40&&getComputedStyle(d.body).overflowY!=='hidden')
   }catch{}
  }
  $('stage').replaceChildren(frame)
