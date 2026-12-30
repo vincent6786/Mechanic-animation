@@ -1,0 +1,425 @@
+import { views, parts, labs, tasks } from './atlas.js'
+import { flapStops, percent, readout, start, pinLocked, exposed } from './simulation.js'
+import { icon } from './icons.js'
+import { colors } from './labels.js'
+const linkBase = location.protocol === 'file:' ? 'https://mechanic-animation-da40-180.vercel.app/' : './'
+export const url = (where) => linkBase + where
+const label = (path) => labs[path.split('/')[0]]
+const link = (path) => '<a class="lab" href="' + url('#lab/' + path) + '">' + label(path) + icon('arrow') + '</a>'
+const block = (name, body) => '<div class="block"><h4>' + name + '</h4>' + body + '</div>'
+const tags = {
+  engine: 'Cowling, drive & ignition',
+  cabin: 'Doors, seats & displays',
+  controls: 'Linkages & surfaces',
+  fuel: 'Tanks to injection ports',
+  air: 'Probe, ADC & stall horn',
+  avionics: 'Sensors, units & signal paths',
+  power: 'Battery, alternator & lights',
+  gear: 'Caster, legs & brakes',
+  structure: 'Wing layers & T-tail',
+}
+const lengths = { canopy: 'Opening', door: 'Opening', caster: 'Angle' }
+const bipolar = { roll: ['Left', 'Right'], pitch: ['Fwd', 'Aft'], yaw: ['Left', 'Right'], trim: ['Down', 'Up'] }
+const displays = (k, n) => {
+  if (k === 'caster') return n + '°'
+  if (k === 'mix' && !n) return 'Cutoff'
+  if (bipolar[k]) return n === 0 ? 'Neutral' : bipolar[k][n > 0 ? 1 : 0] + ' ' + percent(Math.abs(n))
+  return percent(n)
+}
+export function inspector(root, actions) {
+  let sync = [],
+    s,
+    flags,
+    id,
+    view
+  function slide(k, name, min = 0, max = 1, step = 0.01) {
+    sync.push(() => {
+      const slider = root.querySelector('[data-adjust="' + k + '"]'),
+        n = k === 'amount' ? flags.amount : s[k]
+      if (+slider.value !== n) slider.value = n
+      if (lengths[k]) slider.disabled = k !== 'caster' ? pinLocked(s) : s.flight
+      slider.previousElementSibling.value = displays(k, n)
+    })
+    return (
+      '<label class="slide"><span class="dot" style="--color:' +
+      (colors[k] || { roll: colors.ailL, yaw: colors.rudder, pitch: colors.elevator }[k] || '#6095ac') +
+      '">' +
+      name +
+      '</span><output></output><input aria-label="' +
+      name +
+      '" type="range" min="' +
+      min +
+      '" max="' +
+      max +
+      '" step="' +
+      step +
+      '" data-adjust="' +
+      k +
+      '"></label>'
+    )
+  }
+  function sw(k, name) {
+    sync.push(() => {
+      const input = root.querySelector('[data-toggle="' + k + '"]')
+      input.checked = k in flags ? flags[k] : !!s[k]
+    })
+    return '<label class="switch">' + name + '<input type="checkbox" role="switch" data-toggle="' + k + '"></label>'
+  }
+  function select(k, name, labels, values = labels) {
+    sync.push(() =>
+      root
+        .querySelectorAll('[data-key="' + k + '"]')
+        .forEach((b, j) => b.setAttribute('aria-pressed', s[k] === values[j])),
+    )
+    return (
+      '<span class="setting">' +
+      name +
+      '</span><div class="segments">' +
+      labels
+        .map((t, i) => '<button data-key="' + k + '" data-value="' + values[i] + '">' + t + '</button>')
+        .join('') +
+      '</div>'
+    )
+  }
+  const battery = () => sw('bat', 'Battery master')
+  const mixture = () => slide('mix', 'Mixture')
+  function inputs() {
+    const route = ['air', 'power', 'fuel', 'avionics'].includes(view) ? sw('routes', 'Show connections') : ''
+    if (view === 'controls' || (view === 'structure' && ['tail', 'fin'].includes(id))) {
+      const axis = ['roll', 'pitch', 'yaw', 'trim']
+      const labels = { roll: 'Roll', pitch: 'Pitch', yaw: 'Rudder', trim: 'Trim' }
+      const first = { trim: 'trim', elevator: 'pitch', rudder: 'yaw' }[id]
+      if (first) axis.unshift(...axis.splice(axis.indexOf(first), 1))
+      const surfaces =
+        axis.map((a) => slide(a, labels[a], -1)).join('') +
+        '<button class="secondary" data-act="center">Center controls</button>'
+      const flap = select('flapTarget', 'Flap selector', ['UP', 'T/O', 'LDG'], flapStops) + battery()
+      return ['flapR', 'actuator'].includes(id) ? flap + surfaces : surfaces + flap
+    }
+    if (view === 'fuel')
+      return (
+        select('tank', 'Fuel selector', ['LEFT', 'RIGHT', 'OFF'], ['L', 'R', 'OFF']) +
+        sw('pump', 'Electric fuel pump') +
+        battery() +
+        mixture() +
+        sw('mechanical', 'Engine pump failure') +
+        sw('empty', 'Left feed empty') +
+        route
+      )
+    if (view === 'cabin' && id !== 'pfd' && id !== 'console')
+      return slide('canopy', 'Front canopy') + slide('door', 'Rear door') + battery()
+    if (view === 'cabin' && id === 'console')
+      return slide('throttle', 'Throttle') + slide('prop', 'Propeller RPM') + mixture()
+    if (view === 'engine') {
+      const extra = id === 'intake' ? sw('filter', 'Blocked filter') + sw('alternate', 'Alternate air') : ''
+      const access = sw('spinner', 'Fit spinner')
+      return (
+        extra +
+        (id === 'prop' ? access : '') +
+        slide('throttle', 'Throttle') +
+        slide('prop', 'Propeller RPM') +
+        mixture() +
+        select('mag', 'Ignition', ['OFF', 'L', 'R', 'BOTH']) +
+        battery() +
+        sw('alt', 'Alternator field') +
+        (id !== 'prop' ? access : '') +
+        '<button id="starter" class="secondary">Hold starter</button>'
+      )
+    }
+    if (view === 'air')
+      return (
+        sw('pitot', 'Pitot heat') + sw('pitotFail', 'Heater failure') + sw('adc', 'Air data lost') + battery() + route
+      )
+    if (view === 'avionics' || id === 'pfd')
+      return (
+        battery() +
+        sw('av', 'Avionics master') +
+        sw('adc', 'Air data lost') +
+        sw('ahrs', 'Attitude & heading lost') +
+        sw('pfd', 'PFD failure') +
+        sw('mfd', 'MFD failure') +
+        route
+      )
+    if (view === 'power')
+      return (
+        battery() +
+        sw('alt', 'Alternator field') +
+        sw('alternator', 'Alternator failure') +
+        sw('light', 'Position lights') +
+        sw('landing', 'Landing light') +
+        sw('taxi', 'Taxi light') +
+        route
+      )
+    if (view === 'gear')
+      return (
+        sw('fair', 'Wheel fairings') +
+        slide('brakeL', 'Left toe brake') +
+        slide('brakeR', 'Right toe brake') +
+        slide('caster', 'Nose caster', -30, 30, 1) +
+        slide('yaw', 'Rudder pedals', -1) +
+        '<button class="secondary" data-act="center">Release & center</button>'
+      )
+    if (view === 'structure')
+      return (
+        '<button class="secondary" data-layer="3">' +
+        icon('structure') +
+        'Separate the shells</button><button class="secondary" data-layer="0">Reassemble</button>'
+      )
+    return ''
+  }
+  function render(state, f, sim, quiz) {
+    sync = []
+    s = sim
+    flags = f
+    id = state.id
+    view = state.view
+    root.scrollTop = 0
+    if (quiz) {
+      renderQuiz(quiz)
+      return
+    }
+    const v = views[view],
+      p = parts[id],
+      candidates = Object.values(parts).filter((a) => a.view === view)
+    const count = candidates.length,
+      j = candidates.indexOf(p)
+    let html = ''
+    if (view === 'overview') {
+      html =
+        '<div class="eyebrow">DA40-180 &nbsp; / &nbsp; IO-360-M1A</div><h1>Diamond Star</h1><p>' + v.note + '</p>'
+      html += block(
+        'Explore by system',
+        Object.entries(views)
+          .slice(1)
+          .map(
+            ([k, item]) =>
+              '<button class="feature" data-view="' +
+              k +
+              '"><b>' +
+              icon(k) +
+              '</b><span>' +
+              item.name +
+              '<small>' +
+              tags[k] +
+              '</small></span>' +
+              icon('next') +
+              '</button>',
+          )
+          .join(''),
+      )
+    } else {
+      const prev = (j + count - 1) % count,
+        next = (j + 1) % count
+      html =
+        '<div class="stepper"><button class="back" data-view="' +
+        (p ? view : 'overview') +
+        '">' +
+        icon('prev') +
+        (p ? v.name : 'Whole aircraft') +
+        '</button>' +
+        (p
+          ? '<button class="arrow" title="Previous part" data-part="' +
+            candidates[prev].id +
+            '">' +
+            icon('prev') +
+            '</button><button class="arrow" title="Next part" data-part="' +
+            candidates[next].id +
+            '">' +
+            icon('next') +
+            '</button>'
+          : '') +
+        '</div>'
+      html +=
+        '<div class="eyebrow">' +
+        (p
+          ? 'Part ' + String(j + 1).padStart(2, '0') + ' / ' + String(count).padStart(2, '0')
+          : 'DA40-180 &nbsp; / &nbsp; System') +
+        '</div><h1>' +
+        (p ? p.name : v.name) +
+        '</h1><p>' +
+        (p ? p.text : v.note) +
+        '</p>'
+      if (p) html += '<button class="ref" data-act="help">AMM ' + p.ref + ' &nbsp; ↗</button>'
+      const fields = inputs()
+      if (fields)
+        html += block(
+          'Try it',
+          fields +
+            (view === 'structure' && !['fin', 'tail'].includes(id) ? '' : '<div class="info" id="explain"></div>'),
+        )
+      if (p)
+        html += '<a class="primary" href="' + url('#lab/' + p.lab) + '">Open ' + label(p.lab) + icon('arrow') + '</a>'
+      if (!p)
+        html += block(
+          'Inspect a part <strong>· ' + count + '</strong>',
+          candidates
+            .map(
+              (a) =>
+                '<button class="part" data-part="' +
+                a.id +
+                '"><span class="dot" style="--color:' +
+                (colors[a.id] || '#74b6ce') +
+                '">' +
+                a.name +
+                '</span>' +
+                icon('next') +
+                '</button>',
+            )
+            .join(''),
+        )
+    }
+    const seen = new Set(p ? [label(p.lab)] : [])
+    const related = v.labs.filter((path) => {
+      const title = label(path)
+      if (seen.has(title)) return false
+      seen.add(title)
+      return true
+    })
+    if (related.length) html += block('Related labs', related.map(link).join(''))
+    html +=
+      '<a class="secondary" href="' +
+      url('integrated.html') +
+      '">Integrated simulator ' +
+      icon('arrow') +
+      '</a><button class="lab" data-act="help">Guide & references ' +
+      icon('book') +
+      '</button><p class="foot">Study model · Illustrative routes and values. Use the approved AFM for flight.</p>'
+    root.innerHTML = html
+    const starter = root.querySelector('#starter')
+    if (starter) {
+      const engage = (e) => {
+        if (starter.disabled) return
+        if (e.type === 'pointerdown') starter.setPointerCapture(e.pointerId)
+        if (start(s)) actions.changed()
+      }
+      starter.onpointerdown = engage
+      starter.onkeydown = (e) => {
+        if (!e.repeat && [' ', 'Enter'].includes(e.key)) engage(e)
+      }
+      const release = () => {
+        s.start = false
+        actions.changed()
+      }
+      starter.onlostpointercapture = starter.onkeyup = starter.onblur = release
+    }
+  }
+  function renderQuiz(test) {
+    if (test.done) {
+      const misses = test.history.filter((r) => !r.ok)
+      root.innerHTML =
+        '<div class="eyebrow">Session complete</div><h1>' +
+        test.score +
+        ' / ' +
+        tasks.length +
+        ' located</h1><p>' +
+        (misses.length
+          ? 'Review the missed components in the aircraft or run another round.'
+          : 'You identified every location in this round.') +
+        '</p><button class="primary" data-act="again">New round</button><button class="secondary" data-act="exit">Explore aircraft</button>' +
+        (misses.length
+          ? block(
+              'Review these parts',
+              misses
+                .map(
+                  (r) =>
+                    '<button class="part" data-part="' +
+                    r.answer +
+                    '">' +
+                    parts[r.answer].name +
+                    icon('next') +
+                    '</button>',
+                )
+                .join(''),
+            )
+          : '')
+      return
+    }
+    const a = parts[test.answer],
+      selected = test.chosen,
+      correct = selected === test.answer
+    root.innerHTML =
+      '<div class="eyebrow">Find the part · ' +
+      (test.index + 1) +
+      ' / ' +
+      tasks.length +
+      '</div><progress max="' +
+      tasks.length +
+      '" value="' +
+      test.history.length +
+      '"></progress><h3>' +
+      test.question +
+      '</h3>' +
+      (selected
+        ? '<div class="info' +
+          (correct ? '' : ' caution') +
+          '">' +
+          (correct ? 'Correct. ' : 'You chose ' + parts[selected].name + '. ') +
+          '<b>' +
+          a.name +
+          '</b><br>' +
+          a.text +
+          '<br><br>AMM ' +
+          a.ref +
+          '</div><button class="primary" data-act="next">' +
+          (test.index + 1 === tasks.length ? 'See score' : 'Next question') +
+          icon('arrow') +
+          '</button>'
+        : '<p>Choose a letter on the aircraft. You can rotate or zoom before answering.</p>') +
+      '<div class="block">' +
+      test.ids
+        .map(
+          (k, j) =>
+            '<button class="answer ' +
+            (selected ? (k === test.answer ? 'right' : k === selected ? 'wrong' : '') : '') +
+            '" data-answer="' +
+            k +
+            '"><b>' +
+            String.fromCharCode(65 + j) +
+            '</b>' +
+            (selected ? parts[k].name : 'Location ' + String.fromCharCode(65 + j)) +
+            '</button>',
+        )
+        .join('') +
+      '</div>' +
+      '<button class="secondary" data-act="exit">End practice</button>'
+  }
+  root.oninput = (e) => {
+    const k = e.target.dataset.adjust,
+      t = e.target.dataset.toggle
+    if (k) s[k] = +e.target.value
+    if (t) {
+      const obj = t in flags ? flags : s
+      obj[t] = e.target.checked
+    }
+    if (k || t) actions.changed(t === 'routes')
+  }
+  root.onclick = (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    const q = b.dataset
+    if (q.key) {
+      s[q.key] = q.key === 'flapTarget' ? +q.value : q.value
+      actions.changed()
+    }
+    if (q.part) actions.inspect(q.part)
+    if (q.answer) actions.answer(q.answer)
+    if (q.view) actions.visit(q.view)
+    if (q.layer) actions.layer(+q.layer)
+    if (q.act === 'center') {
+      Object.assign(s, { pitch: 0, roll: 0, yaw: 0, trim: 0, brakeL: 0, brakeR: 0, caster: 0 })
+      actions.changed()
+    } else if (q.act) actions[q.act]()
+  }
+  function update(info, paused) {
+    for (const f of sync) f()
+    const starter = root.querySelector('#starter')
+    if (starter)
+      starter.disabled = paused || s.flight || (!s.start && !!s.rpm) || !s.bat || s.mag === 'OFF' || exposed(s)
+    const box = root.querySelector('#explain')
+    if (box) {
+      const msg = readout(id === 'pfd' ? 'avionics' : id === 'console' ? 'engine' : view, s, info)
+      if (box.textContent !== msg) box.textContent = msg
+    }
+  }
+  return { render, update }
+}

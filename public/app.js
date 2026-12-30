@@ -222,7 +222,7 @@ function placeNotes(){
 }
 // Markers that would touch each other on a small screen move apart.
 function spread(){
- const w=$('frame').offsetWidth,h=$('frame').offsetHeight,least=36,home=map.map(m=>[places[m.id].spot[0]*w/100,places[m.id].spot[1]*h/100]),at=home.map(p=>[...p])
+ const w=$('frame').offsetWidth,h=$('frame').offsetHeight,least=innerWidth<=480?40:36,home=map.map(m=>[places[m.id].spot[0]*w/100,places[m.id].spot[1]*h/100]),at=home.map(p=>[...p])
  for(let n=0;n<60;n++)for(let i=0;i<at.length;i++)for(let j=i+1;j<at.length;j++){
   const dx=at[j][0]-at[i][0],dy=at[j][1]-at[i][1],d=Math.hypot(dx,dy)||1,push=(least-d)/2/d
   if(push>0){at[i][0]-=dx*push;at[i][1]-=dy*push;at[j][0]+=dx*push;at[j][1]+=dy*push}
@@ -230,6 +230,7 @@ function spread(){
  at.forEach(([x,y],i)=>{$('pins').children[i].style.translate=(x-home[i][0]).toFixed(1)+'px '+(y-home[i][1]).toFixed(1)+'px'})
 }
 new ResizeObserver(()=>{spread();placeNotes()}).observe($('map'))
+window.addEventListener('resize',spread)
 // Close-up pictures load when they are needed and then stay.
 function closeUp(id){
  let i=$('shot-'+id)
@@ -755,7 +756,10 @@ function choices(){
  }
  $('choices').innerHTML=out
 }
+// System switcher links back to the common physical installation.
+const installation={engine:'cylinders',compartment:'engine',starting:'starter',induction:'intake',fuel:'fuel',ignition:'mags',oil:'cooler',cooling:'exhaust',drive:'starter',propeller:'prop',electrical:'power',g1000:'pfd',architecture:'avionics',pitot:'air',aircraft:'overview',controls:'controls',landing:'gear',brakes:'disc',cabin:'exhaust',aero:'wingL',nav:'pfd'}
 function openSwitcher(){
+ $('locate').href='explorer.html#'+(installation[current?.id]||'overview')
  if($('switcher').open)return
  $('find').value=''
  choices()

@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, library, numbers, landing, flight, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, explorer, library, numbers, landing, flight, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
@@ -13,6 +13,35 @@ const lab=async(p,name)=>{
  await p.waitForFunction(n=>document.title.startsWith(n)&&document.querySelector('#loading').hidden,name,{timeout:45000})
 }
 const parts={
+ async explorer({p,base}){
+  const link=p.locator('#lead a[href="explorer.html"]')
+  assert(await link.isVisible())
+  await link.click()
+  await p.waitForFunction(()=>document.querySelector('#loader')?.hidden===true,null,{timeout:85000})
+  assert(await p.isVisible('#model'))
+  await p.click('#pause')
+  assert.equal(await p.locator('#rail button').count(),10)
+  await p.click('#rail [data-view=controls]')
+  await p.click('#side [data-part=actuator]')
+  assert.equal(await hash(p),'#actuator')
+  assert.equal(await p.getAttribute('#side .primary','href'),'./#lab/controls/linkage')
+  await p.click('#search')
+  await p.fill('#query','GMU 44')
+  await p.click('#results [data-part=gmu]')
+  assert.match(await p.textContent('#side h1'),/magnetometer/)
+  await p.click('#find')
+  assert.equal(await p.locator('.pin.quiz').count(),4)
+  await p.locator('.pin.quiz').first().click()
+  assert(await p.isVisible('#side [data-act=next]'))
+  await p.click('#find')
+  await p.setViewportSize({width:375,height:780})
+  await p.click('#rail [data-view=overview]')
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  assert(await p.isVisible('#run'))
+  await p.click('#home')
+  await p.waitForSelector('#lead')
+  assert.equal(await hash(p),'#hangar')
+ },
  // Every system opens inside the aircraft, shows its picture, labels and working links, and closes again.
  async map({p}){
   assert.equal(await p.locator('.pin').count(),8)
@@ -497,12 +526,16 @@ const parts={
   assert.match(await hash(p),/^#lab\/fuel/)
   await p.tap('#jump')
   assert(await p.isVisible('#switcher'))
+  assert.equal(await p.getAttribute('#locate','href'),'explorer.html#fuel')
   await p.tap('#choices .views a')
   assert.equal(await wide(),0)
   // Numbers cover the lower part of the lab and close again. The title keeps its place beside the buttons.
   assert(await p.$$eval('.bar a,.bar button',all=>all.every(e=>e.getBoundingClientRect().right<=innerWidth)),'bar too wide')
   await p.tap('#facts')
-  await p.waitForTimeout(400)
+  // A software renderer can delay the first frame of the slide-up animation.
+  // Measure the existing geometry bounds after the panel has settled.
+  await p.waitForSelector('#sheet:visible')
+  await p.locator('#sheet').evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished)))
   const box=await p.locator('#sheet').boundingBox()
   assert(box.y>250&&box.width===360&&box.y+box.height<=741,JSON.stringify(box))
   assert(await p.$$eval('#sheet button,#sheet .facts',all=>all.every(e=>e.getBoundingClientRect().right<=innerWidth)))

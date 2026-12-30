@@ -6,6 +6,16 @@ Run python3 check.py to verify all 21 labs and one compatibility redirect, 16 mo
 
 Select the chain icon to share a particular system. The link opens a fresh simulation. Saved systems stay in the current browser. The site includes illustrative mechanisms and scenarios for study only. Use the approved aircraft documents for actual operations.
 
+## Aircraft explorer
+
+Use **Explore in 3D** in the Hangar or open `explorer.html`. The airframe lab and its existing lesson addresses still work. The standalone file is also available under Resources. Its model, fonts and exercises work offline. Following a link to another lab requires the site.
+
+The system and part IDs in `labs/explorer/atlas.js` are bookmarks. Try `explorer.html#fuel`, `explorer.html#gmu` and `explorer.html#actuator`. Changing the view keeps the same engine, bus, flap, control and door state. Selecting a demonstration loads a fresh state. Links to individual labs open separate simulations. Find the part runs a randomized identification exercise and keeps the results in memory for the session.
+
+The airframe build keeps the Blender animation channels and strips superseded meshes before bundling. The explorer uses the compartment installation and engine, the shared constant-speed propeller and ATA 32 landing gear. Coordinates are in metres, with positive X right, positive Y up and positive Z aft. New fittings and cases are modeled locally in millimetres. Panel and wing equipment, schematic connections and fuel plumbing are built in `hardware.js`. The teaching configuration uses standard tanks and a three-blade MT propeller. See Diamond AMM 6.02.01 Rev. 7 sections 06-00, 24-31, 25-60, 27, 28, 31-42, 32, 33-40, 34-10, 52–57, 61 and 71–80. The cards identify relevant sections. The manual includes multiple equipment options. The model does not establish an individual aircraft’s configuration or exact routing.
+
+For the explorer alone, run `node explorer/test.mjs` and `node explorer/build.mjs` from `labs` with the locked dependencies installed. Copy `dist/DA40-Explorer.html` to `public/explorer.html`. The integrated publish command also includes those steps. Run `python3 check.py` at the project root to check the static catalog.
+
 ## Landing gear
 
 Open `#lab/landing` in the portal or `integrated.html#gear` in the integrated simulator. Ground contact, steering and brake cases run independently in the gear lab. The Airframe view uses the same mesh for its caster, fairings and wheel controls. The integrated view shares the geometry, static loading and toe brake movement. It has no wheel speed input. Reference stations and assembly descriptions come from Diamond AMM 6.02.01 Rev. 7, chapters 06, 12 and 32, and DA 40 AFM 6.01.01-E §7.5. Motion, detailed geometry and relative indications are educational approximations.

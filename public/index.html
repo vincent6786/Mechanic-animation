@@ -49,7 +49,7 @@
 <p>Lycoming IO-360-M1A <b>·</b> Garmin G1000</p>
 <div class="actions">
 <a class="primary btn" id="begin" href="#flight"><i data-icon="flight"></i><span>Start a flight</span></a>
-<a class="btn" href="#lab/aircraft"><i data-icon="cube"></i>Explore in 3D</a>
+<a class="btn" href="explorer.html" title="Open the whole-aircraft explorer"><i data-icon="cube"></i>Explore in 3D</a>
 <a class="btn" href="#lab/g1000"><i data-icon="panel"></i>Open G1000</a>
 </div>
 <a class="btn" style="width:max-content;margin-top:12px;color:#7de4d3" href="integrated.html"><i data-icon="engine"></i>Integrated aircraft simulator</a>
@@ -125,6 +125,7 @@
 <div id="movies"></div>
 <h3 class="sub">Offline files</h3>
 <p>Download any simulator as a standalone HTML file. Each model ZIP includes the Blender project and a GLB export. Engine starting shares its model with the starter drive.</p>
+<a class="btn" style="width:max-content;margin:0 0 16px" href="explorer.html" download="DA40-Explorer.html"><i data-icon="download"></i>Aircraft explorer · HTML</a>
 <div id="files"></div>
 </section>
 </main>
@@ -166,6 +167,7 @@
 <dialog id="linkDialog"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Share this link</h2><input id="manualLink" aria-label="Link to copy" readonly></dialog>
 <dialog id="guide"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button>
 <h2>Using the lab</h2>
+<h3>Explore in 3D</h3><p>Open the aircraft explorer to remove covers, separate the wing shells and follow system connections. Use Find the part to practice identifying components.</p>
 <h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
 <h3>Fly one flight</h3><p>The page Flight goes from the walk-around to shutdown, in the order of the school’s procedures. Each step opens a lab view and says what to try there. Next step or the key <kbd>]</kbd> goes on, <kbd>[</kbd> goes back.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
@@ -178,7 +180,7 @@
 <h3>Try a display failure</h3><p>Open G1000 and choose Oil pressure loss. Pause near 16 seconds, set Fail MFD and select ENGINE, then SYSTEM on the PFD. Compare the indications with Oil pressure sensor bias. These scripted examples cannot diagnose a real fault.</p>
 <h3>System requirements</h3><p>Use a current browser with WebGL 2 for 3D. Resources links to manufacturer manuals and includes classroom videos and offline simulators.</p>
 </dialog>
-<dialog id="switcher"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Switch system</h2><label class="search"><i data-icon="search"></i><input type="search" id="find" aria-label="Find a system or view" placeholder="Find a system, view or part" autocomplete="off"></label><div id="choices"></div></dialog>
+<dialog id="switcher"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Switch system</h2><a id="locate" class="btn" style="margin:0 0 14px;color:#7de4d3" href="explorer.html"><i data-icon="cube"></i>Locate in 3D explorer</a><label class="search"><i data-icon="search"></i><input type="search" id="find" aria-label="Find a system or view" placeholder="Find a system, view or part" autocomplete="off"></label><div id="choices"></div></dialog>
 <dialog id="movie"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2></h2><video controls playsinline></video></dialog>
 <noscript>Enable JavaScript to explore the DA40 systems.</noscript>
 </body>

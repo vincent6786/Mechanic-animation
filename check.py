@@ -47,6 +47,11 @@ for id,cat,base,img in rows:
 # The home page lists every view and lesson of a lab under the same key.
 names={id:set(re.findall(r'(\w+):\'',row)) for id,row in re.findall(r"^ (\w+):\{(.*?)\},?$",source.split('const views={')[1].split('\n}\n')[0],re.M)}
 assert set(names)=={r[0] for r in rows}
+assert 'href="explorer.html"' in home
+explorer=(root/'explorer.html').read_text()
+assert '<canvas id="model"' in explorer and '/*SCRIPT*/' not in explorer and '/*STYLES*/' not in explorer
+assert '<script src=' not in explorer and 'download="DA40-Explorer.html"' in home
+print('Verified standalone explorer and both Hangar entry points.')
 for id,cat,base,img in rows:
  page=re.sub(r'base64,[A-Za-z0-9+/=]+','',(root/'systems'/((base if base=='engine' else 'DA40-'+base)+'.html')).read_text())
  if id=='g1000':continue
