@@ -97,7 +97,7 @@ export function cableRuns(root) {
       holder,
       // state: a sample of the engine motion.
       update(state, seconds) {
-        run.visible = !!(index < 2 ? state.relay : index < 4 ? state.key : state.motor);
+        run.visible = !state.dead && !!(index < 2 ? state.relay : index < 4 ? state.key : state.motor);
         run.advance(seconds);
       },
     };

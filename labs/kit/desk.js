@@ -143,13 +143,13 @@ export class Desk {
     return true;
   }
 
-  // Keeps the old picture on top for a moment while the new view settles behind it.
-  cut({ fade = true } = {}) {
+  // DOM callouts switch immediately. Only fade scenes with no external callouts.
+  cut({ fade = false } = {}) {
     this.back = null;
     this.run = null;
+    this.stage.querySelector('.kit-fade')?.remove();
+    this.settle = false;
     if (!fade || this.reduce || !this.look.on || !this.ready) return;
-    const old = this.stage.querySelector('.kit-fade');
-    old?.remove();
     const c = Object.assign(document.createElement('canvas'), {
       width: this.canvas.clientWidth,
       height: this.canvas.clientHeight,

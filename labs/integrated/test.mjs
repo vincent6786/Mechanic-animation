@@ -323,3 +323,57 @@ test('A trapped charge survives cutoff and a dead shaft cannot replay combustion
   assert.equal(sample(9.1,false,true,true).fuel,false);
   assert.equal(sample(10.1,true,true,true).lit,false);
 });
+
+test('Stationary shaft across propeller labs, with an independent pitch jam', async () => {
+  const { stationary } = await import('../propeller/web/shaft.js');
+  for (const lab of ['propeller', 'propstudy']) {
+    const { advance, flows } = await import('../' + lab + '/web/control.js');
+    for (const fault of ['', 'jam', 'loss']) {
+      const running = { actual: 2400, power: .6, signal: .2, pitch: 19, target: 2350, fault };
+      const parked = stationary(running);
+      advance(parked, 20);
+      assert.equal(parked.actual, 0);
+      assert.equal(parked.pitch, fault === 'jam' ? 19 : 11);
+      assert(Object.values(flows(parked)).every(x => x === 0));
+      assert.equal(running.actual, 2400);
+      assert.equal(running.pitch, 19);
+    }
+  }
+});
+test('Fuel bench can prime the port independently of suction, subject to selector and mixture',async()=>{
+  const { benchRates } = await import('../fuel/web/control.js');
+  const s = { throttle:.25, mixture:1, tank:-1, pump:true };
+  assert.equal(benchRates(s,false).air,0);
+  assert(benchRates(s,false).flow>0);
+  for(const cut of [{mixture:0},{tank:0},{emptyL:true},{pump:false}])
+    assert.deepEqual(benchRates({...s,...cut},false),{air:0,flow:0});
+  assert(benchRates({...s,pump:false},true).flow>0);
+});
+test('Stopped airframe, integrated engine and manually positioned crank have no moving charge',()=>{
+  for(const n of order)for(let angle=0;angle<720;angle+=3){
+    for(const s of [{angle,rpm:0},{angle,rpm:0,chambers:{}}]){
+      const c=cylinder(s,n,{rot:false,air:true,meter:false,L:true,R:true,live:false});
+      assert(!c.charge && !c.burn && !c.air && !c.spark);
+    }
+  }
+});
+test('No-power and no-spark examples retain a stationary shaft after release', async()=>{
+  const { sample } = await import('../enginelab/web/control.js');
+  const { readFile } = await import('node:fs/promises');
+  const script=JSON.parse(await readFile(new URL('../enginelab/assets/motion.json',import.meta.url),'utf8'));
+  for(const fault of [1,2]){
+    const crank=sample(script,7,fault), held=sample(script,9.75,fault);
+    assert.equal(!!crank.dead,fault===1);
+    assert.equal(crank.theta,fault===1?0:sample(script,7,0).theta);
+    assert(crank.key && (fault===1 ? !crank.motor : crank.motor && crank.theta>0));
+    assert(held.noSpark && !held.key && !held.motor && !held.mesh && !held.relay);
+    assert.equal(held.theta,sample(script,11,fault).theta);
+  }
+});
+test('Battery power and external power have no alternator output at rest',async()=>{
+  const {rates,turning}=await import('../electrical/web/control.js');
+  for(const src of [0,1,2,3]){
+    const s={ parked:true,src,ext:1 };
+    assert(!turning(s) && !rates(s).alt);
+  }
+});

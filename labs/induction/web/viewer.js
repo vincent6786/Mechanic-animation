@@ -2,7 +2,7 @@ import { bench,portGas,bankGas } from '../../integrated/charge.js'
 const shaft=bench('air')
 let chamber,bank
 const supplied=()=>rates(state,clock).main > .001
-shaft.button.onclick=()=>{if(supplied()){shaft.reset(); manual()}}
+shaft.button.onclick=()=>{if(supplied()){shaft.restart(); manual()}}
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -801,6 +801,7 @@ async function start() {
     $('rate').value='.5';
     playIcon();
   }
+  kit.desk.open(); // Resolve the requested view before the first visible pose.
   $('loader').hidden = true;
   step(performance.now());
 }

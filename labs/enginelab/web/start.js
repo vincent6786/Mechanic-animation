@@ -390,7 +390,7 @@ function draw() {
     if (moved) kit.arrive();
   }
   const clock = mechanism(t),
-    s = sample(program, clock, dead ? 1 : 0);
+    s = sample(program, clock, dead ? 1 : miss ? 2 : 0);
   if (caught) s.theta = 360 + (t - 11) * 235;
   if (!ok && t >= 11)
     Object.assign(s, {
@@ -401,6 +401,7 @@ function draw() {
       relay: false,
       mesh: dead ? 0 : clamp(1 - (t - 11) * 2),
     });
+  s.noSpark = !fire;
   apply(s, !ok && t >= 11 ? 8.99 : clock);
   for (const line of fuel) {
     line.visible = view === 'engine' && (prime || caught);

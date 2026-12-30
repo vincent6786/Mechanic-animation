@@ -36,7 +36,7 @@
       <div class="toggles">
       <button id="split" hidden title="Separate the dome and its supports">Explode</button>
       <button id="shell" hidden>Spinner</button>
-      <button id="spin" title="Toggle slow shaft rotation" hidden>Spin shaft</button>
+      <button id="spin" title="Toggle slow shaft rotation" hidden>Spin</button>
       <button id="label" title="Toggle part labels" aria-label="Part labels" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12z"/><circle cx="8" cy="8" r="1.4"/></svg>Labels</button>
       </div>
     </div>
@@ -69,7 +69,7 @@
    </section>
  </section>
  <aside>
-  <div class="asidehead"><small>ENGINE SPEED</small><button id="reset">Reset</button></div>
+  <div class="asidehead"><small>DRIVE</small><button id="shaft" type="button" aria-pressed="false">Stop shaft</button><button id="reset">Reset</button></div>
   <div class="rpm">
    <div><span>Selected RPM</span><output id="target"></output></div>
    <div><span>Actual RPM</span><output id="actual"></output></div>
@@ -119,6 +119,8 @@
  <h3>Inspect the propeller</h3>
  <p>Open Propeller and select Explode to separate the rear bulkhead, front support and dome. Use Spinner to look through the openings. In Hub, follow the oil through the shaft to the piston. Each sliding block turns an offset pin at a blade root. Oil pressure increases pitch. The spring and centrifugal twisting moment tend toward fine pitch when oil drains.</p>
  <p>The school run-up example cycles the lever three times at 2,000 RPM and returns it to HIGH RPM. The animated response illustrates the mechanism. Use the applicable checklist for limits and procedures.</p>
+ <h3>Rotation and shutdown</h3>
+ <p>Spin shows or holds rotation for inspection. Stop shaft selects a separate 0 RPM example with no windmilling and no governor pump delivery. Run shaft restores the previous demonstration, including its playback state. These are model controls.</p>
  <h3>Try a power change</h3>
  <p>Press Reset and move Engine power to the right. Watch the actual RPM rise briefly. The flyweights swing out, the pilot valve rises and oil enters the hub. The piston moves three sliding blocks. Each block acts on an offset pin to turn its blade toward coarser pitch. At the same selected RPM the blades now absorb more power.</p>
  <p>Move the power slider back. Oil returns to the sump as spring force and blade twisting moment move the blades toward fine pitch. At a pitch stop the governor can run out of travel.</p>

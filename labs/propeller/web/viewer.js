@@ -1,3 +1,5 @@
+import { stationary, drivePanel } from '../../propeller/web/shaft.js';
+let savedRun = null;
 let split=false;
 let shell=true;
 import * as T from 'three';
@@ -23,7 +25,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kit, renderer, orbit, root, rotor, motion, software;
 let w = 0,
   h = 0,
-  view = ['prop','hub','governor'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'system',
+  view = Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'prop',
   labels = true,
   spin = false,
   rot = 0,
@@ -220,7 +222,7 @@ function setView(id) {
   }
   layout.prop=apart?[['backplate',-1,.66],['support',1,.29],['spinner',1,.61]]:[[shell?'spinner':'hub',1,.18]];
   $('spin').hidden = view !== 'prop';
-  on($('spin'), spin);
+  on($('spin'), spin && !state.stopped);
   $('viewname').textContent = views[id][0].toUpperCase();
   all('[data-view]').forEach((b) => on(b, b.dataset.view === id));
   for (const obj of objects) obj.visible = visible(obj);
@@ -228,6 +230,7 @@ function setView(id) {
   choose(null);
   frame();
   if (moved) kit.arrive();
+  drivePanel($, state, apart);
 }
 const colors = ['#62d8ff', '#71e3cf', '#ffb052'];
 const words = [
@@ -316,6 +319,7 @@ function display() {
   $('run').textContent = demo ? (playing ? 'Guided demo' : 'Paused') : 'Live model';
   $('chapter').textContent = demo ? phase(t) : 'Replay demo';
   all('[data-time]').forEach((b) => on(b, example === Number(b.dataset.time) && demo && !playing));
+  drivePanel($, state, view === 'prop' && split);
 }
 function playIcon() {
   const status = demo && playing;
@@ -328,18 +332,21 @@ function playIcon() {
     '"/></svg>';
 }
 function seek(value, run = false, snapshot = null) {
+  savedRun = null;
   t = clamp(value, 0, 20);
   demo = true;
   playing = run;
   clock = t;
   example = snapshot;
   state = sample(program, t);
+  on($('spin'), spin);
   last = performance.now();
   dirty = true;
   playIcon();
   display();
 }
 function edit(id, value) {
+  if (state.stopped) return;
   if (demo) {
     state.target = Math.round(state.target / 10) * 10;
     example = null;
@@ -362,6 +369,7 @@ function grips() {
     {
       views: ['system', 'governor'],
       node: 'Speed_lever',
+      off: () => state.stopped,
       at: [125, -41, 0],
       label: 'RPM lever',
       range: [Number($('lever').min), HIGH],
@@ -373,6 +381,20 @@ function grips() {
   ];
 }
 function bind() {
+  $('shaft').onclick = () => {
+    choose(null);
+    if (state.stopped) {
+      state = savedRun;
+      savedRun = null;
+    } else {
+      savedRun = state;
+      state = stationary(state);
+    }
+    last = performance.now();
+    on($('spin'), spin && !state.stopped);
+    dirty = true;
+    display();
+  };
   all('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
   all('[data-time]').forEach(
     (b) =>
@@ -408,12 +430,12 @@ function bind() {
     shell = !shell;
     setView('prop');
     spin = active;
-    on($('spin'), spin);
+    on($('spin'), spin && !state.stopped);
   };
   $('spin').onclick = () => {
     spin = !spin;
     if(spin && demo && !playing){playing=true;playIcon();}
-    on($('spin'), spin);
+    on($('spin'), spin && !state.stopped);
     dirty = true;
   };
   $('reset').onclick = () => {
@@ -452,27 +474,27 @@ function step(now) {
   const dt = last ? clamp((now - last) / 1000, 0, 0.33) * Number($('rate').value) : 0;
   last = now;
   if (!document.hidden && !$('guide').open) {
-    if (demo && playing) {
+    if (!state.stopped && demo && playing) {
       t = (t + dt) % 20;
       clock = t;
       state = sample(program, t);
       dirty = true;
     }
-    if (!demo) {
+    if (!state.stopped && !demo) {
       clock += dt;
       advance(state, dt);
       dirty = true;
     }
-    if (view === 'prop' && spin && (!demo || playing)) {
+    if (!state.stopped && view === 'prop' && spin && (!demo || playing)) {
       rot = (rot + (1.28 * dt * state.actual) / CRUISE) % (2 * Math.PI);
       dirty = true;
     }
     if (orbit.enableDamping) orbit.update();
     if (dirty) {
-      if (demo) motion.baked(t);
+      if (demo && !state.stopped) motion.baked(t);
       else motion.manual(state, clock);
       rotor.rotation.x = view === 'prop' ? rot : 0;
-      moveOil(state, demo&&!playing ? 0 : dt, shown);
+      moveOil(state, state.stopped || demo&&!playing ? 0 : dt, shown);
       kit.render();
       updateLabels();
       display();
@@ -549,6 +571,7 @@ async function start() {
   resize();
   setView(view);
   seek(0, playing, 0);
+  kit.desk.open(); // Resolve the requested view before the first visible pose.
   $('loader').hidden = true;
   step(performance.now());
 }

@@ -62,7 +62,10 @@ export function governorOil(root, flows, extra = {}) {
     streams.update(time, (kind) => (shown(kind) ? level[kind === 'shaft' ? 'hub' : kind] : 0));
     // Draining oil in the shared passage is return oil.
     for (const key of ['hub', 'shaft']) streams.tint(key, level.hub < 0 ? back.color : oil.color);
-    for (const g of gears) g.update();
+    for (const g of gears) {
+      g.mesh.visible = !state.stopped;
+      if (g.mesh.visible) g.update();
+    }
     const up = 0.06 * Math.sin((15 * Math.PI) / 180) * state.signal;
     glow.visible = shown('hub') && !!level.hub && Math.abs(up) > 0.001;
     glow.scale.y = Math.abs(up);

@@ -36,21 +36,30 @@ export function live(state, side) {
   const { key } = state;
   return key === 'BOTH' || key === 'START' || key === side || (side === 'R' && state.fault === 'open');
 }
+// Grounding is a property of the circuit. A broken right P-lead cannot ground R.
+export const grounded = (s) => !live(s, 'L') && !live(s, 'R');
+export function drive(s, spin, stopped, dt) {
+  const starting = s.key === 'START';
+  const target = starting ? 0.45 : stopped || grounded(s) ? 0 : 1;
+  const next = spin + clamp(target - spin, -dt / 1.4, dt / 0.4);
+  return { spin: next, stopped: !starting && next === 0, travel: dt * (spin + next) / 2 };
+}
 const smooth = (u) => u * u * (3 - 2 * u);
 export function rpm(state, clock) {
   const example = cases[state.fault];
   const previous = state.from ?? limits.baseline - (example[state.prev] || 0);
   const age = state.age ?? clock - state.when;
   // Without spark the engine runs down. It stays still until the starter turns it.
-  if (state.key === 'OFF' || state.stopped) return Math.round(previous * (1 - smooth(clamp(age / 1.4))));
+  if (state.stopped) return 0;
+  if (grounded(state)) return Math.round(previous * (1 - smooth(clamp(age / 1.4))));
   if (state.key === 'START') return 0;
-  const settled = limits.baseline - (example[state.key] || 0);
+  const settled = limits.baseline - (example[state.key === 'OFF' ? 'R' : state.key] || 0);
   const rough = state.fault === 'rough' && state.key === 'L' ? 9 * Math.sin(clock * 21) : 0;
   return Math.round(previous + (settled + rough - previous) * smooth(clamp(age / 0.75)));
 }
 // Exhaust gas temperature, as a direction only. One flame burns longer, so the gas leaves hotter.
 export function egt(state) {
-  if (state.stopped || state.key === 'OFF') return 'falls';
+  if (state.stopped || grounded(state)) return 'falls';
   return live(state, 'L') && live(state, 'R') ? 'normal' : 'rises';
 }
 // Radius of a flame front in mm, seen from the end of the bore. Below 0 there is no front yet.

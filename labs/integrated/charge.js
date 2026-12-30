@@ -111,6 +111,7 @@ export function bench(kind) {
       return capture[n-1](t,kind==='air'?ok:true,ok,state.speed>0);
     },
     button: b,
+    restart() { state.speed = 1; resetCycle(); },
     reset() {
       state.speed = 1;
       state.electric = 0; state.rotor=0; resetCycle();

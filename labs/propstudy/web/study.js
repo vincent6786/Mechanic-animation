@@ -212,6 +212,11 @@ export function draw(el, view, s, t, station, w, h) {
       c.restore();
     }
   }
+  if (s.stopped) {
+    label('0 RPM · Shaft stopped', w/2, h/2 - 14, mint, fs + 3);
+    label(view === 'trend' ? 'Running history held' : 'No relative flow in this static example', w/2, h/2 + 16, dim, fs);
+    return;
+  }
   if (view === 'trend') {
     const x = small ? 43 : 74,
       right = w - 24,

@@ -49,7 +49,7 @@ export function rates(s) {
     ext,
     bat: src !== 3 && !ext,
     src: ess,
-    alt: src === 1,
+    alt: src === 1 && turning(s),
     tie: main,
     ess,
     main,

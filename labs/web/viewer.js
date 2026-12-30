@@ -41,7 +41,7 @@ let software = false,
   redraw = true,
   animatingCamera = null,
   labelsOn = true,
-  chargeOn = true;
+  chargeOn = true, shaftStopped = false;
 const domMarkers = [],
   volumes = [],
   cells = [],
@@ -83,6 +83,7 @@ function lighting() {
 }
 
 function enablePlayback(on) {
+  if (on && shaftStopped) return;
   playing = on;
   last = performance.now();
   $('play').innerHTML = '<i>' + icon(on ? 'pause' : 'play') + '</i>';
@@ -107,18 +108,21 @@ function updatePhase() {
     const i = stroke(theta, n),
       c = cells[n],
       vol = volumes[n];
-    if (c.phase !== i) {
+    if (c.phase !== i || c.stopped !== shaftStopped) {
+      c.stopped = shaftStopped;
       c.phase = i;
-      c.querySelector('.status').textContent = phases[i];
-      c.style.setProperty('--stroke', colors[i]);
-      c.classList.toggle('firing', !i);
+      c.querySelector('.status').textContent = shaftStopped ? 'Stopped' : phases[i];
+      c.style.setProperty('--stroke', shaftStopped ? '#91a1af' : colors[i]);
+      c.classList.toggle('firing', !shaftStopped && !i);
 
     }
     // The standalone lab uses power TDC as zero. The chamber starts at intake TDC.
     const sinceIntake = ((theta - order.indexOf(n) * 180 + 1080) % 720) / 180;
-    vol.fill(sinceIntake, Math.abs(pistons[n].position.x), true, true);
+    const firing = sinceIntake >= 335 / 180;
+    vol.fill(sinceIntake, Math.abs(pistons[n].position.x), true, firing, true, true, true,
+      firing && sinceIntake < 345 / 180);
     vol.holder.visible =
-      chargeOn &&
+      !shaftStopped && chargeOn &&
       !selection &&
       (mode === 'mechanism' || (mode === 'cutaway' && n <= 2)) &&
       (!focus || focus === n);
@@ -595,6 +599,13 @@ function wire() {
     labelsOn = !labelsOn;
     $('label').setAttribute('aria-pressed', labelsOn);
     redraw = true;
+  };
+  $('shaft').onclick = () => {
+    shaftStopped = !shaftStopped;
+    $('shaft').textContent = shaftStopped ? 'Run shaft' : 'Stop shaft';
+    $('shaft').setAttribute('aria-pressed', String(shaftStopped));
+    $('play').disabled = $('gas').disabled = shaftStopped;
+    enablePlayback(!shaftStopped);
   };
   $('gas').onclick = () => {
     chargeOn = !chargeOn;

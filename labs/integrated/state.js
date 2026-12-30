@@ -86,7 +86,9 @@ export function cylinder(s, n, i = inputs(s)) {
     bottom = i.rot && (odd ? i.L : i.R);
   const feed = i.meter && !(n === 1 && s.miss);
   const hot = !!(i.live && feed && (top || bottom));
-  if (!s.chambers) return { ...f, charge: feed, burn: hot, flameTop: top, flameBottom: bottom, air: true };
+  if (!s.chambers) return { ...f, charge: i.rot && feed, burn: hot && f.a >= 335,
+    flameTop: top, flameBottom: bottom, air: i.rot && i.air !== false,
+    spark: (top || bottom) && f.a >= 335 && f.a < 345 };
   // Current nozzle and magneto states can change after the valves close.
   // Hold the charge captured at intake BDC and the ignition result of that cycle.
   const memo = i.rot ? s.chambers?.[n] : null;

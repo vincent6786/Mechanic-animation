@@ -50,6 +50,17 @@ async function run(phase,fallback=false){
    assert(right.right<normal.right&&right.left===normal.left)
    assert(left.use<right.use&&right.use<normal.use)
    assert(right.heaterSupply<left.heaterSupply&&normal.heaterSupply===left.heaterSupply)
+   // Loss of the engine source does not remove the independent airstream.
+   s={...initial,leak:true,stopped:true}
+   const off=calc(s)
+   assert(!off.exhaust && !off.risk && off.target===0 && off.use>0)
+   for(const draw of [cabinArt,coolingArt,inletArt,exchanger]){
+     const art=draw(off)
+     assert(!art.includes('NaN')&&!art.includes('undefined'))
+     for(const color of [co,gas,'#cedeec'])
+       assert(!art.split('<path ').some(el=>el.split('/>')[0].includes('class="flow"')&&el.split('/>')[0].includes('stroke="'+color+'"')))
+   }
+   s={...initial}
    if(!runtime){assert.equal(mode,'plan');return}
    assert(Object.keys(modelNodes).length>=30)
    assert(meshData.size>200)

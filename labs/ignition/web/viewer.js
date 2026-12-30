@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Ignition.glb';
 import program from '../assets/motion.json';
-import { motion, sample, rpm, live, clamp, phase, order, keys, front, cases, assess, limits, egt } from './control.js';
+import { motion, sample, rpm, live, grounded, drive, clamp, phase, order, keys, front, cases, assess, limits, egt } from './control.js';
 import { Arc, Pulse, Flame } from './fire.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
@@ -280,6 +280,12 @@ function lesson() {
       'START turns the starter',
       'The engine cranks and the magnetos spark. A SlickSTART booster makes the spark stronger. Release, and the key springs back to BOTH.',
     ];
+  if (key === 'OFF' && !grounded(state))
+    return [
+      'OFF · right magneto ungrounded',
+      stopped ? 'The shaft is stationary. The broken right P-lead still leaves the magneto live.' :
+        'The left magneto is grounded. The open right P-lead leaves the right magneto live, so the running engine continues on four plugs in this example.',
+    ];
   if (key === 'OFF')
     return [
       'OFF grounds both magnetos',
@@ -384,7 +390,7 @@ const number = (n) => n.toLocaleString('en-US');
 function display() {
   const { key, fault } = state;
   const n = rpm({ ...state, stopped }, clock),
-    idle = key === 'OFF' || stopped,
+    idle = grounded(state) || stopped,
     values = cases[fault],
     report = assess(values);
   const [title, caption] = lesson();
@@ -478,10 +484,10 @@ function select(key) {
 // Manual running. Without spark the engine slows to a stop. The starter turns it slowly.
 function advance(dt) {
   state.age = (state.age ?? clock - state.when) + dt;
-  if (state.key === 'OFF' && state.age > 0.8) stopped = true;
-  const want = state.key === 'OFF' || stopped ? 0 : state.key === 'START' ? 0.45 : 1;
-  spin += clamp(want - spin, -dt / 1.3, dt / 0.4);
-  clock += dt * spin;
+  const next = drive(state, spin, stopped, dt);
+  spin = next.spin;
+  stopped = next.stopped;
+  clock += next.travel;
   if (state.key === 'START' && state.age > 1.4 && !held && !kit.hands.active) select('BOTH');
 }
 function zoom(k) {
@@ -547,7 +553,6 @@ function bind() {
   });
   for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, () => (held = false));
   $('case').onchange = () => {
-    stopped = false;
     const mode = $('case').value;
     select(mode === 'split' ? 'R' : mode === 'normal' ? 'BOTH' : 'L');
     setView('switch');
@@ -634,7 +639,7 @@ function step(now) {
     if (dirty) {
       keyStops[4] = stopped ? 4 : 0;
       keyStops[5] = stopped ? 0 : 4;
-      const still = !demo && spin < 0.02 && !kit.hands.active;
+      const still = !demo && spin === 0;
       apply({ ...state, inspect, still }, clock, kit.ease);
       ignite(still);
       for (const { mesh, owner, base } of coloured) {
@@ -726,6 +731,7 @@ async function start() {
   resize();
   setView(view);
   seek(0, playing);
+  kit.desk.open(); // Resolve the requested view before the first visible pose.
   $('loader').hidden = true;
   step(performance.now());
 }

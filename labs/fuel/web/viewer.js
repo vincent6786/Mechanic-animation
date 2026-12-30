@@ -2,7 +2,7 @@ import { bench,portGas,bankGas } from '../../integrated/charge.js'
 const shaft=bench('fuel')
 let chamber,bank
 const supplied=()=>fuelled(state) && state.mixture > 0
-shaft.button.onclick=()=>{if(supplied()){shaft.reset(); manual()}}
+shaft.button.onclick=()=>{if(supplied()){shaft.restart(); manual()}}
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,7 +10,7 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio, Streams } from '../../kit/index.js';
 import binary from '../assets/DA40-Fuel.glb';
 import program from '../assets/motion.json';
-import { motion, sample, rates, clamp, phase, fuelled, feeds, valveAngle } from './control.js';
+import { motion, sample, rates, benchRates, clamp, phase, fuelled, feeds, valveAngle } from './control.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -269,6 +269,7 @@ function slider(el, n) {
   el.style.setProperty('--n', n + '%');
 }
 function lesson() {
+  if (!shaft.state.speed && state.pump && supplied()) return ['Electric pump · shaft stopped','Fuel can reach the intake port. There is no piston suction, combustion or mechanical pump motion. Restart model is a separate drive input.'];
   if (!shaft.state.speed) return ['Shaft stopped',supplied()?'Supply restored. Restart model represents a separate starter input.':'No combustion. The piston, valves and mechanical drive have stopped. Restore the supply, then restart the model.'];
   if(!supplied())return ['Coasting','No new fuel-air charge enters. A trapped charge can complete its cycle as the shaft slows.'];
   const { tank, pump, mixture } = state;
@@ -356,7 +357,7 @@ function lesson() {
 }
 function display() {
   const { tank, pump, throttle, mixture } = state;
-  const { air, flow } = shaft.state.speed ? rates(state) : {air:0,flow:0};
+  const { air, flow } = benchRates(state, shaft.state.speed);
   const [title, caption] = (view === 'supply' && sampleText()) || lesson();
   $('state').textContent = title;
   $('caption').textContent = caption;
@@ -366,7 +367,7 @@ function display() {
     (view === 'port' ? 'CONTINUOUS INJECTION' : views[view][0].toUpperCase());
   document.documentElement.style.setProperty('--state', flow ? 'var(--mint)' : '#ffa793');
   $('valve').textContent = flow ? 'Open' : 'Closed';
-  $('spray').textContent = flow ? 'Continuous' : 'Stopped';
+  $('spray').textContent = flow ? (shaft.state.speed ? 'Continuous' : 'Priming') : 'Stopped';
   $('airbar').style.transform = 'scaleX(' + air + ')';
   $('fuelbar').style.transform = 'scaleX(' + flow + ')';
   all('[data-tank]').forEach((b) => on(b, Number(b.dataset.tank) === tank));
@@ -777,22 +778,23 @@ function step(now) {
       const t1=clock;
       const charge=shaft.cycle(t1,supplied());
       shaft.show(view==='port',t1,supplied(),demo,charge)
-      apply({...state,delivery:running?undefined:0,rotorAngle:-7*shaft.state.rotor}, clock, kit.ease);
+      const rate = benchRates(state,running);
+      apply({...state,delivery:rate.flow,meterTime:shaft.state.electric,rotorAngle:-7*shaft.state.rotor}, clock, kit.ease);
       for (const [mesh, info] of coloured) {
         const active = info.side === state.tank;
         mesh.material.color.set(active ? 0xd4751d : 0x10616b);
         mesh.material.emissive.set(active ? 0x3d1c05 : 0x00171b);
       }
-      const rate = rates(state),
-        intake = clock % 4 < 1 ? Math.sin(clock * Math.PI) ** 2 : 0;
+      const intake = running && ((clock%4)+4)%4 < 1 ? Math.sin(clock * Math.PI) ** 2 : 0;
       if (view === 'supply') benchFills();
       bendSpray(intake);
       flow.update(shaft.state.electric, (kind, key) => {
-        if(!running && !key.startsWith('Bench_drain'))return 0;
+        if(key.startsWith('Bench_drain'))return benchFlow(key.slice(6));
+        if(!running && !rate.flow)return 0;
         if(kind==='charge')return 0;
         if(!supplied()&&kind!=='air')return 0;
         if (key.startsWith('Bench_')) return benchFlow(key.slice(6));
-        if (key === 'Port_mist') return rate.flow ? waiting() : 0;
+        if (key === 'Port_mist') return rate.flow ? (running ? waiting() : 0.4) : 0;
         if (kind === 'air') return rate.air;
         if (kind === 'left') return state.tank === -1 ? rate.flow : 0;
         if (kind === 'right') return state.tank === 1 ? rate.flow : 0;
@@ -896,6 +898,7 @@ async function start() {
     $('rate').value='.5';
     playIcon();
   }
+  kit.desk.open(); // Resolve the requested view before the first visible pose.
   $('loader').hidden = true;
   step(performance.now());
 }

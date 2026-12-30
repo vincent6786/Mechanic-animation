@@ -1,5 +1,6 @@
 // Original teaching graphics. These depict power availability and display reversion.
 import * as T from 'three';
+import { turning } from './control.js';
 const W = 860,
   H = 616,
   ice = '#d5f1ff',
@@ -39,7 +40,11 @@ function draw(c, isPfd, s, q) {
       text(key, 81, y, 22, ice);
       box(18, y + 12, 130, 9, '#344253');
       box(45, y + 12, 79, 9, mint);
-      box(73, y + 6, 6, 21, white);
+      // In the parked battery / ground-power examples, powered glass
+      // must not imply a running shaft or oil pump.
+      const atRest = !turning(s) && (key === 'RPM' || key === 'OIL P');
+      box(atRest ? 18 : 73, y + 6, 6, 21, white);
+      if (atRest) text('0', 146, y, 21, white);
     }
     line(12, 425, 156, 425, '#425568');
     text('ALT LOAD', 82, 471, 22, ice);

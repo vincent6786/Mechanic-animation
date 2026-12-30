@@ -46,6 +46,13 @@ for (const t of [2, 3, 4, 5, 6, 7, 8]) {
   const noSpark = sample(program, t, 2);
   assert.equal(noSpark.theta, noSpark.spin);
 }
+for (const problem of [1,2]) {
+  const final = sample(program, 9.75, problem);
+  assert(!final.key && !final.relay && !final.motor && !final.mesh && final.noSpark);
+  assert.equal(final.theta, problem === 1 ? 0 : 360);
+  assert.equal(final.theta, sample(program, 10, problem).theta);
+}
+assert(sample(program, 5, 1).dead);
 for (const s of program.steps) {
   if (s.theta > 0 && s.theta < 360) assert.ok(s.motor && s.mesh === 1);
   if (s.theta > 360 && s.theta < 1300) assert.equal(s.spin, 360);

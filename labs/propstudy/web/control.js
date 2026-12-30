@@ -23,6 +23,7 @@ export function sample(program, t) {
   return { pitch, target, actual, power, signal, tas: 105, fault: '', stop: '' };
 }
 export function advance(state, seconds) {
+  if (state.stopped) return state;
   let t = Math.max(seconds, 0);
   while (t > 0) {
     const dt = Math.min(1 / 120, t);
@@ -52,6 +53,7 @@ export const direction = (state) => (Math.abs(state.signal) < 0.009 ? 0 : Math.s
 // How fast oil moves in each stretch: supply to the valve, the shared passage to the hub, the drain and
 // the pump bypass. The shared passage runs both ways: positive is toward the hub.
 export function flows(state) {
+  if (state.stopped) return { supply: 0, hub: 0, drain: 0, bypass: 0 };
   const way = state.fault || state.stop ? 0 : direction(state),
     level = way ? Math.min(1, 0.45 + 3 * Math.abs(state.signal)) : 0,
     bypass = !state.fault && (!direction(state) || state.stop) ? 0.6 : 0;
@@ -105,10 +107,10 @@ export function animator(gltf) {
           o.rotation.z = -15 * rad * e;
           break;
         case 'pump0':
-          o.rotation.z = -clock * Math.PI * 0.7;
+          if (!state.stopped) o.rotation.z = -clock * Math.PI * 0.7;
           break;
         case 'pump1':
-          o.rotation.z = clock * Math.PI * 0.7;
+          if (!state.stopped) o.rotation.z = clock * Math.PI * 0.7;
           break;
         case 'pitch':
           o.rotation.y = rad * (pitch - 20.25);

@@ -418,7 +418,7 @@ aside {
 .asidehead {
   justify-content: space-between;
 }
-#reset {
+#shaft, #reset {
   border: 1px solid #304657;
   padding: 0 10px;
   font-size: 12px;
@@ -1138,7 +1138,7 @@ option {
   .asidehead small {
     font-size: 9px;
   }
-  #reset {
+  #shaft, #reset {
     min-height: 23px;
   }
   .rpm span {
@@ -1456,3 +1456,10 @@ nav button {
     display: none;
   }
 }
+
+.asidehead {gap: 6px}
+#shaft {margin-left:auto; white-space:nowrap}
+#shaft[aria-pressed=true] {color:var(--mint);border-color:currentColor}
+#shaft:hover {border-color:currentColor}
+#needle[hidden] {display:none}
+@media(max-width:650px){#shaft,#reset{padding:0 5px;font-size:11px}.asidehead{gap:4px}}

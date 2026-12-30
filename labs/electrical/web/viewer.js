@@ -788,6 +788,7 @@ async function start() {
   resize();
   setView(view);
   seek(0, playing);
+  kit.desk.open(); // Resolve the requested view before the first visible pose.
   $('loader').hidden = true;
   step(performance.now());
 }

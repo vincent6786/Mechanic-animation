@@ -83,6 +83,19 @@ for (const fault of Object.keys(cases))
     apply({ ...st, still: true }, 0.1);
     assert.equal(visible('flash').length + visible('arc').length + visible('post').length, 0);
   }
+const { drive, grounded } = await import('../web/control.js');
+for (const fault of ['normal', 'open']) {
+  const state = { key:'OFF', fault, when:0, age:3, from:2000 };
+  let p = { spin:1, stopped:false };
+  for(let n=0;n<180;n++) p=drive(state,p.spin,p.stopped,1/60);
+  assert.equal(grounded(state), fault==='normal');
+  assert.equal(p.stopped, fault==='normal');
+  assert.equal(p.spin, fault==='normal'?0:1);
+  assert.equal(rpm(state,3), fault==='normal'?0:1880);
+  assert.equal(egt(state), fault==='normal'?'falls':'rises');
+  assert.equal(drive({...state,key:'BOTH'},0,true,.1).travel,0);
+  assert(drive({...state,key:'START'},0,true,.1).travel>0);
+}
 // OFF runs the engine down, and it does not run again without the starter.
 const run = { fault: 'normal', when: 0, from: 2000, age: 2 };
 assert.equal(rpm({ ...run, key: 'OFF' }, 0), 0);

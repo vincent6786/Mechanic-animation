@@ -15,6 +15,10 @@ export function rates(st) {
   return { air, flow: st.delivery ?? (fuelled(st) ? air * st.mixture : 0) };
 }
 // A tank feeds while it is selected and fuel leaves it. side is -1 for left, 1 for right.
+export function benchRates(st, moving) {
+  const q = rates(st);
+  return moving ? q : { air: 0, flow: st.pump ? q.flow : 0 };
+}
 export const feeds = (st, side) => st.tank === side && rates(st).flow > 0;
 // Selector handle on the supply bench, in degrees on screen: 220 left, 140 right, 0 off. The handle stays
 // between 0 and 220, so the way from LEFT to OFF leads past RIGHT, clockwise.
@@ -64,8 +68,9 @@ export function motion(root, program) {
       rod = Math.asin((-81 * Math.sin(theta)) / 207);
     const wrist = 275 - 81 * Math.cos(theta) - 207 * Math.cos(rod);
     const lift = Math.sin(theta) ** 2;
-    const intake = t % 4 < 1 ? lift : 0,
-      exhaust = t % 4 >= 3 ? lift : 0;
+    const phase = ((t % 4) + 4) % 4;
+    const intake = phase < 1 ? lift : 0,
+      exhaust = phase >= 3 ? lift : 0;
     const pumping = pumpCycle(st.driveClock ?? t),
       valve = soft('valve', valveAngle(st)),
       power = soft('power', pump ? 1 : 0),
@@ -141,9 +146,10 @@ export function motion(root, program) {
           break;
         case 'turbine': {
           // Turns with the flow and keeps its angle when the flow stops.
-          const step = t - (o.userData.seen ?? t);
+          const meterTime = st.meterTime ?? t;
+          const step = meterTime - (o.userData.seen ?? meterTime);
           if (Math.abs(step) < 0.5) o.userData.turn = (o.userData.turn ?? 0) + 10 * flow * step;
-          o.userData.seen = t;
+          o.userData.seen = meterTime;
           o.rotation.z = st.flowTurns ?? o.userData.turn ?? 0;
           break;
         }

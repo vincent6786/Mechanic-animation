@@ -247,8 +247,8 @@ function setView(id) {
   frame();
   if (moved) kit.arrive();
 }
-const isStart = () => view === 'starter' || view === 'mesh';
-const limit = () => (problem ? 8.95 : 10.6);
+const isStart = () => view === 'starter' || view === 'mesh' || (!demo && problem > 0);
+const limit = () => (problem ? 9.75 : 10.6);
 const cases = ['Normal combustion', 'Detonation', 'Preignition', 'Single plug', 'Misfire'];
 const strokes = ['Power', 'Exhaust', 'Intake', 'Compression'];
 const deg = (a) =>
@@ -292,7 +292,7 @@ function display() {
   scrub.style.setProperty('--n', (100 * (j - l)) / (h - l) + '%');
   set('low', fire ? '75° BTDC' : start ? 'Rest' : '0°');
   set('mid', fire ? 'TDC' : start ? 'Mesh' : '360°');
-  set('high', fire ? '105° ATDC' : start ? (problem ? 'Hold' : 'Run') : '720°');
+  set('high', fire ? '105° ATDC' : start ? (problem ? 'Stopped' : 'Run') : '720°');
   set('prev', start ? '‹ Step' : '−5°');
   set('next', start ? 'Step ›' : '+5°');
   $('mid').style.transform = fire ? 'translateX(-55%)' : '';
@@ -360,7 +360,11 @@ function display() {
                               'Running independently',
                               'The key has left START. The relay opens and the starter is clear of the rotating ring.',
                             ];
-    [title, cap] = seq;
+    [title, cap] = problem && q >= 9
+      ? ['Attempt ended · shaft stopped', problem === 1
+        ? 'The key moved without electrical power. The relay and starter stayed off.'
+        : 'The starter is off. The pinion withdraws and the engine remains stopped. Select Normal for a fresh start example.']
+      : seq;
     event =
       problem === 1
         ? 'START FAULT · DEAD SUPPLY'
@@ -482,9 +486,10 @@ function startCase(i) {
   problem = i;
   clock = 2;
   state = sample(program, clock, i);
-  if (!isStart() || i === 1) setView('starter');
+  if (!['starter', 'mesh'].includes(view) || i === 1) setView('starter');
 }
 function burn(i, at = -75, run = true) {
+  problem = 0; // Explicitly entering the separate combustion experiment.
   manual(run);
   state = { ...sample(program, 17), angle: at, mode: i, theta: 1440 + at };
   if (view !== 'fire') setView('fire');
@@ -547,6 +552,7 @@ function grips() {
     at,
     label,
     steps: 96,
+    off: () => problem > 0,
     range: () => [state.theta - 720, state.theta + 720],
     format: (v) => Math.round(((v % 720) + 720) % 720) + '°',
     get: () => state.theta,
@@ -601,6 +607,12 @@ function bind() {
             manual(playing);
             frame();
           }
+          return;
+        }
+        if (!demo && problem) {
+          // Changing cameras never clears an unsuccessful start or drives the crank.
+          setView(id);
+          display();
           return;
         }
         if (id === 'starter' || id === 'mesh') {
@@ -808,6 +820,7 @@ async function start() {
   resize();
   setView(view);
   seek(0, playing);
+  kit.desk.open(); // Resolve the requested view before the first visible pose.
   $('loader').hidden = true;
   step(performance.now());
 }

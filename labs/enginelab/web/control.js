@@ -24,8 +24,12 @@ export function sample(program, t, problem = 0) {
     s = { ...a };
   for (const k of ['theta', 'spin', 'angle', 'mesh'])
     if (Math.abs(a[k] - b[k]) < 100) s[k] += (i - n) * (b[k] - a[k]);
-  if (problem === 1) Object.assign(s, { mesh: 0, theta: 0, spin: 0, motor: false, relay: false });
-  if (problem === 2) Object.assign(s, { theta: s.spin });
+  if (problem === 1) Object.assign(s, { dead:true, mesh: 0, theta: 0, spin: 0, motor: false, relay: false });
+  if (problem === 2) {
+    s.theta = s.spin;
+    if (t >= 9) Object.assign(s, { key:false, relay:false, motor:false, mesh:clamp(1-(t-9)*2) });
+  }
+  if (problem) s.noSpark = true;
   return s;
 }
 const rad = Math.PI / 180;
@@ -98,12 +102,12 @@ export function motion(root) {
           rotate((s.key ? -60 : t >= 9.25 ? -30 : 60) * rad);
           break;
         case 'flow':
-          show([s.relay, s.relay, s.key, s.key, s.motor][i]);
+          show(!s.dead && [s.relay, s.relay, s.key, s.key, s.motor][i]);
           o.curve.getPoint((t * 0.48 + offset) % 1, o.position);
           break;
         case 'arc':
         case 'enabled':
-          show(s.angle >= -25 && s.angle < -16 && s.mode !== 4 && !(s.mode === 3 && bank === 'R'));
+          show(!s.noSpark && s.angle >= -25 && s.angle < -16 && s.mode !== 4 && !(s.mode === 3 && bank === 'R'));
           break;
       }
     }
