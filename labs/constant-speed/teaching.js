@@ -80,16 +80,20 @@ questions.push(
  ['Where does the oil go at the selected speed?', 'The pilot valve closes both paths at the propeller. Oil in the hub is trapped. The pump can recirculate through the relief path to its inlet.']
 )
 export const parts={
+ fork:['hub','The actuator carries each pair of guide faces fore and aft. The sliding block between them turns a pin offset from the blade axis.'],
+ coupling:['system','Oil passes through the crankshaft bore to the propeller. In the section the shaft is shortened to show the transfer into the hub.'],
+ case:['system','The governor mounts on the upper left front of the IO-360-M1A crankcase. Toggle Casing to compare the installed housing and the section.'],
+ flywheel:['system','The starter ring gear and its support sit behind the propeller hub. The engine shaft and propeller turn together. Here the section is indexed so you can inspect the bore.'],
  blade:['prop','Each blade pivots about its long axis. Change selected RPM, then compare blade angle at 75% radius with the relative wind in Airflow.'],
  tip:['air','A section near the tip moves farther in one revolution. Compare 40% and 90% radius to see how rotational speed changes the local inflow angle.'],
  cover:['prop','The spinner streamlines the hub. Use Explode to separate it from the front support and aft bulkhead. This display exaggerates the clearance.'],
  bulk:['prop','The rear spinner bulkhead mounts behind the hub and supports the aft edge of the spinner.'],
  plate:['prop','The front support locates the spinner around the forward end of the hub. Its fasteners are shown schematically.'],
  hub:['hub','The housing supports three blade bearings and the hydraulic mechanism. The near blade is omitted in section so you can follow the piston.'],
- ferrule:['root','This metal sleeve retains the blade root in the bearing. Watch the offset pin as the blade turns, even with inspection spin off.'],
+ ferrule:['root','The split inner race seats on this metal sleeve. The balls allow pitch change while retaining the blade in the hub. Watch the offset pin as the blade turns, even with inspection spin off.'],
  balls:['root','The bearing lets the ferrule rotate about its own axis and helps retain the blade against centrifugal loading.'],
  pin:['root','The pin is offset from the blade axis. A fore-and-aft force here creates torque about the blade axis.'],
- block:['root','The block moves with the piston while allowing the pin to slide across the slot. The pin follows an arc as the blade pivots.'],
+ block:['root','The plastic block moves with the piston while allowing the pin to slide across the slot. The pin follows an arc as the blade pivots.'],
  piston:['hub','Oil acts against the piston face. The resulting axial stroke displaces all three sliding blocks. A jam can hold pitch despite a valve command.'],
  spring:['hub','The preloaded return spring biases the blades toward fine pitch. Centrifugal twisting moment assists while turning. This is separate from the speeder spring.'],
  stop:['hub','The stop limits travel. Once a mechanical stop is reached, oil routing alone cannot keep RPM at the target.'],
@@ -102,6 +106,7 @@ export const parts={
  valve:['governor','The pilot valve connects the hub either to pressurized oil or to the sump. At balance it blocks both paths.'],
  pump:['pump','A drive from the engine turns the governor gear pump. Diamond AMM 61-20-00 lists 270–340 psi at this pump. That is separate from engine oil pressure.'],
  relief:['pump','The relief valve limits pump pressure. When the hub port closes, oil recirculates to the pump inlet. Excess flow can also bypass during pitch changes.'],
+ outlet:['governor','Pump oil reaches the pilot valve. When the valve opens the hub feed, oil moves through the crankshaft. At balance the relief loop takes pump output back to the inlet.'],
  inlet:['pump','Engine oil enters the governor pump. Follow the spaces between each pair of teeth around the outside of the gears.'],
  drive:['pump','The driven shaft turns this gear and the meshing idler. Oil travels around the outside in tooth pockets. Meshing teeth displace it at the outlet.'],
  idler:['pump','Contact with the drive gear turns the idler in the opposite direction. Neither gear rotates at zero shaft speed.'],
@@ -110,7 +115,7 @@ export const parts={
 export const tour=[
  ['prop','Start at the blades','Turn the assembly with a drag. Select Explode to separate the spinner and supports. Each of the three blades can turn about its root.','prop'],
  ['system','Trace one oil path','Follow the crankshaft from the valve at right to the piston at left. The path carries oil both ways. At balance, the valve traps the oil.','on'],
- ['governor','Select lower RPM','The lever unloads the speeder spring. At the same shaft speed the weights now win. The green valve rises. Press Resume to follow the response.','over'],
+ ['governor','Select lower RPM','The lever unloads the speeder spring. At the same shaft speed the weights now win. The green valve land rises. Press Resume to follow the response.','over'],
  ['hub','Watch oil enter','Resume to watch oil fill the hub, move the piston and compress the return spring. A coarser blade absorbs more power at the same RPM.','over'],
  ['root','From slide to rotation','Select the offset pin or resume. The sliding block drives a pin off the blade centerline. This turns the ferrule in its bearings.','over'],
  ['pump','Close the hub port','When speeds match, the hub oil is trapped. The gears keep turning. Follow the green relief path back to the inlet.','balanced'],
@@ -124,12 +129,14 @@ export const guide=`<h2>From RPM selection to blade pitch</h2>
 <p>Move the RPM lever or change power. Read the four stages below the model from left to right. Select one to zoom in. All eight views follow the same simulation.</p>
 <h3>Study the motion</h3><p>Spin displays slow rotation for inspection in Propeller and Governor. Section views index the rotor so you can see travel. Pause holds time. Step advances 0.2 model seconds. Stop shaft removes drive and allows a coast-down. Engine restores the running example without simulating a start procedure.</p>
 <p>Underspeed, On speed and Overspeed hold three examples at the same initial pitch. Resume to watch the correction. Run a scenario starts a fresh example. Inject fault adds a fault to the current state. Reset returns to cruise.</p>
-<h3>Read the oil paths</h3><p>Select Oil path to add direction arrows and engage ¼ speed. Amber marks oil supply and trapped oil. Moving beads indicate flow. Green marks a return or bypass path. The relief loop is highlighted during a hold. The engine oil pressure indication is separate from governor pressure.</p>
-<h3>Controls</h3><p>Drag to orbit, pinch or scroll to zoom. Select labels or parts. Keys 1–8 select views, Space pauses, L toggles labels and H centers the camera. The blue handle on the governor can be dragged vertically.</p>
+<h3>Viewpoints</h3><p>The overview is an indexed section of the front case, with the spinner removed and blades shortened. Casing closes the section. The governor is on the aircraft’s upper left. Governor turns the unit upright for study. Oil pump looks toward the drive pad. Spin turns the rotating group at a reduced display speed. Clear Spin for a stationary inspection.</p>
+<p>In Propeller, choose Nose or Pilot to sight along the shaft. The top blade moves to the pilot’s right. It appears to turn clockwise from the cockpit and counterclockwise from in front. Close up shows the spinner fit. Combine it with Explode to see both supports.</p>
+<h3>Read the oil paths</h3><p>Select Oil path to add direction arrows and engage ¼ speed. Blue marks the oil supply to the pump. Amber marks boosted oil and oil held in the hub. Green marks return or bypass. Arrows show direction, including in a paused snapshot. On speed, follow the small relief loop in Oil pump. A hub pressure loss assumes a leak, shown in red. The leak location is illustrative. The engine oil pressure indication is separate from governor pressure.</p>
+<h3>Controls</h3><p>Drag to orbit, pinch or scroll to zoom. Select labels or parts. Keys 1–8 select views, Space pauses, L toggles labels and H centers the camera. Drag the blue control arm vertically in Governor. Right-drag or use two fingers to pan.</p>
 <details open><summary>Installation and limits</summary>
 <p>DA40-180 · Lycoming IO-360-M1A · MT MTV-12-B/183-59b. Nominal diameter 1.83 m. Blade angle 11°–30° at 75% radius. Maximum takeoff and continuous speed 2,700 RPM. Above the selection and above the operating limit mean different things.</p>
-<p>Single-acting oil-to-coarse example. Governor installations vary. The governor is enlarged and galleries are spread apart. Internal proportions, blade profile, twist, hardware, rotation speed and control response are illustrative. No measured pressure, transient loads, induced velocity, start logic or aircraft performance prediction. Windmilling represents one assumed airflow drive. This model does not determine flight or maintenance actions.</p></details>
+<p>Single-acting oil-to-coarse example. Governor installations vary. The governor and passages are enlarged for inspection. The gears and weight carrier use the Lycoming 0.947 drive ratio. Internal dimensions, gallery shapes, tooth counts, blade profile, twist, finishes, timing and loads are illustrative. The pitch stops apply to the 183-59b training example. No measured pressure, transient loads, induced velocity, start logic or aircraft performance prediction. Windmilling represents one assumed airflow drive. This model does not determine flight or maintenance actions.</p></details>
 <details><summary>Sources and applicability</summary>
-<p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, 61-10-00 pp. 1–2 and 61-20-00 pp. 1–4, especially Fig. 1. Lycoming installation and governor operating states.</p>
+<p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, 61-10-00 pp. 1–2 and 61-20-00 pp. 1–4, plus 61-10-00 Figs. 1–2 and 61-20-00 Figs. 1–2. The Rev. 7 installation text also describes 180-17 variants. Its shared mechanism is used here. The 183-59b limits come from the school manual.</p>
 <p>EVA FTA DA40 FCTM Rev. 10 §1.3 pp. 8–9 and the before-takeoff check p. 167. This exercise demonstrates cycles only. Verify the aircraft-specific AFM, supplements and school checklist before flight.</p>
-<p><a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=24" target="_blank" rel="noopener">MT E-124 §4.1 · hub and blade retention</a></p><p><a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf" target="_blank" rel="noopener">MT E-1048 · governor principles</a></p></details>`
+<p><a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=24" target="_blank" rel="noopener">MT E-124 §4.1 · hub and blade retention</a> · <a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=102" target="_blank" rel="noopener">MTV-12-B section P-199-1-B</a></p><p><a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf" target="_blank" rel="noopener">MT E-1048 §4 · governor, Fig. 7</a></p><p>Lycoming 60297-36, (L)IO-360-M1A Operation and Installation Manual, §§ I–II. Propeller rotation, drive ratio and mounting pad.</p></details>`

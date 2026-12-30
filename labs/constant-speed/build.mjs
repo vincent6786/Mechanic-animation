@@ -38,3 +38,6 @@ await writeFile('dist/DA40-Propeller-Study.html', html);
 console.log('Built offline viewer ·', Buffer.byteLength(html), 'bytes');
 // Older standalone propeller bookmarks land on the same model.
 await writeFile('dist/DA40-Propeller.html',`<!doctype html><html lang="en"><meta charset="utf-8"><title>Propeller &amp; governor</title><script>location.replace("DA40-Propeller-Study.html"+(location.hash||"#prop"))</script><a href="DA40-Propeller-Study.html#prop">Open Propeller &amp; governor</a></html>`)
+// Optional standalone GLB generator for refreshing the Hangar model archive.
+const exporter=await build({entryPoints:['constant-speed/export.js'],bundle:true,format:'iife',target:'es2020',write:false,minify:true,legalComments:'inline'})
+await writeFile('dist/PropellerModelBuilder.html','<!doctype html><meta charset="utf-8"><title>DA40 study model builder</title><button id="Installed">Installed GLB</button> <button id="Section">Section GLB</button><script>'+exporter.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'</script>')

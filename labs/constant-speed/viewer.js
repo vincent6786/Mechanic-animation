@@ -15,7 +15,7 @@ const icons=[
  '<path d="M3 25h26M5 22q-3-6 1-8 5-4 22-8L10 21q-3 2-5 1ZM20 16q4 3 4 8"/>']
 $('path').innerHTML=['Flyweights','Pilot valve','Hub oil','Blade pitch'].map((x,i)=>'<button data-link="'+['governor','governor','hub','root'][i]+'" style="color:'+['#f7bd70','#6fe5ce','#ffc467','#94c5ff'][i]+'"><svg viewBox="0 0 32 32">'+icons[i]+'</svg><span>'+x+'</span><b id="stage'+i+'"></b></button>').join('')
 let s=initial(),view='',paused=motion.matches,slow=false,focus='',quiz=null,lesson=-1,snapshot='',dragBase,arm=null,dirty=true,lastUpdate=-1
-const opt={trace:false,labels:true,spin:!motion.matches,spinner:true,explode:false}
+const opt={intact:false,trace:false,labels:true,spin:true,spinner:true,explode:false}
 const run=()=>['watch','run'].includes(s.exercise)
 const flat=()=>view==='air'||view==='trend'
 const invalidate=()=>{dirty=true;arm?.flag()}
@@ -32,6 +32,9 @@ function change(v,manual=false){
  for(const k of ['model','leaders','tags','stamp','hint'])$(k).hidden=flat()||!arm
  for(const k of ['.zoom','.tools'])document.querySelector(k).hidden=flat()||!arm
  $('plot').hidden=!flat()
+ on($('detail'),false)
+ $('intact').hidden=v!=='system'
+ $('orient').hidden=v!=='prop'||!arm
  $('spinner').hidden=$('explode').hidden=v!=='prop'
  $('spin').hidden=!['prop','governor'].includes(v)
  $('trace').hidden=!['system','hub','governor','pump'].includes(v)
@@ -60,21 +63,22 @@ function inspect(k){
  invalidate()
 }
 function find(){
- let list=arm.keys().filter(k=>view!=='prop'||(opt.explode?opt.spinner||k!=='cover':['blade','tip',opt.spinner?'cover':'hub'].includes(k)))
- if(quiz)list=list.filter(k=>k!==quiz.key)
+ let list=arm.keys().filter(k=>view!=='prop'||opt.spinner||k!=='cover')
+ if(quiz&&list.length>1)list=list.filter(k=>k!==quiz.key)
  quiz={key:list[Math.floor(Math.random()*list.length)],result:'Select it on the 3D assembly. Drag to turn the model.'}
  focus='';opt.labels=false;lesson=-1;invalidate()
 }
 function endInfo(){if(quiz)opt.labels=true;quiz=null;focus='';lesson=-1;invalidate()}
 function reset(next=initial(),hold=false){
  endInfo();s=next;paused=hold;snapshot='';charts.reset()
- opt.explode=false;opt.spinner=true;opt.trace=false
+ opt.intact=false;opt.explode=false;opt.spinner=true;opt.trace=false
  $('test').value=s.exercise;$('faultMenu').hidden=true
 }
 function sample(c){
+ const keepTrace=opt.trace
  const error=c==='under'?-220:c==='over'?220:0
  reset(initial({rpm:2400+error,target:2400,power:60+(240+error)/17,pitch:21}),true)
- snapshot=c
+ snapshot=c;opt.trace=keepTrace
 }
 function startLesson(i){
  if(i>=tour.length){reset();slow=false;change('system');return}
@@ -134,6 +138,7 @@ function readout(v){
  }
 }
 function read(v){
+ if(!flat())value('stamp',view==='system'?(opt.intact?'Left front · installed':'Left front · section'):view==='pump'?'Looking toward drive pad':view==='governor'?'Governor · upright section':stamps[view])
  value('status',paused?'Paused':s.drive==='off'&&!v.moving?'Stationary':s.drive==='windmill'?'Air drive':'Live model')
  value('selected',fmt(s.target));value('actual',fmt(s.rpm));value('angle',s.pitch.toFixed(1)+'°')
  value('indicated','Indicated '+fmt(v.display)+' RPM');value('delta',(v.error>0?'+':'')+fmt(v.error)+' RPM')
@@ -150,9 +155,9 @@ function read(v){
  value('quickValue',fmt(s.target));value('quickPause',paused?'Resume':'Pause')
  $('flowKey').hidden=flat()||!opt.trace||$('trace').hidden||!arm
  if(!$('flowKey').hidden){
-   $('flowKey').querySelector('span').textContent=!v.pump?'Pump stopped':v.loss?'Pressure lost':v.jam?'Pitch jam':v.flow==='feed'?'Pump → hub':v.flow==='drain'?'Hub → sump':'Relief → pump inlet'
-   $('flowKey').querySelector('b').textContent=v.oil
-   $('flowKey').style.color=v.flow==='feed'?'var(--amber)':'var(--mint)'
+   $('flowKey').querySelector('span').textContent=!v.pump?'Pump stopped':v.loss?'Pressure lost':view==='pump'?(v.flow==='feed'?'Outlet → valve':'Relief → inlet'):v.flow==='feed'?'Pump → hub':v.flow==='drain'?'Hub → sump':view==='hub'?'No net flow':'Relief → inlet'
+   $('flowKey').querySelector('b').textContent=view==='pump'&&v.pump&&!v.loss?'Hub · '+v.oil.toLowerCase():v.oil
+   $('flowKey').style.color=v.loss?'#ff8768':v.flow==='feed'?'var(--amber)':'var(--mint)'
  }
  for(const b of all('[data-drive]'))on(b,s.drive===b.dataset.drive)
  for(const b of all('[data-cond]'))on(b,snapshot===b.dataset.cond)
@@ -217,14 +222,18 @@ $('faults').onclick=()=>{$('faultMenu').hidden=!$('faultMenu').hidden;if(!$('fau
 $('pause').onclick=toggle
 $('step').onclick=()=>{paused=true;snapshot='';simulate(.2)}
 $('slow').onclick=()=>{slow=!slow;invalidate()}
-$('reset').onclick=()=>{reset();slow=false;opt.labels=true;opt.spin=!motion.matches;change(view)}
+$('reset').onclick=()=>{reset();slow=false;opt.labels=true;opt.spin=true;change(view)}
 $('plus').onclick=()=>arm.zoom(1.2);$('minus').onclick=()=>arm.zoom(1/1.2);$('center').onclick=()=>arm.frame()
 $('find').onclick=find
+$('detail').onclick=()=>{const yes=$('detail').getAttribute('aria-pressed')!=='true';on($('detail'),yes);arm.detail(yes);invalidate()}
+for(const [id,dir] of [['nose',1],['pilot',-1]])$(id).onclick=()=>{opt.explode=false;invalidate();arm.aim(dir)}
 for(const key of Object.keys(opt))$(key).onclick=()=>{
  if(quiz)endInfo()
+ if(focus&&['intact','spinner','explode'].includes(key))endInfo()
  opt[key]=!opt[key]
  if(key==='explode'&&opt.explode)opt.spinner=true
- if(key==='trace')slow=opt.trace
+ if(key==='trace'){slow=opt.trace;if(opt.trace)opt.intact=false}
+ if(key==='intact'&&opt.intact&&opt.trace){opt.trace=false;slow=false}
  invalidate()
 }
 for(const [key,id] of [['target','lever'],['power','power'],['tas','tas']])$(id).oninput=e=>{

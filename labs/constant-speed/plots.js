@@ -1,4 +1,18 @@
 import {section,clamp} from './model.js'
+import {rad,radius,skinPoint,dimensions} from './mechanism.js'
+// Look outward from the blade root, with the nose up. The same section
+// samples drive the surface of the 3D blade and this velocity diagram.
+function spanCut(s,r,x,y,length){
+ const a=r*radius,[chord,,sweep]=dimensions(a),beta=section(s,r).beta*rad
+ const points=[]
+ for(const face of [1,-1])for(let i=0;i<=48;i++){
+   const u=.5-.5*face*Math.cos(i*Math.PI/48)
+   const [f,,z]=skinPoint(a,u,face,s.pitch)
+   points.push([(x-(z-(.18*chord+sweep)*Math.cos(beta))*length/chord).toFixed(2),
+     (y-(f-(.18*chord+sweep)*Math.sin(beta))*length/chord).toFixed(2)])
+ }
+ return '<path d="M'+points.map(p=>p.join(' ')).join(' L')+'Z" fill="url(#bladeSection)" stroke="#ddedf7" stroke-width="1.6"/>'
+}
 const blue='#7ac8ff',gold='#ffc06c',mint='#6ce8cb',gray='#adbed0',pale='#f2f8ff'
 const line=(x,y,X,Y,c,style='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+c+'" stroke-width="2" '+style+'/>'
 const txt=(x,y,text,c=gray,size=14,align='start')=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-family="Inter,sans-serif" font-size="'+size+'" text-anchor="'+align+'">'+text+'</text>'
@@ -25,13 +39,27 @@ export function plots($){
    if(view==='air'){
      const {beta,phi,alpha,tangential,axial}=section(s,station)
      $('value').textContent=Math.round(station*100)+'% R · '+(.915*station).toFixed(3)+' m'
-     const x=w*.39,y=186,l=Math.min(310,w*.4),scale=l/Math.max(175,tangential,axial)
+     const x=w*.39,y=181,l=Math.min(310,w*.4),scale=Math.min(l/Math.max(175,tangential,axial),97/Math.max(1,axial))
      out+=txt(10,24,'β  Blade angle',gold)+txt(10,53,angle(beta),gold,23)
        +txt(w*.38,24,'φ  Inflow',blue)+txt(w*.38,53,angle(phi),blue,23)
        +txt(w*.7,24,'α  Angle of attack',mint)+txt(w*.7,53,angle(alpha),mint,23)
      out+=line(15,y,w-10,y,'#5e778a','stroke-dasharray="5 6"')+txt(16,y+23,'Rotation plane',gray,13)
-     const size=l/300
-     out+='<g transform="translate('+x+' '+y+') rotate('+beta+') scale('+size+')"><path d="M-96 0 C-90 -48 32 -38 214 0 Q57 -1 -29 11 Q-95 22 -96 0Z" fill="#56728c" fill-opacity=".86" stroke="#d1dfeb" stroke-width="2"/>'+line(-135,0,238,0,gold)+'</g>'
+     const length=Math.min(l,133/Math.max(.1,Math.sin(beta*rad)))
+     out+='<defs><linearGradient id="bladeSection" x2="0" y2="1"><stop stop-color="#a4bed2"/><stop offset=".47" stop-color="#526e85"/><stop offset="1" stop-color="#263d52"/></linearGradient></defs>'
+     if(phi!==null){
+       // Free-stream markers are confined to the upstream region, clear
+       // of the airfoil. They do not infer attached flow or stall behavior.
+       const phase=(s.rotation*23*station+s.time*axial*.08)%18
+       const extent=Math.min(x-12,110)
+       out+='<g transform="translate('+x+' '+y+') rotate('+phi+')">'
+       for(const n of [-1,0,1]){
+         const off=n*17
+         out+=line(-length*.32-extent*.58,off,-length*.32-10,off,blue,'stroke-dasharray="7 11" stroke-dashoffset="'+(-phase)+'" opacity=".65"')
+       }
+       out+='</g>'
+     }
+     out+=spanCut(s,station,x,y,length)
+     out+='<g transform="translate('+x+' '+y+') rotate('+beta+')">'+line(-length*.41,0,length*.75,0,gold)+'</g>'
      const dx=tangential*scale,dy=axial*scale
      function vec(a,b,A,B,c){
        if(Math.hypot(A-a,B-b)<2)return ''
@@ -43,7 +71,7 @@ export function plots($){
        out+=path('M'+point(start)+' A70 70 0 0 1 '+point(end),mint,3)
      }
      out+=txt(10,304,'Rotation  '+tangential.toFixed(1)+' m/s',mint)+txt(w-10,304,'Forward  '+axial.toFixed(1)+' m/s',gray,14,'end')+txt(10,331,'Relative wind  '+Math.hypot(tangential,axial).toFixed(1)+' m/s',blue)+txt(w-10,331,'α = β − φ',pale,15,'end')
-     $('plotNote').textContent='Angles use the local chord and rotation plane. The blue vector combines rotation and forward flow. Twist is illustrative. Induced flow and swirl are omitted.'
+     $('plotNote').textContent='Angles use the local chord and rotation plane. View from root to tip, nose up. Blue shows relative wind. Twist is illustrative. Induced flow and swirl are omitted.'
    }else{
      const left=54,right=w-12,b=Math.max(5,s.time),a=Math.max(0,b-20),x=t=>left+(right-left)*(t-a)/(b-a)
      const at=cursor===null?s.time:a+cursor*(Math.min(b,s.time)-a),row=rows.reduce((p,r)=>Math.abs(r[0]-at)<Math.abs(p[0]-at)?r:p,rows[0])

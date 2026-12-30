@@ -42,7 +42,7 @@ const systems=[
  ['oil','Oil System','Engine','Pump, cooler, bypass, filter and return','Oil','','lubrication pressure temperature sump screen gallery vernatherm relief valve filter dipstick'],
  ['cooling','Engine Cooling & Exhaust','Engine','Baffles, cylinder fins and exhaust flow','Cooling','cooling.webp','baffle plenum CHT cooling shroud muffler exhaust oil cooler inlet cowling'],
  ['drive','Starter & Combustion','Engine','Starter drive, detonation and preignition','Engine-Lab','','pre-ignition solenoid pinion ring gear knock flame'],
- ['propeller','Propeller & Governor','Propeller','Blade pitch, oil flow, RPM control and faults','Propeller-Study','prop.webp','constant speed flyweights hub pilot valve oil pressure speeder spring gear pump piston blade pitch angle rpm lever coarse fine spinner control run-up windmill jam trends'],
+ ['propeller','Propeller & Governor','Propeller','Inspect the MT hub, governor and oil circuit','Propeller-Study','prop.webp','constant speed flyweights hub pilot valve oil pressure speeder spring gear pump piston blade pitch angle rpm lever coarse fine spinner control run-up windmill jam trends'],
  ['electrical','Electrical System','Electrical','Battery, alternator, buses and failures','Electrical','','G1000 PFD MFD failure generator voltage essential bus main bus avionics bus circuit breaker relay master switch emergency battery standby'],
  ['g1000','G1000 Simulator','Avionics','Dual displays and failure scenarios','G1000-Simulator','g1000.webp','Garmin PFD MFD EIS radio transponder XPDR alternator avionics'],
  ['architecture','G1000 Architecture','Avionics','Trace sensor data and inject failures','Architecture','architecture.webp','GIA GRS GDC GEA ADC AHRS magnetometer GPS backup PFD MFD sensors avionics'],
@@ -833,7 +833,7 @@ for(const id of ['controls','electrical','ignition','propeller']){
 }
 $('movie').onclose=()=>{const v=$('movie').querySelector('video');v.pause();v.removeAttribute('src');v.load()}
 const dl=(href,label,name)=>'<a href="'+href+'" download aria-label="Download '+name+' '+label+'">'+icon('download')+label+'</a>'
-$('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(html(s),'HTML',s.name)+(s.model?dl('models/'+s.model+'.zip',s.id==='propeller'?'Reference model ZIP':'Model ZIP',s.name):'')+'</div>').join('')
+$('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(html(s),'HTML',s.name)+(s.model?dl('models/'+s.model+'.zip','propeller'===s.id?'Blender + GLB':'Model ZIP',s.name):'')+'</div>').join('')
 
 // ------------------------------------------------------------------ share
 let clearNotice

@@ -43,3 +43,10 @@ dialog{border:1px solid #39536a;background:#102132;color:var(--white);border-rad
 @media(max-width:840px){#mobileBar{display:flex;align-items:center;padding:8px 12px;gap:10px;background:#102332;border-top:1px solid var(--line)}#mobileBar label{display:grid;flex:none;margin:0;font-size:11px;gap:3px}#quickValue{color:var(--blue)}#mobileBar button{font-size:12px;white-space:nowrap}#quick{--thumb:#70b9ff;min-width:10px}#flowKey{font-size:11px;gap:6px;left:6px;bottom:9px;padding:7px}}
 @media(max-width:470px){#flowKey b{display:none}#stage{height:clamp(306px,43svh,417px)}#hint{bottom:17px}#mobileBar{padding:6px 9px;gap:8px}#mobileBar button{padding:8px}}
 @media(max-width:360px){.tools{gap:3px}.tools button{padding:6px 5px}.sequence b{font-size:10px}}
+#stage{background:radial-gradient(ellipse at 50% 52%,#374958,#1e3040 56%,#0c1825 100%)}
+#stage:before{opacity:.42}
+#orient{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;white-space:nowrap;gap:4px}
+#orient button{font:500 11px Plex,monospace;background:#102131d9}
+@media(max-width:850px){#orient:not([hidden])~#hint{display:none}#orient{left:8px;transform:none;bottom:8px}#orient button{padding:6px;font-size:10px}}
+@media(max-width:395px){#orient button{padding:5px 4px;letter-spacing:-.4px}#orient{gap:2px}}
+@media(max-width:354px){#orient button{font-size:9px}#orient{left:4px}.zoom button{padding:4px 6px}}

@@ -111,3 +111,105 @@ test('Gear faces clear each other over a full tooth period, including bevels',()
    assert(gap>2*toothBevel,'tooth clearance '+gap+' at sample '+i)
  }
 })
+
+import {skinPoint,radius,pitchStation,stroke,governorTurn,governorLink,routes} from './mechanism.js'
+import * as T from 'three'
+import {buildProp} from './propulsor.js'
+import {buildMount,pad} from './mount.js'
+import {buildGovernor} from './regulator.js'
+import {galleries} from './circulation.js'
+import {names} from './assembly.js'
+import {materials} from './workshop.js'
+
+const near=(x,y,eps=1e-8)=>assert(Math.abs(x-y)<eps,x+' ≠ '+y)
+test('Handedness and blade datum agree with the airflow model at multiple radii',()=>{
+ assert.equal(radius*2,1830);assert.equal(pitchStation,686.25)
+ const top=new T.Vector3(0,1,0)
+ assert(top.applyAxisAngle(new T.Vector3(1,0,0),.01).z>0)
+ for(const beta of [11,18,24,30])for(const r of [.4,.55,.75,.9]){
+   const le=skinPoint(radius*r,0,1,beta),te=skinPoint(radius*r,1,1,beta)
+   assert(le[2]>te[2]&&le[0]>te[0],'leading edge into motion and forward')
+   const chord=Math.atan2(le[0]-te[0],le[2]-te[2])*180/Math.PI
+   near(chord,section(initial({pitch:beta}),r).beta)
+ }
+})
+test('Pin travels in a circular arc. Forward piston stroke increases pitch and compresses the spring',()=>{
+ let prev=-10
+ for(let b=11;b<=30;b+=.1){
+   const {x,z}=stroke(b)
+   near(Math.hypot(x,z),29);assert(x>prev);prev=x
+   assert(53.1-x>0&&24+x>0)
+ }
+ near(stroke(11).x,-stroke(30).x)
+})
+test('Governor and pump are clockwise viewed into the pad. Idler is opposite',()=>{
+ const [a,b]=gears(0),[c,d]=gears(2*Math.PI)
+ near((c-a)/(2*Math.PI),-.947);near(c,governorTurn(2*Math.PI))
+ near(b-d,c-a)
+ assert(pad[1]>0&&pad[2]<0)
+ for(const rpm of [2020,2400,2630]){
+   const s=initial({rpm}),v=sense(s),link=governorLink(s,v)
+   assert(Math.sign(link.lift)===v.ask)
+ }
+})
+test('Spool command, blocked port, relief, leak and held oil are distinct',()=>{
+ const route=extra=>routes(sense(initial(extra)))
+ const on=route({}),over=route({rpm:2600}),under=route({rpm:2200})
+ assert(on.bypass&&on.held&&!on.hub&&!on.supply)
+ assert(over.feed&&over.hub===1&&over.supply&&!over.drain&&!over.bypass)
+ assert(under.drain&&under.hub===-1&&!under.feed&&under.bypass)
+ for(const r of [route({rpm:2700,pitch:30}),route({rpm:2000,pitch:11}),route({rpm:2600,fault:'jam'})]){
+   assert(!r.hub&&!r.feed&&!r.drain&&r.bypass)
+ }
+ const leak=route({fault:'loss',rpm:2600})
+ assert(leak.leak&&!leak.hub&&!leak.drain&&!leak.pump&&!leak.bypass)
+ const stopped=route({rpm:0,pitch:11})
+ assert(!Object.values(stopped).some(Boolean))
+})
+test('As-built parts have finite coordinates and UVs, continuous drive alignment and stable stopped transforms',()=>{
+ // The canvas stub is used only for procedural paint. Mesh generation,
+ // matrices and animation run on the production Three.js geometry.
+ const ctx=new Proxy({createImageData:()=>({data:[]})},{get:(o,k)=>o[k]||(()=>{})})
+ globalThis.document={createElement:()=>({getContext:()=>ctx})}
+ try{
+   const scene=new T.Scene(),M=materials(),anchors={}
+   const mark=(k,p,...v)=>{const o=new T.Object3D();p.add(o);o.position.set(...v);anchors[k]=o}
+   const prop=buildProp(scene,M,mark),mount=buildMount(scene,M,mark),reg=buildGovernor(scene,M,mark),oil=galleries(scene,reg.gov)
+   const pose=(s,view)=>{
+     const v=sense(s),opt={trace:true,spin:true,spinner:true}
+     prop(s,v,opt,view,s.rotation);mount(view,opt);reg.pose(s,v,opt,view,s.rotation);oil(s,v,view,opt)
+     scene.updateMatrixWorld(true)
+   }
+   let meshes=0
+   scene.traverse(o=>{
+     if(!o.isMesh)return
+     meshes++
+     for(const key of ['position','uv','normal']){
+       const a=o.geometry.attributes[key]
+       if(a)assert(a.array.every(Number.isFinite),'invalid '+key+' in '+o.name)
+     }
+     for(let p=o;p;p=p.parent)if(p.userData.part){assert(parts[p.userData.part]&&names[p.userData.part],p.userData.part);break}
+   })
+   assert(meshes>300)
+   for(const [name] of Object.entries(parts))assert(anchors[name]&&names[name],name)
+   const point=name=>anchors[name].getWorldPosition(new T.Vector3())
+   for(const pitch of [11,18,21,30]){
+     pose(initial({pitch}),'root')
+     near(point('pin').x,stroke(pitch).x+4*Math.sin((pitch-20.5)*Math.PI/180))
+     near(point('block').x-6,stroke(pitch).x)
+     pose(initial({pitch}),'system')
+     assert(point('lever').z<pad[2]&&point('pump').z<pad[2])
+   }
+   const s=after(preset('stop'),5)
+   const snapshot=(view)=>{
+     pose(s,view)
+     const values=[]
+     scene.traverseVisible(o=>{if(o.isMesh)values.push(...o.matrixWorld.elements)})
+     assert(values.every(Number.isFinite)&&values.length>0)
+     return values
+   }
+   for(const view of ['system','prop','hub','root','governor','pump']){
+     const frozen=snapshot(view);step(s,.85);assert.deepEqual(snapshot(view),frozen,view)
+   }
+ }finally{delete globalThis.document}
+})
