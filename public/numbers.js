@@ -221,9 +221,9 @@ window.sheets={
    ['Tire pressure in AMM Rev. 7',[MAINT,'12-10-00 p.11'],[['Main','2.5 bar (36 psi)'],['Nose','2.0 bar (29 psi)']]]],
   checks:[
    ['Tire inspection',[MAINT,'12-10-00 p.11'],['Look at the tread and sidewalls','Compare the slip marks on the tire and rim']],
-   ['Trace the load paths',[MAINT,'32-10-00 and 32-20-00'],['Main axle to steel spring and the two mounts','Nose fork to swinging tube, elastomer pack and engine mount']]],
+   ['Trace the load paths',[MAINT,'32-10-00 p.1 and 32-20-00 p.1'],['Main axle to steel spring and the two mounts','Nose fork to swinging tube, elastomer pack and engine mount']]],
   fails:[
-   ['Shimmy',[MAINT,'32-20-00'],['Low swivel friction is one possible cause. The fork can oscillate while rolling.']],
+   ['Shimmy',[MAINT,'32-20-00 p.101'],['Low swivel friction is one possible cause. The fork can oscillate while rolling.']],
    ['Loss of one brake',[MAINT,'32-40-00 p.6'],['Between the master cylinders, the copilot can lose braking on that side while the pilot retains it.','Downstream of the pilot master, a leak can affect both seats on that side.']]]},
  brakes:{
   limits:[
