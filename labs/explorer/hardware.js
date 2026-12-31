@@ -501,7 +501,7 @@ export function equipment(parent, M) {
       panel: i.essential,
       ahrs: i.essential && !s.ahrs,
       adc: i.essential && !s.adc,
-      gia: i.av,
+      gia: i.essential,
       L: s.tank === 'L',
       R: s.tank === 'R',
       supply: s.tank !== 'OFF',

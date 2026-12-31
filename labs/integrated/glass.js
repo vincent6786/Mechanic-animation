@@ -88,7 +88,12 @@ export function glass(canvas, j, s, i, g) {
         590,
         y,
         value,
-        (k === 1 && value < 25) || (k === 1 && value > 97) || (!k && value > 2780) ? r : m,
+        // Oil pressure: green 55 to 95 PSI, yellow 25 to 55 and 95 to 97, red below 25 and from 98.
+        (k === 1 && (value < 25 || value > 97)) || (!k && value > 2700)
+          ? r
+          : k === 1 && (value < 55 || value > 95)
+            ? '#ffda75'
+            : m,
         sz,
         'right',
       );

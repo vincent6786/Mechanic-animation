@@ -150,3 +150,13 @@ export const questions = [
     'fuel',
   ],
 ];
+// Page and section numbers of the flight and training manuals are not checked against the book in the aircraft.
+export const cite = (text) =>
+  text
+    .split(' · ')
+    .map((part) =>
+      /AFM|FCTM/.test(part)
+        ? part + ' [UNVERIFIED — check ' + (part.match(/(§|pp?\. ).*/) || ['the manual'])[0] + ']'
+        : part,
+    )
+    .join(' · ');

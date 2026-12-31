@@ -188,11 +188,14 @@ export function make(mode = 'run') {
   };
   for (const k of Object.keys(faults)) s[k] = false;
   if (s.flight) {
-    s.prop = 0.75;
+    // Cruise at 2,400 RPM, as in the school's cruise table.
+    s.prop = 800 / 1100;
     s.throttle = 0.79;
-    s.rpm = 2300;
+    s.rpm = 2400;
   }
   if (mode === 'check') {
+    // The electric pump stays on until after takeoff.
+    s.pump = true;
     s.throttle = 0.59;
     s.rpm = 2000;
   }
@@ -258,6 +261,8 @@ export function indications(s, i = inputs(s)) {
     power: i.live ? (0.12 + 0.88 * s.throttle) * (s.miss || (s.plug && !i.L) ? 0.75 : 1) : 0,
   };
 }
+// Governor range. The bottom end gives the 250 to 500 RPM drop that the run-up check looks for at 2,000 RPM.
+export const governorRpm = (lever) => 1600 + 1100 * lever;
 export function advance(s, dt) {
   // Split time so large animation frames cannot skip the cranking transition.
   for (let t = dt; t > 1e-9; t -= 1 / 60) {
@@ -265,7 +270,7 @@ export function advance(s, dt) {
       i = inputs(s),
       g = indications(s, i);
     const ease = (from, to, k) => to + (from - to) * Math.exp(-d * k);
-    const limit = 1900 + 800 * s.prop;
+    const limit = governorRpm(s.prop);
     const free = 610 + 2350 * s.throttle;
     const governed = Math.min(free, limit);
     const drop = (!i.L || !i.R ? 100 : 0) + (s.miss || (s.plug && !i.L) ? 330 : s.plug ? 40 : 0);

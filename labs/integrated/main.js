@@ -129,7 +129,7 @@ const tabs = {
       'FUEL SELECTOR',
       group('tank', ['L', 'R', 'OFF'], ['LEFT', 'RIGHT', 'OFF']) + toggle('pump') + toggle('alternate'),
     ) +
-    block('IGNITION', group('mag', ['OFF', 'L', 'R', 'BOTH']) + btn('id="start"', 'Hold to crank')) +
+    block('IGNITION', group('mag', ['OFF', 'R', 'L', 'BOTH']) + btn('id="start"', 'Hold to crank')) +
     block(
       'CYLINDERS · SELECT TO INSPECT',
       '<div id="bank">' +
@@ -672,7 +672,7 @@ const startPractice = practice(modal, (sample, view) => {
   show(view);
   sync();
 });
-import { questions } from './questions.js';
+import { cite, questions } from './questions.js';
 function quiz() {
   const q = questions[index];
   modal(
@@ -708,7 +708,7 @@ function debrief(q, k) {
     '</b>' +
     q[4] +
     '</p><small>' +
-    q[5] +
+    cite(q[5]) +
     '</small><p>Explain aloud — ' +
     q[6] +
     '</p>' +

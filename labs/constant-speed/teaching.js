@@ -5,7 +5,7 @@ export const questions = [
   ],
   [
     'Why cycle the propeller during the run-up?',
-    'The change in RPM demonstrates pitch response and circulates oil through the hub. The school example uses three cycles at 2,000 RPM and returns to HIGH RPM. See EVA FCTM Rev. 10 p. 167. The simulated drop is illustrative.',
+    'The change in RPM demonstrates pitch response and circulates oil through the hub. The school example uses three cycles at 2,000 RPM and returns to HIGH RPM. Source: the school’s training manual [UNVERIFIED — check p. 167]. The simulated drop is illustrative.',
   ],
   [
     'Why does nothing happen during the first part of the lever travel in the run-up?',
@@ -138,5 +138,5 @@ export const guide=`<h2>From RPM selection to blade pitch</h2>
 <p>Single-acting oil-to-coarse example. Governor installations vary. The governor and passages are enlarged for inspection. The gears and weight carrier use the Lycoming 0.947 drive ratio. Internal dimensions, gallery shapes, tooth counts, blade profile, twist, finishes, timing and loads are illustrative. The pitch stops apply to the 183-59b training example. No measured pressure, transient loads, induced velocity, start logic or aircraft performance prediction. Windmilling represents one assumed airflow drive. This model does not determine flight or maintenance actions.</p></details>
 <details><summary>Sources and applicability</summary>
 <p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, 61-10-00 pp. 1–2 and 61-20-00 pp. 1–4, plus 61-10-00 Figs. 1–2 and 61-20-00 Figs. 1–2. The Rev. 7 installation text also describes 180-17 variants. Its shared mechanism is used here. The 183-59b limits come from the school manual.</p>
-<p>EVA FTA DA40 FCTM Rev. 10 §1.3 pp. 8–9 and the before-takeoff check p. 167. This exercise demonstrates cycles only. Verify the aircraft-specific AFM, supplements and school checklist before flight.</p>
+<p>The school’s training manual, §1.3 [UNVERIFIED — check pp. 8–9] and the before-takeoff check [UNVERIFIED — check p. 167]. This exercise demonstrates cycles only. Verify the aircraft-specific AFM, supplements and school checklist before flight.</p>
 <p><a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=24" target="_blank" rel="noopener">MT E-124 §4.1 · hub and blade retention</a> · <a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=102" target="_blank" rel="noopener">MTV-12-B section P-199-1-B</a></p><p><a href="https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf" target="_blank" rel="noopener">MT E-1048 §4 · governor, Fig. 7</a></p><p>Lycoming 60297-36, (L)IO-360-M1A Operation and Installation Manual, §§ I–II. Propeller rotation, drive ratio and mounting pad.</p></details>`
