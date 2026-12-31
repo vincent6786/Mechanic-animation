@@ -26,6 +26,7 @@ const guides = {
     ['Air data', '#57bdff'],
     ['Engine', '#ffb247'],
     ['GIA', '#43efb9'],
+    ['Antennas', '#ff8fb8'],
   ],
   power: [
     ['Source', '#ffb247'],
@@ -78,8 +79,8 @@ export function markers(stage, pins, svg, legend, choose) {
         ids =
           {
             right: ['nacaR', 'stepR', 'dvR', 'fixed'],
-            below: ['stepL', 'stepR', 'stub', 'drainL', 'drainR', 'gasDrain'],
-            top: ['walkL', 'walkR', 'oilDoor', 'capL', 'capR'],
+            below: ['stepL', 'stepR', 'stub', 'drainL', 'drainR', 'gasDrain', 'marker', 'lband', 'com2'],
+            top: ['walkL', 'walkR', 'oilDoor', 'capL', 'capR', 'gps', 'com1'],
             front: ['nacaL', 'nacaR', 'stepL', 'stepR'],
             rear: ['walkL', 'walkR'],
           }[flags.side] || ids

@@ -2,10 +2,12 @@ import * as T from 'three'
 import { group, V, box, cyl, ring, pipe, badge, rod } from '../constant-speed/workshop.js'
 import { pack, ferrules } from '../compartment/installation.js'
 import { place } from '../aircraft/web/proportions.js'
-import { finishes, wingLamps } from './exterior.js'
+import { finishes, wingLamps, skin } from './exterior.js'
 
 // Stations are those of the first model. at() brings them to the measured fuselage.
 const at = (x, y, z) => place(x, y, z, 'span')
+// Route points given as vectors are measured stations already.
+const spot = (p) => (p.isVector3 ? p.clone() : V(...at(...p)))
 // Local dimensions in mm. Representative cases, brackets and unions. Intermediate
 // routes deliberately separate adjacent connections for visual tracing.
 export function equipment(parent, M) {
@@ -27,7 +29,7 @@ export function equipment(parent, M) {
   }
   const tracksRoot = group(parent)
   function route(system, key, id, points, ink, r = 10, mode = '') {
-    const curve = new T.CatmullRomCurve3(points.map((p) => V(...at(...p)).multiplyScalar(0.001)))
+    const curve = new T.CatmullRomCurve3(points.map((p) => spot(p).multiplyScalar(0.001)))
     const geom = new T.TubeGeometry(curve, Math.max(points.length * 7, 28), r / 1000, 9, false)
     const mat = new T.MeshBasicMaterial({ color: ink, toneMapped: false })
     const solid = new T.Mesh(geom, mat)
@@ -55,7 +57,8 @@ export function equipment(parent, M) {
   const gold = 0xffb247,
     green = 0x43efb9,
     blue = 0x57bdff,
-    violet = 0xb6a0ff
+    violet = 0xb6a0ff,
+    pink = 0xff8fb8
   const supply = (key, id, pts, r = 8) => route('fuel', key, id, pts, gold, r, 'flow')
   for (const s of [-1, 1]) {
     const side = s < 0 ? 'L' : 'R'
@@ -250,15 +253,25 @@ export function equipment(parent, M) {
       for (let k = -2; k <= 2; k++) cyl(g, M.brass, p + k * 5, y, z + d / 2 + 10, 1.5, 7, 'z', null, 8)
     }
   }
-  lru(add('adc'), 'GDC 74A', ...at(-215, 1108, 1504), 194, 69, 136)
-  lru(add('gea'), 'GEA 71', ...at(194, 1108, 1504), 181, 65, 128)
-  lru(add('ahrs'), 'GRS 77', ...at(170, 1018, 4514), 145, 114, 204)
-  const rack = add('rack', -102, 1075, 4480)
+  // Stations of the G1000 units after the location drawing in Garmin's DA 40 maintenance manual.
+  const put = (id, ...p) => {
+    const n = add(id)
+    n.position.set(...p)
+    return n
+  }
+  lru(put('adc', -162, 1140, 1925), 'GDC 74A', 0, 0, 0, 194, 69, 136)
+  lru(put('gea', 224, 1180, 1925), 'GEA 71', 0, 0, 0, 181, 65, 128)
+  // The AHRS stands on edge at the right of the rack. The rack holds the units upright, one behind the other.
+  const ahrs = put('ahrs', 350, 960, 4211)
+  lru(ahrs, 'GRS 77', 0, 0, 0, 145, 114, 204)
+  ahrs.rotation.z = -Math.PI / 2
+  const rack = put('rack', 171, 882, 4264)
   for (const s of [-1, 1]) plate(rack, M.silver, s * 112, 0, 0, 9, 253, 279)
   for (const [i, name] of ['GTX 33', 'GIA 63  2', 'GIA 63  1'].entries()) {
     lru(rack, name, 0, (i - 1) * 82, 0, 199, 66, 257)
     badge(rack, name, 125, 27, 0, (i - 1) * 82, -129).rotation.y = Math.PI
   }
+  rack.rotation.x = Math.PI / 2
   const gmu = add('gmu', 4870, 1081, 2610)
   plate(gmu, M.silver, 0, -20, 0, 146, 6, 146)
   for (const x of [-58, 58]) for (const z of [-58, 58]) bolt(gmu, x, -16, z)
@@ -266,7 +279,7 @@ export function equipment(parent, M) {
   ring(gmu, M.steel, 0, 22, 0, 51, 4, 'y')
   tag(gmu, 'GMU 44', 67, 24, 0, 25, 0)
   badge(gmu, 'GMU 44', 101, 42, 0, -24, 0).rotation.x = Math.PI / 2
-  const elt = add('elt', 160, 847, 3919)
+  const elt = put('elt', -120, 850, 4840)
   plate(elt, M.red, 0, 0, 0, 125, 65, 209)
   for (let t of [-1, 1]) plate(elt, M.black, 0, 0, t * 66, 129, 70, 24)
   tag(elt, 'ELT', 89, 43, 0, 34, 0)
@@ -276,12 +289,22 @@ export function equipment(parent, M) {
     M.rubber,
     [
       [0, 0, 110],
-      [0, 16, 160],
-      [-95, 164, 177],
-      [-160, 601, 80],
+      [0, 20, 165],
+      [30, 220, 100],
+      [70, 400, -150],
+      [100, 490, -400],
+      [118, 562, -600],
+      [120, 642, -846],
     ],
     4,
   )
+  // NAV and glideslope antenna inside the horizontal stabilizer.
+  const dipole = put('navant', 0, 1908, 7540)
+  box(dipole, M.dark, 0, 0, 30, 74, 26, 96, null, 4)
+  for (const s of [-1, 1]) {
+    rod(dipole, M.brass, [s * 30, 0, 0], [s * 590, 0, -88], 5.5)
+    ring(dipole, M.nickel, s * 38, 0, -2, 8, 2, 'x')
+  }
   const battery = add('battery', 330, 990, 1228)
   plate(battery, M.gun, 0, -8, 0, 157, 122, 124)
   plate(battery, M.dark, 0, 59, 0, 163, 14, 126)
@@ -335,7 +358,7 @@ export function equipment(parent, M) {
         [-620, 701, 2420 + s * 22],
         [-471, 768, 2214],
         [-463 + s * 23, 991, 1758],
-        [-255 + s * 27, 1108, 1504],
+        V(-202 + s * 27, 1140, 1856),
       ],
       s < 0 ? green : blue,
       11,
@@ -364,8 +387,9 @@ export function equipment(parent, M) {
       [4180, 1018, 2805],
       [750, 723, 2810],
       [290, 728, 3140],
-      [170, 860, 3890],
-      [170, 1018, 4514],
+      V(330, 800, 3800),
+      V(352, 880, 4120),
+      V(350, 960, 4211),
     ],
     violet,
     16,
@@ -376,8 +400,8 @@ export function equipment(parent, M) {
     'ahrs',
     'ahrs',
     [
-      [170, 1018, 4514],
-      [83, 962, 4006],
+      V(350, 960, 4211),
+      V(60, 790, 3860),
       [-171, 746, 3190],
       [-271, 750, 2040],
       [-230, 1161, 1834],
@@ -391,11 +415,12 @@ export function equipment(parent, M) {
     'adc',
     'adc',
     [
-      [-215, 1108, 1504],
+      V(-162, 1140, 1925),
       [-315, 1034, 1827],
       [-312, 704, 2611],
       [-270, 699, 3543],
-      [170, 1018, 4514],
+      V(80, 790, 4010),
+      V(350, 960, 4211),
     ],
     blue,
     12,
@@ -406,11 +431,11 @@ export function equipment(parent, M) {
     'gia',
     'gea',
     [
-      [194, 1108, 1504],
+      V(224, 1180, 1925),
       [375, 996, 1936],
       [325, 694, 3013],
-      [258, 827, 3876],
-      [-102, 1075, 4480],
+      V(290, 800, 3900),
+      V(171, 882, 4264),
     ],
     gold,
     13,
@@ -421,8 +446,8 @@ export function equipment(parent, M) {
     'gia',
     'rack',
     [
-      [-102, 1075, 4480],
-      [-187, 930, 3972],
+      V(171, 882, 4264),
+      V(-60, 790, 3930),
       [-219, 691, 3221],
       [164, 685, 2188],
       [230, 1161, 1834],
@@ -431,6 +456,19 @@ export function equipment(parent, M) {
     11,
     'data',
   )
+  // Up the post between canopy and rear door, just inside the skin.
+  const post = (z) => [1.4, 1.2, 1.05, 0.9, 0.75, 0.6, 0.45, 0.3].map((a) => skin(z, a, -44).toArray())
+  // Antenna cables. Which unit each antenna serves is certain, the cable runs are approximate.
+  for (const [id, ...pts] of [
+    ['com1', [171, 760, 4346], [90, 830, 4430], [30, 1130, 4486], [0, 1362, 4500]],
+    ['com2', [171, 760, 4264], [110, 722, 4240], [0, 688, 4215]],
+    ['gps', [200, 760, 4346], [420, 850, 4180], [470, 1000, 3850], [552, 1060, 3300], ...post(3022), [43, 1734, 2976]],
+    ['gps', [200, 760, 4264], [400, 830, 4150], [458, 990, 3850], [540, 1046, 3300], ...post(3000), [43, 1728, 2968], [-43, 1734, 2968]],
+    ['lband', [171, 760, 4182], [80, 716, 4000], [20, 655, 3500], [0, 632, 3000], [0, 622, 2833]],
+    ['marker', [20, 1180, 1960], [60, 930, 2010], [40, 760, 2060], [0, 680, 2095]],
+    ['navant', [171, 760, 4346], [120, 860, 4700], [30, 900, 5600], [0, 905, 6700], [0, 1050, 7140], [0, 1500, 7420], [0, 1896, 7590]],
+  ])
+    route('avionics', 'rf', id, pts.map((p) => V(...p)), pink, 7)
   route(
     'power',
     'gen',

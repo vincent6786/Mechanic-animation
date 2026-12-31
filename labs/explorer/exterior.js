@@ -213,6 +213,7 @@ function livery(g, m, s) {
 }
 const DUCT = [1560, 1738] // stations of the cabin air inlet
 const SEAM = 19 * rad // hinge line of the rear door
+const LAP = 0.5 * rad // neighbouring patches of the skin overlap a little, so that no gap opens between them
 function hull(make, m, s, flags) {
   const shell = make('Composite_shell', 'body')
   const side = s < 0 ? 'L' : 'R'
@@ -226,12 +227,12 @@ function hull(make, m, s, flags) {
   sheet(shell, m.white, 6, 36, (u, v) => lower(lerp(start[Math.round(v * 36)], DUCT[0], u), v))
   sheet(shell, m.white, 66, 36, (u, v) => lower(lerp(DUCT[1], 4120, u), v))
   // Behind the rear door, then the closed tail boom.
-  const cap = s < 0 ? SEAM : 0
+  const cap = s < 0 ? SEAM : -LAP
   sheet(shell, m.white, 8, 40, (u, v) => {
     const a = lerp(cap, SILL, v)
-    return skin(lerp(doorAft(a), 4120, u), s * a)
+    return skin(lerp(doorAft(a) - (s > 0 ? 5 : 0), 4120, u), s * a)
   })
-  sheet(shell, m.white, 110, 60, (u, v) => skin(lerp(4120, TAIL, u), s * v * pi))
+  sheet(shell, m.white, 110, 60, (u, v) => skin(lerp(4114, TAIL, u), s * v * pi))
   const inlet = make('Composite_shell', 'naca' + side)
   const plain = make('Composite_shell', 'body')
   flags.push([inlet, 'vents', true], [plain, 'vents', false])
@@ -265,19 +266,110 @@ function hull(make, m, s, flags) {
   }
   livery(shell, m, s)
   step(make('Composite_shell', 'step' + side), m, s)
-  if (s > 0) return
-  // A flat GPS antenna on the cabin roof and a small dome behind the rear window.
-  const puck = mesh(shell, new T.SphereGeometry(1, 28, 12), m.white, ...skin(2985, 0).toArray())
-  puck.scale.set(44, 17, 66)
-  const dome = mesh(shell, new T.SphereGeometry(1, 28, 12), m.white, ...skin(4560, 0).toArray())
-  dome.scale.set(36, 34, 46)
-  dome.rotation.x = 0.33
-  const whip = (from, r, c, ...bends) => {
-    const p = [from]
-    for (const b of bends) p.push(p.at(-1).clone().add(V(...b)))
-    for (let k = 1; k < p.length; k++) rod(shell, c, p[k - 1].toArray(), p[k].toArray(), r, null, 12)
+}
+// A group on the hull with y away from the skin and z aft along it. x: offset to the right in mm.
+function seat(g, z, a, x = 0) {
+  let lo = 0,
+    hi = 0.5
+  for (let k = 0; k < 24; k++) {
+    const mid = (lo + hi) / 2
+    if (abs(skin(z, mid).x) < abs(x)) lo = mid
+    else hi = mid
   }
-  whip(skin(4130, pi), 5, m.pale, [0, -128, 96], [0, 38, 330])
+  if (x) a += Math.sign(x) * lo
+  const p = skin(z, a),
+    along = skin(z + 8, a)
+      .sub(skin(z - 8, a))
+      .normalize(),
+    around = skin(z, a + 0.02).sub(skin(z, a - 0.02)),
+    up = V().crossVectors(along, around).normalize()
+  if (up.y * cos(a) < 0) up.negate()
+  const k = group(g, ...p.toArray())
+  k.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(up, along), up, along))
+  return k
+}
+// Antennas of a DA40 with the G1000. Places measured in photos of the real aircraft, names from the
+// manufacturer's equipment list. The NAV antenna sits inside the stabilizer, the ELT antenna inside the fuselage.
+function antennas(make, m) {
+  // Two GPS antennas side by side on the fixed arch between canopy and rear door.
+  const gps = make('Composite_shell', 'gps')
+  for (const x of [-43, 43]) {
+    const k = seat(gps, 2972, 0, x)
+    // Low dome, blunt in front, on a thin foot.
+    sheet(k, m.white, 14, 48, (u, v) => {
+      const a = v * tau,
+        r = u ** 0.8
+      return V(37 * r * sin(a), -3 + 28 * pow(1 - r ** 4, 0.5), -60 * r * cos(a) * (1 - 0.08 * cos(a)))
+    })
+    const foot = mesh(k, new T.CylinderGeometry(1, 1, 5, 40), m.pale, 0, -1.5, 0)
+    foot.scale.set(39.5, 1, 62)
+    for (const z of [-50, 50]) cyl(k, m.bolt, 0, 3.4, z, 2.6, 2, 'y', null, 12)
+  }
+  // COM 1: straight white whip on the upper rear fuselage, leaning aft.
+  const com1 = make('Composite_shell', 'com1'),
+    f = seat(com1, 4500, 0)
+  sheet(f, m.white, 12, 36, (u, v) => {
+    const a = v * tau,
+      t = smooth(u)
+    return V(lerp(25, 8.5, t) * sin(a), -3 + 28 * u, lerp(-46, -10, t) * cos(a) + 8 * t)
+  })
+  f.updateMatrix()
+  const from = V(0, 22, 8).applyMatrix4(f.matrix),
+    lean = V(0, cos(46 * rad), sin(46 * rad))
+  rod(com1, m.pale, from.toArray(), from.clone().addScaledVector(lean, 26).toArray(), 8, null, 20)
+  const whip = mesh(com1, new T.CylinderGeometry(2, 4.6, 540, 14), m.white, ...from.clone().addScaledVector(lean, 292).toArray())
+  whip.quaternion.setFromUnitVectors(V(0, 1, 0), lean)
+  mesh(com1, new T.SphereGeometry(3, 12, 10), m.white, ...from.clone().addScaledVector(lean, 562).toArray())
+  // COM 2: steel whip under the rear fuselage, bent aft in the slipstream.
+  const com2 = make('Composite_shell', 'com2'),
+    keel = (z) => skin(z, pi).y
+  blade(com2, m.white, 4176, 4262, keel(4215) + 5, 4226, 4254, keel(4215) - 62, 24)
+  const path = new T.CurvePath(),
+    a = V(0, keel(4215) - 54, 4238),
+    b = V(0, 443, 4332),
+    c = V(0, 474, 4684),
+    near = (p, q, d) => p.clone().add(q.clone().sub(p).setLength(d))
+  path.add(new T.LineCurve3(a, near(b, a, 34)))
+  path.add(new T.QuadraticBezierCurve3(near(b, a, 34), b, near(b, c, 34)))
+  path.add(new T.LineCurve3(near(b, c, 34), c))
+  mesh(com2, new T.TubeGeometry(path, 60, 3.2, 10, false), m.metal)
+  mesh(com2, new T.SphereGeometry(4.4, 12, 10), m.metal, ...c.toArray())
+  // Transponder and DME: two blades one behind the other between the main legs.
+  const lband = make('Composite_shell', 'lband')
+  for (const [z0, z1, t0, t1, low] of [
+    [2590, 2682, 2636, 2666, 510],
+    [2758, 2907, 2816, 2899, 501],
+  ]) {
+    const mid = (z0 + z1) / 2,
+      k = seat(lband, mid, pi)
+    blade(lband, m.white, z0, z1, keel(mid) + 5, t0, t1, low, 13)
+    const plate = mesh(k, new T.CylinderGeometry(1, 1, 4, 40), m.white, 0, 0.6, 0)
+    plate.scale.set(24, 1, (z1 - z0) / 2 + 9)
+    for (const z of [-1, 1]) cyl(k, m.bolt, 0, 2.8, z * ((z1 - z0) / 2 + 2), 2.6, 1.6, 'y', null, 12)
+  }
+  // Marker beacon: a small boat under the forward fuselage.
+  const marker = make('Composite_shell', 'marker'),
+    boat = seat(marker, 2095, pi)
+  sheet(boat, m.white, 40, 16, (u, v) => {
+    const w = pow(sin(pi * u), 0.62),
+      q = v * pi
+    return V(25 * w * cos(q), -3 + 41 * pow(sin(pi * u), 0.5) * pow(sin(q), 0.7), lerp(-115, 115, u))
+  })
+  for (const z of [-62, 62]) cyl(boat, m.bolt, 0, 32.6, z, 4, 3, 'y', null, 14)
+  // The ELT antenna lies under the top skin, ahead of the COM 1 whip.
+  const elt = make('ELT_antenna', 'elt')
+  cyl(elt, m.dark, ...skin(3990, 0, -46).toArray(), 13, 26, 'y')
+  bead(elt, m.dark, 4.2, 24, (u) => skin(lerp(3990, 4395, u), 0, -34))
+}
+// Blade antenna under the belly: front and rear edge at the root and at the tip, root and tip height, thickness.
+function blade(g, c, z0, z1, top, t0, t1, low, thick) {
+  for (const side of [-1, 1])
+    sheet(g, c, 18, 14, (u, v) => {
+      const f = (1 - cos(pi * u)) / 2,
+        h = 5 * (0.2969 * sqrt(f) - 0.126 * f - 0.3516 * f ** 2 + 0.2843 * f ** 3 - 0.1036 * f ** 4),
+        round = sqrt(1 - max0((v - 0.86) / 0.14) ** 2)
+      return V(side * thick * h * round, lerp(top, low, v), lerp(lerp(z0, t0, v), lerp(z1, t1, v), f))
+    })
 }
 
 // The rail, handle and both window inserts are children of their actual
@@ -318,7 +410,7 @@ function frontGlass(make, m, s, options) {
   // White roof panel between the two side lights.
   const EAVE = 22 * rad
   const roof = around([[0, 2300], [7, 2320], [13, 2375], [18, 2480], [21, 2660], [22, 2888]])
-  band(arch, m.white, 0, SILL, trailing, doorFront, 40, 8)
+  band(arch, m.white, s > 0 ? -LAP : 0, SILL, trailing, (a) => doorFront(a) + (s > 0 ? 5 : 0), 40, 8)
   band(g, m.white, 0, sill, leading, lo, 60, 4, 3)
   band(g, m.white, EAVE, sill, hi, trailing, 60, 5, 3)
   band(g, m.white, sill, SILL, leading, trailing, 12, 32, 3)
@@ -849,7 +941,7 @@ function rearGlass(make, m, s) {
   const left = s < 0
   const g = make(left ? 'Left_rear_door' : 'Cabin_arch', left ? 'door' : 'fixed')
   const band = bands(s)
-  const seam = left ? SEAM : 0
+  const seam = left ? SEAM : -LAP
   const lift = left ? 3 : 0 // the right side has no door, so its skin runs on without a step
   if (left) band(make('Cabin_arch', 'body'), m.white, 0, SEAM, trailing, () => 4120, 10, 26, 2)
   // The window rises steeply behind the post and tapers to a round end. Roof and lower
@@ -858,8 +950,8 @@ function rearGlass(make, m, s) {
     a1 = 73.4 * rad
   const fore = around([[26, 3180], [28, 3104], [32.4, 3079], [44, 3044], [59, 2991], [68, 2956], [72, 2966], [73.4, 3010]])
   const aft = around([[26, 3420], [28.4, 3780], [33, 3896], [38, 3948], [43, 3964], [48, 3950], [54, 3892], [60.5, 3780], [66.5, 3590], [70.6, 3330], [73.4, 3060]])
-  band(g, m.white, seam, a0, doorFront, doorAft, 6, 40, lift)
-  band(g, m.white, a1, SILL, doorFront, doorAft, 12, 40, lift)
+  band(g, m.white, seam, a0 + LAP / 2, doorFront, doorAft, 6, 40, lift)
+  band(g, m.white, a1 - LAP / 2, SILL, doorFront, doorAft, 12, 40, lift)
   band(g, m.white, a0, a1, doorFront, fore, 60, 6, lift)
   band(g, m.white, a0, a1, aft, doorAft, 60, 10, lift)
   band(g, m.glass, a0, a1, fore, aft, 60, 40, 3)
@@ -869,7 +961,14 @@ function rearGlass(make, m, s) {
       return skin(f(a), s * a, 3)
     })
   for (const a of [a0, a1]) bead(g, m.charcoal, 3, 12, (u) => skin(lerp(fore(a), aft(a), u), s * a, 4))
-  if (!left) return
+  // White backing under the seams of the skin, so that no gap opens between two patches.
+  const back = (n, f) => bead(g, m.white, 8, n, (u) => skin(...f(u), -10))
+  for (const a of [a0, a1])
+    for (const [f, h] of [[doorFront, fore], [aft, doorAft]]) back(6, (u) => [lerp(f(a), h(a), u), s * a])
+  if (!left) {
+    for (const f of [doorFront, doorAft]) back(32, (u) => [f(SILL * u), s * SILL * u])
+    return
+  }
   for (const f of [doorFront, doorAft])
     for (const [c, r, e] of [
       [m.line, 1.7, 4],
@@ -1227,7 +1326,7 @@ function hinges(g, m, s) {
     for (const side of [-1, 1])
       sheet(g, m.white, 26, 8, (u, v) => {
         const f = lerp(a, b, u),
-          tip = u < low ? pow(u / low, 1.1) : 1 - 0.72 * smooth(((u - low) / (1 - low)) * 1.25) - 0.28 * smooth((u - low) / (1 - low))
+          tip = u < low ? pow(sin((pi / 2) * (u / low)), 0.8) : 1 - 0.72 * smooth(((u - low) / (1 - low)) * 1.25) - 0.28 * smooth((u - low) / (1 - low))
         const p = point(Math.min(f, 0.764), depth * tip * (1 - v) - 2)
         p.z = 2110 + (x - 435) * 0.01746 + length * f
         p.x += side * 13 * sqrt(1 - (1 - v) ** 3)
@@ -1259,6 +1358,28 @@ function trimWings(body) {
       for (let i = 0; i < ix.count; i += 3)
         if (x(i) + x(i + 1) + x(i + 2) < 3 * 5.679) kept.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2))
       if (kept.length < ix.count) o.geometry.setIndex(kept)
+    })
+}
+// Spars and ribs end just inside the skin.
+function tuckRibs(body) {
+  const v = V(),
+    gap = 6 // mm
+  for (const name of ['Spars_ribs_L', 'Spars_ribs_R'])
+    body.getObjectByName(name)?.traverse((o) => {
+      if (!o.isMesh) return
+      const back = o.matrixWorld.clone().invert()
+      o.geometry = o.geometry.clone()
+      const { position } = o.geometry.attributes
+      for (let i = 0; i < position.count; i++) {
+        v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).multiplyScalar(1000)
+        const a = abs(v.x),
+          f = clamp((v.z - 2110 - (a - 435) * 0.01746) / (1280 - max0(a - 3210) * 0.211), 0.004, 1)
+        const y = Math.max(Math.min(v.y, outer(v.x, f, 1).y - gap), outer(v.x, f, -1).y + gap)
+        if (y === v.y) continue
+        v.y = y
+        v.multiplyScalar(0.001).applyMatrix4(back)
+        position.setXYZ(i, ...v.toArray())
+      }
     })
 }
 function stub(make, body, m) {
@@ -1675,6 +1796,12 @@ const fittings = {
   exhaust: 'Exhaust tailpipe',
   tip: 'Wingtip light unit',
   lamps: 'Landing and taxi lights',
+  gps: 'GPS antennas',
+  com1: 'COM 1 antenna',
+  com2: 'COM 2 antenna',
+  lband: 'Transponder and DME antennas',
+  marker: 'Marker beacon antenna',
+  elt: 'ELT antenna',
   bumper: 'Ventral fin',
 }
 // lamps: false leaves out the two lamps behind the wing window for a page that draws them itself.
@@ -1692,6 +1819,7 @@ export function exterior(body, anchors, soft = false, lamps = true) {
     if (['Flight blue', 'Lagoon', 'Pinstripe'].includes(o.material?.name)) o.material = m.white
   })
   trimWings(body)
+  tuckRibs(body)
   body.getObjectByName('Flap_switch')?.traverse((o) => {
     if (o.isMesh) o.material = o.material.name === 'Aluminum' ? m.trim : m.dark
   })
@@ -1718,6 +1846,7 @@ export function exterior(body, anchors, soft = false, lamps = true) {
   glareshield(make, m)
   instruments(make, m)
   centerConsole(make, m)
+  antennas(make, m)
   empennage(make, m)
   cowling(make, m)
   stub(make, body, m)

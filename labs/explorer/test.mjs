@@ -46,7 +46,7 @@ test('Every bookmark, manual section, practice location and lab address resolves
     link(p.lab)
   }
   assert.equal(used.size, ids.length)
-  assert.equal(tasks.length, 14)
+  assert.equal(tasks.length, 16)
   assert.equal(new Set(tasks.map((t) => t[1])).size, tasks.length)
   for (const [k, id, q] of tasks) {
     assert(views[k].pins.length >= 4 && views[k].pins.includes(id), id)

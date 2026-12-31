@@ -84,6 +84,8 @@ function identify(o, n) {
   if (/throttle|governor|mixture|console/i.test(a)) return 'console'
   return 'pfd'
 }
+// These stay solid while the skin around them is translucent.
+const antennas = new Set(['elt', 'gps', 'com1', 'com2', 'lband', 'marker'])
 // Lamps by the name of their material: switch, color, direction and half angle of the light,
 // size of the glow in mm. Red and green reach 110 degrees from dead ahead, white 70 to each side of the tail.
 const beam = (deg) => [Math.sin((deg * Math.PI) / 180), 0, -Math.cos((deg * Math.PI) / 180)]
@@ -493,15 +495,15 @@ export async function makeScene(canvas, refresh, pick) {
       if (detail && v === 'cabin' && k === 'console' && n === 18 && id === 'pfd') show = false
       if (detail && controls && k === 'actuator' && n === 18) show = false
       if (open && v === 'structure' && n === 21) show = true
-      if (n === 11 && o.name === 'ELT_antenna' && av) show = true
       o.visible = show
     }
     separate(o.amount)
     for (const { mesh, id, n, normal, owner } of meshes) {
       const skin =
-        n === 10 || (n === 11 && id !== 'elt') || n === 12 || n === 13 || (n === 14 && /^wing/.test(id)) || n === 15
+        n === 10 || (n === 11 && !antennas.has(id)) || n === 12 || n === 13 || (n === 14 && /^wing/.test(id)) || n === 15
       let look = ghost && skin ? 'ghost' : null
-      if (ghost && av && n === 16) look = 'ghost'
+      if (ghost && (av || power) && n === 16) look = 'ghost'
+      if (ghost && av && n === 14) look = 'ghost'
       if (controls && [16, 20].includes(n)) {
         const name = owner.userData.channel || (id === 'trim' ? 'trim' : id === 'rudder' ? 'yaw' : '')
         if (palette[name]) look = palette[name]
@@ -619,8 +621,12 @@ export async function makeScene(canvas, refresh, pick) {
     }
     if (!p && opts.view === 'walk' && dir === 'top') {
       width = 5.72
-      height = 3.8
-      center.z = 2.04
+      height = 4.95
+      center.z = 2.56
+    }
+    if (!p && opts.view === 'walk' && dir === 'below') {
+      height = 4.4
+      center.z = 2.68
     }
     if (!p && ['overview', 'structure', 'controls', 'power'].includes(opts.view)) {
       // Fit extreme stations, including the spinner and all four wing corners.
