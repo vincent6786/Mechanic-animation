@@ -6,6 +6,7 @@ import airBytes from '../aircraft/assets/DA40-180.glb'
 import engineBytes from '../assets/engine.glb'
 import curves from '../aircraft/assets/channels.json'
 import { rig } from '../aircraft/web/motion.js'
+import { reshape, placed } from '../aircraft/web/proportions.js'
 import { buildProp } from '../constant-speed/propulsor.js'
 import { gearModel } from '../landing/web/model.js'
 import { studio, softLights } from '../compartment/light.js'
@@ -104,7 +105,7 @@ function studioFloor(scene) {
   }
   patch(0.13, 2.91, 7, 1.34)
   patch(0.12, 3.51, 1.11, 3.94)
-  patch(0.18, 7.5, 1.85, 1)
+  patch(0.18, 7.78, 1.85, 1)
   for (const [a, b] of [
     [1.485, 2.89],
     [-1.485, 2.89],
@@ -171,6 +172,7 @@ export async function makeScene(canvas, refresh, pick) {
       animations: [clip],
     },
   ] = await Promise.all([load(airBytes), load(engineBytes)])
+  reshape(air)
   const motion = rig(air, curves),
     body = air.scene,
     gear = gearModel()
@@ -191,7 +193,7 @@ export async function makeScene(canvas, refresh, pick) {
   const hw = equipment(world, M),
     cases = {},
     act = [],
-    bay = group(world, 0, 1.12, 0.71)
+    bay = group(world, 0, 1.15, 1.04)
   bay.scale.setScalar(0.001)
   const add = (id) => {
     if (cases[id]) return cases[id]
@@ -201,11 +203,14 @@ export async function makeScene(canvas, refresh, pick) {
   }
   for (const create of [fixture, plumbing, thermal, exhaust]) create(M, add, hw.trace, act)
   for (const [id, node] of Object.entries(cases)) if (!['valveBody', 'cables'].includes(id)) pack(node)
-  engine.position.set(0, 1.12, 0.71)
+  // The bulkhead follows the lower roof line ahead of the windshield.
+  cases.wall.scale.y = 0.8
+  cases.wall.position.y = -28
+  engine.position.set(0, 1.15, 1.04)
   const pulley = engine.getObjectByName('Alternator_pulley')
   const mixer = new T.AnimationMixer(engine)
   mixer.clipAction(clip).play()
-  const rotor = group(world, 0, 1.12, 0.25)
+  const rotor = group(world, 0, 1.15, 0.615)
   rotor.rotation.y = Math.PI / 2
   rotor.scale.setScalar(0.001)
   rotor.userData.id = 'prop'
@@ -257,7 +262,7 @@ export async function makeScene(canvas, refresh, pick) {
     const map = new T.CanvasTexture(c)
     map.colorSpace = T.SRGBColorSpace
     const display = new T.Mesh(new T.PlaneGeometry(0.303, 0.193), new T.MeshBasicMaterial({ map, toneMapped: false }))
-    display.position.set(side * 0.232, 1.161, 1.836)
+    display.position.set(...placed([side * 0.232, 1.161, 1.836]))
     display.userData.id = 'pfd'
     world.add(display)
     return { display, map, c }
@@ -319,8 +324,10 @@ export async function makeScene(canvas, refresh, pick) {
   })
   // Keep the complete wheel assemblies for inspection and zoom. When the
   // fairings are fitted, internal hardware is occluded in the wide view.
-  const detailedGear = []
+  const detailedGear = [],
+    attachments = []
   for (const g of gear.parts) {
+    if (/^(block|innerBolt|washers|castle|rib|insert|retainer)$/.test(g.userData.part)) attachments.push(g)
     if (
       ![
         'tyre',
@@ -541,11 +548,11 @@ export async function makeScene(canvas, refresh, pick) {
       anchors[opts.id].updateWorldMatrix(true, false)
       center.copy(local[opts.id]).applyMatrix4(anchors[opts.id].matrixWorld)
     }
-    if (opts.id === 'pfd') center.set(0, 1.16, 1.8)
-    if (opts.id === 'prop') center.y = 1.12
-    if (opts.id === 'canopy') center.set(0, 1.68, 2.01)
-    if (opts.id === 'door') center.set(-0.56, 1.78, 3.15)
-    if (!p && opts.view === 'cabin') center.set(0, 1.39, 2.46)
+    if (opts.id === 'pfd') center.set(0, 1.18, 2.02)
+    if (opts.id === 'prop') center.y = 1.15
+    if (opts.id === 'canopy') center.set(0, 1.66, 2.25)
+    if (opts.id === 'door') center.set(-0.56, 1.76, 3.45)
+    if (!p && opts.view === 'cabin') center.set(0, 1.39, 2.62)
     if (opts.id === 'wingL' || opts.id === 'wingR') center.x = Math.sign(center.x) * 3.11
     const aspect = w / h
     let width = p?.span || v.w,
@@ -553,7 +560,7 @@ export async function makeScene(canvas, refresh, pick) {
     if (p?.id === 'pfd') height = 0.92
     if (p?.id === 'tail' || p?.id === 'elevator') center.x = 0
     if (p?.id === 'pfd' && opts.layer === 0) {
-      center.set(0, 1.1, 2.56)
+      center.set(0, 1.1, 2.72)
       width = height = 2.5
     }
     if (!p && opts.view === 'walk' && dir === 'top') {
@@ -574,12 +581,12 @@ export async function makeScene(canvas, refresh, pick) {
           for (const a of [
             [5.98 * s, 1.24, 2.58 + 0.39 * t],
             [5.64 * s, 1, 3.44],
-            [1.63 * s, 1.93, 7.55 + 0.46 * t],
-            [0.7 * s, 1.04 + 0.99 * t, 0.25],
+            [1.63 * s, 1.93, 7.83 + 0.46 * t],
+            [0.7 * s, 1.07 + 0.99 * t, 0.62],
             [1.53 * s, 0, 2.89],
             [0, 0.03, 1.21],
-            [0, 1.17, 8.01],
-            [0, 1.1, 0],
+            [0, 1.17, 8.28],
+            [0, 1.15, 0.26],
           ]) {
             const b = V(...a),
               x = b.dot(right),
@@ -704,6 +711,8 @@ export async function makeScene(canvas, refresh, pick) {
     if (gear.root.visible) {
       const near = opts.view === 'gear' || !flags.fair || span / camera.zoom < 3
       for (const mesh of detailedGear) mesh.visible = near
+      // The closed belly covers the attachment of the main gear legs.
+      for (const g of attachments) g.visible = opts.layer !== 0
     }
     hw.draw(s, i, opts.view, flags.routes)
     for (const { mesh, mat, off } of lenses) mesh.material = i.main && s.light ? mat : off

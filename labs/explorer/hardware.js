@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { group, V, box, cyl, ring, pipe, badge, rod } from '../constant-speed/workshop.js'
 import { pack, ferrules } from '../compartment/installation.js'
+import { place } from '../aircraft/web/proportions.js'
 
+// Stations are those of the first model. at() brings them to the measured fuselage.
+const at = (x, y, z) => place(x, y, z, 'span')
 // Local dimensions in mm. Representative cases, brackets and unions. Intermediate
 // routes deliberately separate adjacent connections for visual tracing.
 export function equipment(parent, M) {
@@ -10,8 +13,8 @@ export function equipment(parent, M) {
     tracks = [],
     lamps = []
   root.scale.setScalar(0.001)
-  const add = (id, x = 0, y = 0, z = 0) => {
-    const n = group(root, x, y, z)
+  const add = (id, ...p) => {
+    const n = group(root, ...(p.length ? at(...p) : [0, 0, 0]))
     n.userData.id = id
     return (nodes[id] = n)
   }
@@ -24,7 +27,7 @@ export function equipment(parent, M) {
   }
   const tracksRoot = group(parent)
   function route(system, key, id, points, ink, r = 10, mode = '') {
-    const curve = new T.CatmullRomCurve3(points.map((p) => V(...p).multiplyScalar(0.001)))
+    const curve = new T.CatmullRomCurve3(points.map((p) => V(...at(...p)).multiplyScalar(0.001)))
     const geom = new T.TubeGeometry(curve, Math.max(points.length * 7, 28), r / 1000, 9, false)
     const mat = new T.MeshBasicMaterial({ color: ink, toneMapped: false })
     const solid = new T.Mesh(geom, mat)
@@ -56,7 +59,8 @@ export function equipment(parent, M) {
   const supply = (key, id, pts, r = 8) => route('fuel', key, id, pts, gold, r, 'flow')
   for (const s of [-1, 1]) {
     const side = s < 0 ? 'L' : 'R'
-    const tank = add('tank' + side, 0, 619, 2656)
+    const tank = add('tank' + side)
+    tank.position.set(0, 619, 2656)
     tank.rotation.z = 0.087 * s
     for (const [x, w, h] of [
       [1103, 851, 119],
@@ -92,9 +96,15 @@ export function equipment(parent, M) {
       [130 * s, 13, -158],
       [44 * s, 16, -189],
     ]
-    pipe(tank, M.rubber, hose, 12)
-    ferrules(tank, M, hose, 10)
     tank.updateMatrix()
+    const back = tank.matrix.clone().invert()
+    const line = hose.map((p) =>
+      V(...at(...V(...p).applyMatrix4(tank.matrix).toArray()))
+        .applyMatrix4(back)
+        .toArray(),
+    )
+    pipe(tank, M.rubber, line, 12)
+    ferrules(tank, M, line, 10)
     supply(
       side,
       'tank' + side,
@@ -105,7 +115,7 @@ export function equipment(parent, M) {
       ),
       14,
     )
-    const tipX = s * 5920
+    const tipX = s * 5940
     route(
       'power',
       'nav',
@@ -116,8 +126,9 @@ export function equipment(parent, M) {
         [401 * s, 715, 2390],
         [976 * s, 762, 2320],
         [3680 * s, 992, 2346],
-        [5650 * s, 1160, 2360],
-        [tipX, 1180, 2320],
+        [5560 * s, 1150, 2420],
+        [5780 * s, 1172, 2620],
+        [tipX, 1215, 2900],
       ],
       green,
       14,
@@ -128,8 +139,8 @@ export function equipment(parent, M) {
       'nav',
       'tip' + side,
       [
-        [tipX, 1180, 2320],
-        [tipX, 1200, 2895],
+        [tipX, 1215, 2900],
+        [s * 5968, 1236, 3045],
       ],
       green,
       8,
@@ -202,7 +213,7 @@ export function equipment(parent, M) {
     ],
   ]) {
     const p = path.map((a) =>
-      V(...a)
+      V(...at(...a))
         .sub(g.position)
         .toArray(),
     )
@@ -236,9 +247,9 @@ export function equipment(parent, M) {
       for (let k = -2; k <= 2; k++) cyl(g, M.brass, p + k * 5, y, z + d / 2 + 10, 1.5, 7, 'z', null, 8)
     }
   }
-  lru(add('adc'), 'GDC 74A', -215, 1108, 1504, 194, 69, 136)
-  lru(add('gea'), 'GEA 71', 194, 1108, 1504, 181, 65, 128)
-  lru(add('ahrs'), 'GRS 77', 170, 1018, 4514, 145, 114, 204)
+  lru(add('adc'), 'GDC 74A', ...at(-215, 1108, 1504), 194, 69, 136)
+  lru(add('gea'), 'GEA 71', ...at(194, 1108, 1504), 181, 65, 128)
+  lru(add('ahrs'), 'GRS 77', ...at(170, 1018, 4514), 145, 114, 204)
   const rack = add('rack', -102, 1075, 4480)
   for (const s of [-1, 1]) plate(rack, M.silver, s * 112, 0, 0, 9, 253, 279)
   for (const [i, name] of ['GTX 33', 'GIA 63  2', 'GIA 63  1'].entries()) {

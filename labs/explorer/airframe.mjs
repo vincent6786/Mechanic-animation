@@ -16,12 +16,19 @@ export async function airframe() {
     // Keep the animated hinge and layer nodes, but never ship the old
     // rectangular glazing, aft boarding steps or duplicate cowling.
     const name = n.getName()
-    if (/^(Composite_shell|Forward_canopy|Left_rear_door|Cabin_arch|Split_engine_cowl|Type_badge_.*)$/.test(name))
+    if (/^(Composite_shell|Forward_canopy|Left_rear_door|Cabin_arch|Split_engine_cowl|Swept_fin|Rudder|Pitot_static_probe|Upturned_tip_.*|Type_badge_.*)$/.test(name))
       n.traverse((c) => c.setMesh(null))
     if (/^Flap_[LR]$/.test(name))
       n.traverse((c) => {
         const m = c.getMesh()
         for (const p of m?.listPrimitives() || []) if (p.getMaterial()?.getName() === 'Graphite') m.removePrimitive(p)
+      })
+    // Painted bands of the first model. The wings are white.
+    if (/^(Upper|Lower)_wing_/.test(name))
+      n.traverse((c) => {
+        const m = c.getMesh()
+        for (const p of m?.listPrimitives() || [])
+          if (['Flight blue', 'Lagoon', 'Pinstripe'].includes(p.getMaterial()?.getName())) m.removePrimitive(p)
       })
     if (/^Upper_wing_/.test(name))
       n.traverse((c) => {
