@@ -236,6 +236,7 @@ In Blender, use the **View Layer** selector at top right to choose Cutaway, Asse
 - `blender/mechanism.py` builds and keys the crank, flange, cam, four connecting rods, four pistons and eight sets of valve components. The follower and pushrod move together.
 - `blender/exterior.py` models the cylinder fins, rocker boxes, induction pipes, case, sump, fuel lines, plugs and rear accessories. `front_accessories()` adds the propeller governor (front left), the alternator (front right) and its belt. Their positions follow DA40 AMM 80-00-00 [UNVERIFIED — check p.3]. Shapes, pulley sizes and the 3:1 belt ratio are illustrative.
 - `tools/optimize.mjs` validates the interchange file, resamples redundant keys and encodes the web model. The medium Meshoptimizer setting retains floating-point animation channels.
+- `tools/overlap.cjs` and `tools/overlap.py` list parts that run into each other in the finished pages: how deep, where, and which two parts. Run them after moving a part. Contacts under about 4 mm are mostly fitted joints; bearings, bolts and grommets also appear.
 - `web/viewer.js` drives the embedded glTF clip and the cylinder display from the same crank angle. `web/engine.js` contains the part descriptions and visibility rules.
 
 The native axes are +X toward aircraft right, +Y toward the propeller and +Z upward. In glTF, +Y is up and −Z points toward the propeller. From the cockpit, cylinders 1 and 3 are on the right and cylinders 2 and 4 are on the left.
