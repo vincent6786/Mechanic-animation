@@ -17,7 +17,7 @@ const { outputFiles } = await build({
   format: 'esm',
   write: false,
   minify: true,
-  loader: { '.json': 'json' },
+  loader: { '.json': 'json', '.glb': 'binary' },
 });
 const server = createServer(async (q, r) => {
   try {

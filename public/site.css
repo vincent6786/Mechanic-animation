@@ -142,10 +142,9 @@ h2{font-size:1.55rem;letter-spacing:-.034em}
 .art img{position:absolute;max-width:80%;max-height:84%;filter:drop-shadow(0 7px 6px #0005);transition:transform .3s}
 .main:hover .art img{transform:scale(1.045)}
 .card .art{--glow:color-mix(in srgb,var(--c) 15%,#1c3042)}
-.art.engine img{max-height:92%}
+.art.engine img,.art.compartment img,.art.propeller img{max-height:92%}
 .art.controls img{max-width:78%}
 .art.starter img{max-width:100%;max-height:none;width:100%}
-.art.propeller img{max-height:116%;top:-7%;filter:brightness(1.15) drop-shadow(0 7px 7px #0005)}
 .art.g1000 img{max-height:none;max-width:none;width:100%;clip-path:inset(15.75% 2.4% 31.4% 2.4% round 2%);top:50%;translate:0 -42.2%;filter:none}
 .art.aircraft img{max-width:90%}
 .save{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:7px;color:#c2d4e5;background:#0d17239c}

@@ -1,3 +1,4 @@
+import { placed } from '../aircraft/web/proportions.js'
 // metres, right / up / aft. Pin coordinates are illustration stations.
 // Camera vectors point from the target toward the viewer.
 export const labs = {
@@ -189,7 +190,7 @@ for (const s of [-1, 1]) {
     'walk',
     name + ' boarding step',
     side + ' step',
-    [s * 0.608, 0.445, 1.949],
+    [s * 0.63, 0.56, 2.12],
     [s * 0.9, 0.28, -1],
     1.01,
     '12-10 · 06-00',
@@ -216,7 +217,7 @@ for (const s of [-1, 1]) {
     'walk',
     name + ' forward NACA inlet',
     side + ' NACA',
-    [s * 0.49, 0.833, 1.471],
+    [s * 0.51, 0.81, 1.68],
     [s, -0.28, -0.51],
     0.694,
     '21-00 · 05-28-50',
@@ -228,7 +229,7 @@ for (const s of [-1, 1]) {
     'walk',
     name + ' emergency window',
     side + ' window',
-    [s * 0.578, 1.232, 2.188],
+    [s * 0.56, 1.28, 2.23],
     [s, 0.28, -0.084],
     0.958,
     '56-10 · 52-10',
@@ -244,7 +245,7 @@ for (const s of [-1, 1]) {
       'walk',
       'Front canopy handle',
       'Front handle',
-      [-0.62, 1.059, 2.328],
+      [-0.61, 1.13, 2.342],
       [-1, 0.08, -0.25],
       0.99,
       '52-00 · 52-10',
@@ -256,7 +257,7 @@ for (const s of [-1, 1]) {
       'walk',
       'Passenger door handle',
       'Door handle',
-      [-0.61, 1.086, 3.041],
+      [-0.61, 1.15, 3.202],
       [-1, 0.14, 0.17],
       1.07,
       '52-00 · 52-10',
@@ -281,7 +282,7 @@ for (const s of [-1, 1]) {
       'walk',
       'Fixed right rear window',
       'Fixed window',
-      [0.518, 1.393, 3.228],
+      [0.5, 1.4, 3.45],
       [1, 0.22, -0.035],
       2.0,
       '56-10 · 52-00',
@@ -331,7 +332,7 @@ part(
   'walk',
   'Oil filler access panel',
   'Oil access',
-  [0.247, 1.411, 1.055],
+  [0.26, 1.385, 1.385],
   [0.48, 1, -0.38],
   1.02,
   '12-10 · 71-10',
@@ -526,7 +527,7 @@ part(
   'cabin',
   'G1000 displays',
   'Displays',
-  [-0.231, 1.16, 1.836],
+  [-0.223, 1.21, 2.045],
   [0, 0.12, 1],
   1.36,
   '31-42 pp. 10–12',
@@ -653,8 +654,8 @@ for (const [s, k, side] of [
     'power',
     side + ' position light',
     k + ' tip',
-    [s * 5.917, 1.19, 2.32],
-    [0.74 * s, 0.46, -1],
+    [s * 5.985, 1.235, 2.95],
+    [s, 0.42, -0.6],
     1.4,
     '33-40 p. 3',
     'electrical/loads',
@@ -792,12 +793,12 @@ part(
   'air',
   'Pitot-static probe',
   'Pitot-static',
-  [-3.3, 0.743, 2.39],
+  [-3.3, 0.8, 2.4],
   [-0.44, -0.65, -1],
   1.32,
   '34-10 p. 1',
   'pitot/probe',
-  'The combined probe under the left wing senses total and static pressure. Two lines lead inboard. Electrical heat warms the probe. It does not create either pressure.',
+  'One heated blade under the left wing takes both pressures. Total pressure enters at its leading edge, static pressure at the lower and rear edge. Two lines lead inboard. Electrical heat warms the probe. It does not create either pressure.',
 )
 part(
   'stall',
@@ -1015,6 +1016,14 @@ part(
   'The fixed stabilizer forms the top of the T-tail. The trailing elevator carries a smaller trim tab. Try the pitch and trim inputs separately.',
   0,
 )
+// Points in nose, cabin and tail were noted for the first model. Bring them to the measured stations.
+// Points on wing and gear, and those listed second, are already right.
+const settled = new RegExp(
+  '^(ail|flap|tank|tip|gear|leaf|wing|spar|walk|drain|cap|stub|pitot|stall|gmu|lamps|nose|spring|disc|actuator' +
+    '|step|naca|dv|handle|rearHandle|fixed|oilDoor)',
+)
+for (const p of Object.values(parts)) if (!settled.test(p.id)) p.point = placed(p.point)
+for (const k of ['engine', 'cabin', 'fuel']) views[k].center = placed(views[k].center)
 export const tasks = [
   ['walk', 'stepL', 'Where is the boarding step ahead of the left wing root?'],
   ['walk', 'rearHandle', 'Which exterior handle releases the passenger door on the left side?'],

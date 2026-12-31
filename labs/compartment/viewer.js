@@ -2,7 +2,7 @@ import {build,defaults,labels} from './scene.js'
 import {views} from './guide.js'
 import {legends,palette} from './flow.js'
 import {setup,engage,tick,read,faultKeys,phases} from './controls.js'
-import {inputs,inspectAngle,faults} from '../integrated/state.js'
+import {inputs,inspectAngle,faults,governorRpm} from '../integrated/state.js'
 const $=id=>document.getElementById(id),small=matchMedia('(max-width:630px)')
 const write=(name,t)=>{if($(name).textContent!==t)$(name).textContent=t}
 const active=(b,v)=>b.setAttribute('aria-pressed',!!v)
@@ -49,7 +49,7 @@ function toolbar(){
    add('alternate','Alternate air',s.alternate,()=>{s.alternate=!s.alternate})
    add('pump','Boost pump',s.pump,()=>{s.pump=!s.pump})
  }else if(view==='ignition'){
-   for(const k of ['OFF','L','R','BOTH'])add('ign'+k,k,s.mag===k,()=>s.mag=k)
+   for(const k of ['OFF','R','L','BOTH'])add('ign'+k,k,s.mag===k,()=>s.mag=k)
    add('plug','Foul No. 1 upper',s.plug,()=>fault(s.plug?'':'plug'))
  }else if(view==='oil'){
    for(const [warm,t] of [[false,'Cold bypass'],[true,'Warm cooler']])add(t.split(' ')[0],t,flags.warm===warm,()=>flags.warm=warm)
@@ -127,7 +127,7 @@ function controls(){
    $('levers').insertAdjacentHTML('beforeend','<label style="--knob:'+c+'"><output id="o-'+k+'"></output>'+t+'<input id="l-'+k+'" aria-label="'+t+'" type="range" min="0" max="100" step="1"></label>')
    $('l-'+k).oninput=e=>{s[k]=e.target.value/100;refresh()}
  }
- for(const k of ['OFF','L','R','BOTH'])button('mag','m-'+k,k,()=>{s.mag=k;toolbar();refresh()})
+ for(const k of ['OFF','R','L','BOTH'])button('mag','m-'+k,k,()=>{s.mag=k;toolbar();refresh()})
  for(const [id,t] of Object.entries({bat:'Master',alt:'Alternator',pump:'Boost pump',alternate:'Alternate air',wind:'Wind drive'})){
    button('options','sw-'+id,t,()=>{s[id]=!s[id];toolbar();refresh()})
  }
@@ -154,9 +154,9 @@ function panel({i,g,title,why}){
  write('start',i.starter?'Cranking…':'Hold starter')
  for(const k of ['throttle','prop','mix']){
    const pct=Math.round(100*s[k])
-   $('l-'+k).value=pct;write('o-'+k,k==='prop'?Math.round(1900+800*s.prop)+' RPM':k==='mix'&&!pct?'Cutoff':pct+'%')
+   $('l-'+k).value=pct;write('o-'+k,k==='prop'?Math.round(governorRpm(s.prop))+' RPM':k==='mix'&&!pct?'Cutoff':pct+'%')
  }
- for(const k of ['OFF','L','R','BOTH'])active($('m-'+k),s.mag===k)
+ for(const k of ['OFF','R','L','BOTH'])active($('m-'+k),s.mag===k)
  for(const k of ['alt','bat','pump','alternate','wind'])active($('sw-'+k),s[k])
  $('sw-wind').hidden=!s.flight;write('tank','Tank '+s.tank)
  active($('labels'),flags.labels);active($('flow'),flags.flow)

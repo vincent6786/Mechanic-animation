@@ -5,6 +5,9 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach as connect, finish, isSoftware, studio } from '../kit/index.js';
 import { LoadPath } from './loadpath.js';
 import binary from './DA40-Flight-Controls.glb';
+import { dress } from '../aircraft/web/dress.js';
+import { exterior } from '../explorer/exterior.js';
+import { standGear } from '../landing/web/airframe.js';
 import { keys, names, colors, ends, path, details, views, camera, marks, parts, partOf } from './data.js';
 import { driver } from './motion.js';
 const $ = (id) => document.getElementById(id),
@@ -340,8 +343,27 @@ function markOn(name, where) {
   const o = scene.getObjectByName(name),
     box = new T.Box3().setFromObject(o),
     mid = box.getCenter(V());
-  const p = o.worldToLocal(where(box, mid));
+  const p = o.worldToLocal(where(box, mid, o));
   return [p.x * 1000, -p.z * 1000, p.y * 1000];
+}
+// Point on the trailing edge of a surface, a little ahead of it. The edge runs between the hindmost
+// points of the two ends. k goes from one end (0) to the other (1).
+function edge(o, axis, k) {
+  const box = new T.Box3().setFromObject(o),
+    span = box.max[axis] - box.min[axis],
+    ends = [V(0, 0, -1e9), V(0, 0, -1e9)],
+    v = V();
+  o.traverse((m) => {
+    if (!m.isMesh) return;
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      m.localToWorld(v.fromBufferAttribute(p, i));
+      const f = (v[axis] - box.min[axis]) / span,
+        end = f < 0.04 ? ends[0] : f > 0.96 ? ends[1] : null;
+      if (end && v.z > end.z) end.copy(v);
+    }
+  });
+  return ends[0].lerp(ends[1], k).add(V(0, 0, -0.03));
 }
 function zoom(k) {
   cam.zoom = clamp(cam.zoom * k, 0.25, 9);
@@ -377,7 +399,7 @@ function grips() {
     },
     ...more,
   });
-  const aft = (box, mid) => V(mid.x, mid.y, box.max.z - 0.015),
+  const aft = (box, mid, o) => edge(o, 'x', 0.5),
     top = (box, mid) => V(mid.x, box.max.y - 0.02, mid.z);
   const stick = (node, label) => ({
     views: ['path', 'cockpit'],
@@ -432,10 +454,10 @@ function grips() {
     surface(4, 'Trim_tab', 'Trim tab', 'Nose up', 'Nose down', 'tab'),
     surface(1, 'Elevator', 'Elevator', 'Stick aft', 'Stick forward', 'elevator', {
       spring: true,
-      at: markOn('Elevator', (b, m) => V(0.7, m.y, b.max.z - 0.02)),
+      at: markOn('Elevator', (b, m, o) => edge(o, 'x', 0.72)),
     }),
     surface(2, 'Rudder', 'Rudder', 'Right rudder', 'Left rudder', 'rudder', {
-      at: markOn('Rudder', (b, m) => V(m.x, m.y, b.max.z - 0.03)),
+      at: markOn('Rudder', (b, m, o) => edge(o, 'y', 0.5)),
     }),
   ];
 }
@@ -628,6 +650,9 @@ async function start() {
   const g = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     .parseAsync(binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength), '');
+  dress(g);
+  exterior(g.scene, {});
+  standGear(g.scene);
   scene.add(g.scene);
   apply = driver(g);
   g.scene.traverse((mesh) => {

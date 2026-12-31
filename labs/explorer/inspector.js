@@ -133,7 +133,7 @@ export function inspector(root, actions) {
         slide('throttle', 'Throttle') +
         slide('prop', 'Propeller RPM') +
         mixture() +
-        select('mag', 'Ignition', ['OFF', 'L', 'R', 'BOTH']) +
+        select('mag', 'Ignition', ['OFF', 'R', 'L', 'BOTH']) +
         battery() +
         sw('alt', 'Alternator field') +
         (id !== 'prop' ? access : '') +

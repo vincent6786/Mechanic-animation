@@ -153,6 +153,8 @@ export function materials(){
    gold:mat(0xd89b42,.75,.41,lathe,.018),brass:mat(0xf0c476,.77,.31,lathe),
    copper:mat(0xb4693a,.72,.39,lathe), black:mat(0x202630,.24,.42,cast,.002),
    green:mat(0x29b59c,.5,.35,lathe), enamel:mat(0xeff4f5,.18,.23),
+   // Fleet aircraft: polished spinner, silver blade fronts, matt black backs.
+   polish:mat(0xeef1f3,.86,.2), satin:mat(0xa9afb4,.42,.36),
    blue:mat(0x2266bd,.4,.3),red:mat(0xd7442e,.33,.29),
    cut:mat(0xbecbd1,.58,.44),bronzeCut:mat(0xf2b25c,.55,.34),
    cutCase:mat(0x546e79,.39,.62),cutSteel:mat(0x8b9bae,.67,.35),

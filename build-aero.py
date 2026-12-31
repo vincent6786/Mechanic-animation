@@ -1,10 +1,11 @@
 """Build an offline lesson using the classroom DA40, bundled Three.js and meshopt."""
 from pathlib import Path
-import argparse,json,struct,zipfile,base64,subprocess
+import argparse,re,json,struct,zipfile,base64,subprocess
 parser=argparse.ArgumentParser()
 parser.add_argument('--out',help='directory for the page instead of public/systems')
 args=parser.parse_args()
 p=Path('public')
+redrawn=re.compile(r'(Composite_shell|Forward_canopy|Left_rear_door|Cabin_arch|Split_engine_cowl|Swept_fin|Rudder|Pitot_static_probe|Upturned_tip_[LR]|Type_badge_.*)$')
 def aircraft():
     # Keep the exterior including its real hinge origins and composite materials.
     glb=zipfile.ZipFile(p/'models/DA40-180.zip').read('DA40-180.glb')
@@ -21,6 +22,8 @@ def aircraft():
         index=cache[key,i]=len(out)
         out.append(a)
         if key=='nodes':
+            # exterior.js draws these parts anew. Only their place in the tree is needed.
+            if redrawn.match(a.get('name','')):a.pop('mesh',None)
             if 'children' in a:a['children']=[take('nodes',v) for v in a['children'] if retain(v)]
             if 'mesh' in a:a['mesh']=take('meshes',a['mesh'])
         if key=='meshes':
@@ -37,7 +40,7 @@ def aircraft():
             data.extend(bytes((-len(data))%4))
         return index
     def retain(i):
-        return src['nodes'][i].get('extras',{}).get('layer','')[:2] not in ['20','21','25','26']
+        return src['nodes'][i].get('extras',{}).get('layer','')[:2] not in ['20','21','22','23','25','26']
     doc['scene']=0
     doc['scenes']=[{'nodes':[take('nodes',i) for i in src['scenes'][0]['nodes'] if retain(i)]}]
     doc['buffers'][0]['byteLength']=len(data)

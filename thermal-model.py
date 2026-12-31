@@ -148,14 +148,14 @@ for side in [-1,1]:
         ring(p+Y*y+X*side*.006,X,.026,.003,bright)
 for k in range(6):
     ring(M+X*(-.15+.06*k),X,.081,.002,bronze,48)
-part('outlet','Rear-right exhaust outlet','exhaust','The exhaust outlet runs down through the lower cowling on the aircraft’s right side.',(.132,-1.094,.415))
-path=[(.04,-.976,.66),(.04,-.976,.547),(.094,-1.035,.475),(.15,-1.141,.376)]
+part('outlet','Exhaust tail pipe','exhaust','The tail pipe runs aft and leaves behind the chin of the lower cowling, right of the centerline.',(.095,-1.36,.57))
+path=[(.04,-.976,.66),(.047,-1.065,.6),(.07,-1.2,.603),(.095,-1.3,.588),(.095,-1.418,.548)]
 sweep(smooth(path),.036,bronze,36)
-for h in (.579,.567):ring((.04,-.976,h),Z,.039,.005,steel)
+for h in (1.075,1.088):ring((.049,-h,.6),Y,.039,.005,steel)
 w=(V(path[-1])-V(path[-2])).normalized()
 ring(path[-1],w,.037,.003,steel)
 sweep([V(path[-1])-w*.085,V(path[-1])],.033,black,32)
-trace('gas',path+[(.206,-1.247,.277)],.009)
+trace('gas',path+[(.095,-1.56,.49)],.009)
 # Split shroud, folded seams and fasteners. Direct parametrization fixes shell angles.
 for side in [1,-1]:
     part('shroud' if side>0 else 'lid','Heat exchanger shroud' if side>0 else 'Removable shroud half','jacket','A clamped outer shell directs separate air around the hot muffler. Select Section to expose the air space.',(0,-.976+side*.103,.659))

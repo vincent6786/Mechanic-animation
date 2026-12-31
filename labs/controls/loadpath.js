@@ -1,5 +1,6 @@
 // A short bright run along the rods and cables between the hand and the surface, only while they move.
 import * as T from 'three';
+import { holdOf, placed } from '../aircraft/web/proportions.js';
 
 const GAP = 0.55,
   SPEED = 1.5,
@@ -47,11 +48,12 @@ export class LoadPath {
     };
     const fixed = (n) => {
       const c = node(n).userData.cable,
+        hold = holdOf(node(n)),
         list = [];
-      for (let i = 0; i < c.length; i += 3) list.push(new T.Vector3(c[i], c[i + 2], c[i + 1]).divideScalar(1000));
+      for (let i = 0; i < c.length; i += 3) list.push(new T.Vector3(...placed([c[i], c[i + 2], c[i + 1]].map((k) => k / 1000), hold)));
       return () => list;
     };
-    const point = (x, y, z) => () => [new T.Vector3(x, y, z)];
+    const point = (...p) => () => [new T.Vector3(...placed(p, 'span'))];
     const chains = [
       ...['L', 'R'].map((s) => ({
         axis: 0,

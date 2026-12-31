@@ -38,7 +38,7 @@ This review covers the 20 catalog entries and the integrated simulator. It focus
 ## Reference boundaries
 
 - Diamond DA 40 AMM 6.02.01 Rev. 7, 71-60-00 and 73-00-00 cover the induction path, alternate-air source, metering, distributor and port nozzles. Sections 61-10 and 61-20 cover a related 180-17 installation. Its blade dimensions are not used for the 59b.
-- EVA FCTM Rev. 10 §1.3 pp. 8–9 gives the MTV-12-B/183-59b designation, 1.83 m diameter and 11°–30° pitch at 75% radius. Page 167 gives the run-up example. The model counts illustrated cycles without judging operational limits.
+- The school's training manual §1.3 [UNVERIFIED — check pp. 8–9] gives the MTV-12-B/183-59b designation, 1.83 m diameter and 11°–30° pitch at 75% radius. It also gives the run-up example [UNVERIFIED — check p. 167]. The model counts illustrated cycles without judging operational limits.
 - [MT-Propeller E-124](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-124.pdf#page=102) §§4.1–4.5 and the MTV-12-B section inform hub construction and linkage. [MT E-1048](https://www.mt-propeller.com/userdata/Service-Documents/Operation-Manuals/e-1048.pdf#page=19) describes the governor.
 - Valve overlap, residual line pressure, fuel pooling, blade profiles, hidden dimensions, oil response, elapsed time, temperatures and failure transients are simplified. The integrated simulator models shared power and control state within one tab. The component labs opened separately are independent demonstrations.
 - This is a study aid. Verify the actual installation, operating procedures and acceptance limits against the specific aircraft's approved AFM, supplements and current school checklist.

@@ -4,6 +4,7 @@ import {studio} from '../../kit/look.js';
 import {gearModel} from './model.js';
 import {setup,step,clamp} from './physics.js';
 import {descriptions,questions} from './parts.js';
+import {cite} from '../../integrated/questions.js';
 
 const $=id=>document.getElementById(id),all=q=>Array.from(document.querySelectorAll(q));
 const on=(el,v)=>el.setAttribute('aria-pressed',String(v)), val=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v};
@@ -15,7 +16,7 @@ const views={
  pack:['Lycoming pack',[0,.74,1.51],[-.64,.16,-1],.57,.62,'32-20 · Fig. 2','Five main elements and one lower element','Vary vertical load and compare the elastomer thickness with the rigid spacer plates. Explode the stack to identify the separate lower element below the trunnion.'],
  wheel:['Main wheel',[-1.485,.205,2.89],[-1,.32,-.64],.66,.58,'32-40 · Fig. 1','A split hub and two bearings','Choose Section to see the tube. Explode reveals the two hub halves, seals and tapered bearings. Three wheel bolts also secure the disc, hidden here for inspection.'],
  brake:['Left brake',[-1.385,.205,2.91],[.86,.41,.92],.475,.35,'32-40 · Fig. 4','A rotating disc and a sliding caliper','Apply the left toe brake. The piston pushes the pressure plate against the disc. Reaction draws in the back plate. The tire and rim are hidden.'],
- taxi:['Plan view',[0,.28,2.04],[0,1,.012],3.95,2.56,'32-20 · FCTM §2.9.5','The nose wheel follows the turn','In Taxi, apply light pressure on one side. That wheel travels on the shorter path. The trailing fork follows the turn without a mechanical steering link.'],
+ taxi:['Plan view',[0,.28,2.04],[0,1,.012],3.95,2.56,'32-20','The nose wheel follows the turn','In Taxi, apply light pressure on one side. That wheel travels on the shorter path. The trailing fork follows the turn without a mechanical steering link.'],
 };
 let view=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'overview';
 let s=setup('taxi'),play=!matchMedia('(prefers-reduced-motion: reduce)').matches,seat=0,split=false,section=false,fair=false,labels=true,expansion=0,selected='',dirty=true;
@@ -220,7 +221,7 @@ function refreshLoad(){
 function zoom(k){camera.zoom=clamp(camera.zoom*k,.45,9);camera.updateProjectionMatrix();dirty=true}
 function quiz(i){
  const [q,answer,source,v]=questions[i];
- $('content').innerHTML='<small>STAGE CHECK &nbsp; '+(i+1)+' / '+questions.length+'</small><h2>'+q+'</h2><p>Explain the mechanism aloud before checking.</p><p id="answer" hidden>'+answer+'<br><small>'+source+'</small></p><button id="reveal">Check answer</button><button id="inspect">Inspect in 3D</button><button id="next">'+(i===questions.length-1?'Restart':'Next →')+'</button>';
+ $('content').innerHTML='<small>STAGE CHECK &nbsp; '+(i+1)+' / '+questions.length+'</small><h2>'+q+'</h2><p>Explain the mechanism aloud before checking.</p><p id="answer" hidden>'+answer+'<br><small>'+cite(source)+'</small></p><button id="reveal">Check answer</button><button id="inspect">Inspect in 3D</button><button id="next">'+(i===questions.length-1?'Restart':'Next →')+'</button>';
  $('reveal').onclick=()=>{$('answer').hidden=false;$('reveal').hidden=true};
  $('next').onclick=()=>quiz((i+1)%questions.length);
  $('inspect').onclick=()=>{$('dialog').close();setView(v);if(i===0)setMode('land');if(i===1)setMode('flight');if(i===2)setMode('taxi');if(i===6)setMode('park');if(i===7||i===8||i===9){$('fault').value=i===7?'upstream':i===8?'creep':'shimmy';$('fault').onchange()}};

@@ -7,20 +7,21 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 const { chromium } = createRequire(process.env.NODE_PATH ? process.env.NODE_PATH + '/' : import.meta.url)('playwright');
 // page, view, file, and the opacity (0 to 255) from which a point is kept: the see-through outer skin is
-// left out, because it would end in a hard edge. Pages that are not built in labs/ come from ../public/systems.
-// The propeller card (prop.webp) is an older close-up with the spinner.
+// left out, because it would end in a hard edge. The published page counts, so copy a new build to ../public/systems first.
 const cards = {
   engine: ['engine', 'cutaway', 'IO-360-M1A'],
+  compartment: ['DA40-Engine-Compartment', 'bay', 'bay'],
   induction: ['DA40-Induction', 'system', 'DA40-Induction'],
   fuel: ['DA40-Fuel', 'supply', 'DA40-Fuel'],
   ignition: ['DA40-Ignition', 'mag', 'DA40-Ignition'],
   oil: ['DA40-Oil', 'system', 'DA40-Oil'],
   drive: ['DA40-Engine-Lab', 'engine', 'DA40-Engine-Lab'],
   starting: ['DA40-Starting', 'engine', 'starter'],
-  governor: ['DA40-Propeller-Study', 'system', 'DA40-Propeller-Study'],
+  propeller: ['DA40-Propeller-Study', 'system', 'prop'],
   electrical: ['DA40-Electrical', 'system', 'DA40-Electrical'],
   pitot: ['DA40-Pitot-Static', 'system', 'DA40-Pitot-Static'],
   controls: ['DA40-Flight-Controls', 'aircraft', 'DA40-Flight-Controls'],
+  landing: ['DA40-Landing-Gear', 'overview', 'DA40-Landing-Gear', 150],
   brakes: ['DA40-Brakes', 'system', 'DA40-Brakes'],
   aircraft: ['DA40-180', 'exterior', 'aircraft'],
   cooling: ['DA40-Cooling', 'whole', 'cooling'],
@@ -39,7 +40,7 @@ const out = process.env.OUT ?? '../public/images',
 await mkdir(out, { recursive: true });
 const server = createServer(async (q, r) => {
   const page = q.url.split(/[?#]/)[0];
-  const text = await readFile('dist' + page).catch(() => readFile('../public/systems' + page).catch(() => null));
+  const text = await readFile('../public/systems' + page).catch(() => readFile('dist' + page).catch(() => null));
   if (text) r.setHeader('content-type', 'text/html').end(text);
   else r.writeHead(404).end();
 }).listen(0);

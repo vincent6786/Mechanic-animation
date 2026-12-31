@@ -1,6 +1,7 @@
 import { make, advance, indications, inputs } from './state.js';
 import { glass } from './glass.js';
 import { numbers, temperature } from './monitor.js';
+import { cite } from './questions.js';
 const source = 'Garmin DA40/40F AFMS 190-00303-02 Rev. 9';
 const guide = 'Garmin Pilot’s Guide 190-00592-07 Rev. D';
 export const cases = [
@@ -137,7 +138,7 @@ export function practice(modal, inspect) {
     const i = inputs(sample),
       g = indications(sample, i);
     modal(`<div id="oral"><small>ORAL DRILL · ${idx + 1} / ${list.length} &nbsp; · &nbsp; CRUISE EXAMPLE</small>
-   <h2>${q.prompt}</h2><div id="oralDeck"><canvas width="608" height="384"></canvas><canvas width="608" height="384"></canvas></div>
+   <h2>${q.prompt}</h2><div id="oralDeck"><canvas width="608" height="456"></canvas><canvas width="608" height="456"></canvas></div>
    <div id="oralTemp">${numbers
      .map((n) => {
        const t = temperature(sample, n);
@@ -199,7 +200,7 @@ export function practice(modal, inspect) {
         else if (n === k) el.classList.add('bad');
       });
     $('debrief').innerHTML =
-      `<p><b>${ok ? 'Correct.' : 'Review.'}</b> ${q.why}</p><small>${q.ref}</small><p><b>Follow-up</b> &nbsp; ${q.next}</p><button id="oralInspect">Inspect paused model</button> <button class="accent" id="oralNext">${idx === list.length - 1 ? 'Results' : 'Next case →'}</button>`;
+      `<p><b>${ok ? 'Correct.' : 'Review.'}</b> ${q.why}</p><small>${cite(q.ref)}</small><p><b>Follow-up</b> &nbsp; ${q.next}</p><button id="oralInspect">Inspect paused model</button> <button class="accent" id="oralNext">${idx === list.length - 1 ? 'Results' : 'Next case →'}</button>`;
     $('debrief').scrollIntoView({ block: 'nearest' });
   });
   return () => begin();

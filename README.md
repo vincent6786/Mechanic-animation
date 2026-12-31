@@ -14,7 +14,16 @@ The system and part IDs in `labs/explorer/atlas.js` are bookmarks. Try `explorer
 
 The [exterior walk-around](https://mechanic-animation-da40-180.vercel.app/explorer.html#walk) uses the Lycoming configuration in Diamond AMM 6.02.01 Rev. 7, in particular 05-28-50, 12-10, 21-00 figure 2, 28-10, 52-10, 52-40, 56-10 figure 1, 71-10 and 78-00. The [left](https://www.cadf.org.tw/blog/448) and [right](https://generalaviationnews.com/2023/02/02/sweet-sixteen-for-the-california-capital-airshow/) views of N876BR inform the green and gray paint scheme, step orientation, glazing and initial equipment. The exterior has no registration. Geometry, markings and fitting stations are illustrative. Compare the optional forward pair of air inlets (OÄM 40-099) with the standard left stub-wing inlet at `#stub`. A second emergency window is an independent option. The direct-vision panels are shown closed.
 
-The explorer replaces the old fuselage, canopy, cowl and wing details at build and load time. `explorer/exterior.js` builds these parts in millimetres and attaches them to the original hinge and skin nodes in the closed pose. Changes are local to the standalone explorer. The separate airframe lab retains its earlier graphics.
+The explorer replaces the old fuselage, canopy, cowl and wing details at build and load time. `explorer/exterior.js` builds these parts in millimetres and attaches them to the original hinge and skin nodes in the closed pose. Every page that shows the whole aircraft uses the same outside: explorer, airframe, flight controls, aerodynamics, cabin and cooling labs, the integrated simulator and the hangar map. The engine compartment lab uses the same cowling.
+
+To change the shape of the aircraft, edit only these files in `labs/`:
+
+- `aircraft/web/proportions.js` moves the parts of the first model to stations measured on photographs (about ±5 cm). `reshape(gltf)` does it once after loading. `placed([x, y, z], hold)` moves a single point, for example a label or a camera target. Push rods stay attached to their levers.
+- `aircraft/web/dress.js` removes what is drawn anew and colors the simple propeller. Call `dress(gltf)` before the animation starts, then `exterior(gltf.scene, {})`.
+- `explorer/exterior.js` draws hull, glass, cowling, tail and fittings, and the cockpit: `instruments()` the panel, `centerConsole()` the console. Both were measured on two cockpit photographs. The panel uses the grid of the straight photo (0.732 mm for each unit), so a new part can be placed by reading its position in the picture.
+- `integrated/glass.js` draws the two display pictures, live in the explorer and the simulator, as a fixed example elsewhere.
+
+After a change run, from the repository root, `(cd labs && node integrated/publish.mjs && node controls/build.mjs && cp dist/DA40-Flight-Controls.html ../public/systems/)`, `python3 build-aero.py` and `python3 build-thermal.py <directory>`. Then take new card and map pictures with `labs/portal/cards.mjs` and `labs/portal/build.mjs --site`.
 
 The airframe build keeps the Blender animation channels and strips superseded meshes before bundling. The explorer uses the compartment installation and engine, the shared constant-speed propeller and ATA 32 landing gear. Coordinates are in metres, with positive X right, positive Y up and positive Z aft. New fittings and cases are modeled locally in millimetres. Panel and wing equipment, schematic connections and fuel plumbing are built in `hardware.js`. The teaching configuration uses standard tanks and a three-blade MT propeller. See Diamond AMM 6.02.01 Rev. 7 sections 06-00, 24-31, 25-60, 27, 28, 31-42, 32, 33-40, 34-10, 52–57, 61 and 71–80. The cards identify relevant sections. The manual includes multiple equipment options. The model does not establish an individual aircraft’s configuration or exact routing.
 
@@ -43,7 +52,7 @@ From `labs` after installing the locked dependencies, run `node landing/tools/ch
 NODE_PATH=$(npm root -g) node portal/build.mjs --site
 ```
 
-- **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the built labs in `labs/dist/` or, for the pages without a lab folder, from `public/systems/`. Without names it renews all of them except the propeller.
+- **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the published pages in `public/systems/`. Without names it renews all of them except the propeller.
 - **Films on the Resources page:** `NODE_PATH=$(npm root -g) node portal/films.mjs electrical` in `labs/` records the guided tour of a built lab, picture by picture. It needs `ffmpeg` and takes some minutes for each film.
 
 `NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. Name a part to run only that part, for example `node test-portal.cjs links names`. It needs Playwright with Chromium.

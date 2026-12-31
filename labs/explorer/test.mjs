@@ -8,6 +8,7 @@ import { Box3, Vector3, Raycaster } from 'three'
 import { exterior } from './exterior.js'
 import { airframe } from './airframe.mjs'
 import { rig } from '../aircraft/web/motion.js'
+import { reshape, section, station } from '../aircraft/web/proportions.js'
 import { views, labs, parts, tasks, installed } from './atlas.js'
 import { sample, start, fresh, awake, flapStops } from './simulation.js'
 const run = (s, time = 4) => {
@@ -170,7 +171,7 @@ test('Flaps stop between detents, resume with power and reach the actual stop', 
 
 test('Exterior fittings sit on the correct skins and move with the correct hinges', async () => {
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync((await airframe()).buffer, '')
-  const body = gltf.scene
+  const body = reshape(gltf).scene
   const motion = rig(gltf, JSON.parse(await readFile('aircraft/assets/channels.json', 'utf8')))
   const anchors = {}
   const configure = exterior(body, anchors)
@@ -202,7 +203,7 @@ test('Exterior fittings sit on the correct skins and move with the correct hinge
     a.x = -a.x
     assert(a.distanceTo(b) < 0.001, k)
   }
-  assert(bounds('stepL').max.z < 2.11 && bounds('stepL').min.y < 0.5)
+  assert(bounds('stepL').max.z < 2.3 && bounds('stepL').min.y < 0.56)
   assert(bounds('stub').max.x < -0.6 && bounds('stub').min.z > 2.11)
   assert(bounds('handle').max.x < 0 && bounds('rearHandle').max.x < 0)
   assert(bounds('capR').min.y > bounds('drainR').max.y)
@@ -233,8 +234,8 @@ test('Exterior fittings sit on the correct skins and move with the correct hinge
     while (source && !source.userData.id) source = source.parent
     return source?.userData.id
   }
-  assert.equal(firstAt(0.834, 1.461), 'nacaL')
-  assert.equal(firstAt(0.781, 1.54), 'body')
+  assert.equal(firstAt(0.79, 1.665), 'nacaL')
+  assert.equal(firstAt(0.86, 1.8), 'body')
   for (const vents of [false, true])
     for (const rightWindow of [false, true]) {
       configure({ vents, rightWindow })
@@ -243,7 +244,7 @@ test('Exterior fittings sit on the correct skins and move with the correct hinge
       assert.equal(anchors.nacaR.visible, vents)
       assert.equal(anchors.dvR.visible, rightWindow)
       assert(anchors.dvL.visible && anchors.stub.visible)
-      assert.equal(firstAt(0.834, 1.461), vents ? 'nacaL' : 'body')
+      assert.equal(firstAt(0.79, 1.665), vents ? 'nacaL' : 'body')
       assert(views.walk.pins.filter((k) => installed(k, { vents, rightWindow })).length >= 4)
     }
 })

@@ -6,9 +6,9 @@ import {V,pi,tau,group,mesh,box,cyl,ring,rod,pipe,ball,turn,sleeve,coil,bolt,bad
 // cosine-spaced samples at the nose and the tip, continuous spanwise UVs.
 function bladeSkin(g,M,short){
  const rows=[96,114,134,152,174,190,210,240,260]
- if(!short)rows.push(291,320,340,370,400,435,460,480,520,560,575,610,650,pitchStation,710,742,770,790,812,827,837,855,871,878,891,899,904,909,912,914,915)
+ if(!short)rows.push(291,320,340,370,400,435,460,480,520,560,575,610,650,pitchStation,710,742,770,795,812,827,835,855,871,878,891,899,904,909,912,914,915)
  const pos=[],uv=[],idx=[],geo=new T.BufferGeometry()
- const steps=56,byMaterial=[[],[],[],[],[]]
+ const steps=56,byMaterial=[[],[],[],[],[],[]]
  for(const face of [1,-1]){
    const base=pos.length/3
    for(const [i,r] of rows.entries()){
@@ -19,8 +19,9 @@ function bladeSkin(g,M,short){
        const p=base+i*(steps+1)+j,a=p-1,b=p-steps-2,c=p-steps-1
        if(face===1)idx.push(b,c,a,c,p,a)
        else idx.push(b,a,c,c,a,p)
-       const band=r>878||r>837&&r<=855
-       const mat=r>855&&r<=878?2:band?1:j<=11&&r>400?3:j<=9&&r>210?4:0
+       // Tip bands: black, white, black. The metal strip covers the leading edge.
+       const band=r>795,front=face===1&&r>240
+       const mat=band?(r>835&&r<=878?1:0):j<=11&&r>400?3:j<=9&&r>210?4:front?2:0
        byMaterial[mat].push(...idx.splice(-6))
      }
    }
@@ -37,7 +38,7 @@ function bladeSkin(g,M,short){
    const n=V().fromBufferAttribute(norm,i).add(V().fromBufferAttribute(norm,i+half)).normalize()
    for(const j of [i,i+half])norm.setXYZ(j,n.x,n.y,n.z)
  }
- const blade=mesh(g,geo,[M.black,M.white,M.red,M.nickel,M.gun],0,0,0,'blade')
+ const blade=mesh(g,geo,[M.black,M.white,M.satin,M.nickel,M.gun],0,0,0,'blade')
  blade.name=short?'Root section':'Wood / composite blade'
  if(short){
    const path=[]
@@ -54,7 +55,7 @@ function bladeSkin(g,M,short){
 // with a fitted aft closure. No coincident shell behind a turning blade.
 function spinner(g,M){
  const dome=group(g,0,0,0,'cover')
- const points=[[-122,168.8],[-86,168.2],[-44,165],[0,159],[32,152],[62,144],[81,138],[118,124],[158,106],[194,87],[228,67],[261,46],[289,27],[310,12],[316,6],[317,0]]
+ const points=[[-122,168.8],[-86,168.2],[-44,165],[0,159],[32,152],[62,143],[81,136],[118,120],[158,99],[194,78],[228,60],[256,46],[272,27],[283,12],[286,6],[287,0]]
  function shape(x){
    let i=1
    while(i<points.length-1&&points[i][0]<x)i++
@@ -82,8 +83,8 @@ function spinner(g,M){
  function half(x,r){return Math.asin(Math.sqrt(Math.max(0,46**2-Math.max(0,x)**2))/r)}
  for(let j=0;j<3;j++){
    const q=group(dome);q.rotation.x=tau*j/3
-   sector(q,-122,46,(x,r)=>[half(x,r),tau/3-half(x,r)],112,M.enamel,'cover')
-   sector(q,46,317,()=>[0,tau/3],98,M.enamel,'cover')
+   sector(q,-122,46,(x,r)=>[half(x,r),tau/3-half(x,r)],112,M.polish,'cover')
+   sector(q,46,287,()=>[0,tau/3],98,M.polish,'cover')
    sector(q,-121.5,-.8,(x,r)=>{
      const a=half(x,r)-.003,b=Math.asin(Math.sqrt(Math.max(0,46**2-x*x))/r)
      return [-a,-Math.min(a,b)]
