@@ -17,7 +17,7 @@ BELT_Y = 260
 DRIVE_R = 118  # pitch radius on the crankshaft
 ALT_R = DRIVE_R / 3.2  # drive ratio in the Lycoming manual
 ALT_X, ALT_Z = 130, -180  # right side, low: opposite the starter
-STARTER = (-76, -152)  # axis of the starter: its pinion meets the ring gear at lower left
+STARTER = (-75, -149.5)  # axis of the starter: its pinion meets the ring gear at lower left
 INLET_Z = -259  # axis of the fuel servo and of the lower intake pipes
 # Where the four intake pipes enter the sump, front pair and rear pair
 ENTRY = {1: -112, 2: -118, 3: -220, 4: -222}
@@ -482,7 +482,8 @@ def servo():
     p.tube((-76, 52, -212), "x", 11, 12, "Nickel", 24, bevel=1)
     p.bar((-82, 52, -212), (-82, 80, -249), 5, "Steel", 10)
     p.tube((-82, 80, -249), "x", 6.5, 8, "Nickel", 16)
-    p.bar((-30, 2, -224), (-52, -22, -224), 8, "Cobalt", 6, e=1)
+    p.bar((-30, 2, -224), (-52, -22, -224), 8, "Cobalt", 6, e=1)  # from the pump
+    p.bar((-44, 52, -206), (-44, 64, -199), 8, "Cobalt", 6, e=1)  # to the flow divider
     # Throttle lever on the right
     p.tube((54, -4, z), "x", 9, 10, "Nickel", 24, bevel=1)
     p.bar((58, -4, z), (58, -30, z - 30), 5, "Steel", 10)
@@ -502,8 +503,8 @@ def plumbing():
     # Metered fuel comes up from the servo, between the cylinders on the left
     p.bar((-12, -36, 178), (-18, -14, 178), 8, "Cobalt", 6, e=1)
     p.hose(
-        [(-18, -14, 178), (-60, 8, 170), (-122, -14, 150), (-150, -58, 92), (-152, -62, -40)]
-        + [(-140, -44, -128), (-104, -26, -196), (-52, -22, -224)],
+        [(-18, -14, 178), (-60, 0, 172), (-130, -40, 158), (-196, -60, 120), (-200, -60, 0)]
+        + [(-196, -60, -100), (-150, -20, -150), (-90, 30, -190), (-44, 62, -200)],
         6,
         "Hose",
     )
@@ -570,32 +571,38 @@ def plug(p, y, d, lead="Hose"):
 def lead(num, s, y, d):
     """Ignition lead in local x (positive is the side of this cylinder), from plug to magneto.
     Left magneto: top plugs of 2 and 4, bottom plugs of 1 and 3. Right magneto: the others.
-    The leads run aft above the baffle, those for the lower plugs come up between the rocker covers.
+    In the aircraft the upper leads of 1 and 3 pass the rear baffle, those of 2 and 4 the left one. The
+    lower leads come up between the rocker covers and stay outside the baffle.
+    compartment/installation.js draws the current along the same line: change both together.
     """
     own = d > 0  # the magneto of the same side fires the upper plugs
     front = num <= 2
-    x, z = [(148, 40), (116, 34), (154, 9), (121.5, 3)][(0 if own else 2) + (0 if front else 1)]
-    # Position of this lead in the bundle on its side
-    k = (0 if own else 2) + (0 if front else 1)
-    gap = (CYLINDERS[0][2] + CYLINDERS[2][2]) / 2 if s > 0 else (CYLINDERS[1][2] + CYLINDERS[3][2]) / 2
-    tail = [(196, -232, 126 - 9 * k), (184, -330, 96 - 9 * k), (x + 6, -432, z + 22), (x, -430, z + 3), (x, -412, z)]
+    k = (0 if own else 2) + (0 if front else 1)  # position in the bundle
+    x, z = [(148, 40), (116, 34), (154, 9), (121.5, 3)][k]
+    gap = 1 if s > 0 else -60  # between the two cylinders of this side
+    rear = -190 if s > 0 else -252  # behind the rear cylinder
     if own:
-        path = [(352, y, 109), (362, y - 6, 122), (350, y - 20, 134), (306, min(y - 42, -150), 136 + 3 * k)]
-        if front:
-            path.insert(3, (318, gap - 10, 137))
-        return path + [(236, -204, 136 - 5 * k)] + tail
-    # Lower plug: outwards below the cover, up between the covers, then with the others aft.
+        path = [(352, y, 109), (364, y - 5, 124)]
+        if s > 0:
+            path += [(350, y - 20, 134), (306, min(y - 42, -120), 137 + 3 * k), (262, rear, 137 - 5 * k)]
+            path += [(222, -236, 128 - 8 * k)]
+        else:
+            path += [(384, y - 11, 134), (397, y - 28, 133 - 7 * k), (396, rear + 40, 130 - 7 * k)]
+            path += [(368, rear - 14, 124 - 7 * k), (290, rear - 26, 118 - 7 * k)]
+        path += [(212, -290, 112 - 9 * k), (206, -340, 96 - 9 * k)]
+        return path + [(x + 8, -432, z + 22), (x, -430, z + 3), (x, -412, z)]
+    # Lower plug: outwards below the cover, up between the covers, then aft above the rear cover.
     side = 1 if front else -1
     path = [(352, y, -109), (364, y + (gap - y) * 0.2, -120), (384, y + (gap - y) * 0.62, -100)]
-    path += [(392, gap + 6 * side, -40), (390, gap + 5 * side, 40), (366, gap + 4 * side, 108)]
-    path += [(322, gap - 26, 130)]
-    path += [(268, -180, 130 - 4 * k)]
+    path += [(393, gap + 6 * side, -40), (393, gap + 5 * side, 50), (396, gap + side, 100)]
+    path += [(396, gap - 26, 119 + 3 * side), (395, rear + 40, 117 + 5 * side), (370, rear - 12, 109 + 5 * side)]
     # and across the rear to the magneto on the other side
     return path + [
-        (206, -236, 100 - 8 * k),
-        (176, -334, 62 - 8 * k),
+        (290, rear - 24, 102 + 5 * side),
+        (212, -292, 100 - 8 * k),
+        (206, -372, 60 - 8 * k),
         (118, -438, -4 - 8 * k),
-        (0, -452 + 7 * k, -26 - 8 * k),
+        (0, -478, -26 - 8 * k),
         (-x + 18, -444, z - 18),
         (-x, -434, z),
         (-x, -412, z),
@@ -653,7 +660,7 @@ def governor():
     p.tube(tip, n, 6.5, 9, "Brass", 16, bevel=1)
     end = tip + n * 6
     p.bar(end + side * 4, end - side * 24, 4.5, "Nickel", 12)
-    p.bar(end - side * 22, end - side * 66 + up * 16, 3.2, "Hose", 10)
+    p.bar(end - side * 22, end - side * 44 + up * 22, 3.2, "Hose", 10)
     # Oil line to the front main bearing
     p.hose(
         [(-128, 236, 60), (-126, 246, 46), (-104, 250, 26), (-84, 252, 16), (-76, 250, 12)], 3.6, "Steel", 10, 7

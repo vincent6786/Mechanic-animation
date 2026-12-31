@@ -60,7 +60,7 @@ export async function build($,pick,refresh){
  const lid=cowl(add)
  bodies.wall.scale.y=.8;bodies.wall.position.y=-28 // the measured height of the fuselage here
  for(const [id,p] of Object.entries(bodies))if(!['valveBody','cables'].includes(id))pack(p)
- const aircraft=group(world,0,0,-460);aircraft.rotation.y=pi/2
+ const aircraft=group(world,0,0,-446);aircraft.rotation.y=pi/2
  aircraft.userData.key='prop';objects.push(aircraft)
  const pose=buildProp(aircraft,M,()=>{})
  const {scene:engine,animations:[clip]}=await load
@@ -88,12 +88,13 @@ export async function build($,pick,refresh){
  const gases=engineGas(engine),mixer=new T.AnimationMixer(engine)
  mixer.clipAction(clip).play()
  const pulley=engine.getObjectByName('Alternator_pulley')
- const startGear=group(world,-116,-116,-254)
+ // Pinion of the starter: 9 teeth on the 149 of the ring gear, a ratio of 16.6.
+ const startGear=group(world,-75,-149.5,-262)
  startGear.userData.key='starter';objects.push(startGear)
- cyl(startGear,M.steel,0,0,0,12,12,'z')
- for(let i=0;i<14;i++){
-   const a=i*tau/14
-   box(startGear,M.nickel,13*Math.cos(a),13*Math.sin(a),0,5,3,11,null,.45).rotation.z=a
+ cyl(startGear,M.steel,0,0,0,8,12,'z')
+ for(let i=0;i<9;i++){
+   const a=i*tau/9
+   box(startGear,M.nickel,9*Math.cos(a),9*Math.sin(a),0,5,3,11,null,.45).rotation.z=a
  }
  // Cache material overrides for selecting large and small parts alike.
  const convert=soft?softLights():m=>m
@@ -180,8 +181,8 @@ export async function build($,pick,refresh){
    last=s.angle
    mixer.setTime(s.angle*clip.duration/720)
    pulley.rotation.z=altAngle
-   startGear.position.z=i.starter?-276:-254
-   if(i.starter)startGear.rotation.z+=delta*pi/180*136/14
+   startGear.position.z=i.starter?-284:-262
+   if(i.starter)startGear.rotation.z+=delta*pi/180*149/9
    if(opt.prop)pose({pitch:11+19*s.blade},{moving:i.rot,flow:'hold'},{spinner:opt.spinner,explode:false},'prop',rad)
    for(const update of act)update(s,i)
    for(const [n,show] of gases.entries())show(s,i,view==='core'&&i.rot&&(!opt.focus||opt.focus===n+1))

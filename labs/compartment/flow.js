@@ -88,8 +88,8 @@ export function routes(parent){
 // The cone ends at the port. Only the air/charge crosses the open valve.
 export function nozzles(root,M,stations){
  const heads=stations.map(([sign,z],idx)=>{
-   const id=idx+1,port=group(root),d=z+34*sign
-   const a=V(364*sign,-71,d),b=V(340*sign,-53,d),end=V(324*sign,-19,d)
+   const id=idx+1,port=group(root)
+   const a=V(372*sign,-50,z+62*sign),b=V(346*sign,-62,z+46*sign),end=V(322*sign,-22,z+36*sign)
    port.userData.key='fuel'
    const m=new T.MeshBasicMaterial({color:0xffae35,toneMapped:false,transparent:true,opacity:.97,depthTest:false,depthWrite:false})
    const drops=new T.InstancedMesh(new T.SphereGeometry(1.42,6,4),m,36)

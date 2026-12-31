@@ -1011,8 +1011,9 @@ export function cowling(make, m, apart = false) {
       box(k, m.dark, s * 3.7, 0, 0, 1.5, 1.6, 8)
     }
   }
-  // Chin below the lower cowl: [station, half width, lower edge].
-  const shape = spline([[872, 84, 900], [905, 118, 866], [953, 150, 806], [1012, 180, 731], [1080, 198, 692], [1140, 206, 675], [1320, 210, 634], [1450, 208, 600], [1628, 202, 563]])
+  // Chin below the lower cowl: [station, half width, lower edge]. It starts right behind the spinner, as in
+  // the photo of the school's aircraft, and leaves room for the injector and its air filter.
+  const shape = spline([[789, 72, 956], [808, 92, 884], [832, 112, 842], [866, 130, 806], [905, 148, 774], [953, 164, 744], [1012, 182, 714], [1080, 198, 690], [1140, 206, 675], [1320, 210, 634], [1450, 208, 600], [1628, 202, 563]])
   const chin = (z, v, d = 0) => {
     const [h, low] = shape(z),
       a = v * pi,
@@ -1021,8 +1022,8 @@ export function cowling(make, m, apart = false) {
     const x = (h - d) * Math.sign(sin(a)) * pow(abs(sin(a)), 0.5) + Math.sign(v) * flare * smooth((1640 - z) / 420)
     return V(x, low + d + (top - low - d) * (1 - pow(max0(cos(a)), 0.62)), z)
   }
-  sheet(c, m.white, 60, 48, (u, v) => chin(lerp(872, 1628, u), v - 0.5))
-  sheet(c, m.white, 4, 40, (u, v) => chin(872 + 1.5 * u, (v - 0.5) * (1 - u) + 0, 0))
+  sheet(c, m.white, 60, 48, (u, v) => chin(lerp(789, 1628, u * (0.55 + 0.45 * u)), v - 0.5))
+  sheet(c, m.white, 4, 40, (u, v) => chin(789 + 1.5 * u, (v - 0.5) * (1 - u) + 0, 0))
   sheet(c, m.edge, 2, 48, (u, v) => chin(1628, v - 0.5, 9 * u))
   sheet(c, m.trim, 10, 48, (u, v) => chin(1628 - 190 * u, v - 0.5, 9))
   sheet(c, m.black, 12, 48, (u, v) => {
@@ -1037,7 +1038,7 @@ export function cowling(make, m, apart = false) {
     return V(x, low + (top - low) * (1 - pow(sqrt(1 - t * t), 0.62)) - 0.6 * d, z - 0.8 * d)
   }
   const round = (v) => Math.sign(v) * pow(abs(v), 0.55)
-  const slot = (u, r, d) => slope(76 * r * round(cos(tau * u)), 936 + 27 * r * round(sin(tau * u)), d)
+  const slot = (u, r, d) => slope(68 * r * round(cos(tau * u)), 825 + 23 * r * round(sin(tau * u)), d)
   sheet(c, m.white, 72, 8, (u, v) => slot(u, 1.16 - 0.16 * v, 7 * sin(v * 0.75 * pi)))
   sheet(c, m.shadow, 72, 2, (u, v) => slot(u, 1 - 0.07 * v, 5 - 3 * v))
   sheet(c, m.black, 72, 3, (u, v) => slot(u, 0.94 * (1 - v), 2.5))
