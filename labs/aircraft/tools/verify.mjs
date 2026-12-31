@@ -38,7 +38,7 @@ for (const track of clip.tracks) {
   const err = (s) => Math.hypot(...a.map((x, i) => x - s * b[i]));
   assert.ok(err(1) < 1e-5 || (size === 4 && err(-1) < 1e-5), track.name + ' open loop');
 }
-assert.equal(ids.size, 137);
+assert.equal(ids.size, 138);
 root.updateMatrixWorld(true);
 let size = new Box3().setFromObject(root, true).getSize(new Vector3());
 near(size.x, 11.94, 0.005, 'Span');

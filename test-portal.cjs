@@ -106,6 +106,51 @@ const parts={
   await p.waitForURL('**/DA40-Propeller-Study.html#hub')
   await p.locator('[data-view=hub][aria-pressed=true]').waitFor()
  },
+ // The engine is one system. Its pages are chapters with a bar of their own.
+ async chapters({p,base}){
+  await p.emulateMedia({reducedMotion:'reduce'})
+  const here=()=>p.textContent('#chapters [aria-current]'),names=['Inside the engine','Valves & combustion','In the aircraft','Starting','Starter drive']
+  assert.deepEqual(await p.evaluate(()=>[systems.length,entries.length,groups.flatMap(g=>g[2]).sort().join()===entries.map(s=>s.id).sort().join()]),[21,18,true])
+  // Every page has its chapter, and every chapter opens a view that exists.
+  assert.deepEqual(await p.evaluate(()=>chapters.engine.filter(([at,,only])=>{const [id,view]=at.split('/');return !byId(id)||view&&!validTopic(byId(id),view)||only?.some(v=>!views[id][v])})),[])
+  assert.deepEqual(await p.$$eval('.card a[href^="#lab/engine"],.card a[href^="#lab/drive"],.card a[href^="#lab/starting"],.card a[href^="#lab/compartment"]',a=>[...new Set(a.map(x=>x.closest('.card').querySelector('h3').textContent))]),['Engine'])
+  await p.click('.card a.main[href="#lab/engine"] h3')
+  await lab(p,'Engine')
+  assert.deepEqual(await p.$$eval('#chapters a',a=>a.map(x=>x.textContent)),names)
+  assert.equal(await here(),names[0])
+  assert.equal(await p.isVisible('#related'),false)
+  await p.click('#next')
+  await lab(p,'Starter & Combustion')
+  assert.equal(await here(),names[1])
+  assert.equal(await p.textContent('#jump span'),'Engine')
+  // A tab inside the page can lead to the other chapter of the same page.
+  await p.frameLocator('#stage iframe').locator('nav [data-view=mesh]').click()
+  await p.waitForFunction(()=>location.hash==='#lab/drive/mesh')
+  assert.equal(await here(),names[4])
+  await p.click('#chapters a:nth-child(2)')
+  await p.waitForFunction(n=>document.querySelector('#chapters [aria-current]').textContent===n,names[1])
+  await p.click('#chapters a:nth-child(3)')
+  await lab(p,'Engine Compartment')
+  assert.equal(await here(),names[2])
+  await p.click('#fav')
+  await p.click('#jump')
+  assert.deepEqual(await p.$$eval('#choices h3',a=>a.slice(0,3).map(x=>x.textContent)),['Chapters','Views in this chapter','Works with Engine'])
+  await p.click('#switcher [data-dismiss]')
+  // A small screen shows the chapters in a row below the bar, with the open one in sight.
+  await p.setViewportSize({width:390,height:844})
+  await p.goto(base+'#lab/drive/starter')
+  await lab(p,'Starter & Combustion')
+  const [row,bar,open]=await p.evaluate(()=>['#chapters','#bar','#chapters [aria-current]'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}))
+  assert(row[1]>=bar[3]&&open[0]>=row[0]&&open[2]<=row[2]+1,JSON.stringify([row,bar,open]))
+  await p.click('#return')
+  await p.waitForFunction(()=>document.activeElement.hash==='#lab/engine')
+  assert.match(await p.textContent('#progress'),/1 of 18/)
+  assert.equal(await p.textContent('#savedCount'),'1')
+  // A bookmark from the time of the four separate cards.
+  await p.evaluate(()=>{localStorage.setItem('da40:saved','["starting","drive","oil"]')})
+  await p.reload()
+  assert.equal(await p.textContent('#savedCount'),'2')
+ },
  async compartment({p,base}){
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.goto(base+'#lab/compartment/oil')
@@ -119,7 +164,7 @@ const parts={
   assert.equal(await f.locator('#g-oil').textContent(),'12')
  },
  async library({p}){
-  assert.equal(await p.locator('.card').count(),21)
+  assert.equal(await p.locator('.card').count(),18)
   assert.equal(await p.locator('.group').count(),4)
   await p.keyboard.press('/')
   await p.keyboard.type('gascolator')
@@ -151,7 +196,7 @@ const parts={
   for(const [saved,seen] of [['{}','{"oil":null}'],['5','{"oil":[1,5]}'],['"oil"','"x"'],['["oil","none"]','[]']]){
    await p.evaluate(([a,b])=>{localStorage.setItem('da40:saved',a);localStorage.setItem('da40:seen',b);location.hash=''},[saved,seen])
    await p.reload()
-   assert.equal(await p.locator('.card').count(),21)
+   assert.equal(await p.locator('.card').count(),18)
   }
   assert.equal(await p.textContent('#savedCount'),'1')
  },
@@ -269,7 +314,7 @@ const parts={
   await lab(p,'Oil System')
   assert.equal(await p.isVisible('#facts'),false)
   await p.click('#return')
-  assert.equal(await p.locator('.card').count(),21)
+  assert.equal(await p.locator('.card').count(),18)
   assert.equal(await p.isVisible('[data-page=numbers]'),false)
  },
  async frame({p,base}){
@@ -325,7 +370,7 @@ const parts={
   await p.waitForFunction(()=>!document.querySelector('iframe'))
   assert.equal(await p.evaluate(()=>document.activeElement.hash),'#lab/controls')
   assert.match(await p.textContent('#resume'),/Flight Controls/)
-  assert.match(await p.textContent('#progress'),/4 of 21/)
+  assert.match(await p.textContent('#progress'),/4 of 18/)
   await p.click('#help')
   await p.click('#forget')
   assert.equal(await p.isVisible('#resume'),false)
