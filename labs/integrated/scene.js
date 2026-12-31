@@ -15,13 +15,13 @@ import program from '../fuel/assets/motion.json';
 import { rig } from '../aircraft/web/motion.js';
 import { dress } from '../aircraft/web/dress.js';
 import { placed } from '../aircraft/web/proportions.js';
-import { exterior } from '../explorer/exterior.js';
+import { exterior, screens } from '../explorer/exterior.js';
 import { motion } from '../fuel/web/control.js';
 import { Streams } from '../kit/flow.js';
 import { studio } from '../kit/look.js';
 import { cylinder, phase } from './state.js';
 import { engineGas, portGas } from './charge.js';
-import { glass } from './glass.js';
+import { glass, SCREEN } from './glass.js';
 const V = (...args) => new T.Vector3(...args);
 const load = async (b) =>
   new GLTFLoader()
@@ -138,17 +138,16 @@ export async function scene(canvas, onPick) {
     });
   const chamber = portGas(bench);
   const gases = engineGas(body);
-  const screens = [-1, 1].map((side) => {
+  const live = screens.map(({ position, size }) => {
     const c = document.createElement('canvas');
-    c.width = 608;
-    c.height = 384;
+    [c.width, c.height] = SCREEN;
     const tex = new T.CanvasTexture(c);
     tex.colorSpace = T.SRGBColorSpace;
     const display = new T.Mesh(
-      new T.PlaneGeometry(0.302, 0.192),
+      new T.PlaneGeometry(...size),
       new T.MeshBasicMaterial({ map: tex, toneMapped: false }),
     );
-    display.position.set(...placed([side * 0.232, 1.161, 1.836]));
+    display.position.set(...position);
     body.getObjectByName('Instrument_panel').parent.add(display);
     return { c, tex, display };
   });
@@ -223,7 +222,7 @@ export async function scene(canvas, onPick) {
           ] || 0xb0c2ce,
         );
     }
-    for (const { display } of screens) display.visible = view === 'cockpit';
+    for (const { display } of live) display.visible = view === 'cockpit';
   }
   const ray = new T.Raycaster();
   let mouse = null;
@@ -304,7 +303,7 @@ export async function scene(canvas, onPick) {
       pitch(s.blade, view==='cutaway'|| (view==='drive' && s.section));
       for (const f of gases) f(s, i, view === 'engine');
       if (view === 'cockpit' && (force || Math.abs(last - s.time) > 0.16)) {
-        screens.forEach(({ c, tex }, j) => {
+        live.forEach(({ c, tex }, j) => {
           glass(c, j, s, i, g);
           tex.needsUpdate = true;
         });

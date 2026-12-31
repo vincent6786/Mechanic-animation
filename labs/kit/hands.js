@@ -315,8 +315,19 @@ export class Hands {
     this.press = null;
     if (!p || p.id !== e.pointerId || !this.enabled) return;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > slack(e) + 1) return;
-    const info = p.mesh ? this.info(p.mesh) : null;
-    if (this.answer) this.answer(info, p.mesh);
+    let { mesh } = p,
+      info = mesh ? this.info(mesh) : null;
+    // A finger hides thin parts. If it hits nothing that has a card, the nearest part around it counts.
+    if (e.pointerType !== 'mouse' && !info?.role) {
+      const [x, y] = this.xy(e);
+      for (let k = 0; k < 16 && !info?.role; k++) {
+        const r = k < 8 ? 8 : 15,
+          near = this.look.pick(x + r * Math.cos((k * Math.PI) / 4), y + r * Math.sin((k * Math.PI) / 4)),
+          found = near && this.info(near);
+        if (found?.role) [mesh, info] = [near, found];
+      }
+    }
+    if (this.answer) this.answer(info, mesh);
     else this.choose(info?.role ?? null);
   }
   cancel(e) {

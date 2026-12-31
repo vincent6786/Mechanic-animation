@@ -138,7 +138,7 @@ export function practice(modal, inspect) {
     const i = inputs(sample),
       g = indications(sample, i);
     modal(`<div id="oral"><small>ORAL DRILL · ${idx + 1} / ${list.length} &nbsp; · &nbsp; CRUISE EXAMPLE</small>
-   <h2>${q.prompt}</h2><div id="oralDeck"><canvas width="608" height="384"></canvas><canvas width="608" height="384"></canvas></div>
+   <h2>${q.prompt}</h2><div id="oralDeck"><canvas width="608" height="456"></canvas><canvas width="608" height="456"></canvas></div>
    <div id="oralTemp">${numbers
      .map((n) => {
        const t = temperature(sample, n);

@@ -6,15 +6,15 @@ import airBytes from '../aircraft/assets/DA40-180.glb'
 import engineBytes from '../assets/engine.glb'
 import curves from '../aircraft/assets/channels.json'
 import { rig } from '../aircraft/web/motion.js'
-import { reshape, placed } from '../aircraft/web/proportions.js'
+import { reshape } from '../aircraft/web/proportions.js'
 import { buildProp } from '../constant-speed/propulsor.js'
 import { gearModel } from '../landing/web/model.js'
 import { studio, softLights } from '../compartment/light.js'
 import { visibleIn } from '../web/engine.js'
 import { group, V, materials } from '../constant-speed/workshop.js'
 import { fixture, plumbing, thermal, exhaust, pack } from '../compartment/installation.js'
-import { glass } from '../integrated/glass.js'
-import { exterior } from './exterior.js'
+import { glass, SCREEN } from '../integrated/glass.js'
+import { exterior, screens } from './exterior.js'
 import { equipment } from './hardware.js'
 import { views, parts, palette } from './atlas.js'
 
@@ -255,14 +255,13 @@ export async function makeScene(canvas, refresh, pick) {
         if (c.material?.name === 'Hose') c.visible = false
       })
   })
-  const displays = [-1, 1].map((side) => {
+  const displays = screens.map(({ position, size }) => {
     const c = document.createElement('canvas')
-    c.width = 608
-    c.height = 384
+    ;[c.width, c.height] = SCREEN
     const map = new T.CanvasTexture(c)
     map.colorSpace = T.SRGBColorSpace
-    const display = new T.Mesh(new T.PlaneGeometry(0.303, 0.193), new T.MeshBasicMaterial({ map, toneMapped: false }))
-    display.position.set(...placed([side * 0.232, 1.161, 1.836]))
+    const display = new T.Mesh(new T.PlaneGeometry(...size), new T.MeshBasicMaterial({ map, toneMapped: false }))
+    display.position.set(...position)
     display.userData.id = 'pfd'
     world.add(display)
     return { display, map, c }
@@ -429,7 +428,7 @@ export async function makeScene(canvas, refresh, pick) {
           (!detail ||
             (controls && !['console', 'masters', 'pfd'].includes(id)) ||
             (v === 'gear' && id === 'masters') ||
-            (v === 'cabin' && id === 'console'))
+            (v === 'cabin' && id === 'console' && k !== 'pfd'))
       if (n === 21) show = inside && (!detail || (controls && id !== 'body' && k !== 'actuator'))
       if (detail && engineView && n > 10) show = false
       if (detail && v === 'gear' && n === 16) show = false

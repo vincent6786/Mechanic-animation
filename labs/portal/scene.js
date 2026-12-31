@@ -78,6 +78,7 @@ const depthOnly = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSid
 // They use the coordinates of the first model and move with the corrected fuselage.
 const put = (x, y, z, hold = 'span') => V(...place(x * 1000, y * 1000, z * 1000, hold)).multiplyScalar(0.001);
 const mm = (list) => list.map(([x, aft, up]) => put(x / 1000, up / 1000, aft / 1000));
+const PANEL = /^Exterior_(panel|flight_display|map_display)$/;
 const tube = (points, r, color, glow = 0.35) => {
   const m = new T.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.2, emissive: color, emissiveIntensity: glow });
   return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, false, 'centripetal'), 200, r, 12), m);
@@ -241,26 +242,26 @@ const systems = {
   electrical: {
     crop: [46, 56, 1.3],
     parts: () => [
-      ...named('air', (n) => /^(Starter_motor|Flight_display|Map_display|Instrument_panel|Flap_motor|Exterior_tip)/.test(n)),
+      ...named('air', (n) => PANEL.test(n) || /^(Starter_motor|Exterior_tip|Flap_motor)/.test(n)),
       ...named('cabin', (n) => n === 'batteryAir'),
     ],
-    colour: (n) => n === 'Instrument_panel' && 0x1d4760,
+    colour: (n) => PANEL.test(n) && 0x1d4760,
     glow: 0.12,
     extra: () => [
       drum(put(0.17, 0.85, 0.55), 0.072, 0.13, 0xc9d4da),
       ...Object.entries(routes).filter(([k]) => !/total|steady/.test(k)).map(([k, p]) => tube(p, 0.011, k === 'battery' || k === 'starter' ? BLUE : 0x71e3cf, 0.8)),
     ],
     lines: () => [[0xffffff, routes.battery], [0xffffff, routes.alternator], [0xffffff, routes.flaps], [0xffffff, routes.lightL], [0xffffff, routes.lightR]],
-    labels: [['Alternator', put(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't']],
+    labels: [['Alternator', put(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Exterior_flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't']],
   },
   avionics: {
     crop: [51, 60, 1.42],
-    parts: () => [...layer('air', 18).filter((m) => m.userData.owner !== 'Exterior_pfd'), ...named('air', (n) => n === 'Exterior_pitot')],
-    colour: (n) => n === 'Instrument_panel' && 0x1d4760,
+    parts: () => named('air', (n) => PANEL.test(n) || n === 'Exterior_pitot'),
+    colour: (n) => PANEL.test(n) && 0x1d4760,
     glow: 0.3,
     extra: () => [tube(routes.total, 0.012, AMBER, 0.8), tube(routes.steady, 0.012, BLUE, 0.8)],
     lines: () => [[0xffffff, routes.total], [0xffffff, routes.steady]],
-    labels: [['G1000 displays', 'air:Flight_display', 'r'], ['Pitot-static probe', 'air:Exterior_pitot', 'b']],
+    labels: [['G1000 displays', 'air:Exterior_flight_display', 'r'], ['Pitot-static probe', 'air:Exterior_pitot', 'b']],
   },
   brakes: {
     crop: [44, 62, 2],
@@ -395,6 +396,7 @@ window.draw = (name, w, h, over = 2) => {
     m.material.onBeforeCompile = m.userData.base.onBeforeCompile;
     m.material.customProgramCacheKey = m.userData.base.customProgramCacheKey;
     if (tint) {
+      m.material.map = m.material.emissiveMap = null;
       m.material.color.set(tint);
       m.material.emissive.set(tint);
     } else if (s.glow && !m.material.transparent) m.material.emissive.copy(m.material.color);

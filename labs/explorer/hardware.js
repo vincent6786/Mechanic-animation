@@ -152,12 +152,15 @@ export function equipment(parent, M) {
     [0, 37, 83, M.steel],
     [31, 42, 11, M.gold],
     [55, 29, 27, M.silver],
-    [162, 7, 211, M.nickel],
-    [262, 11, 19, M.gun],
+    [74, 11, 19, M.gun],
   ]) {
     cyl(valve, m, 0, y, 0, r, h, 'y')
   }
   for (const s of [-1, 1]) cyl(valve, M.brass, s * 39, 0, 0, 17, 22, 'x', null, 6)
+  // Shaft up to the handle on the console, which sits further forward than the valve.
+  const top = V(0, 1000, 2375).sub(valve.position).toArray()
+  rod(valve, M.nickel, [0, 78, 0], [0, top[1] - 40, top[2]], 6)
+  rod(valve, M.nickel, [0, top[1] - 40, top[2]], top, 8)
   const bowl = add('bowl', 96, 602, 2120)
   for (const [y, r, h, m] of [
     [0, 39, 77, M.silver],

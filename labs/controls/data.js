@@ -1,4 +1,4 @@
-import { placed } from '../aircraft/web/proportions.js';
+import { placed, FLAP_SWITCH, TRIM_WHEEL } from '../aircraft/web/proportions.js';
 export const keys = ['roll', 'pitch', 'yaw', 'flaps', 'trim'];
 export const names = ['Ailerons', 'Elevator', 'Rudder', 'Flaps', 'Pitch trim'];
 export const colors = ['#54dafa', '#ffad66', '#ff86b4', '#ffda62', '#c4a4ff'];
@@ -105,7 +105,8 @@ export function partOf(name) {
 // Places in this file are written for the first model. put() moves them to the corrected aircraft.
 const fixed = /^(Idler|Motor|Flap rod|Pushrod)/; // these stay with the wing
 const put = (p, stay) => placed(p, stay ? 1 : 'span');
-const moved = ([name, ...p]) => [name, ...put(p, fixed.test(name))];
+const shifted = { 'Flap selector': FLAP_SWITCH, 'Trim wheel': TRIM_WHEEL, Wheel: TRIM_WHEEL };
+const moved = ([name, ...p]) => [name, ...(shifted[name] ? placed(p, shifted[name]) : put(p, fixed.test(name)))];
 export const views = ['Aircraft', 'Control path', 'Cockpit', 'Linkage', 'Surface'];
 export function camera(v, i) {
   const [center, ...rest] = shot(v, i);

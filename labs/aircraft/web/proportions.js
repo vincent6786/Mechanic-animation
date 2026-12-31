@@ -123,6 +123,17 @@ export const station = (z) => z + (z < FIREWALL ? nose.z : z > 3650 ? 285 : shif
 export function place(x, y, z, hold = 0) {
   if (Array.isArray(hold)) return [x + hold[0], y + hold[1], z + hold[2]];
   if (hold === 1) return [x, y, z];
+  if (hold === 'trim') {
+    // Its forward end stays at the trim wheel.
+    const [a, b, c] = place(x, y, z);
+    return [a, b, c + 183 * (1 - smooth((c - 2360) / 620))];
+  }
+  if (hold === 'wire') {
+    // Its forward end stays at the flap switch.
+    const [a, b, c] = place(x, y, z, 'aft'),
+      k = smooth((b - 945) / 75);
+    return [a + FLAP_SWITCH[0] * k, b + FLAP_SWITCH[1] * k, c];
+  }
   if (hold === 'duct') return inlet(...place(x, y, z, 'span'));
   if (hold === 'nose') return [x, y + nose.y, z + nose.z];
   if (z <= FIREWALL) return [x, y + nose.y, z + nose.z];
@@ -183,12 +194,23 @@ for (const s of 'LR') {
 // Levers keep their shape and move as one with their pivot.
 const levers = /^(Stick_output|Roll_mixer|Elevator_crossbar|Elevator_horn|Pitch_(lever|relay|tail_crank)|Rudder_quadrant)/;
 
+// Shifts of single controls onto the panel and console that explorer/exterior.js draws after photographs.
+// The flap switch hangs in the lower strip, 228 mm right of the center line. On the console the fuel
+// selector follows the power levers, and the trim wheel comes last.
+export const FLAP_SWITCH = [142, 62, 223];
+export const FUEL_SELECTOR = [0, 64, -95];
+export const TRIM_WHEEL = [0, 55, 355];
+
 export function holdOf(o) {
   while (o && !o.userData.layer) o = o.parent;
   if (!o) return 0;
   const n = parseInt(o.userData.layer);
+  if (o.name === 'Flap_switch') return FLAP_SWITCH;
+  if (/^Fuel_selector/.test(o.name)) return FUEL_SELECTOR;
+  if (o.name === 'Pitch_trim_wheel') return TRIM_WHEEL;
+  if (/^Trim_cable/.test(o.name)) return 'trim';
   if ([13, 14, 22, 23].includes(n)) return 1;
-  if (/^Flap_command_wire/.test(o.name)) return 'aft';
+  if (/^Flap_command_wire/.test(o.name)) return 'wire';
   if ((n === 16 || n === 20) && /^(Aileron|Flap)/.test(o.name)) return 1;
   if (n === 21 && /^Spar/.test(o.name)) return 1;
   if (n === 20 && /^Actuator_drive/.test(o.name)) return 1;

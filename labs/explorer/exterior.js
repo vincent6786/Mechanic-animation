@@ -7,6 +7,7 @@
 import * as T from 'three'
 import { V, group, mesh, box, cyl, ring, rod, pi, tau } from '../constant-speed/workshop.js'
 import { pack } from '../compartment/installation.js'
+import { example, SCREEN } from '../integrated/glass.js'
 import { section, spline, fullness, place, NOSE, TAIL } from '../aircraft/web/proportions.js'
 const { cos, sin, abs, sqrt, pow, atan2 } = Math
 const lerp = T.MathUtils.lerp
@@ -134,6 +135,7 @@ export function finishes(soft) {
     line: mat(0xa9b0b0, 0.05, 0.6),
     cloth: mat(0x2b2e30, 0.02, 0.92),
     pale: mat(0xc3cac6, 0.1, 0.35),
+    lining: mat(0xaeb0ac, 0.03, 0.72),
   }
 }
 
@@ -371,6 +373,7 @@ function frontGlass(make, m, s, options) {
 // Padded cover from the windshield to the hood above the instruments.
 function glareshield(make, m) {
   const g = make('Instrument_panel', 'pfd')
+  g.name = 'Exterior_hood'
   const REAR = 2170
   const height = (z) => 1446 + 58 * smooth((z - 1700) / 430)
   const wide = (z, y) => max0(halfWidth(z, y) - 26)
@@ -404,6 +407,434 @@ function glareshield(make, m) {
         y = lerp(cover((z - 1712) / (REAR - 1712), 1).y, 1130, v)
       return V(s * wide(z, y), y, z)
     })
+}
+// Instrument panel, measured in a straight photo of a DA 40 with G1000. The photo grid is kept: one unit
+// is 0.732 mm, unit 516 across is the center line of the aircraft, unit 590 down is the lower edge.
+// The two screens sit left of the center line, the breakers and the right vent take the rest.
+const UNIT = 0.732,
+  PANEL = [1055, 2036] // height of the lower edge, station of the face
+const px = (u) => (u - 516) * UNIT,
+  py = (v) => PANEL[0] + (590 - v) * UNIT
+const [LEFT, TOP, WIDE, HIGH] = [-160, 80, 1352, 510] // part of the grid that the printed picture covers
+const units = [[10, 58], [473, 521]] // left edge of each display unit and of its screen
+// Place and size of the two screens in metres, for pages that draw live pictures.
+export const screens = units.map(([, u]) => ({
+  position: [px(u + 144), py(378.5), PANEL[1] + 9].map((v) => v / 1000),
+  size: [0.211, 0.15825],
+}))
+const lights = [[162, 'LANDING'], [191, 'TAXI'], [221, 'POSITION'], [250, 'STROBE']]
+const rockers = [[90, 'ESS|BUS', 'red'], [118, 'AVIONIC|MASTER', 'white'], [151, '', 'red'], [166, '', 'red'], [571, 'FUEL|PUMP', 'white'], [598, 'PITOT', 'white']]
+// Labels as in the photo. The buses follow the aircraft documents: labs/electrical/web/parts.js.
+const breakers = [
+  [293, ['HORIZON', 'ADC', 'AHRS', 'PFD', 'PITOT', 'FLAPS']],
+  [334, ['COM1', 'GPS/NAV1', 'XPDR', 'LANDING', 'FLOOD']],
+  [375, ['BATT', 'ESS TIE', 'MASTER|CONTROL', 'ENG INST', 'START']],
+  [414, ['ALT', 'MAIN|TIE', 'MFD', 'CDU FAN', 'FUEL|PUMP']],
+  [455, ['ALT|CONT', 'ALT|PROT', 'INST', 'STROBE', 'POSITION', 'TAXI']],
+  [495, ['COM2', 'GPS/NAV2', 'AUDIO', 'AFCS']],
+]
+const column = (k) => 902 + 24.4 * k
+// Everything flat on the panel: paint, seams, screws, dials and lettering. Null without a browser.
+function print() {
+  if (!globalThis.document) return null
+  const c = document.createElement('canvas')
+  c.width = WIDE * 2
+  c.height = HIGH * 2
+  const x = c.getContext('2d')
+  x.scale(2, 2)
+  x.translate(-LEFT, -TOP)
+  const fill = (color, u, v, w, h, r = 0) => {
+    x.beginPath()
+    x.roundRect(u, v, w, h, r)
+    x.fillStyle = color
+    x.fill()
+  }
+  const line = (color, width, ...pts) => {
+    x.beginPath()
+    pts.forEach(([u, v]) => x.lineTo(u, v))
+    x.strokeStyle = color
+    x.lineWidth = width
+    x.stroke()
+  }
+  const disc = (color, u, v, r) => {
+    x.beginPath()
+    x.arc(u, v, r, 0, tau)
+    x.fillStyle = color
+    x.fill()
+  }
+  const text = (t, u, v, size = 6, color = '#f4f4f0', align = 'center') => {
+    x.font = '600 ' + size + 'px Arial, Helvetica, sans-serif'
+    x.fillStyle = color
+    x.textAlign = align
+    t.split('|').forEach((row, k) => x.fillText(row, u, v + k * size * 1.05))
+  }
+  const screw = (u, v) => {
+    disc('#2e3033', u, v, 3)
+    line('#77797b', 0.9, [u - 1.8, v - 1.2], [u + 1.8, v + 1.2])
+  }
+  const seam = (...pts) => {
+    line('#404244', 2, ...pts)
+    line('#a4a5a4', 0.7, ...pts.map(([u, v]) => [u + 1.4, v + 1.4]))
+  }
+  fill('#858584', LEFT, TOP, WIDE, HIGH)
+  // Upper strip.
+  seam([LEFT, 249], [LEFT + WIDE, 249])
+  seam([320, TOP], [320, 249])
+  seam([711, TOP], [711, 249])
+  for (const [u, v] of [[-90, 235], [20, 236], [308, 238], [332, 238], [700, 238], [724, 238], [940, 238], [1090, 236], [331, 122], [700, 122], [20, 165], [722, 130]]) screw(u, v)
+  text('LIGHTS', 150, 164, 7)
+  line('#f4f4f0', 0.8, [38, 170], [38, 161], [130, 161])
+  line('#f4f4f0', 0.8, [170, 161], [262, 161], [262, 170])
+  for (const [u, t] of [[61, 'INSTRUMENT'], [110, 'FLOOD']]) {
+    for (let a = -140; a <= 140; a += 28) line('#f4f4f0', 0.9, ...[18, 21].map((r) => [u + r * sin(a * rad), 191 - r * cos(a * rad)]))
+    text(t, u, 224)
+    text('OFF', u - 17, 212, 5)
+    text('ON', u + 17, 212, 5)
+  }
+  for (const [u, t] of lights) text(t, u, 224, 5.6)
+  fill('#c4252a', 265, 150, 50, 75, 2)
+  text('H|O|R|I|Z|O|N', 271, 163, 6)
+  text('EMERGENCY', 290, 219, 6.4)
+  dials(x, disc, line, text)
+  fill('#d9dad5', 811, 178, 66, 38, 1)
+  for (let k = 0; k < 5; k++) line('#6d7073', 0.8, [815, 184 + 6.5 * k], [873, 184 + 6.5 * k])
+  for (let k = 0; k < 6; k++) line('#6d7073', 0.8, [815 + 11.6 * k, 184], [815 + 11.6 * k, 210])
+  text('ELT', 932, 170, 6)
+  fill('#121416', 923, 174, 74, 48, 3)
+  text('ON', 976, 183, 5)
+  text('ARMED', 976, 218, 5)
+  // Display units and audio panel.
+  for (const [a, b] of units) {
+    fill('#15171a', a, 253, 407, 265, 9)
+    line('#3a3e42', 1.2, [b - 3, 262], [b + 291, 262], [b + 291, 495], [b - 3, 495], [b - 3, 262])
+    text('G1000', b + 144, 260.5, 5, '#c9cdd0')
+    for (const [v, t] of [[296, 'NAV'], [342, 'HDG'], [480, 'ALT']]) text(t, a + 14, v, 6)
+    for (const [v, t] of [[296, 'COM'], [342, 'CRS BARO'], [388, 'RANGE'], [482, 'FMS']]) text(t, a + 381, v, 5.6)
+    for (let k = 0; k < 12; k++) shape(x, '#e6e8ea', [b + 13.4 + 24.2 * k, 499], [b + 16.4 + 24.2 * k, 504], [b + 10.4 + 24.2 * k, 504])
+    const shown = document.createElement('canvas')
+    ;[shown.width, shown.height] = SCREEN
+    example(shown, a > 400 ? 1 : 0)
+    x.drawImage(shown, b, 270.5, 288, 216)
+  }
+  fill('#15171a', 420, 253, 50, 265, 4)
+  text('DISPLAY BACKUP', 445, 516, 4.6, '#ff6a60')
+  // Circuit breakers.
+  seam([886, 249], [886, 519])
+  seam([1040, 249], [1040, 519])
+  const bus = (t, v) => {
+    text(t, 963, v, 6.4)
+    line('#f4f4f0', 0.8, [893, v + 5], [893, v - 2], [928, v - 2])
+    line('#f4f4f0', 0.8, [998, v - 2], [1033, v - 2], [1033, v + 5])
+  }
+  bus('ESSENTIAL BUS', 268)
+  bus('MAIN BUS', 393)
+  bus('AVIONICS BUS', 473)
+  for (const [v, row] of breakers)
+    row.forEach((t, k) => text(t, column(k), v - (t.includes('|') ? 16.5 : 12), 4.7))
+  // Lower strip.
+  seam([LEFT, 520], [LEFT + WIDE, 520])
+  seam([200, 520], [200, 590])
+  seam([421, 520], [421, 590])
+  for (const u of [-90, 50, 190, 211, 410, 431, 690, 870, 1010, 1090]) for (const v of [530, 581]) screw(u, v)
+  text('ESS BUS|NOT FOR|NORMAL|OPERATION|SEE AFM', 12, 546, 5.6)
+  for (const [u, t] of rockers) if (t) text(t, u, t.includes('|') ? 527 : 532, 5.6)
+  text('ALT/BAT', 158, 532, 5.6)
+  for (const [u, side] of [[72, 'right'], [616, 'left']]) {
+    text('ON', u, 545, 5, undefined, side)
+    text('OFF', u, 569, 5, undefined, side)
+  }
+  ;[['OFF', -78], ['R', -45], ['L', -20], ['BOTH', 12], ['START', 56]].forEach(([t, a]) => {
+    x.save()
+    x.translate(516, 553)
+    x.rotate(a * rad)
+    text(t, 0, -21, 5.6)
+    x.restore()
+  })
+  text('FUEL QTY INDICATION|SEE AFM', 690, 536, 4.8)
+  text('FLAPS', 828, 527, 6.4)
+  shape(x, '#f4f4f0', [722, 536], [748, 531], [760, 540], [738, 541])
+  ;[[533, 'UP'], [551, 'T/O|108 KIAS'], [570, 'LDG|91 KIAS']].forEach(([v, t]) => text(t, 780, v + 2, 5.4, undefined, 'left'))
+  return c
+}
+function shape(x, color, ...pts) {
+  x.beginPath()
+  pts.forEach(([u, v]) => x.lineTo(u, v))
+  x.closePath()
+  x.fillStyle = color
+  x.fill()
+}
+// Standby airspeed, horizon and altimeter, and the compass beside them. The aircraft is parked.
+function dials(x, disc, line, text) {
+  const at = (u, v, r, a) => [u + r * sin(a * rad), v - r * cos(a * rad)]
+  const band = (u, v, r, a, b, color, width) => line(color, width, ...sample(30, (t) => at(u, v, r, lerp(a, b, t))))
+  for (const u of [384, 516, 648]) {
+    disc('#17191c', u, 172, 58)
+    disc('#0a0c0f', u, 172, 53)
+    for (const a of [45, 135, 225, 315]) disc('#33363a', ...at(u, 172, 63, a), 3.4)
+  }
+  const speed = (v) => (v - 30) * 1.82 // degrees from the top, clockwise
+  for (const [a, b, r, color, width] of [[52, 129, 47, '#2fb45c', 5], [129, 178, 47, '#f0cc3c', 5], [49, 91, 43, '#f4f4f0', 3]]) band(384, 172, r, speed(a), speed(b), color, width)
+  line('#e2352f', 3, at(384, 172, 40, speed(178)), at(384, 172, 51, speed(178)))
+  for (let v = 40; v <= 200; v += 10) {
+    line('#f4f4f0', 1.2, at(384, 172, 51, speed(v)), at(384, 172, v % 20 ? 46 : 41, speed(v)))
+    if (v % 20) continue
+    const [a, b] = at(384, 172, 31, speed(v))
+    text(String(v), a, b + 3.4, 9.5)
+  }
+  text('AIRSPEED', 384, 156, 5.6)
+  text('KNOTS', 384, 196, 5.6)
+  shape(x, '#f4f4f0', at(384, 172, 44, 0), at(384, 172, 4, 90), at(384, 172, 8, 180), at(384, 172, 4, 270))
+  // Horizon.
+  x.save()
+  x.beginPath()
+  x.arc(516, 172, 45, 0, tau)
+  x.clip()
+  x.fillStyle = '#3f86c9'
+  x.fillRect(460, 120, 112, 56)
+  x.fillStyle = '#5d4023'
+  x.fillRect(460, 176, 112, 60)
+  line('#f4f4f0', 1.6, [460, 176], [572, 176])
+  for (const k of [-2, -1, 1, 2]) line('#f4f4f0', 1.2, [516 - (k % 2 ? 7 : 14), 176 - 11 * k], [516 + (k % 2 ? 7 : 14), 176 - 11 * k])
+  x.restore()
+  for (const a of [-60, -30, -20, -10, 0, 10, 20, 30, 60]) line('#f4f4f0', 1.4, at(516, 172, 45, a), at(516, 172, 51, a))
+  shape(x, '#ff8a1f', [516, 135], [511, 144], [521, 144])
+  line('#ff8a1f', 3.4, [484, 178], [505, 178], [516, 184], [527, 178], [548, 178])
+  // Altimeter.
+  for (let k = 0; k < 50; k++) line('#f4f4f0', k % 5 ? 0.8 : 1.6, at(648, 172, 51, k * 7.2), at(648, 172, k % 5 ? 47 : 44, k * 7.2))
+  for (let k = 0; k < 10; k++) {
+    const [a, b] = at(648, 172, 35, k * 36)
+    text(String(k), a, b + 4.4, 12.5)
+  }
+  text('ALT', 648, 158, 6.4)
+  for (const [r, a, w] of [[43, 36, 2.4], [26, 3.6, 4.6]]) shape(x, '#f4f4f0', at(648, 172, r, a), at(648, 172, w, a + 90), at(648, 172, 7, a + 180), at(648, 172, w, a - 90))
+  disc('#0a0c0f', 648, 172, 3)
+  // Compass.
+  disc('#101214', 761, 178, 41)
+  x.fillStyle = '#e8e9e4'
+  x.beginPath()
+  x.roundRect(733, 166, 56, 20, 3)
+  x.fill()
+  for (let k = 0; k < 11; k++) line('#15181b', 1, [736 + 5 * k, 182], [736 + 5 * k, k % 2 ? 179 : 176])
+  text('24    21', 761, 175, 8, '#15181b')
+  line('#d5352c', 1, [761, 164], [761, 188])
+}
+// Paint that shows a printed picture. `plain` is its color where the picture cannot be drawn: without a
+// browser, and in the drawing of the cabin lab for computers without 3D hardware.
+function printedPaint(name, plain, map, more) {
+  const o = new T.MeshStandardMaterial({ name, color: map ? 0xffffff : plain, map, metalness: 0.08, roughness: 0.6, side: T.DoubleSide, ...more })
+  o.userData.plain = plain
+  return o
+}
+function instruments(make, m) {
+  const Z = PANEL[1],
+    picture = print()
+  let map = null
+  if (picture) {
+    map = new T.CanvasTexture(picture)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+  }
+  const face = printedPaint('Panel paint', 0x858584, map),
+    unit = printedPaint('Display unit', 0x15171a, map),
+    lit = printedPaint('Display picture', 0x070b10, map, map && { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.55 })
+  // The printed picture lies flat over every part, whatever its depth.
+  const printed = (o) => {
+    o.updateMatrix()
+    o.geometry.applyMatrix4(o.matrix)
+    o.position.set(0, 0, 0)
+    o.rotation.set(0, 0, 0)
+    const { position, uv } = o.geometry.attributes
+    for (let i = 0; i < position.count; i++)
+      uv.setXY(i, (position.getX(i) / UNIT + 516 - LEFT) / WIDE, 1 - (590 - (position.getY(i) - PANEL[0]) / UNIT - TOP) / HIGH)
+    return o
+  }
+  const g = make('Instrument_panel', 'pfd')
+  g.name = 'Exterior_panel'
+  const block = (to, mat, u, v, w, h, d, r = 1, z = Z) => box(to, mat, px(u), py(v), z + d / 2, w * UNIT, h * UNIT, d, undefined, r)
+  const knob = (to, u, v, r, len, mat = m.black) => {
+    cyl(to, mat, px(u), py(v), Z + len / 2, r * UNIT, len, 'z', undefined, 20)
+    cyl(to, m.trim, px(u), py(v), Z + len + 0.3, r * UNIT * 0.8, 0.8, 'z', undefined, 20)
+  }
+  // Outline: a flat arch with rounded shoulders.
+  const HALF = 486
+  const crest = (x) => py(100) - 42 * pow(abs(x) / 380, 2) - 84 * pow(clamp((abs(x) - 370) / (HALF - 370)), 3)
+  const across = (t) => HALF * sin((t - 0.5) * pi)
+  printed(sheet(g, face, 72, 3, (u, v) => V(across(u), lerp(PANEL[0], crest(across(u)), v), Z)))
+  sheet(g, m.trim, 72, 1, (u, v) => V(across(u), lerp(PANEL[0], crest(across(u)), v), Z - 3)) // plain back
+  bead(g, m.dark, 4.5, 96, (u) => V(across(u), crest(across(u)), Z - 1))
+  for (const s of [-1, 1]) bead(g, m.dark, 4.5, 6, (u) => V(s * HALF, lerp(PANEL[0], crest(HALF), u), Z - 1))
+  bead(g, m.dark, 3, 8, (u) => V(lerp(-HALF, HALF, u), PANEL[0], Z - 2))
+  // Dimmers and switches of the upper strip.
+  for (const u of [61, 110]) knob(g, u, 191, 10, 15)
+  const rocker = (u, v, w, color, on) => {
+    block(g, m.black, u, v, w + 7, 44, 4)
+    block(g, color, u, v, w, 35, 7, 1.5).rotation.x = on ? 0.16 : -0.16
+  }
+  for (const [u] of lights) rocker(u, 191, 14, m.pale, false)
+  block(g, m.red, 290, 175, 20, 38, 17, 3)
+  rod(g, m.metal, [px(290), py(188), Z + 10], [px(290), py(200), Z + 24], 2.4)
+  // Round instruments.
+  for (const u of [384, 516, 648]) ring(g, m.black, px(u), py(172), Z + 2, 55 * UNIT, 2.6, 'z')
+  knob(g, 561, 216, 10, 15)
+  knob(g, 606, 213, 12, 13)
+  ring(g, m.black, px(761), py(178), Z + 3, 38 * UNIT, 4, 'z')
+  knob(g, 761, 210, 11, 9)
+  block(g, m.black, 902, 193, 23, 23, 7, 2)
+  block(g, m.red, 966, 196, 28, 17, 7, 1.5)
+  // Display units. The knobs of both are the same.
+  units.forEach(([a, b], n) => {
+    const d = make(n ? 'Map_display' : 'Flight_display', 'pfd')
+    d.name = n ? 'Exterior_map_display' : 'Exterior_flight_display'
+    printed(block(d, unit, a + 203.5, 385.5, 407, 265, 8, 5))
+    printed(mesh(d, new T.PlaneGeometry(288 * UNIT, 216 * UNIT), lit, px(b + 144), py(378.5), Z + 8.4))
+    for (const [u, v, r, len, top] of [[13, 270, 5, 13], [13, 313, 13, 18, 8], [13, 362, 13, 18], [13, 499, 13, 18, 8], [382, 270, 5, 13], [382, 313, 13, 18, 8], [382, 362, 13, 18, 8], [382, 405, 10, 22], [382, 499, 13, 18, 8]]) {
+      knob(d, a + u, v, r, len)
+      if (top) knob(d, a + u, v, top, len + 7)
+    }
+    const key = (u, v, w, h) => mesh(d, new T.BoxGeometry(w * UNIT, h * UNIT, 4), m.trim, px(u), py(v), Z + 9)
+    for (let k = 0; k < 12; k++) key(b + 13.4 + 24.2 * k, 509, 18, 7)
+    for (const v of [434, 449, 464]) for (const u of [371, 392]) key(a + u, v, 15, 8)
+    key(a + 13, 287, 14, 7)
+    key(a + 382, 287, 14, 7)
+  })
+  // Audio panel.
+  printed(block(g, unit, 445, 385.5, 50, 265, 7, 2))
+  for (let k = 0; k < 12; k++)
+    for (const u of [434, 456]) mesh(g, new T.BoxGeometry(16 * UNIT, 9 * UNIT, 4), m.trim, px(u), py(268 + 16.4 * k), Z + 8)
+  knob(g, 445, 475, 9, 18)
+  cyl(g, m.red, px(445), py(500), Z + 9, 8 * UNIT, 8, 'z', undefined, 20)
+  // Circuit breakers.
+  for (const [v, row] of breakers) row.forEach((t, k) => cyl(g, m.black, px(column(k)), py(v), Z + 4, 6.4 * UNIT, 9, 'z', undefined, 14))
+  // Lower strip: master switches, ignition key, fuel pump, pitot heat, flap lamps and frame of the flap switch.
+  for (const [u, , color] of rockers) rocker(u, 555, 14, color === 'red' ? m.red : m.pale, false)
+  cyl(g, m.metal, px(516), py(553), Z + 3, 15 * UNIT, 8, 'z', undefined, 28)
+  cyl(g, m.bolt, px(516), py(553), Z + 6, 9 * UNIT, 8, 'z', undefined, 24)
+  block(g, m.metal, 516, 553, 3, 12, 22)
+  block(g, m.metal, 516, 557, 3, 24, 15, 2, Z + 20)
+  for (const v of [533, 551, 570]) cyl(g, m.trim, px(770), py(v), Z + 1.5, 6 * UNIT, 5, 'z', undefined, 16)
+  for (const u of [803, 853]) block(g, m.dark, u, 553, 5, 46, 14, 1.5)
+  // The dark space behind the foot of the panel.
+  box(g, m.dark, 0, 1015, 2004, 190, 96, 4)
+  // Ball vents at both ends.
+  for (const s of [-1, 1]) {
+    const u = 516 + (s * 432) / UNIT,
+      x = px(u),
+      y = py(385)
+    ring(g, m.black, x, y, Z + 2, 37, 6, 'z')
+    const ball = mesh(g, new T.SphereGeometry(33, 28, 18, 0, tau, 0, 1.25), m.black, x, y, Z - 9)
+    ball.rotation.x = pi / 2
+    cyl(g, m.dark, x, y, Z + 22, 17, 14, 'z', undefined, 28)
+    cyl(g, m.black, x, y, Z + 29.2, 13, 0.6, 'z', undefined, 28)
+  }
+}
+// Center console after a photo of the cockpit: a slope with cabin heat, defrost and parking brake, one
+// black plate with the power levers and the fuel selector, then the trim wheel.
+const DECK = [1003, 2044, 2452] // height of the plate, its front and rear edge
+const HUB = 2375 // station of the fuel selector
+function consolePrint() {
+  if (!globalThis.document) return null
+  const c = document.createElement('canvas')
+  c.width = 528
+  c.height = 1964 // 4 dots per mm: 412 mm of plate, then 79 mm of slope
+  const x = c.getContext('2d')
+  x.scale(4, 4)
+  x.fillStyle = '#17191c'
+  x.fillRect(0, 0, 132, 491)
+  x.translate(66, 0)
+  const ink = '#f2f2ee'
+  const text = (t, u, v, size = 5.4, turn = 0, color = ink) => {
+    x.save()
+    x.translate(u, v)
+    x.rotate(turn)
+    x.font = '600 ' + size + 'px Arial, Helvetica, sans-serif'
+    x.fillStyle = color
+    x.textAlign = 'center'
+    t.split('|').forEach((row, k) => x.fillText(row, 0, k * size * 1.05 + size * 0.35))
+    x.restore()
+  }
+  const slot = (u, a, b, w) => {
+    x.beginPath()
+    x.roundRect(u - w / 2, a, w, b - a, w / 2)
+    x.fillStyle = '#020303'
+    x.fill()
+    x.strokeStyle = ink
+    x.lineWidth = 0.7
+    x.stroke()
+  }
+  x.strokeStyle = ink
+  x.lineWidth = 0.9
+  x.strokeRect(-62.5, 3.5, 125, 401)
+  // Power levers.
+  for (const [u, front, rear, name] of [[-50, 'MAX', 'IDLE', 'THROTTLE'], [0, 'HIGH|RPM', 'LOW|RPM', 'PROPELLER'], [50, 'RICH', 'LEAN', 'MIXTURE']]) {
+    slot(u, 54, 166, 13)
+    const side = u > 0 ? -11 : 11
+    text(front, u, front.includes('|') ? 40 : 45)
+    text(rear, u, 174)
+    text(name, u + side, 110, 5, u > 0 ? -pi / 2 : pi / 2)
+    for (let k = 0; k <= 8; k++) x.fillRect(u - (u > 0 ? 9.6 : -7.4), 62 + 12 * k, 2.2, 0.6)
+  }
+  // Fuel selector.
+  const hub = HUB - DECK[1]
+  text('FUEL SELECTOR', 0, 214, 5.6)
+  for (const [u, v, t, a, color] of [[-46, -76, 'LEFT', -45, ink], [46, -76, 'RIGHT', 45, ink], [43, 58, 'OFF', 163, '#ff6158']]) {
+    text(t, u, hub + v, 7, 0, color)
+    const [s, d] = [sin(a * rad), -cos(a * rad)]
+    x.beginPath()
+    x.moveTo(44 * s, hub + 44 * d)
+    x.lineTo(62 * s, hub + 62 * d)
+    x.strokeStyle = color
+    x.lineWidth = 1.6
+    x.stroke()
+  }
+  // Slope.
+  x.translate(0, 412)
+  for (const [u, name] of [[-30, 'CABIN HEAT'], [0, 'DEFROST'], [30, 'PARK BRAKE']]) {
+    slot(u, 8, 72, 7)
+    text(name, u + 9.5, 40, 5, pi / 2)
+  }
+  return c
+}
+function centerConsole(make, m) {
+  const picture = consolePrint()
+  let map = null
+  if (picture) {
+    map = new T.CanvasTexture(picture)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+  }
+  const ink = printedPaint('Console plate', 0x17191c, map)
+  const g = make('Center_console', 'console'),
+    f = make('Fuel_selector_plate', 'selector')
+  f.name = 'Fuel_selector_face'
+  const [Y, A, B] = DECK
+  box(g, m.lining, 0, (802 + Y - 3) / 2, 2342, 156, Y - 805, 700, undefined, 12)
+  // Flat sheets that show part of the printed picture. a and b: from where to where, in mm of the picture.
+  const plate = (to, a, b, at) => {
+    const o = sheet(to, ink, 1, 1, (u, v) => at(66 * (2 * u - 1), v))
+    const { uv } = o.geometry.attributes
+    for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i), 1 - lerp(a, b, uv.getY(i)) / 491)
+  }
+  const cut = 2246
+  plate(g, 0, cut - A, (x, v) => V(x, Y, lerp(A, cut, v)))
+  plate(f, cut - A, B - A, (x, v) => V(x, Y, lerp(cut, B, v)))
+  box(g, m.dark, 0, Y - 2.5, (A + cut) / 2, 133, 4, cut - A, undefined, 1)
+  box(f, m.dark, 0, Y - 2.5, (cut + B) / 2, 133, 4, B - cut, undefined, 1)
+  // Slope up to the panel, with three small levers.
+  const slope = (x, v, e = 0) => V(x, lerp(1062, Y - 1, v) + e * 0.55, lerp(2032, 2083, v) + e * 0.83)
+  plate(g, 412, 491, (x, v) => slope(x, v))
+  for (const s of [-1, 1])
+    sheet(g, m.lining, 1, 1, (u, v) => {
+      const p = slope(66 * s, v)
+      return V(p.x, p.y, lerp(2000, p.z, u))
+    })
+  for (const [u, v] of [[-30, 0.8], [0, 0.8], [30, 0.2]]) {
+    const a = slope(u, v, 0),
+      b = slope(u, v, 9)
+    rod(g, m.metal, a.toArray(), b.toArray(), 2.4)
+    cyl(g, m.metal, b.x, b.y, b.z, 5.5, 9, 'x', undefined, 20)
+  }
+  // Well of the trim wheel.
+  box(g, m.dark, 0, Y - 3, 2545, 66, 3, 178, undefined, 1)
 }
 function rearGlass(make, m, s) {
   const left = s < 0
@@ -1019,6 +1450,11 @@ export function exterior(body, anchors, soft = false) {
     if (['Flight blue', 'Lagoon', 'Pinstripe'].includes(o.material?.name)) o.material = m.white
   })
   trimWings(body)
+  body.getObjectByName('Flap_switch')?.traverse((o) => {
+    if (o.isMesh) o.material = o.material.name === 'Aluminum' ? m.trim : m.dark
+  })
+  // The real trim wheel is a good deal larger than that of the first model.
+  body.getObjectByName('Pitch_trim_wheel')?.scale.set(1.45, 1.4, 1.4)
   function make(parent, id) {
     const node = body.getObjectByName(parent)
     const g = new T.Group()
@@ -1038,6 +1474,8 @@ export function exterior(body, anchors, soft = false) {
   catchHandle(make('Forward_canopy', 'handle'), m, 2342)
   catchHandle(make('Left_rear_door', 'rearHandle'), m, 3202)
   glareshield(make, m)
+  instruments(make, m)
+  centerConsole(make, m)
   empennage(make, m)
   cowling(make, m)
   stub(make, body, m)

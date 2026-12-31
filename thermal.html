@@ -272,7 +272,10 @@ function startSoftware(){
  }
  function draw(mesh,camera,glass){
    const [points,normals,indices]=attributes(mesh.geometry)
-   const mat=mesh.material,col=mat.color,emit=mat.emissive,power=mat.emissiveIntensity
+   const mat=mesh.material,emit=mat.emissive,printed=mat.userData.plain!==undefined
+   // This drawing shows no pictures. Printed parts take their plain color instead.
+   if(printed)mat.userData.shown??=mat.color.clone().set(mat.userData.plain)
+   const col=printed?mat.userData.shown:mat.color,power=printed&&mat.emissiveMap?0:mat.emissiveIntensity
    const r=col.r,g=col.g,b=col.b,er=emit.r*power,eg=emit.g*power,eb=emit.b*power
    const metal=mat.metalness||0
    const mv=mesh.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,mesh.matrixWorld)

@@ -174,8 +174,8 @@ export const labels = {
   cockpit: [
     ['Pilot stick', 'Control_stick_L', -0.27, 0.96, 2.285],
     ['Power levers', 'Governor_lever', 0, 1.1, 2.12],
-    ['Flap switch', 'Flap_switch', 0.086, 1.032, 2.066],
-    ['Trim', 'Pitch_trim_wheel', 0, 0.99, 2.37],
+    ['Flap switch', 'Flap_switch', 0.228, 1.09, 2.066],
+    ['Trim', 'Pitch_trim_wheel', 0, 1.02, 2.545],
     ['Right pedals', 'Pedal_arm_R_R', 0.36, 0.91, 1.815],
   ],
   engine: [
