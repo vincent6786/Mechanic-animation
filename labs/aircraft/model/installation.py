@@ -4,7 +4,7 @@ from common import *
 from mechanism import build_motion
 from exterior import build_exterior
 
-MOTOR = S(0, 710, 1120)
+MOTOR = S(0, 731, 1120)  # hub face to flywheel, matching the compartment model
 HUB = S(0, 274, 1120)
 
 

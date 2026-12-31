@@ -49,8 +49,10 @@ export function motion(root, program) {
     const angle = Math.PI * t;
     for (const o of parts) {
       const d = o.userData.drive;
-      if (d === 'left' || d === 'crank' || d === 'right' || d === 'cam')
-        o.rotation.set(0, 0, d === 'cam' ? angle / 2 : d === 'right' ? angle : -angle);
+      if (d === 'left' || d === 'crank' || d === 'right')
+        o.rotation.set(0, 0, d === 'right' ? angle : -angle);
+      // The camshaft turns with the crankshaft at half speed. The idler gears between them turn the other way.
+      else if (d === 'cam' || d.startsWith('idler')) o.rotation.set(0, 0, d === 'cam' ? -angle / 2 : angle / 2);
       else if (d === 'cone') o.position.x = o.userData.base[0] - ext * 0.001;
       else if (d === 'spring') o.scale.x = 1 + ext / 95;
       else if (d === 'relief') o.position.y = o.userData.home.y - 0.013 * spill(st);

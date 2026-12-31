@@ -1,9 +1,10 @@
 """Educational ignition assemblies. Local dimensions are in mm."""
 
 from common import *
-from exterior import build_exterior
-from mechanism import shaft, propeller, camshaft, piston, conrod, valve_gear
-from motion import CYLINDERS, VALVES, check
+from math import atan2
+from exterior import STARTER, build_exterior
+from mechanism import shaft, propeller, camshaft, timing_train, piston, conrod, valve_gear
+from motion import CAM as CAM_Z, CYLINDERS, VALVES, check
 
 FIRE = "44  Combustion chamber"
 MOTOR = "46  Starter drive"
@@ -131,7 +132,7 @@ def engine():
         o["start"] = start
         DRIVEN.append(o)
 
-    for o in [shaft(), propeller(), camshaft()]:
+    for o in [shaft(), propeller(), camshaft(), *timing_train()]:
         moving(o)
     for n, d, y, f in CYLINDERS:
         for o in [conrod(n, d), piston(n, d)]:
@@ -140,61 +141,67 @@ def engine():
         for name, off, start in VALVES:
             dy, v, spring, rock, push = valve_gear(n, d, y, name, off)
             v.location.y = dy * U
-            push.location = Vector((0, dy, 121)) * U
+            push.location = Vector((0, dy, CAM_Z)) * U
             for o in [v, spring, rock, push]:
                 moving(o, d, f, start)
 
 
 def starter():
-    # Pinion pitch circle tangent to the ring. Move along the engine axis.
-    beta = radians(225)  # bottom front left of the crankcase (DA40 AMM 80-00-00 p.3)
-    x, z = [a * 151 * 13 / 12 for a in [sin(beta), cos(beta)]]
+    # Lower left of the nose, seen by the pilot. The pinion moves along the engine axis into the ring gear.
+    x, z = STARTER
+    beta = atan2(x, z)
+    ring_r, small = 157.7, 157.7 * 9 / 149
+    # A gap of the pinion stands opposite each tooth of the ring gear
+    pitch = TAU * ring_r / 149
+    turn = beta + pi - ((-beta * ring_r) % pitch) / small + pitch / small / 2
     p = Part("Motor_housing", MOTOR, "motor")
     for y, r, l, m in [
-        (69, 37, 10, "Steel"),
-        (127, 38, 107, "Body"),
-        (177, 41, 16, "Nickel"),
-        (195, 34, 23, "Steel"),
-        (211, 22, 12, "Rim"),
-        (219, 15, 7, "Bronze"),
+        (83, 36, 10, "Steel"),
+        (141, 37, 107, "Body"),
+        (191, 39, 16, "Nickel"),
+        (209, 33, 23, "Steel"),
+        (225, 22, 12, "Rim"),
+        (233, 15, 7, "Bronze"),
     ]:
         p.tube((x, y, z), "y", r, l, m, 48, bevel=2)
-    for y in (82, 157, 162, 167):
-        ring(p, x, y, z, 39, 3, 3, "Nickel")
+    for y in (96, 171, 176, 181):
+        ring(p, x, y, z, 38, 3, 3, "Nickel")
     for a in samples(0, TAU, 6)[:-1]:
-        xx = x + 36 * cos(a)
-        zz = z + 36 * sin(a)
-        p.tube((xx, 125, zz), "y", 2.7, 116, "Nickel")
-        p.bolt((xx, 185, zz), "y", 4, "Steel", 1)
+        xx = x + 35 * cos(a)
+        zz = z + 35 * sin(a)
+        p.tube((xx, 139, zz), "y", 2.7, 116, "Nickel")
+        p.bolt((xx, 199, zz), "y", 4, "Steel", 1)
     make(p)
     p = Part("Drive_shaft", MOTOR, "motor")
-    p.tube(ZERO, "y", 6, 66, "Nickel", 24, bevel=1)
-    p.bar((0, -31, 5), (0, 31, 5), 1.75, "Graphite")
-    make(p, (x, 253, z), "rotor")
+    p.tube(ZERO, "y", 5, 66, "Nickel", 24, bevel=1)
+    p.bar((0, -31, 4.2), (0, 31, 4.2), 1.5, "Graphite")
+    make(p, (x, 264, z), "rotor")
     p = Part("Starter_pinion", MOTOR, "pinion")
-    p.gear(ZERO, "y", 151 / 12, 12, 12, "Gold", 6.1)
-    p.tube((0, -9, 0), "y", 10, 7, "Copper", 32, inner=6, bevel=0.9)
-    p.tube((0, -15, 0), "y", 12, 5, "Bronze", 32, inner=6, bevel=1)
-    p.bolt((0, 6, 8), "y", 1.8, "Arc", 1)
-    make(p, (x, 248, z), "pinion")
+    p.gear(ZERO, "y", small, 9, 12, "Gold", 5.1, turn)
+    p.tube((0, -9, 0), "y", 8, 7, "Copper", 32, inner=5, bevel=0.9)
+    p.tube((0, -15, 0), "y", 11, 5, "Bronze", 32, inner=5, bevel=1)
+    p.bolt((0, 6, 6.4), "y", 1.5, "Arc", 1)
+    make(p, (x, 262, z), "pinion")
+    # The solenoid sits beside the motor, on the outside
+    sx, sz = -46, 34
     p = Part("Solenoid_coil", MOTOR, "solenoid")
     for y, r, l, m in [
-        (157, 17, 77, "Graphite"),
-        (120, 20, 8, "Rim"),
-        (192, 20, 10, "Nickel"),
-        (201, 13, 9, "Brass"),
+        (171, 17, 77, "Graphite"),
+        (134, 20, 8, "Rim"),
+        (206, 20, 10, "Nickel"),
+        (215, 13, 9, "Brass"),
     ]:
-        p.tube((x, y, z - 56), "y", r, l, m, 32, bevel=1)
-    for y in range(128, 188, 4):
-        ring(p, x, y, z - 56, 19, 3, 3, "Copper")
-    p.block((x, 185, z - 32), (20, 20, 25), "Steel", 3)
+        p.tube((x + sx, y, z + sz), "y", r, l, m, 32, bevel=1)
+    for y in range(142, 202, 4):
+        ring(p, x + sx, y, z + sz, 19, 3, 3, "Copper")
+    p.block((x + sx * 0.55, 199, z + sz * 0.55), (24, 20, 22), "Steel", 3)
     make(p)
     p = Part("Sliding_fork", MOTOR, "solenoid")
-    p.tube((0, -29, -56), "y", 6, 61, "Nickel", 24, bevel=1)
-    p.block((0, 0, -35), (9, 9, 49), "Rim", 3)
+    p.tube((sx, -29, sz), "y", 6, 61, "Nickel", 24, bevel=1)
+    p.bar((sx * 0.96, 0, sz * 0.96), (sx * 0.24, 0, sz * 0.24), 4.6, "Rim", 12, e=1)
     p.tube(ZERO, "y", 14, 4, "Rim", 36, inner=10, bevel=1)
-    p.bolt((0, 5, -56), "y", 5, "Steel", 1)
-    make(p, (x, 237, z), "fork")
+    p.bolt((sx, 5, sz), "y", 5, "Steel", 1)
+    make(p, (x, 251, z), "fork")
     p = Part("Battery", POWER, "battery")
     p.block((-358, 160, 57), (130, 78, 110), "Body", 8)
     p.block((-358, 160, 103), (137, 84, 17), "Panel", 4)
@@ -231,10 +238,10 @@ def starter():
     for i, path in enumerate(
         [
             [(-313, 160, 125), (-289, 173, 142), (-248, 173, 109), (-249, 197, 16)],
-            [(-201, 197, 16), (-178, 178, -12), (-186, 155, -213), (-160, 125, z - 56), (x, 119, z - 56)],
+            [(-201, 197, 16), (-178, 178, -12), (-190, 140, -40), (-176, 112, -96), (x + sx, 113, z + sz), (x + sx, 128, z + sz)],
             [(-313, 160, 125), (-284, 151, 127), (-283, 143, -80), (-344, 165, -96)],
             [(-304, 165, -119), (-221, 166, -110), (-224, 166, -22)],
-            [(x, 126, z - 56), (x - 33, 111, z - 46), (x - 29, 68, z - 16), (x, 68, z)],
+            [(x + sx - 8, 130, z + sz - 8), (x + sx - 10, 100, z + sz - 16), (x - 34, 76, z - 6), (x - 8, 80, z)],
         ]
     ):
         p = Part("Cable_" + str(i), POWER, "wire")

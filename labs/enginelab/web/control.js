@@ -1,4 +1,5 @@
 import { Vector3, CatmullRomCurve3 } from 'three';
+export const RATIO = 149 / 9; // teeth of the ring gear and of the pinion
 export const clamp = (v, l = 0, h = 1) => Math.min(Math.max(v, l), h);
 export const phase = (t) =>
   t < 2
@@ -63,7 +64,10 @@ export function motion(root) {
           rotate(r);
           break;
         case 'cam':
-          rotate(-r / 2);
+          rotate(r / 2);
+          break;
+        case 'gears':
+          rotate(r * o.userData.turns);
           break;
         case 'piston':
           o.position.x = (x + d * Math.sqrt(193 ** 2 - z * z)) * 0.001;
@@ -80,20 +84,20 @@ export function motion(root) {
           o.scale.x = 1 - lift / 41;
           break;
         case 'rocker':
-          rotate(d * Math.asin((2 * lift) / 121));
+          rotate(d * Math.asin((2 * lift) / 64));
           break;
         case 'pushrod':
           o.position.x = d * lift * 0.001;
           break;
         case 'pinion':
-          o.position.z = -(248 + s.mesh * 28) * 0.001;
-          rotate(-12 * s.spin * rad);
+          o.position.z = -(262 + s.mesh * 22) * 0.001;
+          rotate(-RATIO * s.spin * rad);
           break;
         case 'fork':
-          o.position.z = -(237 + s.mesh * 28) * 0.001;
+          o.position.z = -(251 + s.mesh * 22) * 0.001;
           break;
         case 'rotor':
-          rotate(-12 * (s.spin + (s.spin >= 360 && t >= 9 ? 90 * clamp(t - 9, 0, 0.75) : 0)) * rad);
+          rotate(-RATIO * (s.spin + (s.spin >= 360 && t >= 9 ? 90 * clamp(t - 9, 0, 0.75) : 0)) * rad);
           break;
         case 'contact':
           o.position.y = s.relay ? 0.016 : 0.036;

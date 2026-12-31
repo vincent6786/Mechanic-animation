@@ -16,7 +16,7 @@ const root = data.scene,
   apply = motion(root, program),
   clip = data.animations[0];
 // The local axial station must coincide with its crank throw, even before animation.
-for(const [i,z] of [-.151,-.061,.061,.151].entries()){
+for(const [i,z] of [-.092,-.031,.09,.151].entries()){
   for(const name of ['Piston_', 'Rod_']){
     const node=root.getObjectByName(name+(i+1));
     assert.ok(Math.abs(node.position.z-z)<1e-6, node.name+' at wrong station');
