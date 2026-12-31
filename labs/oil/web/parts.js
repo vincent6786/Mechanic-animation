@@ -95,7 +95,7 @@ export const anchors = {
   gallery: ['Oil gallery', null, [246, -201, 264]],
   drain: ['Gravity return', null, [690, -151, -86]],
   sump: ['Wet sump', null, [400, -180, -294]],
-  relief: ['Pressure relief', null, [-18, -58, -73]],
+  relief: ['Pressure relief', null, [-54, -58, -73]],
   governor: ['Propeller governor', null, [190, 190, 354]],
   filter: ['Filter', null, [-176, -96, 10]],
   inlet: ['From sump', p, [0, -52, -197]],

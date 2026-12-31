@@ -23,8 +23,6 @@ const role=p=>({
  Magneto_L:'magL',Magneto_R:'magR',Oil_filler:'filler',Engine_fuel_pump:'pump'
 })[p.name]??(p.userData.role==='ignition'?p.name.endsWith('top')?'topPlug':'lowerPlug':p.userData.role)
 const aliases={valveBody:'alternate'}
-// The fitted lower cowl covers these.
-const below=['inlet','valveBody','alternate','scat','pipes','muffler','heater','supply','meter','cables']
 const hidden={
  bay:[],cowl:[],core:[],
  fuel:['duct','scat','baffle','loom','cables','cooler','oil','pipes','heater','muffler','power','breather'],
@@ -57,7 +55,7 @@ export async function build($,pick,refresh){
  }
  const load=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')
  for(const make of [fixture,thermal,exhaust,plumbing])make(M,add,overlay.add,act)
- const lid=cowl(add)
+ const lid=cowl(add),tail=bodies.lower.getObjectByName('exhaust')
  bodies.wall.scale.y=.8;bodies.wall.position.y=-28 // the measured height of the fuselage here
  for(const [id,p] of Object.entries(bodies))if(!['valveBody','cables'].includes(id))pack(p)
  const aircraft=group(world,0,0,-446);aircraft.rotation.y=pi/2
@@ -89,13 +87,7 @@ export async function build($,pick,refresh){
  mixer.clipAction(clip).play()
  const pulley=engine.getObjectByName('Alternator_pulley')
  // Pinion of the starter: 9 teeth on the 149 of the ring gear, a ratio of 16.6.
- const startGear=group(world,-75,-149.5,-262)
- startGear.userData.key='starter';objects.push(startGear)
- cyl(startGear,M.steel,0,0,0,8,12,'z')
- for(let i=0;i<9;i++){
-   const a=i*tau/9
-   box(startGear,M.nickel,9*Math.cos(a),9*Math.sin(a),0,5,3,11,null,.45).rotation.z=a
- }
+ const startGear=engine.getObjectByName('Starter_pinion')
  // Cache material overrides for selecting large and small parts alike.
  const convert=soft?softLights():m=>m
  const accent=new Map(),normal=new WeakMap()
@@ -152,15 +144,17 @@ export async function build($,pick,refresh){
      if(key==='lower')g.visible=opt.bottom
      if(key==='door')g.visible=opt.top
      if(key==='heater')g.visible=g.visible&&opt.heater
-     if(opt.bottom&&below.includes(key)||closed&&!['upper','lower','door'].includes(key))g.visible=false
+     if(closed&&!['upper','lower','door'].includes(key))g.visible=false
    }
+   // The muffler of this page brings its own tail pipe
+   tail.visible=!bodies.muffler.visible
    lid.rotation.z=opt.door?-1.9:0
    aircraft.visible=opt.prop
    startGear.visible=!core
    for(const o of engineParts){
      const d=o.userData
      o.visible=visibleIn(o,!core?'assembled':opt.strip?'mechanism':'cutaway')
-     if(d.section&&!core||opt.bottom&&d.role==='servo')o.visible=false
+     if(d.section&&!core)o.visible=false
      // Through the open oil door only the crankcase and the filler show.
      if(closed&&(!opt.door||['cover','ignition','flange','belt'].includes(d.role)))o.visible=false
      if(core&&(o.name.startsWith('Cylinder_Full_')||d.role==='cover'||d.role==='head'))o.visible=false
@@ -181,7 +175,7 @@ export async function build($,pick,refresh){
    last=s.angle
    mixer.setTime(s.angle*clip.duration/720)
    pulley.rotation.z=altAngle
-   startGear.position.z=i.starter?-284:-262
+   startGear.position.z=i.starter?-.284:-.262
    if(i.starter)startGear.rotation.z+=delta*pi/180*149/9
    if(opt.prop)pose({pitch:11+19*s.blade},{moving:i.rot,flow:'hold'},{spinner:opt.spinner,explode:false},'prop',rad)
    for(const update of act)update(s,i)
@@ -221,7 +215,7 @@ export async function build($,pick,refresh){
      const pt=p.clone().project(camera)
      const x=(pt.x+1)*w/2,y=(1-pt.y)*h/2
      const ok=flags.labels&&!opt.focus&&allowed.includes(id)&&x>=6&&x<=w-6&&y>20&&y<h-32&&
-       (id!=='prop'||opt.prop)&&(id!=='door'&&id!=='upper'||opt.top)&&(id!=='lower'||opt.bottom)&&(id!=='heater'||opt.heater)&&!(opt.bottom&&below.includes(id))
+       (id!=='prop'||opt.prop)&&(id!=='door'&&id!=='upper'||opt.top)&&(id!=='lower'||opt.bottom)&&(id!=='heater'||opt.heater)
      b.hidden=!ok;path.style.display=ok?'':'none'
      if(!ok)continue
      item.x=x;item.y=y;layout[+(x>w*.5)].push(item)

@@ -282,24 +282,26 @@ export function equipment(parent, M) {
     ],
     4,
   )
-  const battery = add('battery', 308, 1124, 1170)
-  plate(battery, M.gun, 0, 0, 0, 183, 185, 171)
-  plate(battery, M.dark, 0, 91, 0, 189, 16, 177)
+  const battery = add('battery', 330, 990, 1228)
+  plate(battery, M.gun, 0, -8, 0, 157, 122, 124)
+  plate(battery, M.dark, 0, 59, 0, 163, 14, 126)
   for (const s of [-1, 1]) {
-    plate(battery, M.silver, s * 57, 0, 0, 16, 204, 181)
-    cyl(battery, s > 0 ? M.red : M.black, s * 43, 106, -25, 13, 16, 'y')
-    bolt(battery, s * 43, 115, -25)
+    plate(battery, M.silver, s * 55, -4, 0, 14, 142, 128)
+    cyl(battery, s > 0 ? M.red : M.black, s * 43, 71, -25, 11, 12, 'y')
+    bolt(battery, s * 43, 78, -25)
   }
-  badge(battery, '24 V', 83, 43, 0, 0, -87).rotation.y = Math.PI
-  plate(battery, M.steel, -155, 26, 46, 93, 92, 92)
+  badge(battery, '24 V', 74, 38, 0, 0, -65).rotation.y = Math.PI
+  plate(battery, M.steel, -226, 66, 32, 84, 78, 64)
   pipe(
     battery,
     M.red,
     [
-      [43, 108, -25],
-      [38, 136, -31],
-      [-107, 115, -13],
-      [-155, 68, 39],
+      [43, 78, -25],
+      [36, 92, -31],
+      [-60, 98, 10],
+      [-150, 118, 34],
+      [-214, 128, 34],
+      [-226, 102, 32],
     ],
     6,
   )
@@ -307,9 +309,10 @@ export function equipment(parent, M) {
     battery,
     M.black,
     [
-      [-43, 108, -25],
-      [-38, 134, 29],
-      [-20, 137, 103],
+      [-43, 78, -25],
+      [-44, 92, 6],
+      [-40, 92, 50],
+      [-40, 84, 66],
     ],
     6,
   )

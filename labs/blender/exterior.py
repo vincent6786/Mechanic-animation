@@ -42,7 +42,7 @@ REAR = mirror(
 def casing():
     p = Part("Split_crankcase", SHELL, "case")
     p.solid((0, -57, 0), "y", BODY, 350, "Case grey", 6)
-    p.solid((0, 182, 0), "y", NOSE, 132, "Case grey", 6)
+    p.solid((0, 180.5, 0), "y", NOSE, 129, "Case grey", 6)
     # Seam between the two halves with its bolts, and the two lifting straps
     p.block((0, -30, 156), (27, 380, 13), "Case grey", 5, 2)
     p.block((0, -30, 162.4), (3, 376, 1.6), "Graphite", 1, 0.3)
@@ -68,11 +68,11 @@ def casing():
             p.block((s * 98, 182, z), (7, 126, 5), "Case grey", 2, 1)
         p.bar((s * 60, 122, 112), (s * 40, 240, 98), 7, "Case grey")
     # Front bearing with the oil seal
-    p.tube((0, 250, 0), "y", 82, 12, "Case grey", 56, bevel=4)
-    p.tube((0, 257, 0), "y", 62, 6, "Aluminum", 48, inner=31, bevel=1.5)
+    p.tube((0, 245, 0), "y", 82, 10, "Case grey", 56, bevel=4)
+    p.tube((0, 251, 0), "y", 62, 4, "Aluminum", 48, inner=31, bevel=1.5)
     for j in range(8):
         a = TAU * (j + 0.5) / 8
-        p.bolt((72 * sin(a), 256, 72 * cos(a)), "y", 5)
+        p.bolt((72 * sin(a), 249, 72 * cos(a)), "y", 4)
     governor_pad(p)
     # Pads for the starter at lower left and for the alternator at lower right
     p.block((-66, 192, -88), (62, 106, 30), "Case grey", 9, 3)
@@ -85,7 +85,7 @@ def casing():
         p.block((s * 94, -57, -103), (17, 344, 13), "Section orange", 4, 1)
         for y in range(-214, 110, 53):
             p.bolt((s * 94, y, -96), "z", 4)
-    p.tube((0, 246, 0), "y", 76, 20, "Case grey", 36, inner=32, bevel=2, arc=(pi / 2, 1.5 * pi))
+    p.tube((0, 243, 0), "y", 76, 18, "Case grey", 36, inner=32, bevel=2, arc=(pi / 2, 1.5 * pi))
     for y, z in [(-205, -72), (MIDDLE, -72), (150, -52), (226, -52)]:
         p.tube((0, y, 0), "y", 49, 22, "Forged steel", 32, inner=33, bevel=2, arc=(pi / 2, 1.5 * pi))
         p.block((0, y, z), (68, 22, 48), "Steel", 9, 2, "y")
@@ -300,8 +300,8 @@ def intake_path(num, s):
     """Centre line of an intake pipe from the head to the sump, y relative to the cylinder."""
     y = next(c[2] for c in CYLINDERS if c[0] == num)
     start, end = -PORT * s, ENTRY[num] - y
-    points = [(331, 0, -72), (331, 0, -118), (322, 0.08, -160), (306, 0.27, -190), (285, 0.53, -215)]
-    points += [(258, 0.78, -238), (228, 0.94, -254), (205, 1, INLET_Z), (178, 1, INLET_Z)]
+    points = [(331, 0, -72), (331, 0, -118), (319, 0.07, -160), (299, 0.24, -190), (277, 0.5, -215)]
+    points += [(253, 0.77, -238), (226, 0.94, -254), (205, 1, INLET_Z), (178, 1, INLET_Z)]
     return [(x, start + f * (end - start), z) for x, f, z in points]
 
 
@@ -429,29 +429,58 @@ def accessories():
     servo()
 
 
-def starter_motor():
-    # Bottom of the nose, on the left. The nose casting reaches past the ring gear.
+def starter_nose(p, front="Aluminum"):
+    """Nose of the starter. It is closed behind the ring gear and open towards it, so that the wheel passes
+    between the flange and the front bearing. The pinion slides inside."""
     x, z = STARTER
-    p = Part("Starter_motor", FIXED, "starter")
-    p.tube((x, 172, z), "y", 38, 128, "Steel", 40, bevel=3)
-    for y in (112, 232):
-        p.tube((x, y, z), "y", 39, 9, "Aluminum", 40, bevel=1.5)
+    away = atan2(x, z)
+    p.wheel((x, 0, z), "y", [(236, 38), (244, 36), (248, 34), (248, 6), (236, 6)], front, 40)
+    p.wheel((x, 0, z), "y", [(247, 34), (262, 30), (274, 28), (274, 14), (247, 14)], front, 40)
+    half = radians(98)
     p.wheel(
         (x, 0, z),
         "y",
-        [(236, 38), (246, 36), (262, 30), (296, 20), (304, 15), (304, 1), (236, 1)],
-        "Aluminum",
-        40,
+        [(273, 28), (294, 22), (294, 14), (273, 14)],
+        front,
+        28,
+        arc=(away - half, away + half),
+        cut=front,
     )
-    # The gap in the nose where the pinion meets the ring gear
-    p.block((x + 14, 270, z + 26), (34, 26, 22), "Graphite", 5, 1)
-    p.block((x + 6, 192, z + 38), (66, 92, 20), "Aluminum", 8, 3)
-    p.tube((x - 34, 197, z + 26), "y", 24, 64, "Aluminum", 36, bevel=3)
-    p.tube((x - 34, 160, z + 26), "y", 21, 10, "Graphite", 32, bevel=1.5)
-    for dz in (-10, 10):
-        p.tube((x - 34, 147, z + 26 + dz), "y", 5, 18, "Bronze", 12)
-        p.tube((x - 34, 149, z + 26 + dz), "y", 7.5, 5, "Nickel", 6, bevel=0.8)
+    p.wheel((x, 0, z), "y", [(293.5, 20), (300, 19), (304, 14), (304, 1), (297.5, 1), (297.5, 6), (293.5, 6)], front, 40)
+
+
+def starter_pinion(p, at=0):
+    """Shaft and pinion in local coordinates of the starter axis. The pinion rests behind the ring gear."""
+    x, z = STARTER
+    small = 157.7 * 9 / 149
+    beta, pitch = atan2(x, z), TAU * 157.7 / 149
+    turn = beta + pi - ((-beta * 157.7) % pitch) / small + pitch / small / 2
+    p.gear((0, at, 0), "y", small, 9, 12, "Brass", 5.1, turn)
+    p.tube((0, at - 8, 0), "y", 8, 5, "Bronze", 28, inner=5, bevel=0.8)
+
+
+def starter_motor():
+    # Bottom of the nose, on the left, in front of the wide part of the crankcase.
+    x, z = STARTER
+    p = Part("Starter_motor", FIXED, "starter")
+    p.tube((x, 180, z), "y", 37, 112, "Steel", 40, bevel=3)
+    for y in (127, 232):
+        p.tube((x, y, z), "y", 38, 9, "Aluminum", 40, bevel=1.5)
+    starter_nose(p)
+    p.tube((x, 271, z), "y", 5, 58, "Nickel", 24, bevel=1)
+    p.block((x + 6, 192, z + 38), (60, 84, 14), "Aluminum", 6, 3)
+    # The solenoid sits beside the motor, on the outside, as in the starter lab
+    sx, sz = -46, 34
+    p.tube((x + sx, 190, z + sz), "y", 18, 70, "Aluminum", 36, bevel=3)
+    p.block((x + sx * 0.55, 212, z + sz * 0.55), (26, 34, 26), "Aluminum", 5, 2)
+    p.tube((x + sx, 151, z + sz), "y", 16.5, 9, "Graphite", 32, bevel=1.5)
+    for dz in (-8, 8):
+        p.tube((x + sx, 139, z + sz + dz), "y", 4, 16, "Bronze", 12)
+        p.tube((x + sx, 142, z + sz + dz), "y", 6.5, 5, "Nickel", 6, bevel=0.8)
     p.finish()
+    p = Part("Starter_pinion", FIXED, "starter")
+    starter_pinion(p)
+    p.finish((x, 262, z))
 
 
 def servo():
@@ -543,7 +572,7 @@ def plumbing():
             p.hose(lead(num, s, y, d), 4.6, "Hose", 10)
             p.finish()
     p = Part("Oil_filler", FIXED, "sump")
-    a, b = Vector((134, -276, -58)), Vector((278, -300, 146))
+    a, b = Vector((134, -268, -58)), Vector((278, -288, 146))
     up = (b - a).normalized()
     p.bar(a - up * 6, a + up * 62, 17, "Case grey", 24, e=3)
     p.bar(a + up * 60, b, 13, "Chromium", 24)
@@ -568,45 +597,64 @@ def plug(p, y, d, lead="Hose"):
         p.bar(a + u * t0, a + u * t1, r, mat, n, e=1)
 
 
+# Way of each ignition lead from the plug to the magneto: cylinder and 1 for the upper, -1 for the lower plug.
+# Local x is positive on the side of the cylinder. Every lead has its own lane, clear of the others, the oil
+# filler and the engine mount. compartment/installation.js draws the current along the same line: change both together.
+LEADS = {
+    (1, 1): [
+        (364, 87, 124), (350, 70, 136), (322, -20, 146), (300, -120, 148), (262, -188, 142),
+        (230, -246, 128), (209, -288, 106), (217, -332, 87), (214, -372, 74), (182, -420, 62),
+        (156, -438, 50), (148, -430, 41), (148, -412, 40),
+    ],
+    (3, 1): [
+        (364, -95, 124), (350, -110, 132), (312, -150, 131), (262, -188, 131), (230, -246, 117),
+        (209, -288, 95), (217, -332, 75), (214, -372, 62), (188, -434, 50), (150, -458, 50),
+        (126, -452, 42), (116, -434, 35), (116, -412, 34),
+    ],
+    (1, -1): [
+        (364, 74, -120), (384, 36, -100), (393, 9, -40), (393, 9, 50), (396, 9, 98), (396, -20, 124),
+        (395, -150, 124), (370, -203, 119), (290, -215, 113), (229, -250, 103), (207, -287, 83),
+        (216, -332, 63), (213, -372, 50), (172, -441, 20), (118, -466, 3), (60, -474, -12), (0, -476, -18),
+        (-62, -472, -16), (-132, -452, -8), (-154, -436, 6), (-154, -412, 9),
+    ],
+    (3, -1): [
+        (364, -72, -120), (384, -34, -100), (393, -7, -40), (393, -7, 50), (396, -7, 96), (396, -32, 113),
+        (395, -150, 113), (370, -203, 108), (290, -215, 102), (228, -250, 90), (203.5, -285, 72),
+        (215, -332, 51), (212, -372, 38), (172, -438, 10), (118, -464, -9), (60, -474, -22), (0, -476, -28),
+        (-62, -471, -29), (-104, -455, -20), (-121.5, -436, 0), (-121.5, -412, 3),
+    ],
+    (2, 1): [
+        (364, 26, 124), (384, 20, 134), (402, 4, 140), (402, -212, 140), (370, -266, 134), (290, -280, 128),
+        (254, -318, 108), (241, -350, 85), (218, -378, 73), (182, -420, 62), (156, -438, 50),
+        (148, -430, 41), (148, -412, 40),
+    ],
+    (4, 1): [
+        (364, -156, 124), (384, -162, 134), (394, -178, 130), (395, -212, 129), (368, -264, 122),
+        (290, -279, 116), (254, -318, 96), (238, -350, 73), (216, -378, 61), (188, -434, 50),
+        (150, -458, 50), (126, -452, 42), (116, -434, 35), (116, -412, 34),
+    ],
+    (2, -1): [
+        (364, 13, -120), (384, -25, -100), (393, -52, -40), (393, -52, 50), (396, -52, 98),
+        (396, -84, 118.5), (395, -212, 118.5), (370, -264, 110), (290, -278, 104), (254, -318, 84),
+        (237, -350, 60), (215, -378, 48), (192, -434, 14), (160, -452, -24), (110, -462, -40),
+        (62, -470, -44), (0, -478, -40), (-62, -470, -36), (-132, -452, -14), (-154, -436, 4),
+        (-154, -412, 9),
+    ],
+    (4, -1): [
+        (364, -133, -120), (384, -95, -100), (393, -68, -40), (393, -68, 50), (396, -68, 96),
+        (396, -92, 108), (395, -212, 108), (370, -264, 98), (290, -278, 92), (254, -318, 72),
+        (236, -350, 47), (214, -378, 35), (188, -428, -4), (158, -448, -36), (110, -460, -51),
+        (62, -471, -55), (0, -478, -50), (-62, -468, -48), (-104, -448, -30), (-121.5, -434, -4),
+        (-121.5, -412, 3),
+    ],
+}
+
+
 def lead(num, s, y, d):
-    """Ignition lead in local x (positive is the side of this cylinder), from plug to magneto.
-    Left magneto: top plugs of 2 and 4, bottom plugs of 1 and 3. Right magneto: the others.
-    In the aircraft the upper leads of 1 and 3 pass the rear baffle, those of 2 and 4 the left one. The
-    lower leads come up between the rocker covers and stay outside the baffle.
-    compartment/installation.js draws the current along the same line: change both together.
-    """
-    own = d > 0  # the magneto of the same side fires the upper plugs
-    front = num <= 2
-    k = (0 if own else 2) + (0 if front else 1)  # position in the bundle
-    x, z = [(148, 40), (116, 34), (154, 9), (121.5, 3)][k]
-    gap = 1 if s > 0 else -60  # between the two cylinders of this side
-    rear = -190 if s > 0 else -252  # behind the rear cylinder
-    if own:
-        path = [(352, y, 109), (364, y - 5, 124)]
-        if s > 0:
-            path += [(350, y - 20, 134), (306, min(y - 42, -120), 137 + 3 * k), (262, rear, 137 - 5 * k)]
-            path += [(222, -236, 128 - 8 * k)]
-        else:
-            path += [(384, y - 11, 134), (397, y - 28, 133 - 7 * k), (396, rear + 40, 130 - 7 * k)]
-            path += [(368, rear - 14, 124 - 7 * k), (290, rear - 26, 118 - 7 * k)]
-        path += [(212, -290, 112 - 9 * k), (206, -340, 96 - 9 * k)]
-        return path + [(x + 8, -432, z + 22), (x, -430, z + 3), (x, -412, z)]
-    # Lower plug: outwards below the cover, up between the covers, then aft above the rear cover.
-    side = 1 if front else -1
-    path = [(352, y, -109), (364, y + (gap - y) * 0.2, -120), (384, y + (gap - y) * 0.62, -100)]
-    path += [(393, gap + 6 * side, -40), (393, gap + 5 * side, 50), (396, gap + side, 100)]
-    path += [(396, gap - 26, 119 + 3 * side), (395, rear + 40, 117 + 5 * side), (370, rear - 12, 109 + 5 * side)]
-    # and across the rear to the magneto on the other side
-    return path + [
-        (290, rear - 24, 102 + 5 * side),
-        (212, -292, 100 - 8 * k),
-        (206, -372, 60 - 8 * k),
-        (118, -438, -4 - 8 * k),
-        (0, -478, -26 - 8 * k),
-        (-x + 18, -444, z - 18),
-        (-x, -434, z),
-        (-x, -412, z),
-    ]
+    """Ignition lead in local x, from plug to magneto. Left magneto: top plugs of 2 and 4, bottom plugs of 1
+    and 3. Right magneto: the others. In the aircraft the upper leads of 1 and 3 pass the rear baffle, those of
+    2 and 4 the left one. The lower leads come up between the rocker covers and stay outside the baffle."""
+    return [(352, y, 109 * d)] + LEADS[num, d]
 
 
 def v_pulley(p, c, pitch, hub, front, mat):
@@ -659,11 +707,11 @@ def governor():
     p.bolt(pivot + n * 3, "x", 5, "Nickel", -1)
     p.tube(tip, n, 6.5, 9, "Brass", 16, bevel=1)
     end = tip + n * 6
-    p.bar(end + side * 4, end - side * 24, 4.5, "Nickel", 12)
-    p.bar(end - side * 22, end - side * 44 + up * 22, 3.2, "Hose", 10)
+    p.bar(end + side * 4, end - side * 16, 4.5, "Nickel", 12)
+    p.hose([end - side * 14, end - side * 29 + up * 12 - n * 12, end - side * 49 + up * 28 - n * 30], 3.2, "Hose", 10)
     # Oil line to the front main bearing
     p.hose(
-        [(-128, 236, 60), (-126, 246, 46), (-104, 250, 26), (-84, 252, 16), (-76, 250, 12)], 3.6, "Steel", 10, 7
+        [(-128, 234, 60), (-126, 240, 46), (-117, 241, 30), (-105, 237, 18), (-92, 230, 12)], 3.6, "Steel", 10, 7
     )
     p.finish()
     # The cutaway removes the crankcase top. This piece of the wall stays to carry the governor.
