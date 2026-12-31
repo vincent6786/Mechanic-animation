@@ -84,6 +84,65 @@ function identify(o, n) {
   if (/throttle|governor|mixture|console/i.test(a)) return 'console'
   return 'pfd'
 }
+// Lamps by the name of their material: switch, color, direction and half angle of the light,
+// size of the glow in mm. Red and green reach 110 degrees from dead ahead, white 70 to each side of the tail.
+const beam = (deg) => [Math.sin((deg * Math.PI) / 180), 0, -Math.cos((deg * Math.PI) / 180)]
+const lampKinds = {
+  'Position red': { key: 'light', color: 0xff281e, dir: beam(-55), half: 55, size: 230 },
+  'Position green': { key: 'light', color: 0x28ff95, dir: beam(55), half: 55, size: 230 },
+  'Position white': { key: 'light', color: 0xffffff, dir: beam(180), half: 70, size: 190 },
+  'Strobe tube': { key: 'strobe', color: 0xffffff, dir: null, size: 520 },
+  'Landing lamp': { key: 'landing', color: 0xfff6d8, dir: beam(0), half: 62, size: 330 },
+  'Taxi lamp': { key: 'taxi', color: 0xfff6d8, dir: beam(0), half: 62, size: 330 },
+}
+let glowMap
+function halo(mesh, { color, dir, half, size }) {
+  if (!glowMap) {
+    const c = document.createElement('canvas')
+    c.width = c.height = 128
+    const x = c.getContext('2d'),
+      d = x.createRadialGradient(64, 64, 2, 64, 64, 64)
+    for (const [t, a] of [
+      [0, 1],
+      [0.12, 0.72],
+      [0.3, 0.24],
+      [0.62, 0.06],
+      [1, 0],
+    ])
+      d.addColorStop(t, 'rgba(255,255,255,' + a + ')')
+    x.fillStyle = d
+    x.fillRect(0, 0, 128, 128)
+    glowMap = new T.CanvasTexture(c)
+  }
+  const material = new T.SpriteMaterial({
+    map: glowMap,
+    color,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    transparent: true,
+    toneMapped: false,
+  })
+  const o = new T.Sprite(material)
+  mesh.geometry.computeBoundingSphere()
+  const { center } = mesh.geometry.boundingSphere
+  o.scale.setScalar(size)
+  o.visible = false
+  o.renderOrder = 9
+  o.raycast = () => {}
+  mesh.add(o)
+  const eye = V(),
+    aim = dir && V(...dir)
+  return {
+    o,
+    // The glow fades out where the lens can not be seen.
+    turn(camera) {
+      camera.getWorldDirection(eye).negate()
+      // In front of the lens, so that the curved glass does not cut the glow.
+      o.position.copy(center).addScaledVector(eye, 45)
+      material.opacity = aim ? T.MathUtils.smoothstep(half - (eye.angleTo(aim) * 180) / Math.PI, -6, 14) : 1
+    },
+  }
+}
 function studioFloor(scene) {
   const c = document.createElement('canvas')
   c.width = c.height = 1024
@@ -232,7 +291,7 @@ export async function makeScene(canvas, refresh, pick) {
       anchors[id] = o
     if (n === 13 || /^Lower_wing|^Split_engine_cowl/.test(o.name)) layers.set(o, o.position.clone())
   })
-  const updateExterior = exterior(body, anchors, soft)
+  const updateExterior = exterior(body, anchors, soft, false)
   for (const [index, m] of gear.mains.entries()) {
     const side = index ? 'R' : 'L'
     m.g.userData.id = 'leaf' + side
@@ -288,18 +347,14 @@ export async function makeScene(canvas, refresh, pick) {
       mesh.material.color.multiplyScalar(0.82)
       mesh.material.userData.adjusted = true
     }
-    if (/^tip/.test(id) && /Position |Landing light/.test(orig.name)) {
-      const mat = new T.MeshBasicMaterial({
-        color: orig.name.includes('red') ? 0xff281e : orig.name.includes('green') ? 0x28ff95 : 0xffffff,
-        toneMapped: false,
-      })
+    const lamp = lampKinds[orig.name]
+    if (lamp) {
+      const mat = new T.MeshBasicMaterial({ color: lamp.color, toneMapped: false, side: T.DoubleSide })
       const off = mesh.material.clone()
       off.color.multiplyScalar(0.56)
       if (off.emissive) off.emissive.set(0)
-      lenses.push({ mesh, mat, off })
+      lenses.push({ mesh, mat, off, key: lamp.key, halo: halo(mesh, lamp) })
     }
-    if (n === 14 && id === 'wingL' && orig.name === 'Landing light') mesh.visible = false
-    if (id === 'rudder' && orig.name === 'Landing light') mesh.visible = false
     mesh.userData.pick = id
     const normal = mesh.material
     mesh.castShadow = !normal.transparent
@@ -714,7 +769,12 @@ export async function makeScene(canvas, refresh, pick) {
       for (const g of attachments) g.visible = opts.layer !== 0
     }
     hw.draw(s, i, opts.view, flags.routes)
-    for (const { mesh, mat, off } of lenses) mesh.material = i.main && s.light ? mat : off
+    for (const { mesh, mat, off, key, halo } of lenses) {
+      const on = i.main && s[key] && (key !== 'strobe' || flags.flash)
+      mesh.material = on ? mat : off
+      halo.o.visible = on
+      if (on) halo.turn(camera)
+    }
     if (displays[0].display.visible)
       displays.forEach(({ map, c }, j) => {
         glass(c, j, s, i, g)

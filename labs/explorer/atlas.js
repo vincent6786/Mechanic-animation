@@ -652,18 +652,18 @@ for (const [s, k, side] of [
   part(
     'tip' + k,
     'power',
-    side + ' position light',
-    k + ' tip',
-    [s * 5.985, 1.235, 2.95],
-    [s, 0.42, -0.6],
-    1.4,
+    side + ' position light and strobe',
+    k + ' tip lights',
+    [s * 5.99, 1.251, 2.897],
+    [s, 0.4, -0.55],
+    0.72,
     '33-40 p. 3',
     'electrical/loads',
-    'The ' +
+    'One unit stands on the outer end of the ' +
       side.toLowerCase() +
-      ' tip shows ' +
+      ' wingtip. The front lens is ' +
       (s < 0 ? 'red' : 'green') +
-      ' forward and to the side, with white visible aft. The strobe has a separate circuit. Only steady position lighting is demonstrated here.',
+      ' and shows from straight ahead round to the side. The clear dome in the middle is the strobe and flashes in every direction. The clear rear lens is white and shows only from behind. There is no lamp on the tail.',
     0,
   )
   part(
@@ -921,12 +921,12 @@ part(
   'power',
   'Landing & taxi lights',
   'Wing lights',
-  [-4.43, 1.029, 2.14],
-  [-0.37, -0.15, -1],
-  1.56,
+  [-4.55, 1.045, 2.24],
+  [-0.3, 0.12, -1],
+  0.95,
   '33-40',
   'electrical/loads',
-  'The left wing leading edge houses the landing and taxi lights. Compare them with the position light at the tip. The two forward lamps have separate controls.',
+  'Two lamps stand side by side behind one clear window in the outer leading edge of the left wing. Each has its own switch. Here the outer lamp is the landing light. On the walk-around, switch them on one at a time to see which is which on your aircraft.',
   0,
 )
 part(

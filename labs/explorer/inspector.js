@@ -160,6 +160,7 @@ export function inspector(root, actions) {
         sw('alt', 'Alternator field') +
         sw('alternator', 'Alternator failure') +
         sw('light', 'Position lights') +
+        sw('strobe', 'Strobe lights') +
         sw('landing', 'Landing light') +
         sw('taxi', 'Taxi light') +
         route

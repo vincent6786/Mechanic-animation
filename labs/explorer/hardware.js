@@ -2,6 +2,7 @@ import * as T from 'three'
 import { group, V, box, cyl, ring, pipe, badge, rod } from '../constant-speed/workshop.js'
 import { pack, ferrules } from '../compartment/installation.js'
 import { place } from '../aircraft/web/proportions.js'
+import { finishes, wingLamps } from './exterior.js'
 
 // Stations are those of the first model. at() brings them to the measured fuselage.
 const at = (x, y, z) => place(x, y, z, 'span')
@@ -10,8 +11,7 @@ const at = (x, y, z) => place(x, y, z, 'span')
 export function equipment(parent, M) {
   const root = group(parent),
     nodes = {},
-    tracks = [],
-    lamps = []
+    tracks = []
   root.scale.setScalar(0.001)
   const add = (id, ...p) => {
     const n = group(root, ...(p.length ? at(...p) : [0, 0, 0]))
@@ -115,7 +115,7 @@ export function equipment(parent, M) {
       ),
       14,
     )
-    const tipX = s * 5940
+    const tipX = s * 5950
     route(
       'power',
       'nav',
@@ -128,7 +128,7 @@ export function equipment(parent, M) {
         [3680 * s, 992, 2346],
         [5560 * s, 1150, 2420],
         [5780 * s, 1172, 2620],
-        [tipX, 1215, 2900],
+        [tipX, 1226, 2858],
       ],
       green,
       14,
@@ -139,8 +139,8 @@ export function equipment(parent, M) {
       'nav',
       'tip' + side,
       [
-        [tipX, 1215, 2900],
-        [s * 5968, 1236, 3045],
+        [tipX, 1226, 2858],
+        [tipX, 1226, 2936],
       ],
       green,
       8,
@@ -319,18 +319,8 @@ export function equipment(parent, M) {
   const horn = add('horn', -390, 1210, 1596)
   cyl(horn, M.dark, 0, 0, 0, 33, 91, 'z')
   for (const z of [-43, 43]) ring(horn, M.nickel, 0, 0, z, 32, 4, 'z')
-  const lampsBody = add('lamps', -4430, 1027, 2144)
-  function lamp(g, key, x, y, z, r, hex) {
-    const m = new T.MeshBasicMaterial({ color: hex, toneMapped: false })
-    const o = cyl(g, m, x, y, z, r, 6, 'z')
-    lamps.push({ key, o })
-  }
-  for (const s of [-1, 1]) {
-    cyl(lampsBody, M.dark, s * 43, 0, 5, 23, 7, 'z')
-    cyl(lampsBody, M.silver, s * 43, 0, -1, 19, 4, 'z')
-    ring(lampsBody, M.nickel, s * 43, 0, -4, 19, 2, 'z')
-    lamp(lampsBody, s < 0 ? 'landing' : 'taxi', s * 43, 0, -6, 17, 0xfff3bf)
-  }
+  // The same two lamps that stand behind the window of the closed wing.
+  wingLamps(add('lamps'), finishes(false))
   // Route colors encode systems, not wire insulation. Pneumatic runs stay static.
   for (const s of [-1, 1])
     route(
@@ -489,14 +479,27 @@ export function equipment(parent, M) {
       [0, 1141, 1630],
       [-321, 1048, 1745],
       [-620, 743, 2230],
-      [-4320, 1040, 2215],
-      [-4430, 1027, 2144],
+      [-4330, 1028, 2350],
+      [-4452, 1034, 2272],
     ],
     blue,
     12,
     'power',
   )
-  for (const [id, n] of Object.entries(nodes)) if (id !== 'lamps') pack(n)
+  route(
+    'power',
+    'lamps',
+    'lamps',
+    [
+      [-4330, 1028, 2350],
+      [-4540, 1048, 2342],
+      [-4648, 1052, 2272],
+    ],
+    blue,
+    8,
+    'power',
+  )
+  for (const n of Object.values(nodes)) pack(n)
   function trace(key, pts) {
     if (!/^(feed|meter|fuel[1-4])$/.test(key)) return
     supply(
@@ -509,7 +512,6 @@ export function equipment(parent, M) {
   const q = new T.Matrix4(),
     p = V()
   function draw(s, i, view, show) {
-    for (const { key, o } of lamps) o.visible = i.main && s[key]
     const state = {
       nav: s.light && i.main,
       lamps: i.main && (s.landing || s.taxi),

@@ -14,7 +14,7 @@ export const dropped = (name) =>
   /^Upper_wing_/.test(name)
     ? [...bands, ...fittings]
     : /^Lower_wing_/.test(name)
-      ? bands
+      ? [...bands, 'Graphite', 'Nickel', 'Landing light']
       : /^Flap_[LR]$/.test(name)
         ? ['Graphite']
         : null;
