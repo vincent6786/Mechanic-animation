@@ -550,10 +550,10 @@ function print() {
     text(t, 0, -21, 5.6)
     x.restore()
   })
-  text('FUEL QTY INDICATION|SEE AFM', 690, 536, 4.8)
+  text('FUEL QTY INDICATION|SEE AFM', 676, 536, 4.8)
   text('FLAPS', 828, 527, 6.4)
-  shape(x, '#f4f4f0', [722, 536], [748, 531], [760, 540], [738, 541])
-  ;[[533, 'UP'], [551, 'T/O|108 KIAS'], [570, 'LDG|91 KIAS']].forEach(([v, t]) => text(t, 780, v + 2, 5.4, undefined, 'left'))
+  shape(x, '#f4f4f0', [712, 536], [738, 531], [748, 540], [728, 541])
+  ;[[533, 'UP'], [551, 'T/O|108 KIAS'], [570, 'LDG|91 KIAS']].forEach(([v, t]) => text(t, 768, v + 2, 5.2, undefined, 'left'))
   return c
 }
 function shape(x, color, ...pts) {
@@ -711,7 +711,7 @@ function instruments(make, m) {
   cyl(g, m.bolt, px(516), py(553), Z + 6, 9 * UNIT, 8, 'z', undefined, 24)
   block(g, m.metal, 516, 553, 3, 12, 22)
   block(g, m.metal, 516, 557, 3, 24, 15, 2, Z + 20)
-  for (const v of [533, 551, 570]) cyl(g, m.trim, px(770), py(v), Z + 1.5, 6 * UNIT, 5, 'z', undefined, 16)
+  for (const v of [533, 551, 570]) cyl(g, m.trim, px(758), py(v), Z + 1.5, 6 * UNIT, 5, 'z', undefined, 16)
   for (const u of [803, 853]) block(g, m.dark, u, 553, 5, 46, 14, 1.5)
   // The dark space behind the foot of the panel.
   box(g, m.dark, 0, 1015, 2004, 190, 96, 4)
