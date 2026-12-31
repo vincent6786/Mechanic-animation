@@ -33,6 +33,12 @@ FINISH = {
     "Cobalt": ("184b94", 0.43, 0.32),
     "Amber": ("ffb014", 0.24, 0.3),
     "Oil filter": ("f4f1e7", 0.24, 0.36),
+    # Colours after Lycoming's product photo: dark grey castings, bright covers and tubes
+    "Case grey": ("6b757e", 0.5, 0.42),
+    "Barrel fin": ("4a545e", 0.7, 0.36),
+    "Cover": ("d3d9dd", 0.85, 0.24),
+    "Magneto": ("262d36", 0.4, 0.42),
+    "Servo": ("a08f63", 0.62, 0.38),
 }
 MATS = {}
 LAYERS = {}

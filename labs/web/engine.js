@@ -1,5 +1,6 @@
 // Positions in the glTF frame: +X aircraft right, +Y up, -Z propeller end.
-export const stations = [null, [1, -0.151], [-1, -0.061], [1, 0.061], [-1, 0.151]];
+// Side and distance along the crankshaft, measured in Lycoming 60297-36 Figure 2-1.
+export const stations = [null, [1, -0.092], [-1, -0.031], [1, 0.09], [-1, 0.151]];
 export const order = [1, 3, 2, 4];
 export const phases = ['Power', 'Exhaust', 'Intake', 'Compression'];
 export const colors = ['#ffad52', '#a9b9ce', '#50daff', '#a599ff'];
@@ -21,15 +22,18 @@ export const catalog = {
     ],
     flange: [
       'Propeller flange',
-      'The flange rotates with the crankshaft. The toothed starter ring surrounds the support behind it.',
+      'The flywheel is a closed, dished disc on the crankshaft flange. It carries the 149 teeth for the starter and the belt groove for the alternator.',
     ],
   },
   'Valve train': {
     cam: [
       'Camshaft',
-      'The camshaft sits above the crankshaft and turns once per four strokes. Its lobes move the valve followers.',
+      'The camshaft sits above the crankshaft and turns once per four strokes. It has six lobes: opposite cylinders share one intake lobe.',
     ],
-    pushrod: ['Pushrod', 'The follower moves the pushrod outward as a cam lobe passes under it.'],
+    pushrod: [
+      'Pushrod',
+      'The follower moves the pushrod outward as a cam lobe passes. The rods slope down from the camshaft to the cylinder heads.',
+    ],
     rocker: ['Rocker arm', 'The rocker pivots so that outward pushrod motion pushes the valve inward.'],
     pivot: [
       'Rocker pivot & spring seat',
@@ -42,6 +46,10 @@ export const catalog = {
     spring: [
       'Valve spring',
       'The spring compresses as the valve opens and returns it to its seat as the lobe passes.',
+    ],
+    gears: [
+      'Timing gears',
+      'The crankshaft gear turns two idler gears at half speed. The left one drives the camshaft and the left magneto, the right one the right magneto.',
     ],
     shrouds: [
       'Pushrod tubes',
@@ -59,61 +67,64 @@ export const catalog = {
     ],
     head: [
       'Cylinder head',
-      'The finned head closes the combustion chamber and carries the valves and spark plugs.',
+      'The head is screwed onto the barrel for good. It carries the valves and one upper and one lower spark plug, which lean outward.',
     ],
     cover: [
       'Rocker cover',
-      'The cover encloses the rocker arms and the outboard ends of both valve assemblies.',
+      'Six screws and a gasket hold the cover. It encloses the rocker arms and the outer ends of both valves.',
     ],
     sump: [
       'Oil sump',
-      'The wet sump at the base of the crankcase stores engine oil. The filler is shown with a yellow cap.',
+      'The wet sump under the rear half stores the engine oil, up to 8 qt. Its lower part is also the first part of the intake manifold. The dipstick has a yellow cap.',
     ],
   },
   'Air, fuel & ignition': {
     intake: [
       'Intake runner',
-      'Each curved intake pipe carries air from the induction housing to a cylinder head.',
+      'Air leaves the housing in the lower sump through four pipes. Each one curves up to the lower side of a cylinder head.',
     ],
     exhaust: [
       'Exhaust outlet',
-      'A short stub shows where exhaust leaves the head. Downstream aircraft exhaust plumbing is omitted.',
+      'Exhaust leaves the head downward, next to the intake. The pipes and the muffler belong to the aircraft: see the engine compartment.',
     ],
-    servo: ['Fuel servo', 'The fuel metering assembly regulates fuel flow in relation to induction airflow.'],
+    servo: [
+      'Fuel injector',
+      'It sits in front of the sump. Air enters from the front past the throttle plate, and the round regulator on the left meters fuel to match the airflow.',
+    ],
     fuel: [
       'Flow divider & lines',
       'The divider distributes metered fuel to the injection nozzles through individual lines.',
     ],
     ignition: [
       'Spark plugs & leads',
-      'There are two plugs per cylinder. The ignition leads are shown with simplified routing.',
+      'There are two plugs per cylinder. The leads run aft above the cylinders, those of the lower plugs come up between the rocker covers.',
     ],
     magnetos: [
       'Magnetos',
-      'Two engine-driven magnetos at the rear make the spark. Each magneto fires one plug in every cylinder.',
+      'Two gear-driven magnetos at the rear make the spark. The left one fires the upper plugs on the left and the lower plugs on the right.',
     ],
   },
   Accessories: {
     governor: [
       'Propeller governor',
-      'It boosts engine oil pressure and sends oil through the hollow crankshaft to the propeller hub. The RPM lever sets it. Position after the manual, shape simplified.',
+      'It boosts engine oil pressure and sends oil through the hollow crankshaft to the propeller hub. The RPM lever sets it. It sits on the left of the nose and turns at 0.947 times engine speed.',
     ],
     alternator: [
       'Alternator',
-      'The engine drives it with a belt. It supplies 28 V DC, up to 70 A, for the systems and charges the battery.',
+      'A belt turns it 3.2 times as fast as the engine (3 times in this animation). It supplies 28 V DC, up to 70 A, and charges the battery.',
     ],
     belt: [
       'Belt',
-      'It runs from the pulley behind the starter ring to the alternator. If it breaks, the battery alone supplies the systems.',
+      'It runs from the groove behind the starter ring to the alternator. If it breaks, the battery alone supplies the systems.',
     ],
     accessories: [
       'Accessory housing & pump',
-      'This rear housing provides mounting points and contains the drive gears. Some accessory details are simplified.',
+      'The rear housing covers the timing gears and holds the oil pump. The diaphragm fuel pump sits at the lower left. The four corner brackets carry the engine mounts.',
     ],
-    filter: ['Oil filter', 'The spin-on filter is mounted at the back of the engine.'],
+    filter: ['Oil filter', 'The spin-on filter points straight back from the middle of the accessory housing.'],
     starter: [
       'Starter motor',
-      'It sits at the lower front left of the crankcase. It drives the toothed ring during cranking. Engagement is outside this animation.',
+      'It sits at the lower front left of the crankcase. Its 9 tooth pinion turns the 149 teeth of the ring, 16.6 turns for one turn of the propeller. Engagement: chapter Starter drive.',
     ],
   },
 };
