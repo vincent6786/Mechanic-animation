@@ -1054,10 +1054,10 @@ export function cowling(make, m, apart = false) {
   for (const k of [-1, 1]) cyl(hatch, m.bolt, hinge.x, hinge.y, hinge.z + 14 * k, 4.8, 3, 'z')
   // AMM 78-00. The shared muffler's tail pipe leaves behind the chin.
   const out = make(host, 'exhaust')
-  const tip = V(95, 578, 1748),
-    bend = V(95, 668, 1580),
+  const tip = V(95, 578, 1769),
+    bend = V(95, 667, 1601),
     axis = tip.clone().sub(bend).normalize()
-  rod(out, m.heat, [95, 695, 1450], bend.toArray(), 33, null, 36)
+  rod(out, m.heat, [95, 692, 1471], bend.toArray(), 33, null, 36)
   mesh(out, new T.SphereGeometry(33, 28, 16), m.heat, ...bend.toArray())
   rod(out, m.heat, bend.toArray(), tip.toArray(), 33, null, 36)
   for (const [r, d, k] of [

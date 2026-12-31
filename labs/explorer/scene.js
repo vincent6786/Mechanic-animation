@@ -193,7 +193,7 @@ export async function makeScene(canvas, refresh, pick) {
   const hw = equipment(world, M),
     cases = {},
     act = [],
-    bay = group(world, 0, 1.15, 1.04)
+    bay = group(world, 0, 1.15, 1.061)
   bay.scale.setScalar(0.001)
   const add = (id) => {
     if (cases[id]) return cases[id]
@@ -206,7 +206,7 @@ export async function makeScene(canvas, refresh, pick) {
   // The bulkhead follows the lower roof line ahead of the windshield.
   cases.wall.scale.y = 0.8
   cases.wall.position.y = -28
-  engine.position.set(0, 1.15, 1.04)
+  engine.position.set(0, 1.15, 1.061)
   const pulley = engine.getObjectByName('Alternator_pulley')
   const mixer = new T.AnimationMixer(engine)
   mixer.clipAction(clip).play()
