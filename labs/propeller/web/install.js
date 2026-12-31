@@ -5,41 +5,27 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import binary from '../assets/DA40-Propeller.glb';
 import { animator } from './control.js';
 import { parts } from './parts.js';
-import { MeshStandardMaterial, Mesh, Vector3 } from 'three';
+import { bladePaint, paintBlade } from '../../aircraft/web/dress.js';
+import { MeshStandardMaterial } from 'three';
 
 // Finish of the school's aircraft: polished spinner, silver blade fronts with matt black backs, and
 // black, white, black at the tips.
 function finish(rotor) {
-  const mat = (name, color, metalness, roughness) => new MeshStandardMaterial({ name, color, metalness, roughness });
-  const polish = mat('Polished aluminum', 0xeef1f3, 0.86, 0.2),
-    silver = mat('Blade silver', 0xa9afb4, 0.42, 0.36),
-    white = mat('Blade white', 0xf1f3f0, 0.1, 0.34),
-    black = mat('Blade black', 0x14181b, 0.12, 0.42);
-  rotor.updateMatrixWorld(true);
+  const polish = new MeshStandardMaterial({ name: 'Polished aluminum', color: 0xeef1f3, metalness: 0.86, roughness: 0.2 });
   const change = [];
+  rotor.updateWorldMatrix(true, true);
   rotor.traverse((o) => {
     if (!o.isMesh) return;
     let owner = o;
     while (owner && !/^(Spinner|Blade_tip)/.test(owner.name)) owner = owner.parent;
     if (owner) change.push([o, owner.name.startsWith('Spinner'), o.material.name]);
   });
-  const n = new Vector3(), a = new Vector3(), b = new Vector3(), c = new Vector3();
   for (const [o, spinner, name] of change) {
-    if (spinner) { if (name === 'Stripe') o.material = polish; continue; }
-    if (name === 'Stripe') o.material = black;
-    if (name === 'Vermilion') o.material = white;
-    if (name !== 'Blade') continue;
-    // Split the skin into the face toward the oncoming air and the back.
-    const geo = o.geometry, ix = geo.index, pos = geo.attributes.position, front = [], back = [];
-    const read = (v, i) => v.fromBufferAttribute(pos, ix.getX(i)).applyMatrix4(o.matrixWorld);
-    for (let i = 0; i < ix.count; i += 3) {
-      read(a, i); read(b, i + 1); read(c, i + 2);
-      n.crossVectors(b.sub(a), c.sub(a));
-      (n.z < 0 ? front : back).push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
-    }
-    o.material = black;
-    o.geometry = geo.clone().setIndex(back);
-    o.add(new Mesh(geo.clone().setIndex(front), silver));
+    if (spinner) {
+      if (name === 'Stripe') o.material = polish;
+    } else if (name === 'Stripe') o.material = bladePaint.black;
+    else if (name === 'Vermilion') o.material = bladePaint.white;
+    else if (name === 'Blade') paintBlade(o);
   }
 }
 

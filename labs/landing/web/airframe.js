@@ -3,7 +3,8 @@
 import {gearModel} from './model.js';
 import {limit} from './physics.js';
 import {atFrame,FPS} from '../../aircraft/web/motion.js';
-export function installGear(root,model,curves,display){
+// The gear of the landing gear lab in place of the simple one in the airframe file.
+function replace(root){
  const legacy=[];
  root.traverse(o=>{if([22,23].includes(parseInt(o.userData.layer)))legacy.push(o)});
  for(const o of legacy)o.removeFromParent();
@@ -11,6 +12,16 @@ export function installGear(root,model,curves,display){
  for(const o of gear.parts){
   o.userData.layer=o.userData.part==='fairing'?'23 Wheel fairings':'22 Landing gear';
  }
+ return gear;
+}
+// Gear that stands still, for pages without wheel or brake motion.
+export function standGear(root){
+ const gear=replace(root);
+ root.add(gear.root);
+ gear.pose({load:[.55,.55,.55],pressure:[0,0],angle:[0,0,0],caster:0,defect:'none'},'overview',0,true);
+}
+export function installGear(root,model,curves,display){
+ const gear=replace(root);
  gear.mains.forEach(({wheelKit,brakeKit},i)=>{
    const side=i?'Right':'Left',channel=i?'brakeR':'brakeL';
    wheelKit.tyre.name=side+'_wheel';

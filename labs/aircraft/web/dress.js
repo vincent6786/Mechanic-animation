@@ -1,7 +1,7 @@
 // The corrected aircraft for pages that load the complete airframe file. It takes the place of the
 // first model's skin, glazing, tips and probe. Call it right after loading, before the motion rig,
 // then build the new skin with exterior() from explorer/exterior.js.
-import { Vector3 } from 'three';
+import { Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { reshape } from './proportions.js';
 
 // Parts of the file that explorer/exterior.js draws anew.
@@ -18,6 +18,33 @@ export const dropped = (name) =>
       : /^Flap_[LR]$/.test(name)
         ? ['Graphite']
         : null;
+
+const paint = (name, color, metalness, roughness) => new MeshStandardMaterial({ name, color, metalness, roughness });
+export const bladePaint = {
+  silver: paint('Blade silver', 0xa9afb4, 0.42, 0.36),
+  white: paint('Blade white', 0xf1f3f0, 0.1, 0.34),
+  black: paint('Blade black', 0x14181b, 0.12, 0.42),
+};
+// Blades are silver on the side that meets the air (-z) and matt black on the side the pilot sees.
+export function paintBlade(mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const { index, attributes } = mesh.geometry,
+    front = [],
+    back = [],
+    [a, b, c, n] = [0, 1, 2, 3].map(() => new Vector3());
+  const read = (v, i) => v.fromBufferAttribute(attributes.position, index.getX(i)).applyMatrix4(mesh.matrixWorld);
+  for (let i = 0; i < index.count; i += 3) {
+    read(a, i);
+    read(b, i + 1);
+    read(c, i + 2);
+    n.crossVectors(b.sub(a), c.sub(a));
+    (n.z < 0 ? front : back).push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+  }
+  const face = mesh.geometry.clone().setIndex(front);
+  mesh.geometry = mesh.geometry.clone().setIndex(back);
+  mesh.material = bladePaint.black;
+  mesh.add(new Mesh(face, bladePaint.silver));
+}
 
 export function dress(gltf) {
   const old = [];
@@ -38,5 +65,14 @@ export function dress(gltf) {
     at = hub.getWorldPosition(new Vector3());
   hub.position.copy(hub.parent.worldToLocal(at.setZ(0.615)));
   gltf.scene.updateMatrixWorld(true);
+  // Colors of the simple propeller. install() of the propeller lab puts a detailed one in its place.
+  const blades = [];
+  hub.traverse((o) => o.isMesh && blades.push(o));
+  for (const o of blades) {
+    if (o.material.name === 'Graphite') paintBlade(o);
+    if (o.material.name === 'Porcelain') o.material = bladePaint.white;
+    if (o.material.name === 'Pinstripe') o.material = bladePaint.black;
+    if (o.material.name === 'Flight blue') o.removeFromParent();
+  }
   return gltf;
 }

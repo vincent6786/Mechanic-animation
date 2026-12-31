@@ -1,3 +1,4 @@
+import { placed } from '../aircraft/web/proportions.js';
 export const keys = ['roll', 'pitch', 'yaw', 'flaps', 'trim'];
 export const names = ['Ailerons', 'Elevator', 'Rudder', 'Flaps', 'Pitch trim'];
 export const colors = ['#54dafa', '#ffad66', '#ff86b4', '#ffda62', '#c4a4ff'];
@@ -101,8 +102,16 @@ export function partOf(name) {
   ];
   return rules.find(([r]) => r.test(name))?.[1];
 }
+// Places in this file are written for the first model. put() moves them to the corrected aircraft.
+const fixed = /^(Idler|Motor|Flap rod|Pushrod)/; // these stay with the wing
+const put = (p, stay) => placed(p, stay ? 1 : 'span');
+const moved = ([name, ...p]) => [name, ...put(p, fixed.test(name))];
 export const views = ['Aircraft', 'Control path', 'Cockpit', 'Linkage', 'Surface'];
 export function camera(v, i) {
+  const [center, ...rest] = shot(v, i);
+  return [put(center, i === 3 && v === 3), ...rest];
+}
+function shot(v, i) {
   if (v === 0) return [[0, 1, 3.9], [0.21, 1, 0.8], 13.7, 7.8];
   if (v === 1)
     return i === 0 || i === 3
@@ -157,7 +166,7 @@ const close = [
   ],
   [
     ['Tail bellcrank', 0.015, 1.1, 7.335],
-    ['Vertical rod', 0.015, 1.34, 7.46],
+    ['Vertical rod', 0.015, 1.34, 7.527],
   ],
   [
     ['Left cable', -0.083, 1.03, 7.26],
@@ -172,7 +181,8 @@ const close = [
     ['Tab horn', -0.018, 1.9, 7.898],
   ],
 ];
-export function marks(v, i) {
+export const marks = (v, i) => pairs(v, i).map(moved);
+function pairs(v, i) {
   if (v === 0) return stations[i];
   if (v === 1)
     return [

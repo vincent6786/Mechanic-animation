@@ -386,7 +386,7 @@ function calculate(id,v,variant){
  }
  }
 }
-const {Vector,Scene,Group,Camera,Control,Renderer,Light,Loader,decoder,unpack,aces,finish,studio,forcedLook,Look}=flightKit
+const {Vector,Scene,Group,Camera,Control,Renderer,Light,Loader,decoder,unpack,aces,finish,studio,forcedLook,Look,fit}=flightKit
 const canvas=$('plane'),stage=$('viewport'),scene=new Scene(),cam=new Camera(30,1,.1,200),pivot=new Group()
 const vec=(x=0,y=0,z=0)=>new Vector(x,y,z)
 let breakdown=false
@@ -534,7 +534,7 @@ function sideForces(){
   const more=a*s>0,L=s<0?q.liftL:q.liftR
   vector(pos(3.6*s,1,2.75),pos(3.6*s,1+1.66*L,2.75),green,!a||!q.dihedral?(s<0?'Lift':''):more?'More lift':'Less lift')
  }
- if(q.fin&&a)bodyArrow(0,1.85,7.3,-slip*3,0,0,gold,'Fin force')
+ if(q.fin&&a)bodyArrow(0,1.85,7.585,-slip*3,0,0,gold,'Fin force')
  if(q.dihedral&&a)arc(t=>{let r=.55+t*2;if(turn<0)r=Math.PI-r;return body(Math.cos(r)*2.1,1.12+Math.sin(r)*2.1,.9)},lilac,'Rolls '+(a>0?'left':'right'))
  if(q.fin&&a)arc(t=>{const r=(t-.5)*.95*turn;return body(Math.sin(r)*4.2,.9,2.8-Math.cos(r)*4.2)},white,'Nose '+(a>0?'right':'left'))
 }
@@ -547,15 +547,15 @@ function drawMotion(){
   if(wake&&air)for(let j=0;j<4;j++){
    const pts=seq(104,t=>{
     let a=-clock*2-t*8+j*Math.PI*.5
-    return body(Math.cos(a)*(.87+.08*t),1.12+Math.sin(a)*(.87+.08*t),.26+t*7.32)
+    return body(Math.cos(a)*(.87+.08*t),1.15+Math.sin(a)*(.87+.08*t),.6+t*7.27)
    })
    stream(fg,pts,green,.69,1.3,1.8,j*9)
   }
   if(forces){
-   if(variant===0||variant===1)for(let s of [-1,1])if(q.throttle)bodyArrow(.69*s,1.12,.27,0,0,-1.85*(q.throttle-s*pf*.52),gold,variant===0?'':s===1?'Descending':'Ascending',s*43)
-   if(torque)arc(t=>{let a=-.9+t*3.45;return body(Math.cos(a)*1.34,1.12+Math.sin(a)*1.34,.7)},lilac,'Roll L')
-   if(wake)bodyArrow(-.1,1.67,7.3,-wake*2.75,0,0,green,'Tail right')
-   if(gyro)bodyArrow(0,1.34,.2,gyro*2.6,0,0,cyan,'Gyro '+dir(gyro))
+   if(variant===0||variant===1)for(let s of [-1,1])if(q.throttle)bodyArrow(.69*s,1.15,.61,0,0,-1.85*(q.throttle-s*pf*.52),gold,variant===0?'':s===1?'Descending':'Ascending',s*43)
+   if(torque)arc(t=>{let a=-.9+t*3.45;return body(Math.cos(a)*1.34,1.15+Math.sin(a)*1.34,1)},lilac,'Roll L')
+   if(wake)bodyArrow(-.1,1.67,7.585,-wake*2.75,0,0,green,'Tail right')
+   if(gyro)bodyArrow(0,1.34,.54,gyro*2.6,0,0,cyan,'Gyro '+dir(gyro))
   }
   return
  }
@@ -583,14 +583,14 @@ function drawMotion(){
    vector(pos(0,1,z),pos(0,1,z).add(vec(0,-1.64,0)),red,q.balance)
    marker();return
   }
-  bodyArrow(0,1,7.55,0,-q.tail*14,0,gold,'Tail load')
+  bodyArrow(0,1,7.6,0,-q.tail*14,0,gold,'Tail load')
   vector(pos(0,1,2.94),pos(0,1,2.94).add(vec(0,1.64*(1+q.tail),0)),green,'Lift')
   vector(pos(0,1,z),pos(0,1,z).add(vec(0,-1.64,0)),white,'Weight')
   if(labels){
-   const pt1=body(0,2.28,z),pt2=body(0,2.28,7.55)
+   const pt1=body(0,2.28,z),pt2=body(0,2.28,7.6)
    path(fg,[pt1,pt2],gold,1.2,.75,[5,4])
    for(let pt of [pt1,pt2])path(fg,[[pt[0],pt[1]-4],[pt[0],pt[1]+4]],gold,1.8)
-   tag(body(0,2.28,(z+7.55)/2),'Tail arm',gold)
+   tag(body(0,2.28,(z+7.6)/2),'Tail arm',gold)
   }
   if(q.moment)arc(t=>{let a=(-.55+t*(.39+Math.abs(q.moment)*1.05))*Math.sign(q.moment);return body(0,1+Math.sin(a)*1.75,z-Math.cos(a)*1.75)},cyan,'Restore')
   marker()
@@ -621,8 +621,8 @@ function drawMotion(){
     bodyArrow(x,1,3.44,0,0,d,gold,'Drag')
    }
   }
-  if(id==='yaw'&&Math.abs(q.imb)>1e-6)bodyArrow(0,1.1,.15,q.imb*2,0,0,gold,'Yaw '+dir(q.imb))
-  if(id==='yaw'&&q.rudder)bodyArrow(0,1.57,7.4,-2*q.rudder,0,0,cyan,'Rudder')
+  if(id==='yaw'&&Math.abs(q.imb)>1e-6)bodyArrow(0,1.13,.32,q.imb*2,0,0,gold,'Yaw '+dir(q.imb))
+  if(id==='yaw'&&q.rudder)bodyArrow(0,1.57,7.685,-2*q.rudder,0,0,cyan,'Rudder')
   if(id==='flow'||id==='ground')vector(vec(),vec(0,-1.7,0),gold,'Weight')
   if(id==='ground')vector(vec(0,.58,0),vec(0,.58,2.8*q.ge/q.rate**2),lilac,'Induced drag')
  }
@@ -668,7 +668,7 @@ function resize(){
 const finMeshes=[]
 async function loadPlane(){
  let asset=unpack('%%AIRCRAFT%%')
- model=(await new Loader().setMeshoptDecoder(decoder).parseAsync(asset.buffer,'')).scene
+ model=fit(await new Loader().setMeshoptDecoder(decoder).parseAsync(asset.buffer,''))
  model.position.set(0,-1,-2.8);pivot.add(model);scene.add(pivot)
  for(let name of ['Aileron_L','Aileron_R','Rudder','Elevator','Propeller_hub'])surfaces[name]=model.getObjectByName(name)
  let gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})

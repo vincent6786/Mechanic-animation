@@ -2,7 +2,7 @@
 // whole aircraft. mm, +x right, +y up, +z aft. Wheels, wing and dihedral are the reference. They stay.
 // Against them the first model had its nose, cabin and tail about 0.3 m too far forward, a canopy 0.2 m
 // too long and a belly 0.15 m too deep. Measured to about 5 cm, so these are shapes for study only.
-import { Matrix4, Vector3, BufferAttribute } from 'three';
+import { Matrix4, Vector3, Quaternion, Box3, BufferAttribute, VectorKeyframeTrack, QuaternionKeyframeTrack } from 'three';
 
 const clamp = (t) => Math.min(1, Math.max(0, t));
 const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
@@ -119,8 +119,9 @@ export const station = (z) => z + (z < FIREWALL ? nose.z : z > 3650 ? 285 : shif
 // One point of the first model in the corrected aircraft. hold 0: part of the fuselage. hold 1: part
 // of wing or gear, unchanged. 'span': lines and rods that lead from the fuselage into the wing.
 // 'duct': as 'span', and the cooling and engine air inlets meet the openings of the corrected cowl.
-// 'nose': moves as one with the engine, also behind the firewall.
+// 'nose': moves as one with the engine, also behind the firewall. [dx, dy, dz]: moves as one.
 export function place(x, y, z, hold = 0) {
+  if (Array.isArray(hold)) return [x + hold[0], y + hold[1], z + hold[2]];
   if (hold === 1) return [x, y, z];
   if (hold === 'duct') return inlet(...place(x, y, z, 'span'));
   if (hold === 'nose') return [x, y + nose.y, z + nose.z];
@@ -164,14 +165,38 @@ function inlet(x, y, z) {
 // The same in metres.
 export const placed = (p, hold) => place(p[0] * 1000, p[1] * 1000, p[2] * 1000, hold).map((v) => v / 1000);
 
-function holdOf(o) {
+// Push rods and cables. Each one is a shaft from the node's origin to its local point (0, 1, 0), and its
+// two ends sit in these parts. An end without a part is held by a guide in the fuselage.
+const pedals = (s) => ['Pedal_arm_L_' + s, 'Pedal_arm_R_' + s];
+const joints = {
+  Lateral_crosslink: [['Stick_output_-1'], ['Stick_output_1']],
+  Elevator_pushrod_1: [['Pitch_lever'], ['Pitch_relay']],
+  Elevator_pushrod_2: [['Pitch_relay'], ['Pitch_tail_crank']],
+  Elevator_pushrod_3: [['Pitch_tail_crank'], ['Elevator_horn']],
+};
+for (const s of 'LR') {
+  joints['Aileron_span_' + s] = [['Aileron_drive'], ['Aileron_crank_' + s]];
+  joints['Pedal_tie_' + s] = [pedals(s), pedals(s)];
+  joints['Cable_forward_' + s] = [[...pedals('L'), ...pedals('R')], null];
+  joints['Cable_aft_' + s] = [null, ['Rudder_quadrant']];
+}
+// Levers keep their shape and move as one with their pivot.
+const levers = /^(Stick_output|Roll_mixer|Elevator_crossbar|Elevator_horn|Pitch_(lever|relay|tail_crank)|Rudder_quadrant)/;
+
+export function holdOf(o) {
   while (o && !o.userData.layer) o = o.parent;
   if (!o) return 0;
   const n = parseInt(o.userData.layer);
   if ([13, 14, 22, 23].includes(n)) return 1;
+  if (/^Flap_command_wire/.test(o.name)) return 'aft';
   if ((n === 16 || n === 20) && /^(Aileron|Flap)/.test(o.name)) return 1;
   if (n === 21 && /^Spar/.test(o.name)) return 1;
+  if (n === 20 && /^Actuator_drive/.test(o.name)) return 1;
   if (n === 20 && /^Roll_torque/.test(o.name)) return 'aft';
+  if (n === 20 && levers.test(o.name)) {
+    const p = o.getWorldPosition(new Vector3()).multiplyScalar(1000).toArray();
+    return place(...p, 'span').map((v, i) => v - p[i]);
+  }
   if (n === 20 || n === 25) return 'span';
   return 0;
 }
@@ -187,8 +212,14 @@ export function reshape(gltf, rule = holdOf) {
   root.updateMatrixWorld(true);
   root.traverse((o) => old.set(o, { world: o.matrixWorld.clone(), hold: rule(o) }));
   const move = (hold) => v.set(...place(v.x * 1000, v.y * 1000, v.z * 1000, hold)).multiplyScalar(0.001);
+  const rods = rule === holdOf ? linkage(gltf, old) : new Map();
   const seen = new Set();
   const visit = (o) => {
+    if (rods.has(o)) {
+      rods.get(o)(o);
+      o.updateMatrixWorld(true);
+      return;
+    }
     const { world, hold } = old.get(o);
     if (o !== root) {
       v.setFromMatrixPosition(world);
@@ -220,7 +251,7 @@ export function reshape(gltf, rule = holdOf) {
     for (const track of clip.tracks) {
       if (!track.name.endsWith('.position')) continue;
       const o = root.getObjectByName(track.name.slice(0, -9));
-      if (!o) continue;
+      if (!o || rods.has(o)) continue;
       const { hold } = old.get(o),
         parent = old.get(o.parent).world;
       inverse.copy(o.parent.matrixWorld).invert();
@@ -232,4 +263,90 @@ export function reshape(gltf, rule = holdOf) {
     }
   root.updateMatrixWorld(true);
   return gltf;
+}
+
+// The rods between the moved levers. Their ends stay in the same holes, so length and direction are
+// worked out again for every key of the motion. Returns, for each rod, the function that sets it at rest.
+function linkage(gltf, old) {
+  const root = gltf.scene,
+    clip = gltf.animations?.[0],
+    rods = new Map(),
+    Y = new Vector3(0, 1, 0);
+  const samplers = (o) =>
+    Object.fromEntries(
+      ['position', 'quaternion', 'scale'].map((k) => {
+        const track = clip?.tracks.find((t) => t.name === o.name + '.' + k);
+        return [k, track && { track, at: track.createInterpolant() }];
+      }),
+    );
+  // World matrix of a direct child of the scene, at time t of the clip or at rest.
+  const pose = (o, how, t) => {
+    const p = o.position.clone(),
+      q = o.quaternion.clone(),
+      s = o.scale.clone();
+    if (t !== undefined) for (const [k, to] of [['position', p], ['quaternion', q], ['scale', s]]) if (how[k]) to.fromArray(how[k].at.evaluate(t));
+    return new Matrix4().compose(p, q.normalize(), s);
+  };
+  const moved = (p, hold) => new Vector3(...placed(p.toArray(), hold));
+  for (const [name, ends] of Object.entries(joints)) {
+    const rod = root.getObjectByName(name);
+    if (!rod) continue;
+    const world = old.get(rod).world,
+      own = samplers(rod);
+    const held = ends.map((names, i) => {
+      const end = new Vector3(0, i, 0).applyMatrix4(world);
+      if (!names) return { fixed: moved(end, 'span') };
+      const near = (o) => o.position.distanceTo(end),
+        part = names.map((n) => root.getObjectByName(n)).sort((a, b) => near(a) - near(b))[0],
+        { world: from, hold } = old.get(part),
+        shift = moved(part.position, hold).sub(part.position);
+      // The hole in the lever, measured from its pivot.
+      const hole = moved(end, hold).sub(shift).applyMatrix4(from.clone().invert());
+      return { part, shift, hole, how: samplers(part) };
+    });
+    const at = (t) => {
+      const [a, b] = held.map((e) => e.fixed ?? e.hole.clone().applyMatrix4(pose(e.part, e.how, t)).add(e.shift)),
+        was = pose(rod, own, t),
+        q = new Quaternion().setFromRotationMatrix(was.extractRotation(was)),
+        length = a.distanceTo(b);
+      // Turned by the least angle, so the fork ends keep their roll.
+      q.premultiply(new Quaternion().setFromUnitVectors(Y.clone().applyQuaternion(q), b.clone().sub(a).divideScalar(length)));
+      return { a, q, length };
+    };
+    const rest = at();
+    const { x, z } = rod.scale;
+    rods.set(rod, (o) => {
+      o.position.copy(rest.a);
+      o.quaternion.copy(rest.q);
+      o.scale.set(x, rest.length, z);
+    });
+    if (!clip) continue;
+    const used = [own, ...held.map((e) => e.how ?? {})].flatMap((h) => Object.values(h)).filter(Boolean),
+      times = [...new Set(used.flatMap(({ track }) => [...track.times]))].sort((a, b) => a - b);
+    if (!times.length) continue;
+    const keys = times.map(at);
+    clip.tracks = clip.tracks.filter((t) => t.name.split('.')[0] !== name);
+    clip.tracks.push(
+      new VectorKeyframeTrack(name + '.position', times, keys.flatMap((k) => k.a.toArray())),
+      new QuaternionKeyframeTrack(name + '.quaternion', times, keys.flatMap((k) => k.q.toArray())),
+      new VectorKeyframeTrack(name + '.scale', times, keys.flatMap((k) => [x, k.length, z])),
+    );
+  }
+  // The rollers of the long elevator rod stay on that rod.
+  const long = root.getObjectByName('Elevator_pushrod_2');
+  if (rods.has(long)) {
+    const [a, b] = [0, 1].map((i) => new Vector3(0, i, 0).applyMatrix4(old.get(long).world));
+    const now = long.clone(false);
+    rods.get(long)(now);
+    now.updateMatrix();
+    root.traverse((o) => {
+      if (!/^Elevator_guide/.test(o.name)) return;
+      // Static brackets are modeled in place, so the station comes from their shape.
+      const box = new Box3().setFromObject(o),
+        k = ((box.min.z + box.max.z) / 2 - a.z) / (b.z - a.z);
+      const by = new Vector3(0, k, 0).applyMatrix4(now.matrix).sub(a.clone().lerp(b, k)).multiplyScalar(1000).toArray();
+      o.traverse((c) => (old.get(c).hold = by));
+    });
+  }
+  return rods;
 }

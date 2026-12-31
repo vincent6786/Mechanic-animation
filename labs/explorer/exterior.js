@@ -698,19 +698,20 @@ function empennage(make, m) {
   bullet.scale.set(84, 50, 300)
   const lamp = mesh(r, new T.SphereGeometry(1, 20, 12), m.edge, 0, 1090, 8172)
   lamp.scale.set(15, 20, 20)
-  // Ventral bumper.
+  // Ventral bumper. It belongs to the hull, not to the fin.
+  const keel = make('Composite_shell', 'bumper')
   const low = spline([[6700, 842, 0], [6800, 760, 14], [6900, 716, 20], [7200, 704, 22], [7540, 690, 22]])
   for (const s of [-1, 1])
-    sheet(g, m.white, 30, 8, (u, v) => {
+    sheet(keel, m.white, 30, 8, (u, v) => {
       const z = lerp(6700, 7540, u),
         [y, h] = low(z)
       return V(s * h * sqrt(1 - (1 - v) ** 4), lerp(y, section(z)[3] + 12, v), z)
     })
-  sheet(g, m.white, 2, 8, (u, v) => {
+  sheet(keel, m.white, 2, 8, (u, v) => {
     const [y, h] = low(7540)
     return V((2 * u - 1) * h * sqrt(1 - (1 - v) ** 4), lerp(y, section(7540)[3] + 12, v), 7540)
   })
-  rod(g, m.metal, [0, 700, 7300], [0, 686, 7530], 6, null, 10)
+  rod(keel, m.metal, [0, 700, 7300], [0, 686, 7530], 6, null, 10)
 }
 
 // Slim white covers over the flap and aileron hinge arms.
@@ -1002,6 +1003,7 @@ const fittings = {
   oilDoor: 'Oil filler access panel',
   exhaust: 'Exhaust tailpipe',
   tip: 'Wingtip and position light',
+  bumper: 'Ventral fin',
 }
 export function exterior(body, anchors, soft = false) {
   const m = finishes(soft),
@@ -1043,7 +1045,7 @@ export function exterior(body, anchors, soft = false) {
     pack(g)
     g.scale.setScalar(0.001)
     node.attach(g)
-    if (!anchors[g.userData.id] && g.userData.id !== 'exhaust') anchors[g.userData.id] = g
+    if (!anchors[g.userData.id] && !['exhaust', 'bumper'].includes(g.userData.id)) anchors[g.userData.id] = g
   }
   return (flags) => {
     for (const [group, key, value] of options) group.visible = flags[key] === value
