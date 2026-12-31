@@ -290,7 +290,7 @@ function seat(g, z, a, x = 0) {
 }
 // Antennas of a DA40 with the G1000. Places measured in photos of the real aircraft, names from the
 // manufacturer's equipment list. The NAV antenna sits inside the stabilizer, the ELT antenna inside the fuselage.
-function antennas(make, m) {
+function antennas(make, m, body) {
   // Two GPS antennas side by side on the fixed arch between canopy and rear door.
   const gps = make('Composite_shell', 'gps')
   for (const x of [-43, 43]) {
@@ -356,7 +356,8 @@ function antennas(make, m) {
     return V(25 * w * cos(q), -3 + 41 * pow(sin(pi * u), 0.5) * pow(sin(q), 0.7), lerp(-115, 115, u))
   })
   for (const z of [-62, 62]) cyl(boat, m.bolt, 0, 32.6, z, 4, 3, 'y', null, 14)
-  // The ELT antenna lies under the top skin, ahead of the COM 1 whip.
+  // The ELT antenna lies under the top skin, ahead of the COM 1 whip. Some pages load a file without it.
+  if (!body.getObjectByName('ELT_antenna')) return
   const elt = make('ELT_antenna', 'elt')
   cyl(elt, m.dark, ...skin(3990, 0, -46).toArray(), 13, 26, 'y')
   bead(elt, m.dark, 4.2, 24, (u) => skin(lerp(3990, 4395, u), 0, -34))
@@ -1360,11 +1361,32 @@ function trimWings(body) {
       if (kept.length < ix.count) o.geometry.setIndex(kept)
     })
 }
-// Spars and ribs end just inside the skin.
-function tuckRibs(body) {
+// Spars, ribs and frames end just inside the skin.
+function tuck(body) {
+  // Gap in mm. It is larger in the wing, whose skin is a little flatter between its corner points.
   const v = V(),
-    gap = 6 // mm
-  for (const name of ['Spars_ribs_L', 'Spars_ribs_R'])
+    gap = 6,
+    deep = 14
+  const wing = () => {
+    const a = abs(v.x),
+      f = clamp((v.z - 2110 - (a - 435) * 0.01746) / (1280 - max0(a - 3210) * 0.211))
+    v.y = Math.max(Math.min(v.y, outer(v.x, Math.max(f, 0.004), 1).y - deep), outer(v.x, Math.max(f, 0.004), -1).y + deep)
+  }
+  const hull = () => {
+    const [w, belt, top, base] = section(v.z),
+      up = v.y > belt,
+      h = up ? top - belt : belt - base,
+      k = fullness(v.z, up),
+      out = pow(pow(abs(v.x) / w, 2 / k) + pow(abs(v.y - belt) / h, 2 / k), k / 2)
+    const shrink = Math.min(1, (1 - gap / Math.min(w, h)) / out)
+    v.x *= shrink
+    v.y = belt + (v.y - belt) * shrink
+  }
+  for (const [name, fit] of [
+    ['Spars_ribs_L', wing],
+    ['Spars_ribs_R', wing],
+    ['Cabin_frames', hull],
+  ])
     body.getObjectByName(name)?.traverse((o) => {
       if (!o.isMesh) return
       const back = o.matrixWorld.clone().invert()
@@ -1372,11 +1394,9 @@ function tuckRibs(body) {
       const { position } = o.geometry.attributes
       for (let i = 0; i < position.count; i++) {
         v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).multiplyScalar(1000)
-        const a = abs(v.x),
-          f = clamp((v.z - 2110 - (a - 435) * 0.01746) / (1280 - max0(a - 3210) * 0.211), 0.004, 1)
-        const y = Math.max(Math.min(v.y, outer(v.x, f, 1).y - gap), outer(v.x, f, -1).y + gap)
-        if (y === v.y) continue
-        v.y = y
+        const { x, y } = v
+        fit()
+        if (v.x === x && v.y === y) continue
         v.multiplyScalar(0.001).applyMatrix4(back)
         position.setXYZ(i, ...v.toArray())
       }
@@ -1819,7 +1839,7 @@ export function exterior(body, anchors, soft = false, lamps = true) {
     if (['Flight blue', 'Lagoon', 'Pinstripe'].includes(o.material?.name)) o.material = m.white
   })
   trimWings(body)
-  tuckRibs(body)
+  tuck(body)
   body.getObjectByName('Flap_switch')?.traverse((o) => {
     if (o.isMesh) o.material = o.material.name === 'Aluminum' ? m.trim : m.dark
   })
@@ -1846,7 +1866,7 @@ export function exterior(body, anchors, soft = false, lamps = true) {
   glareshield(make, m)
   instruments(make, m)
   centerConsole(make, m)
-  antennas(make, m)
+  antennas(make, m, body)
   empennage(make, m)
   cowling(make, m)
   stub(make, body, m)

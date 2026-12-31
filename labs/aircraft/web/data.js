@@ -145,7 +145,15 @@ export const partText = {
   'Gascolator drain': 'Lowest point of the fuel system. Drain it before flight.',
   'Oil filler access panel': 'Open it to read the dipstick before flight.',
   'Exhaust tailpipe': 'The exhaust gas of all four cylinders leaves here, behind the chin of the cowling. Hot after flight.',
-  'Wingtip and position light': 'Low swept tip with the position and anti-collision lights at its rear end.',
+  'Wingtip light unit':
+    'Three lights in one: red (left) or green (right) in front, the strobe in the middle, the white tail light at the rear. There is no light on the tail.',
+  'Landing and taxi lights': 'Two lamps side by side behind one window in the leading edge of the left wing.',
+  'GPS antennas': 'One for each GPS receiver. The receivers are in the two GIA units behind the baggage frame.',
+  'COM 1 antenna': 'Belongs to the radio in GIA 1. It still works with the ESS BUS switch ON.',
+  'COM 2 antenna': 'Belongs to the radio in GIA 2. Check that nobody has bent it further.',
+  'Transponder and DME antennas': 'One blade serves the transponder, the other the optional DME. The aircraft records show which is which.',
+  'Marker beacon antenna': 'Receives the marker beacons of an ILS for the audio panel.',
+  'ELT antenna': 'Lies inside the fuselage. The glass fiber shell lets its signal through.',
   'Stall warning opening': 'Air sucked through this hole sounds the stall warning horn.',
   'Electric flap actuator': 'Under the left rear seat. Its spindle moves a lever that drives both flaps. It has its own circuit breaker.',
   'Flap torsion tube': 'Joins the two flaps. They always move together.',
@@ -154,7 +162,13 @@ export const partText = {
   'Flap micro switches': 'Five switches. They stop the motor at UP, T/O and LDG.',
 };
 export const labels = {
+  // The first ones win where two labels would cover each other.
   exterior: [
+    ['Wingtip lights', 'Exterior_tip_R', 5.98, 1.36, 2.72],
+    ['Landing light', 'Exterior_lamps', -4.55, 1.04, 2.2],
+    ['GPS', 'Exterior_gps', 0, 1.77, 2.972],
+    ['COM 1', 'Exterior_com1', 0, 1.75, 4.86],
+    ['COM 2', 'Exterior_com2', 0, 0.45, 4.5],
     ['Propeller', 'Spinner', 0, 1.2, 0.4],
     ['Canopy', 'Forward_canopy', 0, 1.7, 2.35],
     ['Left aileron', 'Aileron_L', -4.55, 1, 3.19],

@@ -212,7 +212,7 @@ function visible(o) {
   const l = parseInt(o.userData.layer),
     k = pathway(o);
   if (o.name === 'Lycoming_IO_360_M1A') return ['engine', 'cutaway'].includes(mode);
-  // The ELT whip stays with its transmitter when the skin is cut away.
+  // The ELT antenna inside the fuselage stays with its transmitter when the skin is cut away.
   if (o.name === 'ELT_antenna' && mode === 'cutaway') return filters.cutaway !== 'fuel' && !focus;
   if (mode === 'exterior') return l >= 10 && ![20, 21, 25].includes(l);
   if (mode === 'gear') return l === 22 || (l === 23 && filters.gear === 'covered');

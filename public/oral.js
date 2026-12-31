@@ -592,6 +592,17 @@ window.oral=[
   points:['The engine data unit or its connection has failed, not the engine','Set the power by lever position, sound and airspeed','Take the fuel flow from the tables of the flight manual','Watch everything else, and land where you can have it checked'],
   see:['architecture/eis','Find the unit that collects all engine values.'],
   from:[SCHOOL,'p.45']}]},
+{id:'antennas',kind:'explain',about:'aircraft',title:'The antennas on the walk-around',parts:[
+ {ask:'Point at every antenna. What does each one serve?',
+  points:['Roof: two domes, one for each GPS receiver','Upper rear fuselage: the white whip of COM 1','Under the rear fuselage: the bent whip of COM 2','Belly: blades for the transponder and the optional DME, and a small one for the marker beacons','Not visible: NAV and glideslope inside the horizontal stabilizer, the ELT antenna inside the rear fuselage'],
+  why:'Carbon and metal block radio waves, glass fiber does not. That is why some antennas can hide inside the structure.',
+  care:'Equipment differs. Look in the aircraft records whether a DME is fitted and which blade belongs to it.',
+  see:['aircraft/exterior','Show the labels with the tag symbol. Then select GPS, COM 1 and COM 2.'],
+  from:[SCHOOL,'p.73 and 75']},
+ {ask:'You switch ESS BUS ON. Which of these antennas still has a working radio?',
+  points:['COM 1, NAV 1 and GPS 1: they are part of GIA 1 on the essential bus','The transponder too. After an alternator failure you pull its breaker to save the battery','Lost with GIA 2: COM 2, NAV 2 and GPS 2','The audio panel has no power either. COM 1 goes straight to the headset of the pilot'],
+  see:['electrical/loads','Choose *ESS only* and find GIA 1 and GIA 2.'],
+  from:[SCHOOL,'p.28 to 29 and 37']}]},
 {id:'altimeter',kind:'explain',about:'pitot',title:'The standby altimeter',parts:[
  {ask:'How does it work without any power?',
   points:['Sealed metal capsules sit in a closed case','The static line brings the outside pressure into the case','As you climb, the pressure falls and the capsules expand','Levers and gears turn this small movement into the pointer'],
