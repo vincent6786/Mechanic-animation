@@ -936,7 +936,8 @@ const parts={
   const context=await browser.newContext(['phone','app'].includes(n)?{viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:n==='app'?'allow':'block'}:{serviceWorkers:'block',viewport:{width:1440,height:900},reducedMotion:n==='calm'?'reduce':'no-preference'})
   const p=await context.newPage(),errors=[]
   p.setDefaultTimeout(20000)
-  p.on('pageerror',e=>errors.push(e.message))
+  // The block of service workers is a script of Playwright. In a sandboxed frame it raises this error, on any page.
+  p.on('pageerror',e=>n==='sandbox'&&/^Failed to read the 'serviceWorker' property/.test(e.message)||errors.push(e.message))
   p.on('response',r=>{if(r.status()>399&&!r.url().includes('favicon'))errors.push(r.status()+' '+r.url())})
   if(n!=='calm')await context.addInitScript(()=>{if(parent===window&&!localStorage.getItem('da40:toured'))localStorage.setItem('da40:toured','1')})
   await p.goto(base)

@@ -1164,7 +1164,8 @@ $('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(h
 // themselves after the first visit, the labs when they are opened or when the reader saves all of them.
 const BOX='da40',ROOM=120
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
-const canKeep=location.protocol.startsWith('http')&&'serviceWorker' in navigator&&'caches' in window
+// Where the browser forbids storage, for example in a sandboxed frame, even the question raises an error.
+const canKeep=(()=>{try{return location.protocol.startsWith('http')&&!!navigator.serviceWorker&&!!window.caches}catch{return false}})()
 const films=['controls','electrical','ignition','propeller'].map(id=>'films/'+byId(id).file+'.mp4')
 const shell=['index.html','app.js','site.css','numbers.js','oral.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
  'images/map/aircraft.webp',...map.map(m=>'images/map/'+m.id+'.webp'),...new Set(systems.map(s=>'images/'+s.img)),
@@ -1199,7 +1200,7 @@ async function appPage(){
  if(page!=='app')return
  $('keptText').textContent=keepError||(saving?'Saving '+done.length+' of '+packs.length+'. Leave the app open and connected.':
   all?'Everything is on this device. Changes to the site arrive by themselves when you are connected.':
-  'Hangar, Flight, Oral and Numbers always work. A lab works after you have opened it once, or save them all now. They need about '+ROOM+' MB, so use Wi-Fi.')
+  'Hangar, Flight, Oral and Numbers always work. A lab works after you have opened it once, or save them all now. They take about '+ROOM+' MB of space, so use Wi-Fi.')
  $('keepAll').hidden=saving||all
  $('keepAll').textContent=done.length?'Save the other '+(packs.length-done.length):'Save all labs'
  $('keepNone').hidden=saving||!done.length

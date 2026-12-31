@@ -24,6 +24,8 @@
   --warn: #ffc271;
   --font: Inter, system-ui, sans-serif;
   --mono: Plex, monospace;
+  /* The notch and the line at the bottom of a phone screen */
+  --edge: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
 html,
 body {
@@ -34,6 +36,7 @@ body {
 body {
   background: var(--bg);
   color: #f0f6fa;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
   font: 14px/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
 }
@@ -162,7 +165,7 @@ header {
   color: #bcd1dc;
 }
 main {
-  height: calc(100dvh - 62px);
+  height: calc(100dvh - 62px - var(--edge));
   display: grid;
   grid-template-columns: 94px minmax(0, 1fr) clamp(312px, 24vw, 382px);
   grid-template-rows: minmax(0, 1fr);
@@ -1004,7 +1007,7 @@ body.wide main {
     padding: 0;
   }
   main {
-    height: calc(100dvh - 49px);
+    height: calc(100dvh - 49px - var(--edge));
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 55px minmax(0, 1.55fr) minmax(0, 1fr);
   }
@@ -1120,7 +1123,7 @@ body.wide main {
     height: 44px;
   }
   main {
-    height: calc(100dvh - 44px);
+    height: calc(100dvh - 44px - var(--edge));
     grid-template-columns: 64px minmax(0, 1fr) 251px;
     grid-template-rows: minmax(0, 1fr);
   }
@@ -1165,5 +1168,11 @@ body.wide main {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+/* A smaller field makes the iPhone zoom in when it gets the focus. */
+@media (pointer: coarse) {
+  #query {
+    font-size: 16px;
   }
 }
