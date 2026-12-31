@@ -81,9 +81,9 @@ async function run(phase,fallback=false){
    }
    if(!cabin){
      s={...initial};switchMode('inlets')
-     // The aircraft page supplies the cowling. The simpler one of the thermal model stays hidden.
+     // The aircraft page supplies the cowling. The thermal model has none of its own.
      const cowl=airframe.getObjectByName('Exterior_cowl')
-     assert(cowl.visible&&!modelNodes.cowlShell.visible&&modelNodes.shadowL.visible&&modelNodes.shadowR.visible)
+     assert(cowl.visible&&!modelNodes.cowlShell&&modelNodes.shadowL.visible&&modelNodes.shadowR.visible)
      for(const [mouth,route] of [['shadowL','leftIn'],['shadowR','rightIn']]){identify(mouth);assert.equal(pick,route)}
      $('section').onclick();assert(!cowl.visible&&modelNodes.leftIn.visible&&modelNodes.oilDuct.visible)
      $('go-inletL').onclick();assert(modelNodes.leftIn.visible&&!modelNodes.oilDuct.visible&&tracers)

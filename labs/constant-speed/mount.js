@@ -20,12 +20,7 @@ function flywheel(g,M,section){
  for(let i=0;i<12;i++){
    if(section&&i>=7&&i<=10)continue
    const f=group(wheel);f.rotation.x=tau*(i+.5)/12
-   box(f,M.steel,-148,113,0,8,54,7,'flywheel',1.9)
    if(i%2)bolt(f,M,-161,54,0,7,'-x','flywheel','stud')
-   for(const r of [111]){
-     cyl(f,M.dark,-130.9,r,0,8,1,'x','flywheel',24)
-     ring(f,M.gun,-130,r,0,8,.92)
-   }
  }
  return wheel
 }

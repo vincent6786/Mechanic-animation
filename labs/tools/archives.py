@@ -17,7 +17,11 @@ for archive in sorted((here.parent / 'public' / 'models').glob('*.zip')):
     name = archive.stem
     if name in ('DA40-Cabin', 'DA40-Cooling') or wanted and name.removeprefix('DA40-') not in wanted:
         continue
-    blend, glb = here / 'build' / (name + '.blend'), glbs['engine' if name == 'IO-360-M1A' else name]
+    glb = glbs.get('engine' if name == 'IO-360-M1A' else name)
+    blend = here / 'build' / (name + '.blend')
+    if not glb or not blend.exists():
+        print(name, 'has no built model here, kept as it is')
+        continue
     if not wanted:
         with zipfile.ZipFile(archive) as old:
             if old.read(name + '.glb') == glb.read_bytes():

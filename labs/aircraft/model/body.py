@@ -259,11 +259,21 @@ def cowl():
     p.finish()
     p = Part("Firewall_and_mount", MOUNT, "Engine mount")
     p.block(S(0, 1240, 1032), (871, 34, 670), "Steel", 244, 6, "y")
+    # Welded frame: two pads on each side of the firewall and one in the middle, two rubber mounts on each
+    # side of the crankcase. The same points as in the engine compartment.
+    foot = S(0, 1218, 885)
     for s in (-1, 1):
-        for z in (1000, 1234):
-            for target in (802, 1321):
-                p.bar(S(s * 155, 977, z), S(s * 358, 1218, target), 15, "Aluminum", 16)
-            p.tube(S(s * 155, 978, z), "y", 19, 68, "Hose", 18)
+        A, B = S(s * 355, 1218, 1142), S(s * 205, 1218, 850)
+        c, d, e = S(s * 190, 1037, 1240), S(s * 188, 1037, 1016), S(s * 176, 1037, 974)
+        for a, b, r in [(A, c, 12), (A, d, 10), (B, e, 12), (c, d, 10), (e, foot, 10), (B, c, 9)]:
+            p.bar(a, b, r, "Aluminum", 16)
+        for z in (1246, 1004):
+            p.tube(S(s * 151, 1032, z), "y", 38, 62, "Hose", 24)
+            p.tube(S(s * 151, 1032, z), "y", 42, 11, "Aluminum", 24)
+            p.tube(S(s * 151, 1032, z), "y", 12, 116, "Nickel", 6)
+        for pad in (A, B):
+            p.tube(pad, "y", 30, 12, "Aluminum", 24)
+    p.tube(foot, "y", 30, 12, "Aluminum", 24)
     p.finish()
 
 
