@@ -290,7 +290,7 @@ export function exhaust(M,add,trace){
    }
    cyl(down,M.gun,316*s,-185,d,5,17,'x',null,6)
    pipe(down,M.black,[[324*s,-185,d],[346*s,-176,d],[363*s,-134,d+42],[371*s,-83,d+75],[341*s,-80,184],[261*s,-82,236]],2)
-   trace('out'+n,[[276*s,0,d],[316*s,-20,d],[293*s,-84,d],...path,[0,-338,66],[90,-341,89],[94,-387,114],[133,-454,152],[157,-553,195]])
+   trace('out'+n,[[276*s,0,d],[316*s,-20,d],[293*s,-84,d],...path,[0,-338,66],[90,-341,89],[100,-406,140],[98,-446,290],[95,-455,410],[95,-484,540],[95,-572,708],[95,-625,810]])
  }
  cyl(muff,M.hot,0,-338,66,64,333,'x')
  for(const s of [-1,1]){
@@ -298,11 +298,12 @@ export function exhaust(M,add,trace){
    ring(muff,M.nickel,167*s,-338,66,63,3,'x')
    ring(muff,M.copper,176*s,-338,66,24,3,'x')
  }
- const tail=[[87,-365,82],[105,-413,123],[141,-474,164],[157,-547,193]]
- run(muff,M.hot,tail,29)
- const tip=group(muff,157,-547,193)
- tip.quaternion.setFromUnitVectors(V(0,1,0),V(16,-73,29).normalize())
- ring(tip,M.silver,0,0,0,28,1.6,'y');cyl(tip,M.rubber,0,-1,0,27,1,'y')
+ // The tail pipe runs aft below the engine and leaves behind the chin of the lower cowling.
+ const tail=[[87,-365,82],[100,-406,140],[98,-446,290],[95,-455,410],[95,-482,540],[95,-572,708]]
+ run(muff,M.hot,tail,33)
+ const tip=group(muff,95,-572,708)
+ tip.quaternion.setFromUnitVectors(V(0,1,0),V(0,-90,168).normalize())
+ ring(tip,M.silver,0,0,0,32,1.6,'y');cyl(tip,M.rubber,0,-1,0,31,1,'y')
  const sh=group(cover,0,-338,66)
  sleeve(sh,M.silver,-151,151,77,74,'x')
  for(const s of [-1,1]){

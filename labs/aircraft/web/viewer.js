@@ -13,6 +13,9 @@ import curves from '../assets/channels.json';
 import { attach, finish, isSoftware, studio, Look, Streams } from '../../kit/index.js';
 import { parts as engineCatalog } from '../../web/engine.js';
 import { rig, controlTime, timeOf, SECONDS } from './motion.js';
+import { dress } from './dress.js';
+import { placed, reshape } from './proportions.js';
+import { exterior } from '../../explorer/exterior.js';
 import {
   views,
   cameras,
@@ -331,27 +334,26 @@ function movePins() {
     if (allowed) placed.push([x, y]);
   }
 }
-// Include the winglets, blade envelope and tail in every whole-aircraft fit.
+// Include the wingtips, blade envelope and tail in every whole-aircraft fit.
 const extents = [];
 for (const s of [-1, 1]) {
   for (const [x, y, z] of [
-    [5.98, 1.42, 2.4],
-    [5.98, 1.35, 2.94],
-    [5.63, 1.1, 2.18],
-    [5.6, 1, 3.05],
-    [3.2, 0.9, 3.5],
-    [1.62, 1.96, 7.9],
-    [1.62, 1.93, 7.24],
-    [1.51, 0, 2.9],
-    [0.95, 1.12, 0.27],
-    [0.55, 0.53, 1.45],
-    [0.6, 1.78, 2.66],
-    [0, 0.95, 8.01],
-    [0, 1.95, 8.01],
-    [0, 2.07, 0.27],
-    [0, 0.17, 0.27],
+    [6, 1.26, 3.07],
+    [5.8, 1.1, 2.25],
+    [5.67, 1, 3.4],
+    [3.2, 0.9, 3.45],
+    [1.605, 1.96, 8.05],
+    [1.605, 1.93, 7.36],
+    [1.6, 0, 2.9],
+    [0.95, 1.15, 0.615],
+    [0.57, 0.56, 1.75],
+    [0.61, 1.77, 2.8],
+    [0, 0.87, 8.2],
+    [0, 1.94, 8.295],
+    [0, 2.1, 0.615],
+    [0, 0.2, 0.615],
     [0, 0, 1.2],
-    [0, 1.12, 0],
+    [0, 1.15, 0.29],
   ])
     extents.push(V(x * s, y, z));
 }
@@ -881,6 +883,8 @@ const runtime = () => ({
   icon,
   GLTFLoader,
   Vector: T.Vector3,
+  placed,
+  reshape,
   canvas,
   stage,
   scene,
@@ -929,10 +933,12 @@ async function start() {
   const gltf = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
-  root = gltf.scene;
+  root = dress(gltf).scene;
   model = rig(gltf, curves);
-  if(!lesson){
-    setPitch=await install(root);
+  exterior(root, {});
+  setPitch=await install(root);
+  if(lesson)installGear(root,model,curves,()=>({visible:floor.visible,fair:true}));
+  else{
     installGear(root,model,curves,()=>({
       visible:mode==='exterior'||mode==='gear'||(mode==='cutaway'&&filters.cutaway!=='fuel'),
       fair:mode==='exterior'||(mode==='gear'&&filters.gear==='covered')

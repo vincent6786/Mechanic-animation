@@ -13,6 +13,9 @@ import fuelbytes from '../fuel/assets/DA40-Fuel.glb';
 import curves from '../aircraft/assets/channels.json';
 import program from '../fuel/assets/motion.json';
 import { rig } from '../aircraft/web/motion.js';
+import { dress } from '../aircraft/web/dress.js';
+import { placed } from '../aircraft/web/proportions.js';
+import { exterior } from '../explorer/exterior.js';
 import { motion } from '../fuel/web/control.js';
 import { Streams } from '../kit/flow.js';
 import { studio } from '../kit/look.js';
@@ -29,12 +32,12 @@ export const cameras = {
   runners: [[0,-.105,1.355],[.045,-1,.29],1.17,.94],
   aircraft: [[0, 1.06, 3.72], [-0.76, 0.5, -1.05], 12.2, 6.8],
   cutaway: [[0, 1, 3.8], [0.14, 1.3, 0.82], 13.4, 8.6],
-  engine: [[0, 1.12, 0.69], [0.27, 1.4, -0.49], 1.3, 1.08],
-  drive: [[0, 1.12, 0.49], [-0.53, 0.29, -1], 2.18, 2.17],
+  engine: [[0, 1.15, 1.02], [0.27, 1.4, -0.49], 1.3, 1.08],
+  drive: [[0, 1.15, 0.83], [-0.53, 0.29, -1], 2.18, 2.17],
   cylinder: [[-3.1, 0.992, 5.45], [0.01, 0.015, 1], 1.04, 0.89],
   fuel: [[0.021, 0.918, 9], [0.04, 0.12, 1], 2.12, 0.97],
   servo: [[3.05, 0.935, 5.45], [0.074, 0.125, 1], 0.98, 0.72],
-  cockpit: [[0, 1.118, 1.96], [0, 0.38, 1], 1.37, 0.93],
+  cockpit: [[0, 1.15, 2.15], [0, 0.38, 1], 1.42, 1.1],
   controls: [[0, 1, 3.82], [0.01, 1, 0.02], 13.6, 9.4],
   gear: [[0, 0.36, 2.24], [-0.5, 0.43, -1], 4.3, 2.88],
 };
@@ -91,11 +94,12 @@ export async function scene(canvas, onPick) {
     if(owner.userData.route?.startsWith('runner'))runners.push([m,owner.userData.route]);
   });
   world.add(intake);
-  const body = air.scene,
+  const body = dress(air).scene,
     bench = fu.scene,
     airmotion = rig(air, curves),
     pump = motion(bench, program);
   const streams = new Streams(bench, program, look);
+  exterior(body, {});
   const pitch=await install(body);
   const undercarriage = gearModel();
   world.add(body, bench, undercarriage.root);
@@ -144,7 +148,7 @@ export async function scene(canvas, onPick) {
       new T.PlaneGeometry(0.302, 0.192),
       new T.MeshBasicMaterial({ map: tex, toneMapped: false }),
     );
-    display.position.set(side * 0.232, 1.161, 1.836);
+    display.position.set(...placed([side * 0.232, 1.161, 1.836]));
     body.getObjectByName('Instrument_panel').parent.add(display);
     return { c, tex, display };
   });

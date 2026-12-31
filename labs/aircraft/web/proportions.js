@@ -118,8 +118,12 @@ export const station = (z) => z + (z < FIREWALL ? nose.z : z > 3650 ? 285 : shif
 
 // One point of the first model in the corrected aircraft. hold 0: part of the fuselage. hold 1: part
 // of wing or gear, unchanged. 'span': lines and rods that lead from the fuselage into the wing.
+// 'duct': as 'span', and the cooling and engine air inlets meet the openings of the corrected cowl.
+// 'nose': moves as one with the engine, also behind the firewall.
 export function place(x, y, z, hold = 0) {
   if (hold === 1) return [x, y, z];
+  if (hold === 'duct') return inlet(...place(x, y, z, 'span'));
+  if (hold === 'nose') return [x, y + nose.y, z + nose.z];
   if (z <= FIREWALL) return [x, y + nose.y, z + nose.z];
   let k = 1;
   const wing = smooth((z - 1950) / 200) * smooth((3600 - z) / 200);
@@ -142,6 +146,21 @@ export function place(x, y, z, hold = 0) {
   }
   return [x + (a - x) * k, y + (b - y) * k, z + (to - z) * k];
 }
+// Mouths of the two cooling ducts: smaller, higher and drooping outboard. The engine air opening lies
+// further aft in the slanted front of the chin.
+function inlet(x, y, z) {
+  const side = Math.sign(x),
+    a = Math.abs(x),
+    k = smooth((940 - z) / 170) * smooth((a - 165) / 80) * smooth((y - 900) / 100) * smooth((1370 - y) / 90);
+  if (k > 0) {
+    const u = (a - 345) * 0.76,
+      v = (y - 1098) * 0.63,
+      out = 0.891 * u + 0.454 * v;
+    return [side * (a + (336 + out - a) * k), y + (1150 + 0.891 * v - 0.454 * u - y) * k, z + (66 + 0.27 * out) * k];
+  }
+  const c = smooth((95 - a) / 25) * smooth((880 - y) / 40) * smooth((1130 - z) / 130);
+  return [x, y + 105 * c, z + 150 * c];
+}
 // The same in metres.
 export const placed = (p, hold) => place(p[0] * 1000, p[1] * 1000, p[2] * 1000, hold).map((v) => v / 1000);
 
@@ -158,14 +177,15 @@ function holdOf(o) {
 }
 
 // Move nodes, meshes and baked motion of the airframe file to the corrected stations. Call it once,
-// right after loading and before the motion rig is made.
-export function reshape(gltf) {
+// right after loading and before the motion rig is made. Other models in aircraft coordinates, such as
+// the fuel lines or the cabin air ducts, can give their own rule for hold (see place).
+export function reshape(gltf, rule = holdOf) {
   const root = gltf.scene,
     old = new Map(),
     v = new Vector3(),
     inverse = new Matrix4();
   root.updateMatrixWorld(true);
-  root.traverse((o) => old.set(o, { world: o.matrixWorld.clone(), hold: holdOf(o) }));
+  root.traverse((o) => old.set(o, { world: o.matrixWorld.clone(), hold: rule(o) }));
   const move = (hold) => v.set(...place(v.x * 1000, v.y * 1000, v.z * 1000, hold)).multiplyScalar(0.001);
   const seen = new Set();
   const visit = (o) => {
@@ -196,7 +216,7 @@ export function reshape(gltf) {
     for (const child of o.children) visit(child);
   };
   visit(root);
-  for (const clip of gltf.animations)
+  for (const clip of gltf.animations ?? [])
     for (const track of clip.tracks) {
       if (!track.name.endsWith('.position')) continue;
       const o = root.getObjectByName(track.name.slice(0, -9));

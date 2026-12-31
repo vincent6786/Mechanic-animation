@@ -23,6 +23,8 @@ const role=p=>({
  Magneto_L:'magL',Magneto_R:'magR',Oil_filler:'filler',Engine_fuel_pump:'pump'
 })[p.name]??(p.userData.role==='ignition'?p.name.endsWith('top')?'topPlug':'lowerPlug':p.userData.role)
 const aliases={valveBody:'alternate'}
+// The fitted lower cowl covers these.
+const below=['inlet','valveBody','alternate','scat','pipes','muffler','heater','supply','meter','cables']
 const hidden={
  bay:[],cowl:[],core:[],
  fuel:['duct','scat','baffle','loom','cables','cooler','oil','pipes','heater','muffler','power','breather'],
@@ -55,7 +57,8 @@ export async function build($,pick,refresh){
  }
  const load=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer,'')
  for(const make of [fixture,thermal,exhaust,plumbing])make(M,add,overlay.add,act)
- const lid=cowl(M,add)
+ const lid=cowl(add)
+ bodies.wall.scale.y=.8;bodies.wall.position.y=-28 // the measured height of the fuselage here
  for(const [id,p] of Object.entries(bodies))if(!['valveBody','cables'].includes(id))pack(p)
  const aircraft=group(world,0,0,-460);aircraft.rotation.y=pi/2
  aircraft.userData.key='prop';objects.push(aircraft)
@@ -139,7 +142,7 @@ export async function build($,pick,refresh){
  }
  function apply(v,options,reset=true){
    view=v;opt=options
-   const core=view==='core'
+   const core=view==='core',closed=opt.top&&opt.bottom
    for(const [key,g] of Object.entries(bodies)){
      g.visible=!core&&!hidden[v].includes(key)
      if(['frame','mount'].includes(key))g.visible=opt.frame&&!core
@@ -148,14 +151,17 @@ export async function build($,pick,refresh){
      if(key==='lower')g.visible=opt.bottom
      if(key==='door')g.visible=opt.top
      if(key==='heater')g.visible=g.visible&&opt.heater
+     if(opt.bottom&&below.includes(key)||closed&&!['upper','lower','door'].includes(key))g.visible=false
    }
-   lid.rotation.x=opt.door?1.88:0
+   lid.rotation.z=opt.door?-1.9:0
    aircraft.visible=opt.prop
    startGear.visible=!core
    for(const o of engineParts){
      const d=o.userData
      o.visible=visibleIn(o,!core?'assembled':opt.strip?'mechanism':'cutaway')
-     if(d.section&&!core)o.visible=false
+     if(d.section&&!core||opt.bottom&&d.role==='servo')o.visible=false
+     // Through the open oil door only the crankcase and the filler show.
+     if(closed&&(!opt.door||['cover','ignition','flange','belt'].includes(d.role)))o.visible=false
      if(core&&(o.name.startsWith('Cylinder_Full_')||d.role==='cover'||d.role==='head'))o.visible=false
      if(core&&(opt.focus&&d.cylinder&&opt.focus!==d.cylinder||['alternator','belt','starter','servo','governor','ignition','accessories','magnetos','filter','sump','intake','exhaust','flange'].includes(d.role)))o.visible=false
    }
@@ -214,7 +220,7 @@ export async function build($,pick,refresh){
      const pt=p.clone().project(camera)
      const x=(pt.x+1)*w/2,y=(1-pt.y)*h/2
      const ok=flags.labels&&!opt.focus&&allowed.includes(id)&&x>=6&&x<=w-6&&y>20&&y<h-32&&
-       (id!=='prop'||opt.prop)&&(id!=='door'&&id!=='upper'||opt.top)&&(id!=='lower'||opt.bottom)&&(id!=='heater'||opt.heater)
+       (id!=='prop'||opt.prop)&&(id!=='door'&&id!=='upper'||opt.top)&&(id!=='lower'||opt.bottom)&&(id!=='heater'||opt.heater)&&!(opt.bottom&&below.includes(id))
      b.hidden=!ok;path.style.display=ok?'':'none'
      if(!ok)continue
      item.x=x;item.y=y;layout[+(x>w*.5)].push(item)

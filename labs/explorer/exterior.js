@@ -107,13 +107,13 @@ function reflection() {
     depthWrite: false,
   })
 }
-function finishes(soft) {
+export function finishes(soft) {
   const mat = (color, metalness = 0.08, roughness = 0.34, params = {}) =>
     new T.MeshStandardMaterial({ color, roughness, metalness, side: T.DoubleSide, ...params })
   const white = mat(0xf7f8f5, 0.1, 0.24, { name: 'Porcelain' })
   const glass = soft
     ? reflection()
-    : mat(0x395367, 0.39, 0.12, { transparent: true, opacity: 0.43, depthWrite: false })
+    : mat(0x395367, 0.39, 0.12, { name: 'Canopy tint', transparent: true, opacity: 0.43, depthWrite: false })
   return {
     white,
     glass,
@@ -455,9 +455,12 @@ function rearGlass(make, m, s) {
 // drooping cooling inlet, with a soft bulge running aft behind it. The upper cowl reaches back to the
 // canopy, the lower one ends at a slanted joint. Under it a chin deepens aft and ends open. Exhaust
 // and nose leg leave there. The fuel injector air intake is centered below the spinner.
-function cowling(make, m) {
+// apart: the upper cowl goes into a group of its own, so that a page can lift it off. Returns the axis
+// of the oil door.
+export function cowling(make, m, apart = false) {
   const host = 'Split_engine_cowl'
-  const c = make(host, 'cowl')
+  const c = make(host, 'cowl'),
+    top = apart ? make(host, 'upper') : c
   const inlet = { x: 336, y: 1150, a: 74, b: 47, tilt: -27 * rad }
   const FRONT = 866 // where the rounded front turns into the sides
   // Long soft bulge that runs aft from each inlet and ends sharply along the split line.
@@ -481,7 +484,7 @@ function cowling(make, m) {
   }
   for (const s of [-1, 1]) {
     const at = (z, a) => cowl(z, s * a)
-    sheet(c, m.white, 64, 48, (u, v) => {
+    const upper = (u, v) => {
       let a = v * 95 * rad,
         z = 0
       for (let k = 0; k < 8; k++) {
@@ -489,7 +492,29 @@ function cowling(make, m) {
         a = v * split(z) * rad
       }
       return at(z, a)
-    })
+    }
+    if (s < 0) sheet(top, m.white, 64, 48, upper)
+    else {
+      // The skin has an opening under the oil door.
+      const place = (f, t) => {
+        const z = 1385 + f * 86 * sin(t),
+          a = 0.417 + f * 0.185 * cos(t)
+        return [(z - FRONT) / (leading(a) - 4 - FRONT), a / (split(z) * rad)]
+      }
+      const round = Array.from({ length: 73 }, (_, i) => place(0.95, (tau * i) / 72)),
+        [u0, u1] = [Math.min(...round.map((p) => p[0])) - 0.02, Math.max(...round.map((p) => p[0])) + 0.02],
+        [v0, v1] = [Math.min(...round.map((p) => p[1])) - 0.03, Math.max(...round.map((p) => p[1])) + 0.03]
+      for (const [a, b, d, e, n, k] of [[0, u0, 0, 1, 24, 48], [u1, 1, 0, 1, 32, 48], [u0, u1, 0, v0, 12, 14], [u0, u1, v1, 1, 12, 26]])
+        sheet(top, m.white, n, k, (u, v) => upper(lerp(a, b, u), lerp(d, e, v)))
+      sheet(top, m.white, 96, 6, (u, v) => {
+        const [p, q] = place(0.95, tau * u),
+          mid = [(u0 + u1) / 2, (v0 + v1) / 2],
+          x = (p - mid[0]) / ((u1 - u0) / 2),
+          y = (q - mid[1]) / ((v1 - v0) / 2),
+          k = 1 / Math.max(abs(x), abs(y))
+        return upper(lerp(p, mid[0] + (p - mid[0]) * k, v), lerp(q, mid[1] + (q - mid[1]) * k, v))
+      })
+    }
     sheet(c, m.white, 48, 40, (u, v) => {
       let a = 0,
         z = FRONT
@@ -539,16 +564,17 @@ function cowling(make, m) {
     sheet(c, m.black, 100, 2, (u, v) => lip(u, 0.78 * (1 - v), 70))
     // Split line and joint with their quarter-turn fasteners.
     const seam = (z, d) => at(z, split(z) * rad).add(V(s * d, 0, 0))
-    bead(c, m.line, 1.6, 60, (u) => seam(lerp(FRONT + 4, 1955, u), 1))
+    bead(top, m.line, 1.6, 60, (u) => seam(lerp(FRONT + 4, 1955, u), 1))
     const rim = (u, d) => {
       const a = lerp(split(1428) * rad, pi, u)
       return skin(joint(a), s * a, d)
     }
     bead(c, m.line, 1.6, 48, (u) => rim(u, 1))
     const screws = [902, 1002, 1118, 1236, 1425, 1611, 1800, 1932].map((z) => at(z, (split(z) - 1.6) * rad))
+    const above = screws.length
     for (const a of [103, 134]) screws.push(skin(joint(a * rad) - 16, s * a * rad))
-    for (const p of screws) {
-      const k = group(c, ...p.toArray())
+    for (const [i, p] of screws.entries()) {
+      const k = group(i < above ? top : c, ...p.toArray())
       k.rotation.z = atan2(p.y - 1090, abs(p.x) * 1.6) * s
       cyl(k, m.bolt, s * 1.5, 0, 0, 6, 4, 'x', null, 16)
       box(k, m.dark, s * 3.7, 0, 0, 1.5, 1.6, 8)
@@ -609,6 +635,7 @@ function cowling(make, m) {
     const obj = cyl(out, k, ...tip.clone().addScaledVector(axis, d).toArray(), r, 3, 'y')
     obj.quaternion.setFromUnitVectors(V(0, 1, 0), axis)
   }
+  return hinge
 }
 
 // Fin with dorsal root, rudder with its cut-off foot, bumper fin below the boom. Two thin strokes, no
@@ -960,6 +987,22 @@ function drainFitting(g, m, roll) {
   cyl(g, m.metal, 0, -19, 0, 5, 11, 'y', null, 14)
 }
 
+// Names for pages that take a part's name from the model. Other groups go by the part they belong to.
+const fittings = {
+  step: 'Boarding step',
+  walk: 'Wing walk',
+  naca: 'Cabin air inlet',
+  stub: 'Stub-wing air inlet',
+  dv: 'Emergency window',
+  handle: 'Front canopy handle',
+  rearHandle: 'Passenger door handle',
+  drain: 'Tank drain',
+  cap: 'Fuel filler cap',
+  gasDrain: 'Gascolator drain',
+  oilDoor: 'Oil filler access panel',
+  exhaust: 'Exhaust tailpipe',
+  tip: 'Wingtip and position light',
+}
 export function exterior(body, anchors, soft = false) {
   const m = finishes(soft),
     options = [],
@@ -977,9 +1020,10 @@ export function exterior(body, anchors, soft = false) {
   function make(parent, id) {
     const node = body.getObjectByName(parent)
     const g = new T.Group()
-    g.name = 'Exterior_' + id
-    g.userData.id = id
-    g.userData.layer = node.userData.layer
+    g.name = 'Exterior_' + id.replace(/([LR])$/, '_$1')
+    const own = fittings[id.replace(/[LR]$/, '')]
+    g.userData = { ...node.userData, id, role: own || node.userData.role }
+    if (own) delete g.userData.detail
     built.push([node, g])
     return g
   }

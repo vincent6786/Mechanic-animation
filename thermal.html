@@ -208,7 +208,10 @@ function plot(){
  path(history.map((v,i)=>(i?'L':'M')+(289-3*(history.length-1-i))+' '+(66-v*.6)).join(''),warm,2.3)+text(56,15,'Cruise reference',gray,11)
 }
 const modelInfo=ASSET_METADATA
-const vec=([x,y,z])=>new Vector(x,z,-y)
+// Paths, marks and cameras use the coordinates of thermal-model.py. The aircraft page moves them to
+// the measured stations of the fuselage (labs/aircraft/web/proportions.js).
+const holdOf=key=>key==='outlet'?'nose':'duct'
+const vec=([x,y,z],key)=>new Vector(...placed([x,z,-y],holdOf(key)))
 const {parts,flows}=modelInfo
 const modes=()=>cabin?[['model','Cabin','cube'],['valves','Heat','flame'],['vent','Vents','layers'],['muff','Exchanger','cut'],['plan','Diagram','pulse']]:
  [['model','Cooling','cube'],['inlets','Inlets','plane'],['seals','Baffles','layers'],['pipes','Exhaust','flame'],['muff','Exchanger','cut'],['plan','Diagram','pulse']]
@@ -241,7 +244,7 @@ let htmlMarkers=[],motion=[],modelNodes={},targets=[],traceLayer,ink,traceCount=
 // The hook of the aircraft viewer (labs/aircraft/web/viewer.js). null without any 3D model.
 const {
  setIcon,icon:iconMarkup,GLTFLoader,Vector,canvas,stage,scene,camera,renderer,orbit,root:airframe,model,
- software:noGpu,objects,meshData,floor,ray,zoom,caption,finish,Look,Streams,Group,Mesh,BoxGeometry
+ software:noGpu,objects,meshData,floor,ray,zoom,caption,finish,Look,Streams,Group,Mesh,BoxGeometry,placed,reshape
 }=runtime||{}
 // Native WebGL and the software renderer use the same world transforms,
 // indexed triangles, vertex normals, materials, OrbitControls and raycasting.
@@ -393,8 +396,7 @@ function include(key){
  if(mode==='plan')return false
  if(cameraKey==='aft')return key==='aft'
  if(key==='shadowL'||key==='shadowR')return !section&&(mode==='inlets'&&cameraKey==='inlets'||cameraKey==='plane')
- if(key==='cowlShell')return (mode==='inlets'&&cameraKey==='inlets'||cameraKey==='plane')&&!section
- if(key==='induction')return cameraKey==='plane'||mode==='inlets'&&cameraKey==='inlets'
+ if(key==='cowlShell'||key==='induction')return false // The aircraft page draws the cowling.
  if(key==='sealSegment'&&s.baffle)return false
  if(key==='breach')return s.leak&&mode!=='inlets'&&mode!=='vent'&&mode!=='seals'&&mode!=='valves'
  if(key==='block'||key==='rightBlock')return (!cabin||key==='rightBlock')&&['model','seals','inlets'].includes(mode)&&s[key]&&cameraKey!=='core'&&!(key==='block'&&cameraKey==='inletR'||key==='rightBlock'&&cameraKey==='inletL')
@@ -418,10 +420,10 @@ function include(key){
 function showOwner(o){
  const l=parseInt(o.userData.layer)
  if(mode==='plan')return false
- if(l===10)return false
+ if(l===10)return cameraKey==='plane'||mode==='inlets'&&cameraKey==='inlets'&&!section
  if(mode==='inlets'){
    if(section||cameraKey==='core')return false
-   if(l===24)return cameraKey==='inlets'&&['Propeller_hub','Spinner'].includes(o.name)
+   if(l===24)return cameraKey==='inlets'&&/^(Propeller_(hub|rotor)|Spinner|Rear_bulkhead)$/.test(o.name)
    if(cameraKey==='inlets')return false
    if(l===26)return o.name.startsWith('Lycoming')
    return l>=2&&l<=4
@@ -454,7 +456,7 @@ function appearance(){
  viewState=shape
  const full=cameraKey==='plane',aft=cameraKey==='aft'
  for(const object of objects)object.visible=showOwner(object)
- floor.visible=full
+ floor.visible=full;model.apply() // The landing gear shows with the ground.
  for(const [mesh,original] of meshData){
    const {layer:l,owner,color,emission,power}=original,m=mesh.material
    const window=m.name==='Canopy tint'
@@ -473,14 +475,14 @@ function appearance(){
    m.color.copy(color);m.emissive.copy(emission);m.emissiveIntensity=power
    fade(m,alpha)
    mesh.castShadow=!noGpu&&alpha===1
-   if(pick===owner){m.emissive.set('#ffba68');m.emissiveIntensity=.53}
+   if(pick===owner||pick==='cowlShell'&&owner.name==='Exterior_cowl'){m.emissive.set('#ffba68');m.emissiveIntensity=.53}
  }
  for(const [key,node] of Object.entries(modelNodes)){
    node.visible=include(key)
    const shell=['shroud','lid'].includes(key)
    const cut=section&&shell&&!explode
-   if(shell)node.position.z=(key==='shroud'?-1:1)*explode*.212
-   if(key==='breach')node.position.set(0,.002,-.005)
+   if(shell)node.position.z=node.userData.home.z+(key==='shroud'?-1:1)*explode*.212
+   if(key==='breach')node.position.set(0,.002,-.005).add(node.userData.home)
    if(key==='heatFlap')node.rotation.x=(s.heat/100-.5)*Math.PI*.51
    if(key==='distFlap')node.rotation.x=(s.dist/100-.5)*Math.PI*.51
    node.traverse(mesh=>{
@@ -522,18 +524,18 @@ function markParts(){
  if(s.baffle)visible.unshift('bypass')
  if(s.block)visible.unshift('block')
  if(s.rightBlock)visible.unshift('rightBlock')
- for(const key of visible.filter(k=>include(k)||mode==='inlets'&&cameraKey==='inlets'&&['rightIn','leftIn'].includes(k))){
+ for(const key of visible.filter(k=>include(k)||mode==='inlets'&&cameraKey==='inlets'&&['rightIn','leftIn','induction'].includes(k))){
    const p=parts[key],el=btn($('points'),p.title,()=>identify(key))
    el.className='marker'
    el.style.setProperty('--accent',p.section==='fault'?co:['vent','cool','inlet','nose'].includes(p.section)?blue:warm)
-   htmlMarkers.push({el,key,pos:vec(p.mark)})
+   htmlMarkers.push({el,key,pos:vec(p.mark,key)})
  }
 }
 function positionLabels(){
  const shown=[],width=stage.clientWidth,height=stage.clientHeight
  for(const {el,key,pos} of htmlMarkers){
    const p=pos.clone()
-   if(['shroud','lid'].includes(key))p.z+=modelNodes[key].position.z
+   if(['shroud','lid'].includes(key))p.z+=modelNodes[key].position.z-modelNodes[key].userData.home.z
    p.project(camera)
    const left=(1+p.x)*width/2,top=(1-p.y)*height/2,w=el.offsetWidth/2
    const ok=p.z<1&&p.z>-1&&left>w+8&&left<width-w-8&&top>69&&top<height-57&&!shown.some(([x,y,d])=>Math.abs(y-top)<31&&Math.abs(x-left)<w+d+6)
@@ -554,7 +556,8 @@ function bindModel(){
      return m.material.opacity>.25
    }),false)
    const hit=hits[0]?.object
-   identify(hit?(hit.userData.key||meshData.get(hit)?.owner):null)
+   const owner=meshData.get(hit)?.owner
+   identify(hit?(hit.userData.key||(owner?.name==='Exterior_cowl'?'cowlShell':owner)):null)
  })
  $('home').onclick=zoomHome;$('zoomIn').onclick=()=>{zoom(.79);dirty=true};$('zoomOut').onclick=()=>{zoom(1.26);dirty=true}
  $('label').onclick=()=>{labels=!labels;pressed($('label'),labels);markParts();positionLabels()}
@@ -570,7 +573,7 @@ function setupFlow(){
  traceLayer.setAttribute('aria-hidden','true');canvas.after(traceLayer)
  ink=traceLayer.getContext('2d')
  for(const flow of flows){
-   const points=flow.p.map(vec),dist=[0]
+   const points=flow.p.map(p=>vec(p,flow.key)),dist=[0]
    for(let i=1;i<points.length;i++)dist.push(dist[i-1]+points[i].distanceTo(points[i-1]))
    const length=dist.at(-1),count=Math.max(2,Math.ceil(length/Math.max(.10,flow.r*16)))
    motion.push({...flow,points,dist,length,count})
@@ -583,7 +586,7 @@ function setupStreams(){
  scene.add(flowRoot)
  motion.forEach((f,i)=>{
    const id='flow'+i,size=2*f.r
-   paths[id]={points:f.p.map(p=>p.map(v=>v*1000)),kind:f.kind,period:f.length/.3,air:!['gas','crack','bypass'].includes(f.kind),r:f.r}
+   paths[id]={points:f.points.map(p=>[p.x*1000,-p.z*1000,p.y*1000]),kind:f.kind,period:f.length/.3,air:!['gas','crack','bypass'].includes(f.kind),r:f.r}
    // One marker for each bright run. Its size sets the thickness.
    const bead=new BoxGeometry(size,size,size)
    for(let n=0;n<f.count;n++){
@@ -924,11 +927,12 @@ async function init(){
    const bytes=Uint8Array.from(atob("BINARY_ASSET"),c=>c.charCodeAt(0))
    const asset=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
    const decoded=await new GLTFLoader().parseAsync(asset,"")
+   reshape(decoded,o=>{while(o.parent&&!o.userData.assembly)o=o.parent;return holdOf(o.userData.assembly)})
    scene.add(decoded.scene);targets=[...meshData.keys()]
    decoded.scene.traverse(node=>{
      const key=node.userData.assembly
      if(!key)return
-     modelNodes[key]=node
+     modelNodes[key]=node;node.userData.home=node.position.clone()
      node.traverse(mesh=>{
        if(!mesh.isMesh)return
        mesh.userData.key=key;mesh.material=finish(mesh.material.clone())

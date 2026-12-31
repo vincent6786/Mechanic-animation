@@ -8,6 +8,11 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { finish, studio } from '../kit/look.js';
 import fuelMotion from '../fuel/assets/motion.json';
 import airPaths from '../build/portal/paths.json';
+import { dress } from '../aircraft/web/dress.js';
+import { place, reshape } from '../aircraft/web/proportions.js';
+import { exterior } from '../explorer/exterior.js';
+import { install } from '../propeller/web/install.js';
+import { gearModel } from '../landing/web/model.js';
 
 const V = (...a) => new T.Vector3(...a);
 const scene = new T.Scene(),
@@ -23,7 +28,7 @@ const nodes = new Map(); // model:name → meshes
 
 async function load(url) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return (await loader.parseAsync(await (await fetch(url)).arrayBuffer(), '')).scene;
+  return loader.parseAsync(await (await fetch(url)).arrayBuffer(), '');
 }
 const key = new T.DirectionalLight(0xfff3e2, 2.3),
   sun = new T.DirectionalLight(0xffffff, 0);
@@ -70,7 +75,9 @@ void main(){
 const depthOnly = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide });
 
 // Lists in millimetres: right, aft, up.
-const mm = (list) => list.map(([x, aft, up]) => V(x, up, aft).multiplyScalar(0.001));
+// They use the coordinates of the first model and move with the corrected fuselage.
+const put = (x, y, z, hold = 'span') => V(...place(x * 1000, y * 1000, z * 1000, hold)).multiplyScalar(0.001);
+const mm = (list) => list.map(([x, aft, up]) => put(x / 1000, up / 1000, aft / 1000));
 const tube = (points, r, color, glow = 0.35) => {
   const m = new T.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.2, emissive: color, emissiveIntensity: glow });
   return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, false, 'centripetal'), 200, r, 12), m);
@@ -85,11 +92,31 @@ const drum = (at, r, long, color) => {
 };
 
 async function start() {
-  const [air, fuel, cabin] = await Promise.all([
+  const files = await Promise.all([
     load('/aircraft/assets/DA40-180.glb'),
     load('/fuel/assets/DA40-Fuel.glb'),
     load('/build/portal/DA40-Cabin.glb'),
   ]);
+  // One aircraft for all pictures: the corrected skin, propeller and landing gear of the explorer.
+  const [air, fuel, cabin] = files.map((f) => f.scene);
+  dress(files[0]);
+  exterior(air, {});
+  await install(air);
+  const gone = [];
+  air.traverse((o) => [22, 23].includes(parseInt(o.userData.layer)) && gone.push(o));
+  for (const o of gone) o.removeFromParent();
+  const gear = gearModel();
+  gear.pose({ load: [0.55, 0.55, 0.55], pressure: [0, 0], angle: [0, 0, 0], caster: 0, defect: 'none' }, 'overview', 0, true);
+  gear.mains.forEach(({ brakeKit }, i) => {
+    for (const part of brakeKit.carrier.children) if (part.userData.part === 'caliper') part.name = (i ? 'Right' : 'Left') + '_caliper';
+  });
+  for (const o of gear.parts) o.userData.layer = o.userData.part === 'fairing' ? '23 Wheel fairings' : '22 Landing gear';
+  air.add(gear.root);
+  reshape(files[1], () => 'span');
+  reshape(files[2], (o) => {
+    while (o.parent && !o.userData.assembly) o = o.parent;
+    return o.userData.assembly === 'outlet' ? 'nose' : 'duct';
+  });
   studio(renderer, scene, 0.6);
   lights();
   for (const [name, root] of Object.entries({ air, fuel, cabin })) {
@@ -119,7 +146,10 @@ const named = (model, test) =>
   [...nodes].flatMap(([k, list]) => (k.startsWith(model + ':') && test(k.slice(model.length + 1), list[0]) ? list : []));
 const layer = (model, ...n) => named(model, (_, m) => n.includes(m.userData.layerNo));
 const box = (list) => list.reduce((b, m) => b.expandByObject(m, true), new T.Box3());
-const middle = (id) => box(nodes.get(id)).getCenter(V());
+const middle = (id) => {
+  if (!nodes.has(id)) throw Error('No part ' + id);
+  return box(nodes.get(id)).getCenter(V());
+};
 // Both ends of a straight rod.
 const ends = (id) => {
   const p = [],
@@ -132,8 +162,8 @@ const ends = (id) => {
   return [a, far(a)];
 };
 const nearFirst = (list, to) => (list[0].distanceTo(to) > list[1].distanceTo(to) ? [list[1], list[0]] : list);
-const fuelPath = (k) => fuelMotion.paths[k].points.map(([x, y, z]) => V(x, z, -y).multiplyScalar(0.001));
-const airflow = (kinds) => airPaths.flows.filter((f) => kinds.includes(f.kind)).map((f) => f.p.map(([x, y, z]) => V(x, z, -y)));
+const fuelPath = (k) => fuelMotion.paths[k].points.map(([x, y, z]) => put(x / 1000, z / 1000, -y / 1000));
+const airflow = (kinds) => airPaths.flows.filter((f) => kinds.includes(f.kind)).map((f) => f.p.map(([x, y, z]) => put(x, z, -y, 'duct')));
 
 const AMBER = 0xffb84d,
   BLUE = 0x5db8ff;
@@ -145,8 +175,8 @@ const routes = {
   flaps: mm([[60, 1700, 960], [40, 1900, 640], [30, 2400, 590], [30, 3060, 610]]),
   lightL: mm([[0, 2300, 600], [-560, 2600, 610], [-2400, 2760, 750], [-5560, 2640, 1060]]),
   lightR: mm([[0, 2300, 600], [560, 2600, 610], [2400, 2760, 750], [5560, 2640, 1060]]),
-  total: mm([[-3300, 2700, 700], [-2300, 2600, 712], [-620, 2420, 612], [-360, 1960, 760], [-300, 1740, 1080]]),
-  steady: mm([[-3300, 2750, 690], [-2300, 2665, 700], [-600, 2480, 596], [-320, 2010, 750], [-240, 1750, 1080]]),
+  total: mm([[-3300, 2390, 830], [-3240, 2560, 800], [-2300, 2600, 712], [-620, 2420, 612], [-360, 1960, 760], [-300, 1740, 1080]]),
+  steady: mm([[-3300, 2440, 830], [-3210, 2620, 790], [-2300, 2665, 700], [-600, 2480, 596], [-320, 2010, 750], [-240, 1750, 1080]]),
 };
 const brake = (d) =>
   [
@@ -176,8 +206,8 @@ const systems = {
     parts: () => [...layer('air', 24), ...named('air', (n) => /^(governor_|Governor)/.test(n))],
     colour: (n) => /^(governor|Governor)/.test(n) && 0x8fb4ff,
     glow: 0.4,
-    lines: () => [[0x8fb4ff, Array.from({ length: 61 }, (_, i) => V(Math.sin(i * 0.10472) * 0.96, 1.12 + Math.cos(i * 0.10472) * 0.96, 0.27))]],
-    labels: [['Blade', 'air:MT_blade_1', 'l'], ['Hub and spinner', 'air:Spinner', 'l'], ['RPM lever', 'air:Governor_lever', 'r']],
+    lines: () => [[0x8fb4ff, Array.from({ length: 61 }, (_, i) => V(Math.sin(i * 0.10472) * 0.915, 1.15 + Math.cos(i * 0.10472) * 0.915, 0.615))]],
+    labels: [['Blade', 'air:Blade_tip_1', 'l'], ['Hub and spinner', 'air:Spinner', 'l'], ['RPM lever', 'air:Governor_lever', 'r']],
   },
   fuel: {
     crop: [46, 55, 1.72],
@@ -206,37 +236,39 @@ const systems = {
         ...[-1, 1].map((s) => [0xff83af, cable(s)]),
       ];
     },
-    labels: [['Aileron', 'air:Aileron_L', 't'], ['Flap', 'air:Flap_L', 't'], ['Elevator', 'air:Elevator', 't'], ['Rudder', 'air:Rudder', 'r'], ['Sticks', 'air:Control_stick_L', 't'], ['Pedals', 'air:Pedal_arm_L_L', 'l'], ['Aileron', 'air:Aileron_R', 't']],
+    labels: [['Aileron', 'air:Aileron_L', 't'], ['Flap', 'air:Flap_L', 't'], ['Elevator', 'air:Elevator', 't'], ['Rudder', 'air:Exterior_rudder', 'r'], ['Sticks', 'air:Control_stick_L', 't'], ['Pedals', 'air:Pedal_arm_L_L', 'l'], ['Aileron', 'air:Aileron_R', 't']],
   },
   electrical: {
     crop: [46, 56, 1.3],
     parts: () => [
-      ...named('air', (n) => /^(Starter_motor|Flight_display|Map_display|Instrument_panel|Flap_motor|Upturned_tip)/.test(n)),
+      ...named('air', (n) => /^(Starter_motor|Flight_display|Map_display|Instrument_panel|Flap_motor|Exterior_tip)/.test(n)),
       ...named('cabin', (n) => n === 'batteryAir'),
     ],
+    colour: (n) => n === 'Instrument_panel' && 0x1d4760,
     glow: 0.12,
     extra: () => [
-      drum(V(0.17, 0.85, 0.55), 0.072, 0.13, 0xc9d4da),
+      drum(put(0.17, 0.85, 0.55), 0.072, 0.13, 0xc9d4da),
       ...Object.entries(routes).filter(([k]) => !/total|steady/.test(k)).map(([k, p]) => tube(p, 0.011, k === 'battery' || k === 'starter' ? BLUE : 0x71e3cf, 0.8)),
     ],
     lines: () => [[0xffffff, routes.battery], [0xffffff, routes.alternator], [0xffffff, routes.flaps], [0xffffff, routes.lightL], [0xffffff, routes.lightR]],
-    labels: [['Alternator', V(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't']],
+    labels: [['Alternator', put(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't']],
   },
   avionics: {
     crop: [51, 60, 1.42],
-    parts: () => layer('air', 18),
-    glow: 0.1,
+    parts: () => [...layer('air', 18).filter((m) => m.userData.owner !== 'Exterior_pfd'), ...named('air', (n) => n === 'Exterior_pitot')],
+    colour: (n) => n === 'Instrument_panel' && 0x1d4760,
+    glow: 0.3,
     extra: () => [tube(routes.total, 0.012, AMBER, 0.8), tube(routes.steady, 0.012, BLUE, 0.8)],
     lines: () => [[0xffffff, routes.total], [0xffffff, routes.steady]],
-    labels: [['G1000 displays', 'air:Flight_display', 'r'], ['Pitot-static probe', V(-3.3, 0.7, 2.7), 'b']],
+    labels: [['G1000 displays', 'air:Flight_display', 'r'], ['Pitot-static probe', 'air:Exterior_pitot', 'b']],
   },
   brakes: {
-    crop: [47, 60, 2],
-    parts: () => named('air', (n, m) => (m.userData.layerNo === 22 && !/Nose|Caster/.test(n)) || /^(Brake|Parking|Toe_brake|Pedal_arm)/.test(n)),
+    crop: [44, 62, 2],
+    parts: () => named('air', (n, m) => m.userData.layerNo === 22 || /^(Brake|Parking|Toe_brake|Pedal_arm)/.test(n)),
     colour: (n) => /line|Parking/.test(n) && 0xff7f73,
     glow: 0.35,
     lines: () => [-1, 1].flatMap((d) => brake(d).map((p) => [0xffffff, p])),
-    labels: [['Toe pedals', 'air:Toe_brake_R_R', 't'], ['Parking valve', 'air:Parking_brake_valve', 'b'], ['Disc brake', 'air:Left_caliper', 'r'], ['Disc brake', 'air:Right_caliper', 't']],
+    labels: [['Toe pedals', 'air:Toe_brake_R_R', 't'], ['Parking valve', 'air:Parking_brake_valve', 'b'], ['Disc brake', 'air:Left_caliper', 'r'], ['Main leg', V(-0.95, 0.52, 2.86), 'r'], ['Nose gear', V(0, 0.42, 1.45), 'l']],
   },
   cabin: {
     crop: [42, 50, 2.05],
@@ -246,22 +278,22 @@ const systems = {
       ...airflow(['heated', 'admit', 'glass', 'floor']).filter((p, i) => i > 1 && i !== 5 && i !== 7).map((p) => [0xff9a4d, p]),
       ...airflow(['vent']).map((p) => [0x7bd0ff, p]),
     ],
-    labels: [['Heat exchanger', V(0, 0.7, 0.9), 'l'], ['Heat valve', V(-0.117, 0.816, 1.2), 'l'], ['Canopy defrost', V(0, 1.45, 1.62), 't'], ['Fresh air inlet', V(-0.82, 0.625, 2.2), 'b'], ['Roll bar outlets', V(0, 1.76, 2.75), 't']],
+    labels: [['Heat exchanger', put(0, 0.7, 0.9), 'l'], ['Heat valve', put(-0.117, 0.816, 1.2), 'l'], ['Canopy defrost', put(0, 1.4, 1.62), 't'], ['Fresh air inlet', put(-0.82, 0.625, 2.2), 'b'], ['Roll bar outlets', put(0, 1.72, 2.75), 't']],
   },
 };
 const spots = {
-  engine: V(0, 1.36, 0.72),
-  propeller: V(0, 1.12, 0.12),
+  engine: put(0, 1.36, 0.72),
+  propeller: V(0, 1.15, 0.42),
   fuel: V(-1.75, 0.86, 2.55),
-  controls: V(-0.02, 1.62, 7.72),
-  electrical: V(-0.42, 1.06, 1.22),
-  avionics: V(-0.1, 1.42, 1.72),
+  controls: put(-0.02, 1.62, 7.72),
+  electrical: put(-0.42, 1.06, 1.22),
+  avionics: put(-0.1, 1.42, 1.72),
   brakes: V(-1.42, 0.34, 2.72),
-  cabin: V(0.05, 1.72, 2.6),
+  cabin: put(0.05, 1.72, 2.6),
 };
 
 // ------------------------------------------------------------------------------------------ camera
-const view = { dir: V(-0.98, 0.6, -1.12), target: V(-0.25, 0.7, 3.35), width: 11.9 },
+const view = { dir: V(-0.98, 0.6, -1.12), target: V(-0.25, 0.7, 3.6), width: 11.9 },
   ASPECT = 2.1;
 function aim() {
   camera.aspect = ASPECT;
