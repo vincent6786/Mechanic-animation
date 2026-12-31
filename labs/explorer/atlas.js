@@ -48,6 +48,18 @@ export const views = {
     'Choose a marker to visit a system. Select a part there to see its installation and try its controls.',
     'aircraft/exterior aero/flow',
   ),
+  walk: view(
+    'Exterior walk-around',
+    'Walk-around',
+    [0, 1.075, 2.25],
+    [-1, 0.055, -0.68],
+    4.42,
+    2.55,
+    0,
+    'nacaL stepL dvL handle rearHandle',
+    'Start on the pilot’s left. Compare the step, window and air inlets on both sides, then look under the left wing root. Geometry is approximate. Match the equipment to your aircraft.',
+    'cabin/vents landing/overview fuel/aircraft',
+  ),
   engine: view(
     'Powerplant',
     'Engine',
@@ -165,6 +177,167 @@ const port = [-0.98, 0.46, -0.57],
   top = [0.08, 1, 0.32],
   aft = [-0.42, 0.42, 1],
   low = [-0.74, -0.41, -1]
+export function installed(k, flags) {
+  if (k === 'nacaL' || k === 'nacaR') return flags.vents
+  return k !== 'dvR' || flags.rightWindow
+}
+for (const s of [-1, 1]) {
+  const side = s < 0 ? 'L' : 'R',
+    name = s < 0 ? 'Left' : 'Right'
+  part(
+    'step' + side,
+    'walk',
+    name + ' boarding step',
+    side + ' step',
+    [s * 0.608, 0.445, 1.949],
+    [s * 0.9, 0.28, -1],
+    1.01,
+    '12-10 · 06-00',
+    'aircraft/exterior',
+    'Look below the cabin sill, just ahead of the wing root. The short post angles out to a flat tread. Follow it up to the textured strips on the wing.' +
+      (s < 0
+        ? ' The AMM also identifies an unpainted area on this step for electrical bonding.'
+        : ' Compare its position with the step on the pilot’s side.'),
+  )
+  part(
+    'walk' + side,
+    'walk',
+    name + ' wing walk',
+    side + ' wing walk',
+    [s * 0.772, 0.811, 2.49],
+    [s * 0.64, 1, -0.52],
+    1.75,
+    '06-00 · 57-10',
+    'aircraft/exterior',
+    'The textured strips follow the curvature of the root, behind the boarding step. The pattern is illustrative. Follow the markings on the aircraft for actual footing.',
+  )
+  part(
+    'naca' + side,
+    'walk',
+    name + ' forward NACA inlet',
+    side + ' NACA',
+    [s * 0.49, 0.833, 1.471],
+    [s, -0.28, -0.51],
+    0.694,
+    '21-00 · 05-28-50',
+    'cabin/vents',
+    'Find the recessed ramp behind the cowl seam, ahead of the step. It widens aft. The optional pair (OÄM 40-099) feeds two adjustable outlets below the instrument panel. The left stub-wing inlet is a separate air source.',
+  )
+  part(
+    'dv' + side,
+    'walk',
+    name + ' emergency window',
+    side + ' window',
+    [s * 0.578, 1.232, 2.188],
+    [s, 0.28, -0.084],
+    0.958,
+    '56-10 · 52-10',
+    'aircraft/cockpit',
+    (s < 0
+      ? 'The small direct-vision panel sits low in the left side of the one-piece canopy.'
+      : 'This second direct-vision panel is optional. Some DA40s have uninterrupted acrylic on this side.') +
+      ' Find the lower hinges and upper catch. The panel is shown closed. A separate pop-out vent is another option (OÄM 40-086).',
+  )
+  if (s < 0) {
+    part(
+      'handle',
+      'walk',
+      'Front canopy handle',
+      'Front handle',
+      [-0.62, 1.059, 2.328],
+      [-1, 0.08, -0.25],
+      0.99,
+      '52-00 · 52-10',
+      'aircraft/cockpit',
+      'The front canopy has its handle on the left. The outer lever is red and the inner handle is black. The two bolts lock at the rear corners. The canopy pivots up and forward.',
+    )
+    part(
+      'rearHandle',
+      'walk',
+      'Passenger door handle',
+      'Door handle',
+      [-0.61, 1.086, 3.041],
+      [-1, 0.14, 0.17],
+      1.07,
+      '52-00 · 52-10',
+      'aircraft/cockpit',
+      'The rear door is on the left only. Its red outside handle operates locking bolts at the bottom front and rear. The door lifts on two roof hinges, with a gas strut at the back.',
+    )
+    part(
+      'stub',
+      'walk',
+      'Left stub-wing NACA inlet',
+      'Underwing NACA',
+      [-0.819, 0.637, 2.289],
+      [-0.31, -1, -0.62],
+      0.92,
+      '21-00 · Fig. 2',
+      'cabin/vents',
+      'Look beneath the leading edge of the left stub wing. The standard inlet feeds a collector and a cross-duct to the right side. Air also travels up the side ducts to the roll bar. There is no matching inlet under the right root.',
+    )
+  } else {
+    part(
+      'fixed',
+      'walk',
+      'Fixed right rear window',
+      'Fixed window',
+      [0.518, 1.393, 3.228],
+      [1, 0.22, -0.035],
+      2.0,
+      '56-10 · 52-00',
+      'aircraft/cockpit',
+      'The right passenger window is bonded into the fuselage. The left rear window moves with its door. Compare the outline, missing handle and continuous sill on this side.',
+    )
+  }
+  part(
+    'drain' + side,
+    'walk',
+    name + ' tank drain',
+    side + ' tank drain',
+    [1.13 * s, 0.659, 2.643],
+    [s * 0.18, -1, -0.44],
+    0.77,
+    '12-10 · 28-10',
+    'fuel/aircraft',
+    'This drain is beneath the inboard tank chamber, just outboard of the root. Each wing has one. The gascolator has its own drain under the forward fuselage.',
+  )
+  part(
+    'cap' + side,
+    'walk',
+    name + ' fuel filler cap',
+    side + ' fuel cap',
+    [s * 2.176, 0.936, 2.66],
+    [s * 0.27, 1, -0.24],
+    1.05,
+    '12-10 · 28-10',
+    'fuel/aircraft',
+    'On the upper wing, look for the round flange and locking lever over the outboard chamber of the standard tank. Compare the cap with the two connected chambers in the fuel lab.',
+  )
+}
+part(
+  'gasDrain',
+  'walk',
+  'Gascolator drain',
+  'Gascolator',
+  [0.096, 0.46, 2.12],
+  [0.19, -1, -0.54],
+  1.26,
+  '12-10 · 28-00',
+  'fuel/supply',
+  'The third fuel drain is under the forward fuselage, beneath the selector and gascolator. Compare it with the two drains under the wing tanks.',
+)
+part(
+  'oilDoor',
+  'walk',
+  'Oil filler access panel',
+  'Oil access',
+  [0.247, 1.411, 1.055],
+  [0.48, 1, -0.38],
+  1.02,
+  '12-10 · 71-10',
+  'oil/engine',
+  'The hinged panel in the upper cowling gives access to the oil filler. On the Lycoming engine, the dipstick is attached to the filler cap. Look for the hinge and quick-release fastener.',
+)
 part(
   'prop',
   'engine',
@@ -308,7 +481,7 @@ part(
   3.3,
   '52-10',
   'aircraft/cockpit',
-  'The front canopy opens forward. Follow the gas struts and hinge area while you move it. This model allows opening only with the aircraft parked and shaft stopped.',
+  'The entire canopy lifts up and forward. Watch the red handle, small emergency window and screened crown move together. In this model, park and stop the engine to move the canopy.',
 )
 part(
   'door',
@@ -843,6 +1016,8 @@ part(
   0,
 )
 export const tasks = [
+  ['walk', 'stepL', 'Where is the boarding step ahead of the left wing root?'],
+  ['walk', 'rearHandle', 'Which exterior handle releases the passenger door on the left side?'],
   ['air', 'stall', 'Which opening supplies suction to the mechanical warning horn?'],
   ['controls', 'actuator', 'Which unit stops moving if electrical power is lost halfway through flap travel?'],
   ['avionics', 'gmu', 'Find the remote sensor that measures Earth’s magnetic field.'],

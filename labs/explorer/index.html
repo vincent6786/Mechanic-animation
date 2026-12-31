@@ -20,6 +20,9 @@
     <div class="segments" id="layers" aria-label="Airframe layers">
      <button data-layer="0">Exterior</button><button data-layer="1">X-ray</button><button data-layer="2">Open</button><button data-layer="3">Separate</button>
     </div>
+    <div class="segments" id="sides" aria-label="Walk-around views" hidden>
+     <button data-side="left">Left</button><button data-side="right">Right</button><button data-side="below">Below</button><button data-side="top">Above</button>
+    </div>
     <button id="labels" title="Show or hide labels" aria-label="Labels" aria-pressed="true"><i data-i="tag"></i><span>Labels</span></button>
    </div>
    <label id="split" hidden>Wing shells<input id="amount" type="range" min="0" max="1" step=".01" value=".74"></label>
@@ -41,7 +44,9 @@
  <h3>Move around the model</h3><p>Drag to orbit. Pinch or scroll to zoom, then use two fingers or right drag to pan. Choose a camera angle or press F to recenter. Press / to search and Esc to step back.</p>
  <h3>Look inside</h3><p>Exterior restores the skins. X-ray makes them translucent. Open removes covers and nearby parts for the current system. Separate raises the cowling and spreads the wing shells. These are study views. They do not illustrate disassembly procedures.</p>
  <h3>Try a change</h3><p>Choose a demonstration from the lower left. Presets reset all controls. Changing systems keeps your settings. The clock slows shaft motion and shows approximate indications. Pause to examine any frame. Individual labs and the simulator open in a fresh state.</p>
- <h3>References & scope</h3><p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, Lycoming installation. Part cards cite the relevant sections. See 06-00 for the outline, 27 and 28 for control and fuel paths, 31-42 for G1000 installations, 32 for gear and 61 through 80 for propeller and powerplant.</p>
+ <h3>Exterior walk-around</h3><p>Left and right are from the pilot’s seat. Compare both sides, then look below for the left stub-wing inlet. Switch off the optional forward inlets to see the standard installation. The right emergency window and wheel fairings can also be changed.</p>
+ <p>The initial exterior is informed by <a target="_blank" rel="noopener" href="https://www.cadf.org.tw/blog/448">left</a> and <a target="_blank" rel="noopener" href="https://generalaviationnews.com/2023/02/02/sweet-sixteen-for-the-california-capital-airshow/">right</a> photos of N876BR. Paint, contours and fitting locations are approximations. This is a study configuration. Verify the actual equipment and markings on your assigned aircraft.</p>
+ <h3>References & scope</h3><p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, Lycoming installation. Part cards cite the relevant sections. See 06-00 for the outline, 12-10 for servicing points, 21-00 for ventilation, 52-10 and 56-10 for doors and glazing, 27 and 28 for control and fuel paths, 31-42 for G1000 installations, 32 for gear and 61 through 80 for propeller and powerplant.</p>
  <p>This teaching model uses standard tanks and a three-blade MT installation. Equipment varies by aircraft. Stations, internal routes, colors, geometry and system responses are illustrative. The light and data paths show selected connections only. No flight dynamics or operating procedures are simulated.</p>
  <p>Use the approved AFM, applicable supplements and current checklists for flight. This independent study aid is unsuitable for maintenance or troubleshooting an aircraft.</p>
  <a class="primary" id="refs" href="./#resources">Open Hangar references <i data-i="arrow"></i></a>

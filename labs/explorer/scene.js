@@ -13,6 +13,7 @@ import { visibleIn } from '../web/engine.js'
 import { group, V, materials } from '../constant-speed/workshop.js'
 import { fixture, plumbing, thermal, exhaust, pack } from '../compartment/installation.js'
 import { glass } from '../integrated/glass.js'
+import { exterior } from './exterior.js'
 import { equipment } from './hardware.js'
 import { views, parts, palette } from './atlas.js'
 
@@ -129,7 +130,8 @@ function studioFloor(scene) {
   grid.position.set(0, -0.04, 3.55)
   scene.add(grid, shadow)
   return (camera, flight, layer, view) => {
-    const high = camera.position.y > 1 && ['overview', 'structure', 'cabin', 'controls', 'gear'].includes(view)
+    const high =
+      camera.position.y > 1 && ['overview', 'walk', 'structure', 'cabin', 'controls', 'gear'].includes(view)
     shadow.visible = high && !flight && layer !== 3
     grid.visible = high && !flight
   }
@@ -225,6 +227,7 @@ export async function makeScene(canvas, refresh, pick) {
       anchors[id] = o
     if (n === 13 || /^Lower_wing|^Split_engine_cowl/.test(o.name)) layers.set(o, o.position.clone())
   })
+  const updateExterior = exterior(body, anchors, soft)
   for (const [index, m] of gear.mains.entries()) {
     const side = index ? 'R' : 'L'
     m.g.userData.id = 'leaf' + side
@@ -446,6 +449,7 @@ export async function makeScene(canvas, refresh, pick) {
       if (detail && controls && n === 21) look = 'dim'
       if (
         id === k &&
+        v !== 'walk' &&
         look !== 'ghost' &&
         look !== 'dim' &&
         n !== 16 &&
@@ -526,12 +530,22 @@ export async function makeScene(canvas, refresh, pick) {
   function fit(dir = 'auto', animate = true) {
     const p = parts[opts.id],
       v = views[opts.view]
-    const eye = V(...(preset[dir] || p?.eye || v.eye)).normalize()
+    // On the low wing the outer tip occludes the step and handles in a
+    // strict side elevation. The walk-around stations look slightly aft.
+    const walkSide = opts.view === 'walk' && !p && (dir === 'left' || dir === 'right')
+    const eye = V(
+      ...(walkSide ? [dir === 'left' ? -1 : 1, 0.055, -0.68] : preset[dir] || p?.eye || v.eye),
+    ).normalize()
     const center = V(...(p?.point || v.center))
+    if (opts.view === 'walk' && anchors[opts.id]) {
+      anchors[opts.id].updateWorldMatrix(true, false)
+      center.copy(local[opts.id]).applyMatrix4(anchors[opts.id].matrixWorld)
+    }
     if (opts.id === 'pfd') center.set(0, 1.16, 1.8)
     if (opts.id === 'prop') center.y = 1.12
     if (opts.id === 'canopy') center.set(0, 1.68, 2.01)
     if (opts.id === 'door') center.set(-0.56, 1.78, 3.15)
+    if (!p && opts.view === 'cabin') center.set(0, 1.39, 2.46)
     if (opts.id === 'wingL' || opts.id === 'wingR') center.x = Math.sign(center.x) * 3.11
     const aspect = w / h
     let width = p?.span || v.w,
@@ -541,6 +555,11 @@ export async function makeScene(canvas, refresh, pick) {
     if (p?.id === 'pfd' && opts.layer === 0) {
       center.set(0, 1.1, 2.56)
       width = height = 2.5
+    }
+    if (!p && opts.view === 'walk' && dir === 'top') {
+      width = 5.72
+      height = 3.8
+      center.z = 2.04
     }
     if (!p && ['overview', 'structure', 'controls', 'power'].includes(opts.view)) {
       // Fit extreme stations, including the spinner and all four wing corners.
@@ -651,6 +670,7 @@ export async function makeScene(canvas, refresh, pick) {
     }
     for (const name of Object.keys(curves)) motion.set(name, controls[name] ?? s[name])
     motion.apply()
+    updateExterior(flags)
     const delta = ((s.angle - last + 1080) % 720) - 360
     if (i.rot) altAngle = (altAngle - ((delta * Math.PI) / 180) * 3.2) % (Math.PI * 2)
     last = s.angle
@@ -712,5 +732,11 @@ export async function makeScene(canvas, refresh, pick) {
     camera.updateProjectionMatrix()
     refresh()
   }
-  return { draw, project, zoom, arrange, fit, separate, soft }
+  function side() {
+    const v = camera.position.clone().sub(orbit.target).normalize()
+    if (Math.abs(v.y) > 0.63) return v.y < 0 ? 'below' : 'top'
+    if (Math.abs(v.x) < 0.37) return v.z > 0 ? 'rear' : 'front'
+    return v.x < 0 ? 'left' : 'right'
+  }
+  return { draw, project, zoom, arrange, fit, separate, soft, side }
 }

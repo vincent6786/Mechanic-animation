@@ -13,6 +13,23 @@ export async function airframe() {
   const doc = await io.read('aircraft/assets/DA40-180.glb')
   const root = doc.getRoot()
   for (const n of root.listNodes()) {
+    // Keep the animated hinge and layer nodes, but never ship the old
+    // rectangular glazing, aft boarding steps or duplicate cowling.
+    const name = n.getName()
+    if (/^(Composite_shell|Forward_canopy|Left_rear_door|Cabin_arch|Split_engine_cowl|Type_badge_.*)$/.test(name))
+      n.traverse((c) => c.setMesh(null))
+    if (/^Flap_[LR]$/.test(name))
+      n.traverse((c) => {
+        const m = c.getMesh()
+        for (const p of m?.listPrimitives() || []) if (p.getMaterial()?.getName() === 'Graphite') m.removePrimitive(p)
+      })
+    if (/^Upper_wing_/.test(name))
+      n.traverse((c) => {
+        const m = c.getMesh()
+        for (const p of m?.listPrimitives() || []) {
+          if (['Steel', 'Graphite', 'Seam', 'Nickel'].includes(p.getMaterial()?.getName())) m.removePrimitive(p)
+        }
+      })
     const k = parseInt(n.getExtras().layer)
     if (k < 10 || k >= 22 || /^ELT_transmitter/.test(n.getName())) n.traverse((c) => c.setMesh(null))
   }

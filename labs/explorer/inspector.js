@@ -1,4 +1,4 @@
-import { views, parts, labs, tasks } from './atlas.js'
+import { views, parts, labs, tasks, installed } from './atlas.js'
 import { flapStops, percent, readout, start, pinLocked, exposed } from './simulation.js'
 import { icon } from './icons.js'
 import { colors } from './labels.js'
@@ -8,6 +8,7 @@ const label = (path) => labs[path.split('/')[0]]
 const link = (path) => '<a class="lab" href="' + url('#lab/' + path) + '">' + label(path) + icon('arrow') + '</a>'
 const block = (name, body) => '<div class="block"><h4>' + name + '</h4>' + body + '</div>'
 const tags = {
+  walk: 'Steps, windows & air inlets',
   engine: 'Cowling, drive & ignition',
   cabin: 'Doors, seats & displays',
   controls: 'Linkages & surfaces',
@@ -84,6 +85,19 @@ export function inspector(root, actions) {
   const battery = () => sw('bat', 'Battery master')
   const mixture = () => slide('mix', 'Mixture')
   function inputs() {
+    if (view === 'walk') {
+      if (!id)
+        return (
+          sw('vents', 'Forward NACA pair') +
+          sw('rightWindow', 'Right emergency window') +
+          sw('fair', 'Wheel fairings')
+        )
+      if (id.startsWith('naca') || id === 'stub') return sw('vents', 'Forward NACA pair')
+      if (id === 'dvR') return sw('rightWindow', 'Right emergency window')
+      if (id === 'stepL' || id === 'stepR') return sw('fair', 'Wheel fairings')
+      if (id === 'fixed') return slide('door', 'Left rear door')
+      return ''
+    }
     const route = ['air', 'power', 'fuel', 'avionics'].includes(view) ? sw('routes', 'Show connections') : ''
     if (view === 'controls' || (view === 'structure' && ['tail', 'fin'].includes(id))) {
       const axis = ['roll', 'pitch', 'yaw', 'trim']
@@ -240,14 +254,43 @@ export function inspector(root, actions) {
         (p ? p.text : v.note) +
         '</p>'
       if (p) html += '<button class="ref" data-act="help">AMM ' + p.ref + ' &nbsp; ↗</button>'
+      const access = view === 'walk' && !id
       const fields = inputs()
       if (fields)
         html += block(
-          'Try it',
+          view === 'walk' && id !== 'fixed' ? 'Equipment options' : 'Try it',
           fields +
             (view === 'structure' && !['fin', 'tail'].includes(id) ? '' : '<div class="info" id="explain"></div>'),
         )
-      if (p)
+      if (access)
+        html += block(
+          'Cabin access',
+          slide('canopy', 'Front canopy') +
+            slide('door', 'Left rear door') +
+            '<div id="accessNote" class="info"></div>',
+        )
+      const nextStation =
+        view === 'walk' &&
+        {
+          stepL: 'walkL',
+          stepR: 'walkR',
+          walkL: 'stepL',
+          walkR: 'stepR',
+          dvL: 'canopy',
+          dvR: 'canopy',
+          handle: 'canopy',
+          rearHandle: 'door',
+          fixed: 'door',
+        }[id]
+      if (nextStation) {
+        html +=
+          '<button class="primary" data-part="' +
+          nextStation +
+          '">Inspect ' +
+          parts[nextStation].name.toLowerCase() +
+          icon('arrow') +
+          '</button>'
+      } else if (p)
         html += '<a class="primary" href="' + url('#lab/' + p.lab) + '">Open ' + label(p.lab) + icon('arrow') + '</a>'
       if (!p)
         html += block(
@@ -391,7 +434,7 @@ export function inspector(root, actions) {
       const obj = t in flags ? flags : s
       obj[t] = e.target.checked
     }
-    if (k || t) actions.changed(t === 'routes')
+    if (k || t) actions.changed(t === 'routes' || t === 'vents' || t === 'rightWindow')
   }
   root.onclick = (e) => {
     const b = e.target.closest('button')
@@ -415,10 +458,38 @@ export function inspector(root, actions) {
     const starter = root.querySelector('#starter')
     if (starter)
       starter.disabled = paused || s.flight || (!s.start && !!s.rpm) || !s.bat || s.mag === 'OFF' || exposed(s)
+    const message = root.querySelector('#accessNote')
+    if (message) {
+      const note = pinLocked(s)
+        ? 'Select Cold & dark to move the canopy and door.'
+        : 'The small windows stay closed as the canopy moves. The right rear window stays fixed.'
+      if (message.textContent !== note) message.textContent = note
+    }
     const box = root.querySelector('#explain')
     if (box) {
       const msg = readout(id === 'pfd' ? 'avionics' : id === 'console' ? 'engine' : view, s, info)
-      if (box.textContent !== msg) box.textContent = msg
+      let note = msg
+      if (view === 'walk') {
+        if (!installed(id || '', flags))
+          note = 'Option removed. The marker is hidden so you can compare the unmodified surface.'
+        else if (id === 'stub') note = 'The left stub-wing inlet stays in place with either configuration.'
+        else if (id === 'fixed')
+          note = pinLocked(s)
+            ? 'Select Cold & dark to move the door.'
+            : 'The right side stays fixed as the left door moves.'
+        else if (id?.startsWith('naca'))
+          note = 'Both forward inlets are fitted. Switch them off to compare the plain fuselage.'
+        else if (id === 'dvR')
+          note = 'Both emergency windows are fitted. Switch this option off to keep just the left window.'
+        else
+          note =
+            (flags.vents ? 'Three NACA inlets' : 'Left stub-wing inlet only') +
+            ' · ' +
+            (flags.rightWindow ? 'Two emergency windows' : 'Left emergency window only') +
+            ' · ' +
+            (flags.fair ? 'Fairings fitted' : 'Exposed wheels')
+      }
+      if (box.textContent !== note) box.textContent = note
     }
   }
   return { render, update }

@@ -1,4 +1,4 @@
-import { views, parts, palette } from './atlas.js'
+import { views, parts, palette, installed } from './atlas.js'
 export const colors = {
   ailL: palette.roll,
   ailR: palette.roll,
@@ -73,6 +73,18 @@ export function markers(stage, pins, svg, legend, choose) {
     svg.replaceChildren()
     if (!active) return
     let ids = test ? test.ids : id ? [id] : views[view].pins
+    if (view === 'walk' && !test) {
+      if (!id)
+        ids =
+          {
+            right: ['nacaR', 'stepR', 'dvR', 'fixed'],
+            below: ['stepL', 'stepR', 'stub', 'drainL', 'drainR', 'gasDrain'],
+            top: ['walkL', 'walkR', 'oilDoor', 'capL', 'capR'],
+            front: ['nacaL', 'nacaR', 'stepL', 'stepR'],
+            rear: ['walkL', 'walkR'],
+          }[flags.side] || ids
+      ids = ids.filter((k) => installed(k, flags))
+    }
     items = ids.map((k, n) => {
       const p = parts[k],
         b = document.createElement('button')

@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { Box3, Vector3, Raycaster } from 'three'
+import { exterior } from './exterior.js'
 import { airframe } from './airframe.mjs'
 import { rig } from '../aircraft/web/motion.js'
-import { views, labs, parts, tasks } from './atlas.js'
+import { views, labs, parts, tasks, installed } from './atlas.js'
 import { sample, start, fresh, awake, flapStops } from './simulation.js'
 const run = (s, time = 4) => {
   for (let i = 0; i < time * 60; i++) sample(s, 1 / 60)
@@ -43,7 +45,7 @@ test('Every bookmark, manual section, practice location and lab address resolves
     link(p.lab)
   }
   assert.equal(used.size, ids.length)
-  assert.equal(tasks.length, 12)
+  assert.equal(tasks.length, 14)
   assert.equal(new Set(tasks.map((t) => t[1])).size, tasks.length)
   for (const [k, id, q] of tasks) {
     assert(views[k].pins.length >= 4 && views[k].pins.includes(id), id)
@@ -164,4 +166,84 @@ test('Flaps stop between detents, resume with power and reach the actual stop', 
   run(s)
   assert.equal(s.flaps, 20 / 42)
   assert(!awake(s, sample(s, 0).i, true, 'controls'))
+})
+
+test('Exterior fittings sit on the correct skins and move with the correct hinges', async () => {
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync((await airframe()).buffer, '')
+  const body = gltf.scene
+  const motion = rig(gltf, JSON.parse(await readFile('aircraft/assets/channels.json', 'utf8')))
+  const anchors = {}
+  const configure = exterior(body, anchors)
+  const options = { vents: true, rightWindow: true }
+  configure(options)
+  body.updateMatrixWorld(true)
+  const bounds = (k) => new Box3().setFromObject(anchors[k], true)
+  const center = (k) => bounds(k).getCenter(new Vector3())
+  const all = Object.values(parts).filter((p) => p.view === 'walk')
+  for (const p of all) {
+    const id = p.id
+    assert(anchors[id], id)
+    assert(
+      bounds(id)
+        .expandByScalar(0.03)
+        .containsPoint(new Vector3(...p.point)),
+      id + ' marker',
+    )
+    assert(anchors[id].visible, id)
+    for (const { geometry } of anchors[id].children) {
+      assert(geometry.index.count > 0)
+      for (const attribute of Object.values(geometry.attributes)) assert(attribute.array.every(Number.isFinite), id)
+    }
+  }
+  for (const k of ['step', 'walk', 'naca', 'drain', 'cap', 'dv']) {
+    const a = center(k + 'L'),
+      b = center(k + 'R')
+    assert(a.x < 0 && b.x > 0, k)
+    a.x = -a.x
+    assert(a.distanceTo(b) < 0.001, k)
+  }
+  assert(bounds('stepL').max.z < 2.11 && bounds('stepL').min.y < 0.5)
+  assert(bounds('stub').max.x < -0.6 && bounds('stub').min.z > 2.11)
+  assert(bounds('handle').max.x < 0 && bounds('rearHandle').max.x < 0)
+  assert(bounds('capR').min.y > bounds('drainR').max.y)
+  const rest = Object.fromEntries(all.map(({ id }) => [id, center(id)]))
+  for (const v of [0.5, 1, 0]) {
+    motion.set('canopy', v)
+    motion.set('door', v)
+    motion.apply()
+    body.updateMatrixWorld(true)
+    for (const k of ['stepL', 'stepR', 'fixed', 'nacaL', 'nacaR', 'stub', 'walkL', 'gasDrain']) {
+      assert(rest[k].distanceTo(center(k)) < 0.0001, k + ' must stay fixed')
+    }
+    for (const k of ['dvL', 'dvR', 'handle', 'rearHandle']) {
+      if (v) assert(center(k).y > rest[k].y + 0.1, k + ' should rise')
+      else assert(rest[k].distanceTo(center(k)) < 0.0001, k + ' returns to closed')
+    }
+    if (v) assert(center('dvL').z < rest.dvL.z)
+  }
+  // Inspect the ramp with a ray through the left shell. The panel in
+  // front of the opening must not be hidden behind the cockpit floor.
+  function firstAt(y, z) {
+    const targets = []
+    body.traverseVisible((o) => {
+      if (o.isMesh) targets.push(o)
+    })
+    const hit = new Raycaster(new Vector3(-2, y, z), new Vector3(1, 0, 0)).intersectObjects(targets, false)[0]
+    let source = hit.object
+    while (source && !source.userData.id) source = source.parent
+    return source?.userData.id
+  }
+  assert.equal(firstAt(0.834, 1.461), 'nacaL')
+  assert.equal(firstAt(0.781, 1.54), 'body')
+  for (const vents of [false, true])
+    for (const rightWindow of [false, true]) {
+      configure({ vents, rightWindow })
+      for (const { id } of all) assert.equal(anchors[id].visible, installed(id, { vents, rightWindow }), id)
+      assert.equal(anchors.nacaL.visible, vents)
+      assert.equal(anchors.nacaR.visible, vents)
+      assert.equal(anchors.dvR.visible, rightWindow)
+      assert(anchors.dvL.visible && anchors.stub.visible)
+      assert.equal(firstAt(0.834, 1.461), vents ? 'nacaL' : 'body')
+      assert(views.walk.pins.filter((k) => installed(k, { vents, rightWindow })).length >= 4)
+    }
 })

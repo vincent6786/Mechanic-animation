@@ -1,6 +1,6 @@
 import { makeScene } from './scene.js'
 import { fresh, sample, awake } from './simulation.js'
-import { views, parts, labs, tasks } from './atlas.js'
+import { views, parts, labs, tasks, installed } from './atlas.js'
 import { inspector, url } from './inspector.js'
 import { markers } from './labels.js'
 import { icon } from './icons.js'
@@ -22,7 +22,7 @@ let sim = fresh('park'),
   reading = sample(sim, 0),
   test = null
 let state = { view: 'overview', id: null, layer: 0, dir: 'auto', amount: 0.74 }
-let flags = { fair: true, spinner: true, routes: true, labels: true, moving: false }
+let flags = { fair: false, vents: true, rightWindow: true, spinner: true, routes: true, labels: true, moving: false }
 const set = (id, value) => {
   if ($(id).textContent !== value) $(id).textContent = value
 }
@@ -79,6 +79,14 @@ function frame(time) {
     const anim = model.draw(sim, reading.i, reading.g, flags)
     if (anim) dirty = true
     flags.moving = false
+    if (state.view === 'walk' && !test) {
+      const side = model.side()
+      if (side !== flags.side) {
+        flags.side = side
+        labels.build(state, test, flags)
+      }
+      for (const b of $('sides').children) b.setAttribute('aria-pressed', b.dataset.side === side)
+    }
     labels.layout(model.project)
   }
   requestAnimationFrame(frame)
@@ -90,7 +98,8 @@ function setLayer() {
   $('split').hidden = state.layer !== 3
   $('labels').setAttribute('aria-pressed', flags.labels || !!test)
   $('labels').disabled = !!test
-  $('layers').hidden = !!test
+  $('layers').hidden = !!test || state.view === 'walk'
+  $('sides').hidden = !!test || state.view !== 'walk' || !!state.id
   $('angle').value = state.dir
   model.arrange(state)
   labels.build(state, test, flags)
@@ -115,22 +124,32 @@ function show(focus = true, animate = true) {
   if (focus) model.fit(state.dir, animate)
   changed()
 }
-function openPath(view, id = null, route = true, animate = true) {
+function openPath(view, id = null, route = true, animate = true, dir = 'auto') {
   if (!model) return
   test = null
   const v = Object.hasOwn(views, view) ? view : 'overview'
   id = Object.hasOwn(parts, id) ? id : null
-  state = { ...state, view: v, id, layer: parts[id]?.layer ?? views[v].layer, dir: 'auto' }
+  state = { ...state, view: v, id, layer: parts[id]?.layer ?? views[v].layer, dir }
   if (v === 'gear') flags.fair = false
   if (v === 'overview') {
-    flags.fair = true
     flags.spinner = true
   }
   if (route && location.hash !== '#' + (id || v)) location.hash = id || v
   show(true, animate)
 }
 function visit(v) {
-  openPath(v)
+  const fromPart = v === 'walk' && state.view === 'walk' && !!state.id
+  const previous = state.id
+  if (fromPart) {
+    const dir = ['stub', 'gasDrain', 'drainL', 'drainR'].includes(previous)
+      ? 'below'
+      : ['capL', 'capR', 'walkL', 'walkR', 'oilDoor'].includes(previous)
+        ? 'top'
+        : previous.endsWith('R') || previous === 'fixed'
+          ? 'right'
+          : 'left'
+    openPath('walk', null, true, true, dir)
+  } else openPath(v)
 }
 function inspect(id) {
   if (parts[id]) openPath(parts[id].view, id)
@@ -193,7 +212,10 @@ function next() {
     return
   }
   const [view, answer, question] = test.order[test.index]
-  const ids = shuffle([answer, ...shuffle(views[view].pins.filter((k) => k !== answer)).slice(0, 3)])
+  const ids = shuffle([
+    answer,
+    ...shuffle(views[view].pins.filter((k) => k !== answer && installed(k, flags))).slice(0, 3),
+  ])
   Object.assign(test, { ids, answer, question, chosen: null })
   state = { ...state, view, id: null, layer: views[view].layer, dir: 'auto' }
   if (view === 'gear') flags.fair = false
@@ -223,7 +245,8 @@ function results() {
     if ([p.short, p.name, p.text, p.ref, p.id].join(' ').toLowerCase().includes(q))
       list.push('<button data-part="' + p.id + '">' + p.name + '<small>' + views[p.view].short + '</small></button>')
   for (const [k, v] of Object.entries(labs))
-    if (v.toLowerCase().includes(q)) list.push('<a href="' + url('#lab/' + k) + '">' + v + '<small>Lab ↗</small></a>')
+    if (v.toLowerCase().includes(q))
+      list.push('<a href="' + url('#lab/' + k) + '">' + v + '<small>Lab ↗</small></a>')
   $('results').innerHTML = list.join('') || '<p>No matches. Try an AMM section, part or system.</p>'
   $('results').scrollTop = 0
 }
@@ -263,6 +286,11 @@ $('amount').oninput = (e) => {
   state.amount = +e.target.value
   model.separate(state.amount)
   refresh()
+}
+$('sides').onclick = (e) => {
+  if (!e.target.dataset.side) return
+  $('angle').value = e.target.dataset.side
+  $('angle').dispatchEvent(new Event('change'))
 }
 $('angle').onchange = (e) => {
   state.dir = e.target.value
