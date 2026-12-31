@@ -27,7 +27,9 @@ def mechanics(t, w, a, block):
         left=dict(ry=spin),
         right=dict(ry=-spin),
         crank=dict(ry=spin),
-        cam=dict(ry=-spin / 2),
+        cam=dict(ry=spin / 2),
+        idlerL=dict(ry=-spin / 2),
+        idlerR=dict(ry=-spin / 2),
         cone=dict(shift=-extension),
         spring=dict(sx=1 + extension / 95),
     )

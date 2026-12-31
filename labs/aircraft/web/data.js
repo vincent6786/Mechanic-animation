@@ -180,10 +180,10 @@ export const labels = {
   ],
   engine: [
     ['Crankshaft', 'Crankshaft', 0, 1.15, 1.01],
-    ['No. 1 piston', 'Piston_1', 0.22, 1.15, 0.89],
-    ['No. 4 piston', 'Piston_4', -0.19, 1.15, 1.19],
-    ['Prop flange', 'Starter_ring_and_prop_flange', 0, 1.15, 0.74],
-    ['Camshaft', 'Camshaft', 0, 1.29, 1.08],
+    ['No. 1 piston', 'Piston_1', 0.22, 1.15, 0.97],
+    ['No. 4 piston', 'Piston_4', -0.19, 1.15, 1.21],
+    ['Prop flange', 'Starter_ring_and_prop_flange', 0, 1.15, 0.77],
+    ['Camshaft', 'Camshaft', 0, 1.264, 1.06],
   ],
   gear: [
     ['Nose fork', 'Caster_fork', 0, 0.26, 1.16],

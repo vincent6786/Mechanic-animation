@@ -79,7 +79,9 @@ export function motion(root, program) {
       else if (d === 'clog') o.scale.setScalar(Math.max(0.0001, block));
       else if (d === 'throttle') rot(((6 + 80 * throttle) * Math.PI) / 180);
       else if (d === 'throw' || d === 'crank') rot(angle);
-      else if (d === 'cam') rot(-angle / 2);
+      // The camshaft turns with the crankshaft at half speed, the idler gears between them the other way.
+      else if (d === 'cam') rot(angle / 2);
+      else if (d.startsWith('idler')) rot(-angle / 2);
       else if (d === 'slug') o.position.x = (wrist - 61) * 0.001;
       else if (d === 'conrod') {
         o.position.x = wrist * 0.001;

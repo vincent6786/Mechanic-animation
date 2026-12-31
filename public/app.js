@@ -33,8 +33,9 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.datase
 
 // ------------------------------------------------------------------ labs
 // id, name, category, description, page, picture, search words. This is also the study order.
+// Several pages can be chapters of one system, see chapters below.
 const systems=[
- ['engine','IO-360-M1A Engine','Engine','The four strokes, valve train and firing order','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway crankcase connecting rod pushrod rocker tappet valve stroke compression power exhaust firing order alternator'],
+ ['engine','Engine','Engine','IO-360-M1A: inside, in the aircraft, starting and combustion','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway crankcase connecting rod pushrod rocker tappet valve stroke compression power exhaust firing order alternator'],
  ['compartment','Engine Compartment','Engine','Remove the cowling and trace connected systems','Engine-Compartment','bay.webp','firewall powerplant engine bay shutdown starter alternator mount cowling windmilling cooler exhaust stage check'],
  ['starting','Engine Starting','Engine','Cold, warm and flooded starts','Starting','starter.webp','hot starter no spark crank priming mixture magneto key'],
  ['induction','Induction & Alternate Air','Engine','Air filter, alternate air and throttle','Induction','','intake bypass alternate air venturi throttle butterfly filter ice'],
@@ -84,23 +85,34 @@ const views={
  aero:{flow:'Airflow',prop:'Left turn',spin:'Stall & spin',ground:'Ground effect',yaw:'Adverse yaw',slip:'Slips',side:'Side stability',cg:'Stability',load:'Load factor',power:'Power & drag'},
  nav:{vor:'VOR',hsi:'HSI',ils:'ILS',gps:'GPS',hold:'Holding',arc:'Arc',track:'Intercept',wind:'Wind',compass:'Compass'}
 }
+// One system with several pages: address and name of each chapter. The library shows one card, the bar above the
+// open page shows the chapters. Views in the third place belong to that chapter, all others of the page to the other one.
+const chapters={
+ engine:[
+  ['engine','Inside the engine'],
+  ['drive/fire','Valves & combustion',['train','fire']],
+  ['compartment','In the aircraft'],
+  ['starting','Starting'],
+  ['drive/starter','Starter drive']
+ ]
+}
 const groups=[
- ['Powerplant','Air, fuel, spark and oil become thrust',['engine','compartment','starting','induction','fuel','ignition','oil','cooling','drive','propeller']],
+ ['Powerplant','Air, fuel, spark and oil become thrust',['engine','induction','fuel','ignition','oil','cooling','propeller']],
  ['Electrical and avionics','Power, sensors and displays',['electrical','g1000','architecture','pitot']],
  ['Airframe','Structure, controls, landing gear, brakes and cabin air',['aircraft','controls','landing','brakes','cabin']],
  ['In flight','Forces and instrument navigation',['aero','nav']]
 ]
 // Which system works with which, and why.
 const related={
- compartment:{engine:'Cutaway and valve train',propeller:'Governor and blade mechanism',starting:'Starting sequence'},
- engine:{compartment:'See the firewall and installed systems',fuel:'Fuel for the cylinders',ignition:'The spark',oil:'Lubrication'},
- starting:{drive:'Inside the starter drive',fuel:'Priming uses the fuel system',electrical:'Power for the starter'},
+ compartment:{cooling:'Air for the cylinders and the exhaust',propeller:'Governor and blade mechanism'},
+ engine:{fuel:'Fuel for the cylinders',ignition:'The spark',oil:'Lubrication',cooling:'Baffles and exhaust'},
+ starting:{fuel:'Priming uses the fuel system',electrical:'Power for the starter'},
  induction:{fuel:'The servo measures this air',engine:'Where the air burns'},
  fuel:{induction:'Airflow sets the fuel flow',starting:'Priming and flooded starts',electrical:'Power for the electric pump'},
- ignition:{starting:'Magnetos during the start',drive:'Detonation and preignition'},
+ ignition:{starting:'Magnetos during the start','drive/fire':'Detonation and preignition'},
  oil:{propeller:'Engine oil moves the blades',cooling:'Air for the oil cooler'},
- cooling:{oil:'The oil cooler',cabin:'Heat from the muffler'},
- drive:{starting:'The start procedure',ignition:'Where the spark comes from'},
+ cooling:{oil:'The oil cooler',cabin:'Heat from the muffler',compartment:'The same parts on the engine'},
+ drive:{ignition:'Where the spark comes from',electrical:'Power for the starter'},
  propeller:{oil:'Where the oil comes from',engine:'Where shaft power comes from',aero:'Blade angle and thrust'},
  electrical:{g1000:'Failures on the displays',architecture:'Units behind the displays',starting:'Power for the starter'},
  g1000:{architecture:'Where the data comes from',electrical:'Buses behind the displays',nav:'Fly on instruments'},
@@ -116,12 +128,12 @@ const related={
 }
 // Systems on the aircraft at the top of the page. link names the lab view behind a label.
 const map=[
- {id:'engine',name:'Engine',color:'#ff9d76',labs:['engine','compartment','induction','ignition','oil','cooling','starting','drive'],
+ {id:'engine',name:'Engine',color:'#ff9d76',labs:['engine','induction','ignition','oil','cooling'],
   text:'Four cylinders turn air, fuel and spark into power. Oil lubricates the moving parts and carries heat away.',
-  link:{'Rocker cover':'engine',Magnetos:'ignition/mag',Crankcase:'engine','Oil sump':'oil'}},
+  link:{'Rocker cover':'engine',Alternator:'engine',Magnetos:'ignition/mag',Crankcase:'engine','Oil sump':'oil'}},
  {id:'propeller',name:'Propeller',color:'#9dbcff',labs:['propeller'],
   text:'The lever sets RPM. The governor sends engine oil to the hub to change the blade angle and hold that RPM.',
-  link:{Blade:'propeller/prop','Hub and spinner':'propeller/hub','RPM lever':'propeller/governor'}},
+  link:{Blade:'propeller/prop','Hub and spinner':'propeller/hub',Governor:'propeller/governor','RPM lever':'propeller/governor'}},
  {id:'fuel',name:'Fuel',color:'#ffc257',labs:['fuel'],
   text:'Each wing holds one tank. Fuel flows through the selector, gascolator and pumps to the servo, which meters it for the four nozzles.',
   link:{'Right tank':'fuel/aircraft','Left tank':'fuel/aircraft',Selector:'fuel/supply',Gascolator:'fuel/supply','Electric pump':'fuel/supply','Fuel servo':'fuel/servo'}},
@@ -142,9 +154,29 @@ const map=[
   link:{'Heat exchanger':'cabin/muff','Heat valve':'cabin/valves','Canopy defrost':'cabin/valves','Fresh air inlet':'cabin/vents','Roll bar outlets':'cabin/vents'}}
 ]
 // Positions on the aircraft picture in percent, written by labs/portal/build.mjs --site.
-const places=/*map*/{"engine":{"spot":[32.22,50.32],"crop":[32.6,58,3.1],"labels":[["Rocker cover",34.38,56.48,"r"],["Magnetos",35.2,51.94,"t"],["Crankcase",32.11,54.52,"t"],["Oil sump",32.41,58.2,"b"]],"lines":[]},"propeller":{"spot":[27.72,58.53],"crop":[31,61,2.1],"labels":[["Blade",28.9,45.88,"l"],["Hub and spinner",28.42,57.95,"l"],["RPM lever",39.61,51.16,"r"]],"lines":[["#8fb4ff","M28.66 18.98L28.04 18.81L27.44 18.74L26.87 18.77L26.33 18.89L25.82 19.1L25.36 19.4L24.94 19.78L24.57 20.24L24.26 20.77L24 21.37L23.8 22.02L23.65 22.73L23.57 23.48L23.55 24.26L23.58 25.07L23.68 25.9L23.83 26.75L24.04 27.59L24.3 28.43L24.61 29.26L24.97 30.07L25.37 30.85L25.82 31.59L26.3 32.29L26.81 32.94L27.35 33.53L27.91 34.06L28.49 34.52L29.08 34.91L29.68 35.22L30.28 35.45L30.86 35.59L31.44 35.64L32 35.61L32.53 35.48L33.03 35.26L33.49 34.95L33.91 34.55L34.28 34.07L34.6 33.5L34.86 32.87L35.06 32.16L35.19 31.39L35.25 30.57L35.25 29.71L35.17 28.82L35.03 27.91L34.82 26.98L34.54 26.06L34.21 25.15L33.81 24.26L33.36 23.41L32.86 22.61L32.33 21.86L31.76 21.18L31.16 20.57L30.54 20.04L29.92 19.59L29.29 19.24L28.66 18.98"]]},"fuel":{"spot":[54.11,60.2],"crop":[46,55,1.72],"labels":[["Right tank",33.76,45.33,"t"],["Left tank",53.24,59.56,"r"],["Selector",43.15,49.35,"t"],["Gascolator",39.05,57.96,"b"],["Electric pump",37.04,57.52,"b"],["Fuel servo",30.91,59.88,"b"]],"lines":[["#ffb84d","M48.31 27.92L48.02 27.81L47.74 27.71L47.45 27.6L47.17 27.5L46.64 27.32L46.13 27.2L45.75 26.97L45.6 26.8L45.47 26.61L45.36 26.4L45.25 26.21L45.14 26.03L45.02 25.86L44.76 25.57L44.46 25.3L44.17 25.01L43.92 24.77L43.67 24.59"],["#ffb84d","M42.5 24.59L42.1 24.74L41.84 24.87L41.62 25.12L41.52 25.29L41.42 25.48L41.33 25.67L41.23 25.85L41 26.14L40.73 26.36L40.45 26.55L40.18 26.7L39.9 26.81L39.47 26.95"],["#ffb84d","M38.55 27.27L38.26 27.37L37.89 27.31L37.83 27.07L37.8 26.88"],["#ffb84d","M36.44 28L36.15 28.14L35.86 28.03L35.88 27.81L35.89 27.45L35.91 27.2L35.92 26.92L35.93 26.64L35.94 26.39L35.93 26.19L35.88 25.92L35.77 25.7L35.4 25.72"],["#ffb84d","M35.42 25.9L35.76 26.01L35.9 26.31L35.92 26.49L35.92 26.69L35.9 26.9L35.85 27.12L35.76 27.34L35.62 27.56L35.44 27.81L35.22 28.06L34.99 28.3L34.73 28.51L34.47 28.69L34.19 28.83L33.87 28.95L33.53 29.04L33.2 29.11L32.64 29.2L32.27 29.19L31.89 29.04L31.58 28.9L31.34 28.76"],["#7debd3","M30.65 28.36L30.28 28.34L29.92 28.31L29.61 28.14L29.48 27.97L29.37 27.76L29.26 27.51L29.18 27.24L29.11 26.96L29.07 26.69L29.04 26.42L29.02 26.12L29.02 25.82L29.04 25.53L29.09 25.26L29.16 25.03L29.27 24.85L29.4 24.69L29.74 24.45L30.13 24.25L30.61 24.09L31.13 23.98L31.58 23.93L31.98 23.99L32.3 24.12"],["#7debd3","M32.09 24.04L31.93 23.83L31.69 23.68L31.33 23.68L30.9 23.74L30.57 23.82L30.41 24.03L30.33 24.22L30.18 24.42L30.1 24.6L30.07 24.88L30.05 25.21L30.03 25.5L29.99 25.75L29.94 25.98L29.88 26.16L29.74 26.36L29.5 26.48"],["#7debd3","M32.76 24.29L32.89 24.46L32.6 24.72L32.32 24.99L32.22 25.19L32.36 25.36L32.54 25.61L32.67 25.85L32.79 26.12L32.88 26.43L32.92 26.61L32.94 26.79L32.97 26.97L33 27.15L33.07 27.46L33.14 27.75L33.23 27.99L33.32 28.16L33.55 28.3L33.8 28.13"],["#7debd3","M32.39 23.93L32.2 23.75L32.01 23.59L31.73 23.76L31.64 23.94L31.58 24.17L31.56 24.47L31.54 24.79L31.51 25.06L31.46 25.3L31.41 25.5L31.28 25.73L31.08 25.89"],["#7debd3","M33.05 24.18L33.44 24.19L33.66 24.39L33.8 24.58L33.92 24.76L34.01 24.92L34.13 25.13L34.25 25.39L34.36 25.67L34.43 26L34.46 26.19L34.49 26.37L34.51 26.54L34.58 26.85L34.65 27.14L34.74 27.38L34.83 27.54L35.05 27.68L35.3 27.51"]]},"controls":{"spot":[69.45,17.82],"crop":[50,50,1.08],"labels":[["Aileron",79.42,69.44,"t"],["Flap",59.29,57.74,"t"],["Elevator",70.05,12.95,"t"],["Rudder",69.44,21.29,"r"],["Sticks",42.42,52.39,"t"],["Pedals",39.97,56.2,"l"],["Aileron",21.84,30.1,"t"]],"lines":[["#40cff6","M45.04 25.12L73.61 32.07"],["#40cff6","M45.05 25.33L23.59 15.38"],["#ff9b56","M40.31 26.39L51.19 21.7"],["#ff9b56","M51.23 20.52L67.36 13.98"],["#ff9b56","M68.01 13.32L68.84 6.58"],["#ff83af","M39.65 27.31L41.6 27.13L45 26.2L50.26 23.36L55.3 19.77L61.01 17.25L67.01 14.55L69.05 13.62"],["#ff83af","M35.07 25.61L36.96 25.44L41.23 24.87L47.22 22.37L53.52 19.25L59.93 16.96L66.19 14.35L67.81 13.32"]]},"electrical":{"spot":[38.53,55.07],"crop":[46,56,1.3],"labels":[["Alternator",30.18,59.78,"b"],["Battery",33.61,52.85,"t"],["G1000 displays",40.49,49.26,"t"],["Flap motor",46.32,52.42,"t"]],"lines":[["#ffffff","M33.18 25.54L34.07 25.85L35.64 25.33L37.25 24.5"],["#ffffff","M30.54 28.32L30.69 27.65L32.69 26.63L34.82 25.79L37.07 24.6"],["#ffffff","M38.02 24.96L39.32 26.35L42.08 25.72L46.1 24.17"],["#ffffff","M41.75 25.9L46.25 27.68L60.16 30.67L87.79 37.78"],["#ffffff","M41.75 25.9L39.25 25.17L29.86 20.15L14.08 13.08"]]},"avionics":{"spot":[39.01,44.86],"crop":[51,60,1.42],"labels":[["G1000 displays",40.49,49.26,"r"],["Pitot-static probe",65.19,70.92,"b"]],"lines":[["#ffffff","M65.2 33.66L65.68 33.19L58.46 31.22L45.53 28.34L42.18 26.49L40.51 24.88"],["#ffffff","M65.49 33.49L65.78 32.99L58.84 31.13L45.76 28.26L42.18 26.37L40.18 24.72"]]},"brakes":{"spot":[52.73,66.58],"crop":[44,62,2],"labels":[["Toe pedals",35.47,52.98,"t"],["Parking valve",39.32,55.83,"b"],["Disc brake",53.97,67.01,"r"],["Main leg",50.35,60.22,"r"],["Nose gear",35.39,65.36,"l"]],"lines":[["#ffffff","M36.19 26.18L35.92 25.84L36.35 25.85L38.92 26.8L39.38 27.13L39.64 27.47"],["#ffffff","M39.66 27.98L40 28.08L39.34 27.31L39.35 26.76"],["#ffffff","M39.67 26.64L40.67 26.82L43.06 26.79L47.56 25.77"],["#ffffff","M35.06 25.76L34.78 25.42L35.2 25.43L37.74 26.37L38.19 26.69L38.46 27.03"],["#ffffff","M38.47 27.53L38.82 27.64L38.33 26.85L38.97 26.62"],["#ffffff","M39.3 26.51L39.77 25.6L42.68 24.1"]]},"cabin":{"spot":[42.78,36.08],"crop":[42,50,2.05],"labels":[["Heat exchanger",33.78,61.25,"l"],["Heat valve",36.51,58.02,"l"],["Canopy defrost",37.81,45.14,"t"],["Fresh air inlet",45.49,61.59,"b"],["Roll bar outlets",43.93,35.63,"t"]],"lines":[["#ff9a4d","M36.05 29.14L36.35 28.96L36.43 28.69L36.44 28.48L36.44 28.3L36.45 27.99L36.45 27.76"],["#ff9a4d","M36.45 27.66L36.82 27.5L37.21 27.31"],["#ff9a4d","M37.31 27.16L37.31 26.97L37.3 26.78L37.29 26.5L37.25 26.17L37.19 25.78L37.1 25.39L36.98 24.8L36.92 24.21L36.92 23.65L36.97 23.16L37.07 22.72L37.17 22.39L37.27 22.13L37.37 21.96L37.54 21.78"],["#ff9a4d","M37.68 21.62L38.22 21.7L38.59 21.53L38.73 21.33L38.86 21.02L39.06 20.7L39.33 20.34L39.67 19.97L40.1 19.53L40.41 19.19L40.62 18.94"],["#ff9a4d","M37.68 21.62L37.36 21.45L37 21.18L36.95 20.98L36.99 20.74L37.12 20.45L37.31 20.13L37.59 19.77L37.92 19.4L38.36 18.97L38.67 18.63L38.88 18.39"],["#ff9a4d","M37.68 21.62L37.36 21.48L37.04 21.34L36.59 21.15L36.3 20.94L36.15 20.71L36.14 20.46L36.27 20.16L36.46 19.84L36.73 19.49L37.07 19.12L37.5 18.7L37.81 18.36L38.02 18.12"],["#ff9a4d","M37.31 27.16L37.68 27.11L37.86 26.95L37.94 26.78L38.37 26.52L39.19 26.17L40.36 25.71L41.89 25.14L42.93 24.76L43.63 24.5L44.01 24.36"],["#ff9a4d","M38.38 26.42L38.92 26.54L39.38 26.44L39.69 26.2L40 26.05L40.42 25.89L40.99 25.71L41.39 25.57L41.79 25.44"],["#ff9a4d","M43.91 24.41L44.45 24.5L44.79 24.45L45.02 24.23L45.24 24.07L45.61 23.89L46.1 23.68L46.76 23.43L47.21 23.26L47.5 23.16"],["#ff9a4d","M38.38 26.42L38.07 26.26L37.69 26.03L37.58 25.78L37.65 25.45L37.69 25.21L37.74 24.92L37.8 24.56L37.84 24.31L37.87 24.14"],["#ff9a4d","M43.91 24.41L43.59 24.25L43.22 24.02L43.11 23.75L43.21 23.39L43.3 23.11L43.42 22.78L43.57 22.37L43.66 22.09L43.71 21.91"],["#7bd0ff","M45.18 28.95L45.12 29.15L45.05 29.49L45.88 29.22L46.28 28.97L46.54 28.74L46.67 28.53L46.66 28.33L46.56 28.14L46.36 27.95L46.06 27.77L45.65 27.58L45.35 27.44L45.1 27.25"],["#7bd0ff","M45.1 27.42L44.82 27.03L44.38 26.08L43.2 25.41L41.36 24.76L39.88 24.58L38.56 24.88L38.02 24.91"],["#7bd0ff","M44.27 25.9L43.78 26.09L43.28 26.28L42.59 26.53L42.13 26.61L41.77 26.66L41.51 26.52L41.52 26.19L41.58 25.97L41.68 25.7L41.76 25.51L41.83 25.32"],["#7bd0ff","M40.28 24.5L39.78 24.68L39.29 24.85L38.6 25.09L38.14 25.17L37.77 25.21L37.51 25.07L37.51 24.75L37.57 24.53L37.67 24.27L37.75 24.09L37.82 23.9"],["#7bd0ff","M45.08 27.37L45.07 27.01L45.07 26.65L45.06 26.14L45.07 25.73L45.09 25.38L45.14 25.11L45.21 24.89L45.36 24.68L45.61 24.47L45.95 24.27L46.4 24.05L46.72 23.9L47.04 23.74"],["#7bd0ff","M45.3 24.64L44.76 24.83L44.22 25.03L43.45 25.31L43.37 25.11L42.98 24.81L42.81 24.66L42.7 24.5L42.62 24.17L42.67 23.88L42.71 23.5L42.68 23.06L42.99 22.37L43.29 21.86L43.47 21.51L43.54 21.35"],["#7bd0ff","M38.18 24.9L38.17 24.55L38.16 24.2L38.14 23.71L38.14 23.31L38.16 22.98L38.19 22.71L38.25 22.5L38.4 22.3L38.65 22.1L38.99 21.91L39.45 21.72L39.78 21.58L40.1 21.44"],["#7bd0ff","M38.33 22.25L37.8 22.44L37.27 22.62L36.52 22.88L36.48 22.63L36.34 22.41L36.42 22.19L36.83 21.88L37.2 21.62L37.6 21.34L38.47 20.87L39.16 20.5L39.6 20.25"],["#7bd0ff","M47.04 23.74L47.05 23.3L47.06 22.85L47.07 22.22L47.05 21.64L46.98 21.06L46.89 20.51L46.76 19.95L46.62 19.47L46.47 19.02L46.3 18.62L46.1 18.25L45.86 17.94L45.53 17.66L45.09 17.41L44.58 17.19L44.21 17.03L43.85 16.88"],["#7bd0ff","M44.81 17.15L45.07 17.29L45.34 17.43L45.72 17.63L46.1 17.81L46.53 17.98L46.97 18.12L47.45 18.26L47.79 18.36L48.13 18.46"],["#7bd0ff","M46.08 18.02L46.33 18.17L46.6 18.31L46.97 18.52L47.35 18.7L47.76 18.87L48.19 19.01L48.66 19.15L48.99 19.25L49.31 19.36"],["#7bd0ff","M40.1 21.44L40.07 20.99L40.03 20.55L39.98 19.92L39.97 19.37L40.02 18.86L40.11 18.39L40.27 17.94L40.47 17.57L40.71 17.26L40.99 17.01L41.33 16.82L41.71 16.7L42.14 16.64L42.57 16.66L43.1 16.75L43.47 16.81L43.85 16.88"],["#7bd0ff","M43.27 16.69L43.53 16.83L43.8 16.98L44.18 17.18L44.57 17.35L45 17.52L45.44 17.66L45.93 17.8L46.27 17.9L46.6 18"],["#7bd0ff","M41.94 16.78L42.19 16.93L42.46 17.07L42.83 17.27L43.21 17.45L43.63 17.62L44.06 17.77L44.54 17.91L44.87 18.01L45.21 18.12"]]}}/*end*/
+const places=/*map*/{"engine":{"spot":[32.22,50.32],"crop":[32.6,58,3.1],"labels":[["Rocker cover",34.78,56.47,"r"],["Alternator",30.36,57.97,"b"],["Magnetos",35.56,52.94,"t"],["Crankcase",32.32,54.02,"t"],["Oil sump",33.76,57.61,"b"]],"lines":[]},"propeller":{"spot":[27.72,58.53],"crop":[31,61,2.1],"labels":[["Blade",28.9,45.88,"l"],["Hub and spinner",28.42,57.95,"l"],["Governor",31.9,55.27,"t"],["RPM lever",39.61,51.16,"r"]],"lines":[["#8fb4ff","M28.66 18.98L28.04 18.81L27.44 18.74L26.87 18.77L26.33 18.89L25.82 19.1L25.36 19.4L24.94 19.78L24.57 20.24L24.26 20.77L24 21.37L23.8 22.02L23.65 22.73L23.57 23.48L23.55 24.26L23.58 25.07L23.68 25.9L23.83 26.75L24.04 27.59L24.3 28.43L24.61 29.26L24.97 30.07L25.37 30.85L25.82 31.59L26.3 32.29L26.81 32.94L27.35 33.53L27.91 34.06L28.49 34.52L29.08 34.91L29.68 35.22L30.28 35.45L30.86 35.59L31.44 35.64L32 35.61L32.53 35.48L33.03 35.26L33.49 34.95L33.91 34.55L34.28 34.07L34.6 33.5L34.86 32.87L35.06 32.16L35.19 31.39L35.25 30.57L35.25 29.71L35.17 28.82L35.03 27.91L34.82 26.98L34.54 26.06L34.21 25.15L33.81 24.26L33.36 23.41L32.86 22.61L32.33 21.86L31.76 21.18L31.16 20.57L30.54 20.04L29.92 19.59L29.29 19.24L28.66 18.98"]]},"fuel":{"spot":[54.11,60.2],"crop":[46,55,1.72],"labels":[["Right tank",33.76,45.33,"t"],["Left tank",53.24,59.56,"r"],["Selector",43.15,49.35,"t"],["Gascolator",39.05,57.96,"b"],["Electric pump",37.04,57.52,"b"],["Fuel servo",32.46,59.58,"b"]],"lines":[["#ffb84d","M48.31 27.92L48.02 27.81L47.74 27.71L47.45 27.6L47.17 27.5L46.64 27.32L46.13 27.2L45.75 26.97L45.6 26.8L45.47 26.61L45.36 26.4L45.25 26.21L45.14 26.03L45.02 25.86L44.76 25.57L44.46 25.3L44.17 25.01L43.92 24.77L43.67 24.59"],["#ffb84d","M42.5 24.59L42.1 24.74L41.84 24.87L41.62 25.12L41.52 25.29L41.42 25.48L41.33 25.67L41.23 25.85L41 26.14L40.73 26.36L40.45 26.55L40.18 26.7L39.9 26.81L39.47 26.95"],["#ffb84d","M38.55 27.27L38.26 27.37L37.89 27.31L37.83 27.07L37.8 26.88"],["#ffb84d","M36.44 28L36.07 27.95L35.75 27.76L35.49 27.51L35.26 27.22L35.09 26.94L34.97 26.63L34.9 26.36L34.88 26.18"],["#ffb84d","M35.72 26.52L35.91 26.68L36.06 26.91L36.13 27.12L35.79 27.19L35.43 27.23L35.08 27.38L34.77 27.51L34.42 27.62L34.07 27.77L33.81 27.92L33.52 28.06L33.16 28.1"],["#7debd3","M32.33 28.05L32.71 27.99L33.06 27.93L33.37 27.78L33.68 27.59L33.99 27.4L34.14 27.22L34.18 26.97L34.15 26.68L34.12 26.36L34.12 26.19L34.12 26L34.12 25.81L34.11 25.62L34.09 25.44L33.97 25.17L33.76 24.98L33.53 24.83L33.29 24.63L33.11 24.46"],["#7debd3","M32.27 23.98L31.88 23.93L31.54 24.09L31.11 24.32L30.74 24.49L30.4 24.58L30.03 24.57L29.98 24.79L30.03 25.03L30.04 25.24L30.02 25.43L29.94 25.61"],["#7debd3","M32.93 24.22L33.15 24.39L33.12 24.6L33.05 24.87L33.07 25.12L33.24 25.32L33.49 25.49L33.7 25.66L33.85 25.81L34 26.03L34.05 26.2L34.05 26.39L34.03 26.57L34.01 26.75L33.99 26.93L33.97 27.17L34 27.38L34.06 27.57"],["#7debd3","M32.57 23.86L32.17 23.92L31.85 24.06L31.46 24.11L31.24 24.24L31.3 24.47L31.33 24.69L31.31 24.88L31.26 25.06"],["#7debd3","M33.23 24.11L33.62 24.21L33.98 24.39L34.24 24.54L34.47 24.7L34.7 24.89L34.9 25.07L35.07 25.23L35.25 25.45L35.34 25.69L35.34 25.87L35.32 26.06L35.3 26.24L35.28 26.41L35.26 26.65L35.29 26.86L35.35 27.05"]]},"controls":{"spot":[69.45,17.82],"crop":[50,50,1.08],"labels":[["Aileron",79.42,69.44,"t"],["Flap",59.29,57.74,"t"],["Elevator",70.05,12.95,"t"],["Rudder",69.44,21.29,"r"],["Sticks",42.42,52.39,"t"],["Pedals",39.97,56.2,"l"],["Aileron",21.84,30.1,"t"]],"lines":[["#40cff6","M45.04 25.12L73.61 32.07"],["#40cff6","M45.05 25.33L23.59 15.38"],["#ff9b56","M40.31 26.39L51.19 21.7"],["#ff9b56","M51.23 20.52L67.36 13.98"],["#ff9b56","M68.01 13.32L68.84 6.58"],["#ff83af","M39.65 27.31L41.6 27.13L45 26.2L50.26 23.36L55.3 19.77L61.01 17.25L67.01 14.55L69.05 13.62"],["#ff83af","M35.07 25.61L36.96 25.44L41.23 24.87L47.22 22.37L53.52 19.25L59.93 16.96L66.19 14.35L67.81 13.32"]]},"electrical":{"spot":[38.53,55.07],"crop":[46,56,1.3],"labels":[["Alternator",30.36,57.97,"b"],["Battery",33.55,50.71,"t"],["G1000 displays",40.49,49.26,"t"],["Flap motor",46.32,52.42,"t"]],"lines":[["#ffffff","M33.18 25.54L34.07 25.85L35.64 25.33L37.25 24.5"],["#ffffff","M30.23 27.84L32.76 26.65L34.82 25.79L37.07 24.6"],["#ffffff","M38.02 24.96L39.32 26.35L42.08 25.72L46.1 24.17"],["#ffffff","M41.75 25.9L46.25 27.68L60.16 30.67L87.79 37.78"],["#ffffff","M41.75 25.9L39.25 25.17L29.86 20.15L14.08 13.08"]]},"avionics":{"spot":[39.01,44.86],"crop":[51,60,1.42],"labels":[["G1000 displays",40.49,49.26,"r"],["Pitot-static probe",65.19,70.92,"b"]],"lines":[["#ffffff","M65.2 33.66L65.68 33.19L58.46 31.22L45.53 28.34L42.18 26.49L40.51 24.88"],["#ffffff","M65.49 33.49L65.78 32.99L58.84 31.13L45.76 28.26L42.18 26.37L40.18 24.72"]]},"brakes":{"spot":[52.73,66.58],"crop":[44,62,2],"labels":[["Toe pedals",35.47,52.98,"t"],["Parking valve",39.32,55.83,"b"],["Disc brake",53.97,67.01,"r"],["Main leg",50.35,60.22,"r"],["Nose gear",35.39,65.36,"l"]],"lines":[["#ffffff","M36.19 26.18L35.92 25.84L36.35 25.85L38.92 26.8L39.38 27.13L39.64 27.47"],["#ffffff","M39.66 27.98L40 28.08L39.34 27.31L39.35 26.76"],["#ffffff","M39.67 26.64L40.67 26.82L43.06 26.79L47.56 25.77"],["#ffffff","M35.06 25.76L34.78 25.42L35.2 25.43L37.74 26.37L38.19 26.69L38.46 27.03"],["#ffffff","M38.47 27.53L38.82 27.64L38.33 26.85L38.97 26.62"],["#ffffff","M39.3 26.51L39.77 25.6L42.68 24.1"]]},"cabin":{"spot":[42.78,36.08],"crop":[42,50,2.05],"labels":[["Heat exchanger",34.08,60.44,"l"],["Heat valve",36.51,58.02,"l"],["Canopy defrost",37.81,45.14,"t"],["Fresh air inlet",45.49,61.59,"b"],["Roll bar outlets",43.93,35.63,"t"]],"lines":[["#ff9a4d","M35.14 28.78L35.42 28.64L35.58 28.43L35.69 28.27L35.83 28.04L35.98 27.87L36.3 27.71"],["#ff9a4d","M36.45 27.66L36.82 27.5L37.21 27.31"],["#ff9a4d","M37.31 27.16L37.31 26.97L37.3 26.78L37.29 26.5L37.25 26.17L37.19 25.78L37.1 25.39L36.98 24.8L36.92 24.21L36.92 23.65L36.97 23.16L37.07 22.72L37.17 22.39L37.27 22.13L37.37 21.96L37.54 21.78"],["#ff9a4d","M37.68 21.62L38.22 21.7L38.59 21.53L38.73 21.33L38.86 21.02L39.06 20.7L39.33 20.34L39.67 19.97L40.1 19.53L40.41 19.19L40.62 18.94"],["#ff9a4d","M37.68 21.62L37.36 21.45L37 21.18L36.95 20.98L36.99 20.74L37.12 20.45L37.31 20.13L37.59 19.77L37.92 19.4L38.36 18.97L38.67 18.63L38.88 18.39"],["#ff9a4d","M37.68 21.62L37.36 21.48L37.04 21.34L36.59 21.15L36.3 20.94L36.15 20.71L36.14 20.46L36.27 20.16L36.46 19.84L36.73 19.49L37.07 19.12L37.5 18.7L37.81 18.36L38.02 18.12"],["#ff9a4d","M37.31 27.16L37.68 27.11L37.86 26.95L37.94 26.78L38.37 26.52L39.19 26.17L40.36 25.71L41.89 25.14L42.93 24.76L43.63 24.5L44.01 24.36"],["#ff9a4d","M38.38 26.42L38.92 26.54L39.38 26.44L39.69 26.2L40 26.05L40.42 25.89L40.99 25.71L41.39 25.57L41.79 25.44"],["#ff9a4d","M43.91 24.41L44.45 24.5L44.79 24.45L45.02 24.23L45.24 24.07L45.61 23.89L46.1 23.68L46.76 23.43L47.21 23.26L47.5 23.16"],["#ff9a4d","M38.38 26.42L38.07 26.26L37.69 26.03L37.58 25.78L37.65 25.45L37.69 25.21L37.74 24.92L37.8 24.56L37.84 24.31L37.87 24.14"],["#ff9a4d","M43.91 24.41L43.59 24.25L43.22 24.02L43.11 23.75L43.21 23.39L43.3 23.11L43.42 22.78L43.57 22.37L43.66 22.09L43.71 21.91"],["#7bd0ff","M45.18 28.95L45.12 29.15L45.05 29.49L45.88 29.22L46.28 28.97L46.54 28.74L46.67 28.53L46.66 28.33L46.56 28.14L46.36 27.95L46.06 27.77L45.65 27.58L45.35 27.44L45.1 27.25"],["#7bd0ff","M45.1 27.42L44.82 27.03L44.38 26.08L43.2 25.41L41.36 24.76L39.88 24.58L38.56 24.88L38.02 24.91"],["#7bd0ff","M44.27 25.9L43.78 26.09L43.28 26.28L42.59 26.53L42.13 26.61L41.77 26.66L41.51 26.52L41.52 26.19L41.58 25.97L41.68 25.7L41.76 25.51L41.83 25.32"],["#7bd0ff","M40.28 24.5L39.78 24.68L39.29 24.85L38.6 25.09L38.14 25.17L37.77 25.21L37.51 25.07L37.51 24.75L37.57 24.53L37.67 24.27L37.75 24.09L37.82 23.9"],["#7bd0ff","M45.08 27.37L45.07 27.01L45.07 26.65L45.06 26.14L45.07 25.73L45.09 25.38L45.14 25.11L45.21 24.89L45.36 24.68L45.61 24.47L45.95 24.27L46.4 24.05L46.72 23.9L47.04 23.74"],["#7bd0ff","M45.3 24.64L44.76 24.83L44.22 25.03L43.45 25.31L43.37 25.11L42.98 24.81L42.81 24.66L42.7 24.5L42.62 24.17L42.67 23.88L42.71 23.5L42.68 23.06L42.99 22.37L43.29 21.86L43.47 21.51L43.54 21.35"],["#7bd0ff","M38.18 24.9L38.17 24.55L38.16 24.2L38.14 23.71L38.14 23.31L38.16 22.98L38.19 22.71L38.25 22.5L38.4 22.3L38.65 22.1L38.99 21.91L39.45 21.72L39.78 21.58L40.1 21.44"],["#7bd0ff","M38.33 22.25L37.8 22.44L37.27 22.62L36.52 22.88L36.48 22.63L36.34 22.41L36.42 22.19L36.83 21.88L37.2 21.62L37.6 21.34L38.47 20.87L39.16 20.5L39.6 20.25"],["#7bd0ff","M47.04 23.74L47.05 23.3L47.06 22.85L47.07 22.22L47.05 21.64L46.98 21.06L46.89 20.51L46.76 19.95L46.62 19.47L46.47 19.02L46.3 18.62L46.1 18.25L45.86 17.94L45.53 17.66L45.09 17.41L44.58 17.19L44.21 17.03L43.85 16.88"],["#7bd0ff","M44.81 17.15L45.07 17.29L45.34 17.43L45.72 17.63L46.1 17.81L46.53 17.98L46.97 18.12L47.45 18.26L47.79 18.36L48.13 18.46"],["#7bd0ff","M46.08 18.02L46.33 18.17L46.6 18.31L46.97 18.52L47.35 18.7L47.76 18.87L48.19 19.01L48.66 19.15L48.99 19.25L49.31 19.36"],["#7bd0ff","M40.1 21.44L40.07 20.99L40.03 20.55L39.98 19.92L39.97 19.37L40.02 18.86L40.11 18.39L40.27 17.94L40.47 17.57L40.71 17.26L40.99 17.01L41.33 16.82L41.71 16.7L42.14 16.64L42.57 16.66L43.1 16.75L43.47 16.81L43.85 16.88"],["#7bd0ff","M43.27 16.69L43.53 16.83L43.8 16.98L44.18 17.18L44.57 17.35L45 17.52L45.44 17.66L45.93 17.8L46.27 17.9L46.6 18"],["#7bd0ff","M41.94 16.78L42.19 16.93L42.46 17.07L42.83 17.27L43.21 17.45L43.63 17.62L44.06 17.77L44.54 17.91L44.87 18.01L45.21 18.12"]]}}/*end*/
 
 const byId=id=>systems.find(s=>s.id===id)
+// The system that a page belongs to, its pages, and the systems of the library.
+const pageOf=at=>at.split('/')[0]
+const whole=s=>byId(Object.keys(chapters).find(id=>chapters[id].some(([at])=>pageOf(at)===s.id))??s.id)
+const pagesOf=s=>chapters[s.id]?[...new Set(chapters[s.id].map(([at])=>pageOf(at)))].map(byId):[s]
+const entries=systems.filter(s=>whole(s)===s)
+// The chapter on screen, or the page itself.
+const chapterOf=(s,topic)=>{
+ const own=(chapters[whole(s).id]??[]).filter(([at])=>pageOf(at)===s.id)
+ return own.find(([,,only])=>only?.includes(topic?.split('/')[0]))??own.find(([,,only])=>!only)
+}
+// Name of an address such as fuel or drive/fire.
+const nameOf=at=>{
+ const s=byId(pageOf(at)),w=whole(s),c=chapterOf(s,at.split('/')[1])
+ return w===s||!c?s.name:w.name+' · '+c[1]
+}
+// Every view of a system once, with its address.
+const viewsOf=s=>{
+ const names=new Set
+ return pagesOf(s).flatMap(p=>Object.entries(views[p.id]??{}).map(([k,name])=>[p.id+'/'+k,name])).filter(([,name])=>!names.has(name)&&names.add(name))
+}
 const html=s=>'systems/'+s.file+'.html'
 const art=s=>'<div class="art '+s.id+'"><img loading="lazy" src="images/'+s.img+'" alt=""></div>'
 const categories=['All systems','Engine','Propeller','Airframe','Avionics','Electrical','Aerodynamics']
@@ -152,7 +184,7 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('da40:'+k
 const store=(key,val)=>{try{localStorage.setItem('da40:'+key,JSON.stringify(val))}catch{}}
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 const kept=read('saved',[]),opened=read('seen',{})??{}
-const canonical=id=>id==='governor'?'propeller':id
+const canonical=id=>id==='governor'?'propeller':byId(id)?whole(byId(id)).id:id
 // Preserve the newest view from either old entry without counting two visits.
 if(Number.isFinite(opened.governor?.[0])&&(!Number.isFinite(opened.propeller?.[0])||opened.governor[0]>opened.propeller[0]))
  opened.propeller=[opened.governor[0],opened.governor[1]||'governor']
@@ -336,24 +368,26 @@ function layout(view){
 }
 const words=term=>term.trim().toLowerCase().split(/\s+/).filter(Boolean)
 const hasAll=(text,list)=>list.every(q=>text.includes(q))
-const textOf=s=>[s.name,s.category,s.desc,s.tags,...Object.values(views[s.id]??{})].join(' ').toLowerCase()
+const textOf=s=>[...(chapters[s.id]??[]).map(c=>c[1]),...pagesOf(s).flatMap(p=>[p.name,p.category,p.desc,p.tags,...Object.values(views[p.id]??{})])].join(' ').toLowerCase()
+const isSeen=s=>pagesOf(s).some(p=>seen[p.id])
 function progress(){
- const last=Object.entries(seen).sort((a,b)=>b[1][0]-a[1][0])[0],n=Object.keys(seen).length,s=last&&byId(last[0]),v=s&&viewName(s,last[1][1])
+ const last=Object.entries(seen).sort((a,b)=>b[1][0]-a[1][0])[0],n=entries.filter(isSeen).length,s=last&&byId(last[0]),v=s&&viewName(s,last[1][1])
  $('resume').hidden=!s
  if(s){
   $('resume').href='#lab/'+s.id+(v?'/'+last[1][1]:'')
-  $('resume').innerHTML=icon('clock')+'<span>Continue: <b>'+s.name+'</b>'+(v?' · '+v:'')+'</span>'+icon('arrow')
+  $('resume').innerHTML=icon('clock')+'<span>Continue: <b>'+(v?whole(s):s).name+'</b>'+(v?' · '+v:'')+'</span>'+icon('arrow')
  }
  $('progress').hidden=!n||page!=='hangar'
- $('progress').style.setProperty('--done',n/systems.length)
- $('progress').querySelector('span').textContent=n+' of '+systems.length+' opened'
+ $('progress').style.setProperty('--done',n/entries.length)
+ $('progress').querySelector('span').textContent=n+' of '+entries.length+' opened'
 }
 function card(s,found=[]){
- const card=document.createElement('article'),v=Object.entries(views[s.id]??{}),hit=v.filter(([,name])=>found.some(q=>name.toLowerCase().includes(q)))
- card.className='card'+(seen[s.id]?' seen':'')
+ const card=document.createElement('article'),all=viewsOf(s),v=chapters[s.id]??all,named=[...new Set([...v,...all])],full=named.filter(([,name])=>found.length&&hasAll(name.toLowerCase(),found))
+ const hit=full.length?full:named.filter(([,name])=>found.some(q=>name.toLowerCase().includes(q)))
+ card.className='card'+(isSeen(s)?' seen':'')
  card.style.setProperty('--c',map.find(m=>m.labs.includes(s.id))?.color??'#67d5ff')
- card.innerHTML='<a class="main" href="#lab/'+s.id+'">'+art(s)+'<div class="desc"><h3>'+s.name+(seen[s.id]?'<i title="Opened before">'+icon('check')+'</i>':'')+'</h3><p>'+s.desc+'</p></div></a>'
-  +(v.length?'<div class="views'+(hit.length?' hit':'')+'">'+(hit.length?hit:v).slice(0,9).map(([k,name])=>'<a href="#lab/'+s.id+'/'+k+'">'+name+'</a>').join('')+'</div>':'')+'<button class="icon save"></button>'
+ card.innerHTML='<a class="main" href="#lab/'+s.id+'">'+art(s)+'<div class="desc"><h3>'+s.name+(isSeen(s)?'<i title="Opened before">'+icon('check')+'</i>':'')+'</h3><p>'+s.desc+'</p></div></a>'
+  +(v.length?'<div class="views'+(hit.length?' hit':'')+'">'+(hit.length?hit:v).slice(0,9).map(([at,name])=>'<a href="#lab/'+at+'">'+name+'</a>').join('')+'</div>':'')+'<button class="icon save"></button>'
  favButton(s,card.querySelector('.save'))
  return card
 }
@@ -366,7 +400,7 @@ function library(){
  $('heading').textContent=page==='saved'?'Saved systems':term?'Search results':'System library'
  $('hero').hidden=page!=='hangar'||!!term
  $('filters').innerHTML=categories.map((name,i)=>'<button data-filter="'+i+'" aria-pressed="'+(category===i)+'">'+name+'</button>').join('')
- const matches=systems.filter(s=>(page!=='saved'||saved.has(s.id))&&(!category||s.category===categories[category])&&hasAll(textOf(s),list))
+ const matches=entries.filter(s=>(page!=='saved'||saved.has(s.id))&&(!category||s.category===categories[category])&&hasAll(textOf(s),list))
  $('count').textContent=matches.length
  const told=matches.length+(matches.length===1?' system':' systems')
  if($('told').textContent!==told)$('told').textContent=told
@@ -468,7 +502,7 @@ function toggleSheet(){
 // A list that several labs use appears only once on the page. Memory items stand in the order of the school's index.
 function allNumbers(){
  const term=words($('search').value),shown=new Set
- const pick=(id,kind)=>(facts[id]?.[kind]??[]).filter(b=>!shown.has(b)&&(part!=='memory'||b[3])&&hasAll((byId(id).name+' '+JSON.stringify(b)).toLowerCase(),term)).map(b=>{shown.add(b);return [kind,b]})
+ const pick=(id,kind)=>(facts[id]?.[kind]??[]).filter(b=>!shown.has(b)&&(part!=='memory'||b[3])&&hasAll((byId(id).name+' '+whole(byId(id)).name+' '+JSON.stringify(b)).toLowerCase(),term)).map(b=>{shown.add(b);return [kind,b]})
  const only=kinds.filter(([kind])=>['all','memory',kind].includes(part)),at=([,b])=>+b[1][1].match(/\d+/)
  $('parts').innerHTML=numberParts.map(([id,name])=>'<button data-part="'+id+'" aria-pressed="'+(part===id)+'">'+name+'</button>').join('')
  $('partText').hidden=part!=='memory'
@@ -479,7 +513,7 @@ function allNumbers(){
   ?'<div class="blocks">'+systems.flatMap(s=>only.flatMap(([kind])=>pick(s.id,kind))).sort((a,b)=>at(a)-at(b)).map(b=>block(...b)).join('')+'</div>'
   :groups.map(([name,,ids])=>{
   const labs=ids.map(id=>{
-   const s=byId(id),all=only.flatMap(([kind])=>pick(id,kind)).map(b=>block(...b))
+   const s=byId(id),all=only.flatMap(([kind])=>pagesOf(s).flatMap(p=>pick(p.id,kind))).map(b=>block(...b))
    return all.length?'<article><h3><a href="#lab/'+id+'">'+s.name+icon('arrow')+'</a></h3><div class="blocks">'+all.join('')+'</div></article>':''
   }).join('')
   return labs&&'<h3 class="group">'+name+'</h3>'+labs
@@ -558,7 +592,8 @@ function legPanel(){
  const box=$('leg'),kept=box.contains(document.activeElement)&&document.activeElement.id
  box.hidden=!leg
  $('viewer').classList.toggle('flying',!!leg)
- for(const id of ['prev','next','related'])$(id).hidden=!!leg
+ for(const id of ['prev','next'])$(id).hidden=!!leg
+ signs()
  const to=leg?'flight':returnPage
  $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
  $('return').title=leg?'Back to all steps':to==='hangar'?'Back to the library':'Back to the page '+to[0].toUpperCase()+to.slice(1)
@@ -594,7 +629,30 @@ function stopTour(){
 }
 
 // ------------------------------------------------------------------ one lab
-const neighbour=(s,step)=>systems[(systems.indexOf(s)+step+systems.length)%systems.length]
+// The way through all systems, one chapter after the other.
+const stops=entries.flatMap(s=>chapters[s.id]?.map(([at])=>at)??[s.id])
+const neighbour=(s,step)=>stops[(stops.indexOf(chapterOf(s,shown||opening)?.[0]??s.id)+step+stops.length)%stops.length]
+// The view asked for by the address. The page reports it as shown once it is there.
+let opening=''
+function signs(){
+ const w=whole(current),here=chapterOf(current,shown||opening)
+ $('jump').querySelector('span').textContent=(leg?current:w).name
+ for(const [id,step] of [['prev',-1],['next',1]]){
+  const to=neighbour(current,step)
+  $(id).href='#lab/'+to
+  $(id).title=(step<0?'Previous: ':'Next: ')+nameOf(to)+(step<0?' ( [ )':' ( ] )')
+  $(id).setAttribute('aria-label',$(id).title)
+ }
+ $('chapters').hidden=!!leg||!here
+ $('related').hidden=!!leg||!!here
+ $('chapters').innerHTML=here&&!leg?chapters[w.id].map(c=>'<a href="#lab/'+c[0]+'"'+(c===here?' aria-current="page"':'')+'>'+c[1]+'</a>').join(''):''
+ const on=$('chapters').querySelector('[aria-current]')
+ if(on)$('chapters').scrollLeft=on.offsetLeft-$('chapters').offsetLeft-($('chapters').clientWidth-on.offsetWidth)/2
+}
+// The chapters stand in the bar, on a narrow screen in a row of their own below it.
+const broad=matchMedia('(min-width: 1171px)'),seat=()=>$(broad.matches?'related':'bar').after($('chapters'))
+broad.addEventListener('change',seat)
+seat()
 function note(s,view){
  seen[s.id]=[Date.now(),view??seen[s.id]?.[1]??'']
  store('seen',seen)
@@ -608,6 +666,7 @@ function show(s,topic){
   if(at.hash==='#'+topic)at.replace(plain+'#')
   at.replace(plain+'#'+topic)
   if(shown===topic)held=''
+  opening=shown=topic
   legPanel()
   window.scrollTo(0,0)
   return
@@ -617,20 +676,15 @@ function show(s,topic){
  setTour(false)
  $('home').hidden=true
  $('viewer').hidden=false
- $('jump').querySelector('span').textContent=s.name
  $('download').href=html(s)
  $('download').download=s.file+'.html'
- favButton(s,$('fav'))
+ favButton(whole(s),$('fav'))
  note(s,topic||undefined)
- for(const [id,step] of [['prev',-1],['next',1]]){
-  const o=neighbour(s,step)
-  $(id).href='#lab/'+o.id
-  $(id).title=(step<0?'Previous: ':'Next: ')+o.name+(step<0?' ( [ )':' ( ] )')
-  $(id).setAttribute('aria-label',$(id).title)
- }
+ opening=topic
+ shown=''
  legPanel()
  sheet(read('sheet',0)&&(leg?roomy:wide).matches)
- $('related').innerHTML='<small>Works with</small>'+Object.entries(related[s.id]).map(([id,why])=>'<a href="#lab/'+id+'" title="'+why+'">'+byId(id).name+'</a>').join('')
+ $('related').innerHTML='<small>Works with</small>'+Object.entries(related[s.id]).map(([at,why])=>'<a href="#lab/'+at+'" title="'+why+'">'+nameOf(at)+'</a>').join('')
  load(s,topic)
  window.scrollTo(0,0)
 }
@@ -728,7 +782,7 @@ function route(){
  }
  window.scrollTo(0,restore?previousScroll:0)
  // The keyboard continues at the lab that was open.
- if(left)(page==='numbers'?$('all').querySelector('a[href="#lab/'+left.id+'"]')??$('numbersTitle'):$('cards').querySelector('.main[href="#lab/'+left.id+'"]')??$('results')).focus({preventScroll:true})
+ if(left)(page==='numbers'?$('all').querySelector('a[href="#lab/'+whole(left).id+'"]')??$('numbersTitle'):$('cards').querySelector('.main[href="#lab/'+whole(left).id+'"]')??$('results')).focus({preventScroll:true})
 }
 // The lab reports its lesson or view, the shell keeps the address up to date.
 window.addEventListener('message',e=>{
@@ -738,6 +792,8 @@ window.addEventListener('message',e=>{
  const topic=e.data?.view??e.data?.navigation??e.data?.lesson
  if(topic!==''&&!validTopic(current,topic))return
  shown=topic
+ opening=''
+ if(!leg)signs()
  if(!leg){window.history.replaceState(null,'','#lab/'+current.id+(topic&&'/'+topic));routed=location.hash}
  // A lab that scrolls to a part of its page scrolls this page too. The open step stays on screen.
  else if(held&&topic===held){held='';stopTour();window.scrollTo(0,0)}
@@ -746,16 +802,19 @@ window.addEventListener('message',e=>{
 
 // ------------------------------------------------------------------ switch system
 function choices(){
- const list=words($('find').value),link=(s,view,why)=>'<a href="#lab/'+s.id+(view?'/'+view:'')+'"'+(s===current&&!view?' aria-current="page"':'')+'>'+art(s)+'<span>'+(view?viewName(s,view):s.name)+(why?'<small>'+why+'</small>':'')+'</span></a>'
+ const list=words($('find').value),own=current&&whole(current)
+ const link=(at,name,why)=>'<a href="#lab/'+at+'"'+(own?.id===at?' aria-current="page"':'')+'>'+art(byId(pageOf(at)))+'<span>'+name+(why?'<small>'+why+'</small>':'')+'</span></a>'
+ const chips=(title,all)=>'<h3>'+title+'</h3><div class="views">'+all.map(([at,name])=>'<a href="#lab/'+at+'">'+name+'</a>').join('')+'</div>'
  let out=''
  if(list.length){
-  const labs=systems.filter(s=>hasAll(textOf(s),list)),deep=systems.flatMap(s=>Object.keys(views[s.id]??{}).filter(k=>hasAll((s.name+' '+viewName(s,k)).toLowerCase(),list)).map(k=>link(s,k,s.name)))
-  out=labs.map(s=>link(s,'',s.desc)).join('')+(deep.length?'<h3>Views</h3>'+deep.slice(0,12).join(''):'')
+  const labs=entries.filter(s=>hasAll(textOf(s),list)),deep=entries.flatMap(s=>[...(chapters[s.id]??[]),...viewsOf(s)].filter(([,name])=>hasAll((s.name+' '+name).toLowerCase(),list)).map(([at,name])=>link(at,name,s.name)))
+  out=labs.map(s=>link(s.id,s.name,s.desc)).join('')+(deep.length?'<h3>Views</h3>'+deep.slice(0,12).join(''):'')
   if(!out)out='<p>No system or view matches.</p>'
  }else{
-  if(current&&views[current.id])out+='<h3>Views in this lab</h3><div class="views">'+Object.entries(views[current.id]).map(([k,name])=>'<a href="#lab/'+current.id+'/'+k+'">'+name+'</a>').join('')+'</div>'
-  if(current)out+='<h3>Works with '+current.name+'</h3>'+Object.entries(related[current.id]).map(([id,why])=>link(byId(id),'',why)).join('')
-  for(const [name,,ids] of groups)out+='<h3>'+name+'</h3>'+ids.map(id=>link(byId(id))).join('')
+  if(own&&chapters[own.id])out+=chips('Chapters',chapters[own.id])
+  if(current&&views[current.id])out+=chips(own===current&&!chapters[own.id]?'Views in this lab':'Views in this chapter',Object.entries(views[current.id]).map(([k,name])=>[current.id+'/'+k,name]))
+  if(current)out+='<h3>Works with '+own.name+'</h3>'+Object.entries(related[current.id]).map(([at,why])=>link(at,nameOf(at),why)).join('')
+  for(const [name,,ids] of groups)out+='<h3>'+name+'</h3>'+ids.map(id=>link(id,byId(id).name)).join('')
  }
  $('choices').innerHTML=out
 }
@@ -811,7 +870,7 @@ function shortcut(e){
   if(k==='/'){e.preventDefault();openSwitcher()}
   if(k==='['||k===']'){
    const step=k==='['?-1:1,to=legs[legs.indexOf(leg)+step]
-   if(!leg)location.hash='lab/'+neighbour(current,step).id
+   if(!leg)location.hash='lab/'+neighbour(current,step)
    else if(to||step>0)location.hash=to?legHash(to):'flight'
   }
   if(k.toLowerCase()==='n'&&facts[current.id])toggleSheet()

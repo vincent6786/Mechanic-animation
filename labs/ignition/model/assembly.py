@@ -1,7 +1,7 @@
 """Educational ignition assemblies. Local dimensions are in mm."""
 
 from common import *
-from exterior import casing, accessories, head, induction
+from exterior import casing, accessories, head, induction, lead, plug
 from motion import CYLINDERS
 
 ENG = "41  Engine and leads"
@@ -95,7 +95,7 @@ def engine():
         induction(num, s, y)
     accessories()
     for ob in list(bpy.context.scene.objects):
-        if ob.get("layer") == CUT or ob.name.startswith(("Magneto_", "Exhaust_stub", "Fuel_servo")):
+        if ob.get("layer") == CUT or ob.name.startswith(("Exhaust_stub", "Fuel_servo")):
             bpy.data.objects.remove(ob, do_unlink=True)
             continue
         for c in list(ob.users_collection):
@@ -107,56 +107,28 @@ def engine():
         if not c.objects:
             bpy.data.collections.remove(c)
     for side, d, ma in SIDES:
+        # The magneto of the engine model, with a coloured band and terminals in the colour of its leads
+        ob = bpy.data.objects["Magneto_" + side]
+        ob["role"] = "mag" + side
+        ob["bank"] = side
         p = Part("Slick_" + side, ENG, "mag" + side)
-        for y, r, h, mat in [
-            (-312, 71, 38, "Rim"),
-            (-361, 61, 71, "Graphite"),
-            (-379, 63, 21, ma),
-            (-409, 68, 17, "Nickel"),
-            (-429, 59, 28, "Body"),
-            (-448, 55, 12, "Graphite"),
-        ]:
-            p.tube((d * 83, y, 71), "y", r, h, mat, 40, bevel=3)
-        screw_ring(p, d * 83, -448, 71, 53, 6)
+        p.tube((d * 92, -340, 14), "y", 44, 9, ma, 40, bevel=2)
+        p.tube((d * 134, -399, 20), "y", 24, 3, ma, 36, bevel=1)
         make(p, side=side)
         for num, s, y, _ in CYLINDERS:
-            upper = s == d
-            h = 1 if upper else -1
-            j = 1 if num <= 2 else -1
-            start = (d * 83 + j * 23, -453, 71 + h * 22)
-            p = Part("Harness_" + side + str(num), ENG, "lead" + side)
-            p.tube(start, "y", 13, 29, "Brass", 6, bevel=1)
-            # Route each harness to two top and two bottom plugs.
-            route = [start, (start[0], -495, start[2]), (d * 118, -493, 85 + 107 * h)]
-            if upper:
-                route += [
-                    (s * (156 + 30 * j), -338, 184 + 20 * j),
-                    (s * (168 + 30 * j), y - 84, 191),
-                    (s * 265, y, 178),
-                    (s * 282, y, 142),
-                ]
-            else:
-                route += [
-                    (d * 95, -461, -159 - 28 * j),
-                    (s * 156, -401, -207 - 18 * j),
-                    (s * (210 + 21 * j), -281, -191),
-                    (s * 245, y - 52, -178),
-                    (s * 282, y, -142),
-                ]
-            ROUTES["Harness_" + side + str(num)] = [[round(v, 1) for v in q] for q in route]
-            p.hose(route, 8.4, ma, 12, 7)
-            for z, r, t, m in [
-                (86, 16, 21, "Steel"),
-                (105, 14, 17, "Nickel"),
-                (124, 11, 23, "Ceramic"),
-                (139, 14, 12, ma),
-            ]:
-                p.tube((282 * s, y, z * h), "z", r, t, m, 6 if m == "Nickel" else 18, bevel=1)
+            # Each magneto fires the upper plugs on its own side and the lower ones on the other
+            h = 1 if s == d else -1
+            route = lead(num, s, y, h)[::-1]
+            ROUTES["Harness_" + side + str(num)] = [[round(s * x, 1), round(v, 1), z] for x, v, z in route]
+            # Drawn for the right bank. The part turns the left ones round.
+            p = Part("Harness_" + side + str(num), ENG, "lead" + side, 0, s)
+            plug(p, y, h, ma)
+            p.hose(route, 6, ma, 12, 7)
             make(p, side=side)
             p = Part("Flash_" + side + str(num), ENG, "spark")
-            p.tube(ZERO, "z", 22, 18, "Live" + side, 24, inner=11, bevel=2)
-            ball(p, (0, 0, 0), (14, 14, 19), "Arc")
-            make(p, (s * 282, y, h * 139), "flash", side, num)
+            p.tube(ZERO, "z", 17, 14, "Live" + side, 24, inner=9, bevel=2)
+            ball(p, (0, 0, 0), (12, 12, 16), "Arc")
+            make(p, (s * 352, y, h * 109), "flash", side, num)
 
 
 def internal():

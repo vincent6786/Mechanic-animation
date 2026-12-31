@@ -1,11 +1,38 @@
 // Installation coordinates in mm. Aircraft right is +X, up is +Y, forward is -Z.
-// Stations at engine interfaces follow the existing cutaway. All intermediate
-// runs and fairing contours are illustrative, not dimensioned repair data.
+// The engine interfaces (ports, fittings, mount brackets) repeat blender/exterior.py, where y points forward.
+// What hangs on them follows the figures of the DA40 general description for the Lycoming engine. Where a
+// figure gives no measure, as for the exhaust pipes and the oil cooler, the run is illustrative.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {group,mesh,V,box,cyl,pipe,rod,ring,bolt,badge,ball,sleeve,tau,pi} from '../constant-speed/workshop.js'
 const {sin,cos}=Math
-export const stations=[[1,-151],[-1,-61],[1,61],[-1,151]]
+export const stations=[[1,-92],[-1,-31],[1,90],[-1,151]]
+const PORT=46,VALVE=31,ENTRY=[112,118,220,222]     // ports, valves and sump entries along the engine
+const intakePipe=k=>{
+ const [s,z]=stations[k],a=z+PORT*s,b=ENTRY[k]
+ return [[331,0,-72],[331,0,-118],[322,.08,-160],[306,.27,-190],[285,.53,-215],[258,.78,-238],[228,.94,-254],[205,1,-259],[178,1,-259]].map(([x,f,y])=>[s*x,y,a+f*(b-a)])
+}
+// Ignition lead from the magneto to the plug, the same line as lead() in blender/exterior.py.
+export function lead(n,d){
+ const [s,st]=stations[n-1],y=-st,own=d>0,front=n<=2,k=(own?0:2)+(front?0:1)
+ const [x,z]=[[148,40],[116,34],[154,9],[121.5,3]][k]
+ const gap=s>0?1:-60,rear=s>0?-190:-252
+ let p=[[305,y,62*d],[352,y,109*d]]
+ if(own){
+   p.push([364,y-5,124])
+   if(s>0)p.push([350,y-20,134],[306,Math.min(y-42,-120),137+3*k],[262,rear,137-5*k],[222,-236,128-8*k])
+   else p.push([384,y-11,134],[397,y-28,133-7*k],[396,rear+40,130-7*k],[368,rear-14,124-7*k],[290,rear-26,118-7*k])
+   p.push([212,-290,112-9*k],[206,-340,96-9*k],[x+8,-432,z+22],[x,-430,z+3],[x,-412,z])
+ }else{
+   const e=front?1:-1
+   p.push([364,y+(gap-y)*.2,-120],[384,y+(gap-y)*.62,-100],[393,gap+6*e,-40],[393,gap+5*e,50],[396,gap+e,100])
+   p.push([396,gap-26,119+3*e],[395,rear+40,117+5*e],[370,rear-12,109+5*e],[290,rear-24,102+5*e])
+   p.push([212,-292,100-8*k],[206,-372,60-8*k],[118,-438,-4-8*k],[0,-478,-26-8*k],[-x+18,-444,z-18],[-x,-434,z],[-x,-412,z])
+ }
+ return p.reverse().map(([a,b,c])=>[a*s,c,-b])
+}
+// Inside of the upper cowl above a point, 3 mm of play. Fitted to explorer/exterior.js.
+export const roof=(x,z)=>232+.045*z-.0007*Math.max(0,-z-50)**2-58*(Math.abs(x)/400)**3.4
 // Batch only fixed hardware within one selectable part. Moving subassemblies,
 // paths, and hot spots are kept independent of these batches.
 export function pack(parent){
@@ -86,8 +113,10 @@ export function fixture(M,add,trace){
      const start=x===410?-278:-366
      box(wall,M.silver,s*x,(start+220)/2,567,13,220-start,10,null,4)
    }
-   const A=[355*s,119,552],B=[205*s,-270,552],C=[155*s,112,312],D=[155*s,-118,312],O=[0,-131,550]
-   for(const [p,q,r] of [[A,C,12],[A,D,10],[B,D,12],[C,D,10],[A,O,10],[D,O,9],[B,O,8],[B,C,9]]){
+   // Two mounts on each side of the engine, two pads on each side of the firewall and one in the middle.
+   const A=[355*s,22,552],B=[205*s,-270,552],O=[0,-235,550],C=[151*s,126,301],D=[151*s,-116,301]
+   const c=[190*s,120,306],d=[188*s,-104,306],e=[176*s,-146,306]
+   for(const [p,q,r] of [[A,c,12],[A,d,10],[B,e,12],[c,d,10],[e,O,10],[B,c,9]]){
      rod(frame,M.mount,p,q,r)
      for(const [u,v] of [[p,q],[q,p]])rod(frame,M.gun,u,V(...u).lerp(V(...v),.13).toArray(),r+1)
    }
@@ -98,12 +127,15 @@ export function fixture(M,add,trace){
      cyl(frame,M.gun,x,y,533,12,14,'z',null,6)
    }
    for(const [x,y] of [C,D]){
-     for(const [z,r,l,m]of[[225,30,8,M.steel],[231,33,11,M.rubber],[288,38,24,M.rubber],[305,40,10,M.mount],[318,35,16,M.rubber],[329,32,5,M.silver],[335,14,11,M.gold]]){
-       cyl(mount,m,x,y,z,r,l,'z',null,z===335?6:28)
+     // Bolt head, engine bracket, conical and cylindrical rubber around the plate of the frame, nut.
+     cyl(mount,M.gold,x,y,222,11,9,'z',null,6);cyl(mount,M.steel,x,y,228,19,3,'z')
+     const cone=mesh(mount,new T.CylinderGeometry(24,38,42,32),M.rubber,x,y,265);cone.rotation.x=-pi/2
+     for(const [z,r,l,m]of[[246,27,4,M.steel],[290,40,6,M.steel],[301,42,11,M.mount],[320,34,26,M.rubber],[335,32,4,M.silver],[342,13,11,M.gold]]){
+       cyl(mount,m,x,y,z,r,l,'z',null,z===342?6:32)
      }
-     ring(mount,M.steel,x,y,303,38,4,'z')
+     ring(mount,M.mount,x,y,301,41,5,'z')
    }
-   const p=[[s*308,211,562],[s*292,210,513],[s*188,170,467],[s*164,147,395],[s*161,116,348]]
+   const p=[[s*308,211,562],[s*292,207,513],[s*240,186,455],[s*222,162,395],[s*216,138,345]]
    pipe(loom,M.rubber,p,11)
    for(const [z,r,d,m]of[[562,31,5,M.rubber],[553,22,14,M.silver],[536,18,24,M.gun],[520,19,5,M.nickel]])cyl(loom,m,s*308,211,z,r,d,'z')
    for(const [t,x] of [[.53,0],[.73,0],[.86,0]]) {
@@ -112,15 +144,19 @@ export function fixture(M,add,trace){
      band.quaternion.setFromUnitVectors(V(0,1,0),c.getTangentAt(t))
    }
  }
- for(const y of [112,-118])rod(frame,M.mount,[-155,y,311],[155,y,311],9)
  for(const s of [-1,1])for(const k of [0,1,2]){
-   const p=[[s*161,116,348],[s*(202+k*7),82+k*8,302],[s*(233+k*14),50+k*8,255],[s*(244+k*16),-4,218],[s*(248+k*15),-87,s>0?105:195]]
-   pipe(loom,[M.gold,M.black,M.steel][k],p,3.3)
+   const r=s>0?187:247
+   pipe(loom,[M.gold,M.black,M.steel][k],[[s*216,138,345],[s*(224+7*k),92+8*k,310],[s*(238+10*k),20,r+44],[s*(248+12*k),-66,r+22],[s*(252+12*k),-112,r-20],[s*(256+13*k),-112,r-92-60*k]],3.3)
  }
- const breather=add('breather'),vent=[[18,136,296],[3,172,327],[-113,182,357],[-207,147,420],[-267,50,460],[-312,-137,492],[-308,-377,483],[-282,-473,472]]
+ // Breather and drains. They all leave at the lower left rear.
+ const breather=add('breather'),vent=[[-62,160,304],[-74,180,316],[-124,190,336],[-212,176,384],[-286,108,440],[-306,-60,482],[-296,-230,498],[-268,-380,500],[-248,-470,492]]
  run(breather,M.rubber,vent,11)
  ferrules(breather,M,vent,11,[0])
- for(const x of [-2,12])pipe(breather,M.silver,[[-72,-110,339],[-146,-182,340],[-252+x,-214,388],[-284+x,-330,455],[-270+x,-476,475]],3)
+ const drains=[
+   [[-60,-168,360],[-66,-196,372],[-120,-226,420],[-214,-268,474],[-244,-380,484],[-230,-474,478]],
+   [[-32,186,76],[-44,192,130],[-66,196,205],[-118,190,262],[-222,160,372],[-276,96,442],[-288,-60,470],[-276,-240,482],[-246,-380,478],[-222,-474,470]],
+   [[-24,-298,92],[-34,-308,98],[-132,-309,112],[-190,-312,200],[-216,-330,330],[-236,-390,462],[-214,-474,462]]]
+ for(const [k,p] of drains.entries()){pipe(breather,k===2?M.silver:M.nickel,p,k===2?4:3.4,null,70);ferrules(breather,M,p,4,[0])}
 }
 
 
@@ -130,45 +166,49 @@ export function plumbing(M,add,trace,act){
  const fuel=add('supply'),meter=add('meter'),cables=add('cables')
  const intake=add('inlet'),sleeves=add('alternate'),body=add('valveBody')
  const hose=(g,m,p,r,k)=>{run(g,m,p,r);ferrules(g,M,p,r);if(k)trace(k,p)}
- hose(fuel,M.fire,[[-182,-192,565],[-186,-193,487],[-173,-134,411],[-111,-90,386],[-96,-68,365]],9,'feed')
- hose(fuel,M.fire,[[-134,-58,349],[-174,-66,349],[-189,-132,312],[-159,-232,226],[-148,-254,12],[-144,-250,-189],[-92,-208,-226]],9,'feed')
- hose(meter,M.redbraid,[[-77,-187,-212],[-113,-188,-200],[-172,-141,-163],[-190,-38,-134],[-192,79,-87],[-169,163,-51],[-127,197,-3],[-65,198,20],[0,195,26]],6,'meter')
- trace('meter',[[0,195,26],[0,201,57]])
+ // Feed from the firewall to the right side of the engine pump, outlet on its left, then along the left side
+ // of the sump to the injector. The metered fuel goes up between cylinders 2 and 4 to the divider.
+ hose(fuel,M.fire,[[150,-232,565],[146,-226,500],[104,-196,440],[40,-152,392],[12,-139,364],[-2,-138,360]],9,'feed')
+ hose(fuel,M.fire,[[-118,-138,360],[-152,-160,366],[-196,-186,342],[-212,-160,270],[-232,-139,200],[-238,-138,110],[-226,-140,46],[-176,-176,16],[-104,-218,22],[-52,-224,22]],9,'feed')
+ const metered=[[-44,-199,-64],[-60,-190,-52],[-100,-186,-24],[-150,-150,20],[-196,-100,60],[-200,0,60],[-196,120,60],[-130,158,40],[-60,172,0],[-18,178,14]]
+ hose(meter,M.redbraid,metered,6,'meter')
+ trace('meter',[[-18,178,14],[0,182,40],[0,200,61]])
  for(const [k,[s,z]] of stations.entries()){
-   const n=k+1,j=n<=2?1:-1,d=z+34*s
-   trace('breathe'+n,[[300*s,-102,d],[318*s,-47,d],[319*s,-14,d],[296*s,0,d],[263*s,0,d]])
-   trace('expel'+n,[[272*s,0,z-34*s],[315*s,-1,z-34*s],[307*s,-49,z-34*s],[293*s,-107,z-34*s]])
-   trace('fuel'+n,[[0,197,57],[49*s,195,57-j*16],[86*s,199,57-24*j],[157*s,183,z+70*s],[223*s,164,z+96*s],[279*s,110,z+102*s],[301*s,0,z+103*s],[327*s,-82,z+98*s],[342*s,-112,z+68*s],[342*s,-99,d],[342*s,-77,d],[320*s,-48,d]])
-   const a=d+(n<=2?130:80)
-   trace('intake'+n,[[-25,-193,-165],[0,-184,-98],[24*s,-174,a],[92*s,-172,a],[144*s,-173,a],[192*s,-176,a],[266*s,-170,d+8],[298*s,-132,d],[298*s,-79,d],[318*s,-45,d],[313*s,-12,d],[284*s,0,d]])
-   for(const f of [-1,1]){
-     const b=f>0?[[282*s,143,z],[270*s,174,z-5],[206*s,174,z+14],[(169+17*j)*s,166,j>0?191:226],[(132+17*j)*s,159,306],[(77+17*j)*s,133,407],[(72+17*j)*s,94,437],[(72+17*j)*s,81,421]]:
-       [[282*s,-143,z],[259*s,-166,z+6],[210*s,-139,z+41],[(182+14*j)*s,-103,z+80],[(159+14*j)*s,-76,j>0?206:258],[(178+15*j)*s,-18,331],[(100+17*j)*s,22-11*n,436],[0,22-11*n,452+6*n],[-(72+17*j)*s,32,440],[-(72+17*j)*s,47,422]]
-     trace((f>0?'top':'low')+n,[...b.reverse(),[282*s,90*f,z],[282*s,56*f,z]])
-   }
+   const n=k+1,a=z+PORT*s,v=z+VALVE*s,e=61+(n<=2?-13:13)
+   trace('breathe'+n,[[331*s,-104,a],[331*s,-70,a],[322*s,-28,z+39*s],[308*s,-4,v],[288*s,0,v],[256*s,0,z+18*s]])
+   trace('expel'+n,[[272*s,0,z-24*s],[308*s,-4,z-VALVE*s],[324*s,-28,z-39*s],[331*s,-70,z-PORT*s],[331*s,-122,z-PORT*s]])
+   trace('fuel'+n,[[0,198,61],[20*s,186,e],[47*s,183,e],[86*s,176,61+(e-61)*1.6],[150*s,142,z+8*s],[250*s,118,z+6*s],[330*s,98,z+34*s],[362*s,62,z+72*s],[360*s,10,z+82*s],[362*s,-34,z+76*s],[368*s,-46,z+66*s],[350*s,-66,z+48*s],[331*s,-56,a],[318*s,-22,z+37*s]])
+   trace('intake'+n,[[0,-259,-26],[4*s,-259,ENTRY[k]-90],[60*s,-259,ENTRY[k]-24],[130*s,-259,ENTRY[k]],...intakePipe(k).reverse(),[322*s,-28,z+39*s],[308*s,-4,v],[284*s,0,v]])
+   trace('top'+n,lead(n,1));trace('low'+n,lead(n,-1))
  }
- for(const [s,end] of [[1,[45,-192,-236]],[-1,[-98,-207,-241]]]){
-   hose(cables,M.gun,[[s*108,-276,561],[s*106,-275,413],[s*140,-255,195],[s*119,-257,-80],end],4)
- }
- hose(cables,M.rubber,[[-110,221,562],[-160,225,395],[-167,214,249],[-156,202,130],[-173,182,-77],[-182,152,-188]],4)
+ // Throttle on the right along the bottom of the sump. Mixture and RPM pass above the cylinders and
+ // through grommets in the baffle.
+ hose(cables,M.gun,[[108,-240,561],[106,-262,480],[106,-298,390],[106,-311,300],[106,-311,120],[90,-309,64],[60,-291,34]],4)
+ hose(cables,M.gun,[[-150,221,562],[-160,222,440],[-164,208,330],[-168,200,240],[-172,192,60],[-176,184,-60],[-176,158,-140],[-168,60,-141],[-164,-60,-138],[-146,-176,-112],[-112,-236,-92],[-82,-249,-80]],4)
+ hose(cables,M.rubber,[[-110,221,562],[-140,226,440],[-150,214,330],[-160,206,240],[-184,197,90],[-206,184,-50],[-214,164,-118],[-216,134,-145]],4)
  // A conical, fluted paper element and its flexible housing seal.
- const x=-25,y=-197
- const rows=[[-403,43],[-342,55]].map(([z,r])=>Array.from({length:145},(_,k)=>{
+ const x=0,y=-259
+ const rows=[[-205,40],[-143,54]].map(([z,r])=>Array.from({length:145},(_,k)=>{
    const a=k*tau/144,q=r-6*(k%2)
    return [x+cos(a)*q,y+sin(a)*q,z]
  }))
  skin(intake,M.paper,rows)
- cyl(intake,M.rubber,x,y,-403,44,5,'z')
- for(const [z,r,l,m]of[[-348,56,10,M.rubber],[-346,57,5,M.nickel],[-338,60,7,M.rubber]]){
+ cyl(intake,M.rubber,x,y,-205,41,5,'z')
+ for(const [z,r,l,m]of[[-149,55,10,M.rubber],[-147,56,5,M.nickel],[-139,59,7,M.rubber]]){
    cyl(intake,m,x,y,z,r,l,'z')
  }
- box(intake,M.black,x,y,-336,162,132,8,null,4)
+ box(intake,M.black,x,y,-137,140,122,7,null,4)
+ // The flexible seal closes the gap between the filter housing and the opening in the lower cowl.
+ for(const [q,w] of [[-322,70],[-196,58]])box(intake,M.steel,x,q,-142,2*w,5,10,null,2)
+ skin(intake,M.rubber,[[-141,-322,74],[-162,-330,80],[-190,-332,82],[-214,-322,72]].map(([z,q,w])=>Array.from({length:13},(_,i)=>[w*(i/6-1),q,z])))
+ for(const s of [-1,1])skin(intake,M.rubber,[[-141,-322,-262,74],[-162,-330,-266,80],[-190,-332,-270,82],[-214,-322,-276,72]].map(([z,a,b,w])=>[[s*w,a,z],[s*w,b,z]]))
  for(const s of [-1,1])for(const d of [-1,1]){
-   cyl(intake,M.steel,x+s*54,y+d*42,-312,4,52,'z')
-   cyl(intake,M.nickel,x+s*54,y+d*42,-343,5,5,'z',null,6)
+   cyl(intake,M.steel,x+s*52,y+d*48,-113,4,50,'z')
+   cyl(intake,M.nickel,x+s*52,y+d*48,-143,5,5,'z',null,6)
  }
+ box(intake,M.silver,x,y,-91,112,104,8,null,4)
  const sleeveAt=(parent,rad,mat)=>{
-   const strip=group(parent,x,y,-310)
+   const strip=group(parent,x,y,-113)
    for(let i=0;i<6;i++){
      const a=i*tau/6
      const pts=[]
@@ -192,29 +232,30 @@ export function plumbing(M,add,trace,act){
  }
  sleeveAt(sleeves,49,M.silver)
  const inner=sleeveAt(body,46,M.gold)
- cyl(sleeves,M.dark,x,y,-310,43,45,'z')
- for(const z of [-331,-290])ring(sleeves,M.gun,x,y,z,50,4,'z')
+ cyl(sleeves,M.dark,x,y,-113,43,44,'z')
+ for(const z of [-134,-95])ring(sleeves,M.gun,x,y,z,50,4,'z')
  rod(inner,M.gold,[0,-47,17],[0,-70,17],4)
  const arm=group(cables)
- const bowden=[[-75,-287,562],[-82,-287,237],[-84,-283,50],[-102,-274,-233],[-111,-267,-293]]
+ const bowden=[[-96,-250,562],[-108,-280,440],[-114,-311,320],[-114,-311,60],[-114,-306,-20],[-104,-318,-72],[-84,-322,-96]]
  run(cables,M.black,bowden,4)
- const cable=rod(arm,M.silver,bowden.at(-1),[x,y-70,-293],2)
+ const cable=rod(arm,M.silver,bowden.at(-1),[x,y-70,-96],2),slack=cable.geometry.parameters.height
  act.push((s)=>{
    inner.rotation.z=s.alternate?0:pi/6
-   const a=V(...bowden.at(-1)),b=V(x+70*sin(inner.rotation.z),y-70*cos(inner.rotation.z),-293)
+   const a=V(...bowden.at(-1)),b=V(x+70*sin(inner.rotation.z),y-70*cos(inner.rotation.z),-96)
    cable.position.copy(a.clone().lerp(b,.5))
-   cable.scale.y=b.distanceTo(a)/86
+   cable.scale.y=b.distanceTo(a)/slack
    cable.quaternion.setFromUnitVectors(V(0,1,0),b.sub(a).normalize())
  })
- trace('normal',[[-25,-258,-466],[-25,-253,-389],[-25,-227,-371],[x,y,-336],[x,y,-307]])
- trace('alternate',[[x-45,y-106,-219],[x-21,y-88,-292],[x,y-51,-310],[x,y,-310]])
- trace('intake',[[x,y,-310],[x,y,-245],[x,y,-165]])
+ trace('normal',[[0,-336,-372],[0,-316,-280],[0,-288,-220],[x,y,-166],[x,y,-113]])
+ trace('alternate',[[x-70,y+92,-52],[x-66,y+66,-100],[x-46,y+22,-113],[x,y,-113]])
+ trace('intake',[[x,y,-113],[x,y,-50],[x,y,20]])
 }
 
 
 export function thermal(M,add,trace){
  const cooler=add('cooler'),oil=add('oil'),baffle=add('baffle'),air=add('duct')
- const stack=group(cooler,259,-182,353)
+ // On the right at the rear, carried by the engine mount. The exact place is not in the documents used.
+ const at=[290,-205,362],stack=group(cooler,...at)
  stack.rotation.x=-.38
  box(stack,M.dark,0,0,0,161,148,59,null,4)
  for(let y=-69;y<=70;y+=6)box(stack,M.silver,0,y,0,153,1.3,61)
@@ -228,109 +269,163 @@ export function thermal(M,add,trace){
    }
  }
  for(const k of [-1,1]){
-   rod(cooler,M.mount,[259+105*k,-124,329],[k===1?294:155,k===1?0:-118,k===1?442:308],6)
-   rod(cooler,M.mount,[259+105*k,-240,377],[213,-247,530],6)
+   rod(cooler,M.mount,[at[0]+100*k,-136,336],[k===1?318:196,k===1?4:-112,k===1?474:308],6)
+   rod(cooler,M.mount,[at[0]+100*k,-264,386],[210,-268,536],6)
  }
- const hot=[[89,-5,296],[133,-18,333],[182,-27,370],[271,-43,401],[326,-85,393],[348,-132,363]]
- const cold=[[346,-229,404],[339,-242,454],[238,-236,476],[126,-219,421],[97,-180,380],[86,-129,306]]
+ // From the fitting at the lower right of the housing to the cooler, and from there up to the return fitting.
+ const hot=[[38,-26,331],[50,-40,356],[92,-66,400],[180,-84,440],[300,-104,436],[366,-124,398],[384,-150,372]]
+ const cold=[[380,-254,412],[364,-272,452],[262,-272,482],[128,-242,474],[24,-196,456],[-46,-92,452],[-62,0,446],[-70,66,424],[-73,93,372],[-73,96,323]]
  for(const p of [hot,cold]){run(oil,M.rubber,p,11);ferrules(oil,M,p,11)}
- trace('pump',[[38,-233,132],[28,-200,228],[21,-130,251],[20,-65,265],[44,-8,278],[89,-5,296]])
- trace('bypass',[[89,-5,296],[67,-21,313],[45,-61,345]])
- trace('hot',[...hot,[262,-176,353],...cold,[45,-61,345]])
- trace('pressure',[[45,-61,345],[45,-62,432],[27,-80,342],[18,-72,261],[55,5,193],[65,31,32],[67,31,-188],[12,4,-202]])
- trace('governor',[[67,31,-188],[8,55,-180],[-86,104,-188],[-117,157,-188]])
+ trace('pump',[[60,-214,306],[44,-178,288],[26,-130,270],[24,-68,276],[30,-30,300],[38,-26,331]])
+ trace('bypass',[[38,-26,331],[22,0,314],[4,26,340],[0,38,392]])
+ trace('hot',[...hot,at,...cold,[-44,84,322],[0,38,392]])
+ trace('pressure',[[0,38,392],[0,38,462],[14,48,392],[44,66,300],[68,58,220],[67,31,60],[67,31,-188],[12,4,-205]])
+ trace('governor',[[67,31,-188],[20,34,-200],[-60,56,-203],[-111,72,-203],[-150,72,-203]])
  for(const [s,z] of stations){
-   trace('return',[[65*s,31,z],[159*s,62,z],[335*s,80,z],[404*s,53,z],[377*s,-34,z],[180*s,-99,z],[68*s,-157,z],[42*s,-235,135]])
-   trace('cool',[[306*s,44,-398],[305*s,49,-302],[285*s,160,-223],[232*s,187,z-14],[219*s,80,z],[220*s,-73,z]])
-   trace('warm',[[220*s,-73,z],[280*s,-240,z+97],[241*s,-319,271],[165*s,-382,455],[152*s,-535,511]])
+   trace('return',[[65*s,31,z],[120*s,102,z+VALVE*s],[250*s,88,z+VALVE*s],[372*s,68,z+VALVE*s],[402*s,34,z],[384*s,-26,z],[300*s,-92,z],[170*s,-128,z],[88*s,-150,Math.max(z,70)],[50*s,-214,160]])
+   // The left inlet feeds the space above all four cylinders. The air goes down between the fins, beside each barrel.
+   trace('cool',s<0?[[-336,4,-330],[-336,10,-214],[-318,120,-150],[-292,168,z-32],[-234,172,z+26],[-230,118,z+72],[-225,0,z+80],[-221,-84,z+70]]:
+     [[-336,4,-330],[-332,14,-210],[-290,150,-130],[-160,196,-70],[40,200,z*.4],[190,184,z-22],[232,168,z+24],[231,118,z+72],[226,0,z+80],[222,-84,z+70]])
+   trace('warm',[[222*s,-84,z+70],[226*s,-150,z+62],[212*s,-240,Math.max(z+120,150)],[190*s,-340,330],[172*s,-420,440],[156*s,-545,540]])
  }
- // Raised upper plenum perimeter. A riveted retainer grips each elastomer strip.
- for(const s of [-1,1]){
-   let front=s===1?-254:-167,rear=s===1?161:249
-   panel(baffle,M.casting,[[118*s,10],[160*s,124],[295*s,155],[384*s,155],[384*s,5],[354*s,-19],[167*s,-30]],'z',2,rear)
-   panel(baffle,M.casting,[[152*s,2],[192*s,44],[283*s,40],[367*s,51],[381*s,21],[358*s,-20],[184*s,-32]],'z',2,front)
-   // A rolled inlet, upper and lower ramps and a dark flexible lip.
-   const stations=[-305,-294,-283,front]
-   const rings=stations.map((z,i)=>Array.from({length:49},(_,k)=>{
-     const t=i/3,a=k*tau/48
-     return [s*(297+(91+6*t)*cos(a)),33+(56-11*t)*sin(a)+56*t,z]
+ // A small part of the air from the right inlet goes to the same space.
+ trace('cool',[[336,4,-330],[330,30,-212],[318,96,-200],[306,140,-150],[290,160,-104],[250,130,-96]])
+ // One box of sheet metal around the four cylinders. A rubber strip on its top edge meets the upper cowl.
+ const lerp=T.MathUtils.lerp
+ const case_=x=>{
+   const rows=[[0,154],[28,154],[52,140],[104,106],[129,58],[138,-30]];x=Math.abs(x)
+   for(let i=1;i<rows.length;i++)if(x<=rows[i][0]){const [[a,p],[b,q]]=[rows[i-1],rows[i]];return p+(x-a)/(b-a)*(q-p)}
+   return -40
+ }
+ const nose=x=>Math.min(case_(x*1.3),130)+2
+ // Edge around the rocker cover, which stays outside the baffle
+ const cover=(u)=>{const d=Math.abs(u);return d>73?-28:d<26?100:d<54?lerp(100,86,(d-26)/28):lerp(86,60,(d-54)/19)}
+ const wall=(pts,low,seal=true)=>{
+   const way=[],mid=pts.reduce((a,p)=>[a[0]+p[0]/pts.length,a[1]+p[1]/pts.length],[0,0])
+   for(let j=1;j<pts.length;j++){
+     const [a,b]=[pts[j-1],pts[j]],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6))
+     for(let i=j===1?0:1;i<=n;i++)way.push([lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n)])
+   }
+   const top=way.map(([x,z])=>roof(x,z)),base=way.map(([x,z])=>low(x,z))
+   const line=f=>way.map(([x,z],i)=>[x,f(i),z])
+   skin(baffle,M.silver,[line(i=>base[i]),line(i=>(base[i]+top[i]-26)/2),line(i=>top[i]-26)])
+   run(baffle,M.nickel,line(i=>base[i]).filter((_,i)=>i%2===0||i===way.length-1),1.8)
+   if(!seal)return
+   // The strip bends inwards, the pressure of the air holds it against the cowl.
+   const lean=(h,d)=>way.map(([x,z],i)=>[x-Math.sign(x)*d*Math.min(1,Math.abs(x)/200),top[i]-h,z+(z<0?d:-d)*.8])
+   skin(baffle,M.rubber,[line(i=>top[i]-38),line(i=>top[i]-22),lean(10,3),lean(3,12),lean(5,20)])
+   run(baffle,M.steel,line(i=>top[i]-31).filter((_,i)=>i%3===0||i===way.length-1),2.4)
+   way.forEach(([x,z],i)=>{if(i%6===3)ball(baffle,M.gun,x*1.004,top[i]-31,z+(z<0?-1:1),3.6)})
+ }
+ // Right side, rear with the step behind cylinder 3, left side, front.
+ wall([[378,-188],[378,187]],(x,z)=>cover(z+92)>-28?cover(z+92):cover(z-90))
+ wall([[-378,247],[-378,-126]],(x,z)=>cover(z+31)>-28?cover(z+31):cover(z-151))
+ wall([[378,187],[132,187],[104,206],[-132,206],[-180,220],[-238,226],[-242,247],[-378,247]],(x,z)=>Math.abs(x)<132?case_(x):x<0&&x>-240?62:-40)
+ wall([[-196,-127],[-104,-127],[104,-127],[136,-142],[174,-188],[378,-188]],(x,z)=>Math.abs(x)<104?nose(x):x>290?56:-40)
+ // Duct from the left inlet up over cylinder 2. Its floor is a ramp, the upper cowl closes it at the top.
+ const tilt=-27*pi/180,mouth=(s,k,z)=>Array.from({length:61},(_,i)=>{
+   const a=i*tau/60,x=74*k*cos(a),y=47*k*sin(a)
+   return [s*(336+x*cos(tilt)-y*sin(tilt)),x*sin(tilt)+y*cos(tilt),z-10*cos(a)]
+ })
+ const trough=[]
+ for(let j=0;j<=12;j++){
+   const t=j/12,e=t*t*(3-2*t),z=lerp(-206,-127,t),l=lerp(-408,-378,e),r=lerp(-264,-196,e),floor=lerp(-50,109,t**1.35)
+   trough.push(Array.from({length:41},(_,i)=>{
+     const v=i/40,a=pi+pi*v,x=(l+r)/2-(l-r)/2*cos(a)*-1,rim=lerp(20,roof(x,z)-26,e)
+     const k=Math.max(0,1+sin(a))**.55
+     return [x,lerp(floor+lerp(26,0,t)*(1-Math.abs(sin(a))),rim,k),z]
    }))
-   skin(baffle,M.casting,rings)
-   pipe(baffle,M.black,rings[0],6,null,56)
-   pipe(baffle,M.nickel,rings[1],2.5,null,56)
-   pipe(baffle,M.gun,rings[3],3,null,56)
-   for(let k=0;k<48;k+=4)ball(baffle,M.nickel,...rings[1][k],3.3)
-   const rim=[[167*s,119,-273],[246*s,136,front],[353*s,155,front+28],[372*s,157,front+88],[372*s,157,rear-36],[344*s,162,rear],[174*s,178,rear],[s*106,193,252],[0,192,252]]
-   for(let j=1;j<rim.length;j++){
-     const a=V(...rim[j-1]),b=V(...rim[j])
-     const top=(v,h)=>[v.x,v.y+h,v.z]
-     skin(baffle,M.silver,[[top(a,-45),top(b,-45)],[top(a,4),top(b,4)]])
-     skin(baffle,M.rubber,[[top(a,2),top(b,2)],[top(a,23),top(b,23)],[top(a,32),top(b,32)].map(([x,y,z])=>[x*.976,y,z*.985])])
-     rod(baffle,M.nickel,top(a,4),top(b,4),3.2)
-     for(let i=0,n=Math.ceil(a.distanceTo(b)/35);i<n;i++)ball(baffle,M.gun,...top(a.clone().lerp(b,i/n),4),4)
+ }
+ skin(baffle,M.silver,trough)
+ for(const i of [0,40])for(const [d,m,r] of [[0,M.rubber,6]])run(baffle,m,trough.map(p=>[p[i][0],p[i][1]+d,p[i][2]]),r)
+ run(baffle,M.black,mouth(-1,1.08,-211),7);run(baffle,M.nickel,mouth(-1,1.1,-204),2.5)
+ // Sheets between the cylinders of a side and the tie rods underneath keep the air close to the fins.
+ for(const [s,z] of [[1,-1],[-1,60]]){
+   skin(baffle,M.silver,[[-34,-108],[-14,-88],[0,-72],[14,-88],[34,-108]].map(([d,y])=>[[158*s,y,z+d],[364*s,y,z+d]]))
+   const [a,b]=s>0?[-188,187]:[-127,247]
+   for(const x of [152,238]){
+     rod(baffle,M.steel,[x*s,-112,a],[x*s,-112,b],2.6)
+     for(const q of [a,b])box(baffle,M.silver,x*s,-76,q,20,78,2,null,1)
    }
  }
- 
- // Separate duct kept outboard of the induction runners.
- const path=[[340,37,-287],[337,-21,-268],[357,-94,-251],[390,-137,-202],[389,-138,-71],[386,-147,160],[358,-142,238],[273,-159,298]]
- run(air,M.dark,path,31,M.gun);ferrules(air,M,path,31,[1]);cyl(air,M.black,340,37,-291,31,8,'z')
- trace('ram',[[340,45,-405],...path,[260,-188,368],[239,-239,441],[160,-499,483]])
+ // Rubber grommets: RPM and mixture cables, drain of the flow divider, leads of the upper plugs.
+ for(const [x,y,z,r,d] of [[-168,200,221,8,'z'],[-164,206,216,8,'z'],[-66,196,206,7,'z'],[262,136,188,15,'z'],[-212,170,-127,8,'z'],[-176,164,-127,8,'z'],[-378,133,-12,9,'x'],[-378,133,171,9,'x']])ring(baffle,M.black,x,y,z,r,3.4,d,null,24)
+
+ // The right inlet has three outlets: a small one to the engine, the duct to the oil cooler and a Y piece.
+ const scoop=[mouth(1,1.02,-212)]
+ for(const [x,y,z,w,h,q] of [[338,-30,-203,66,20,.62],[352,-64,-199,56,19,.94],[378,-92,-190,44,24,1]])
+   scoop.push(Array.from({length:61},(_,i)=>{const a=i*tau/60;return [x+w*cos(a),y+h*sin(a)*(1-q)-w*cos(a)*.35,z+h*sin(a)*q]}))
+ skin(air,M.dark,scoop)
+ run(air,M.black,mouth(1,1.08,-213),7);run(air,M.nickel,mouth(1,1.1,-206),2.5)
+ const path=[[384,-94,-190],[404,-110,-168],[417,-116,-120],[420,-119,-20],[420,-123,120],[404,-133,220],[352,-150,284],[304,-180,306]]
+ run(air,M.dark,path,30,M.gun);ferrules(air,M,path,30,[1])
+ const bleed=[[322,30,-201],[318,66,-209],[316,100,-208],[314,122,-189]]
+ run(air,M.dark,bleed,12);ring(air,M.black,314,122,-189,13,3,'z')
+ trace('ram',[[340,4,-405],[338,0,-222],...path,at,[262,-262,452],[176,-470,500]])
 }
 
 
 export function exhaust(M,add,trace){
  const down=add('pipes'),muff=add('muffler'),cover=add('heater'),fresh=add('scat'),start=add('power')
+ // The heads and the fact that four pipes meet in one muffler with a heat shroud below the sump come from
+ // the manuals. The course of the pipes is illustrative.
+ const [my,mz]=[-390,215]
+ const runs=[
+   [[331,-150,-138],[338,-200,-114],[345,-248,-58],[326,-276,22],[290,-300,92],[240,-332,150],[196,-366,190],[160,my+20,194]],
+   [[-331,-150,15],[-336,-200,32],[-334,-254,84],[-292,-302,142],[-230,-342,180],[-160,my+20,194]],
+   [[331,-150,44],[336,-200,62],[334,-256,112],[290,-318,176],[226,-372,224],[160,my-18,238]],
+   [[-331,-150,197],[-336,-206,214],[-318,-276,240],[-256,-344,252],[-204,-386,246],[-160,my-18,238]]]
  for(const [k,[s,z]] of stations.entries()){
-   const n=k+1,d=z-34*s,adj=k<2?-1:1
-   const path=[[293*s,-167,d],[293*s,-220,d],[289*s,-284,d+adj*16],[257*s,-328,63+adj*83],[218*s,-338,66+adj*33],[186*s,-338,66],[148*s,-338,66]]
+   const n=k+1,d=z-PORT*s,path=runs[k]
    run(down,M.hot,path,21)
-   for(const y of [-188,-217,-237]){
-     cyl(down,y===-217?M.gun:M.steel,293*s,y,d,23.6,y===-217?30:7,'y')
-     ring(down,M.copper,293*s,y+4,d,23,1.7,'y')
+   for(const y of [-150,-172,-190]){
+     cyl(down,y===-172?M.gun:M.steel,331*s,y,d+(d<0?2:0),23.6,y===-172?26:7,'y')
+     ring(down,M.copper,331*s,y+4,d,23,1.7,'y')
    }
-   cyl(down,M.gun,316*s,-185,d,5,17,'x',null,6)
-   pipe(down,M.black,[[324*s,-185,d],[346*s,-176,d],[363*s,-134,d+42],[371*s,-83,d+75],[341*s,-80,184],[261*s,-82,236]],2)
-   trace('out'+n,[[276*s,0,d],[316*s,-20,d],[293*s,-84,d],...path,[0,-338,66],[90,-341,89],[100,-406,140],[98,-446,290],[95,-455,410],[95,-484,540],[95,-572,708],[95,-625,810]])
+   cyl(down,M.gun,354*s,-160,d,5,17,'x',null,6)
+   pipe(down,M.black,[[362*s,-160,d],[378*s,-150,d+10],[384*s,-128,d+44],[352*s,-116,d+92],[262*s,-114,d+130],[246*s,-112,s>0?170:230]],2)
+   trace('out'+n,[[272*s,0,z-20*s],[308*s,-4,z-VALVE*s],[328*s,-40,z-PORT*s],...path,[90*s,my,mz],[88,my-6,226],[96,-424,268],[97,-450,320],[95,-458,410],[95,-484,540],[95,-572,708],[95,-625,810]])
  }
- cyl(muff,M.hot,0,-338,66,64,333,'x')
+ cyl(muff,M.hot,0,my,mz,60,312,'x')
  for(const s of [-1,1]){
-   cyl(muff,M.steel,168*s,-338,66,63,3,'x')
-   ring(muff,M.nickel,167*s,-338,66,63,3,'x')
-   ring(muff,M.copper,176*s,-338,66,24,3,'x')
+   cyl(muff,M.steel,157*s,my,mz,59,3,'x')
+   ring(muff,M.nickel,156*s,my,mz,59,3,'x')
+   for(const [y,z] of [[my+20,194],[my-18,238]])ring(muff,M.copper,163*s,y,z,23,3,'x')
  }
  // The tail pipe runs aft below the engine and leaves behind the chin of the lower cowling.
- const tail=[[87,-365,82],[100,-406,140],[98,-446,290],[95,-455,410],[95,-482,540],[95,-572,708]]
+ const tail=[[88,my-16,232],[96,-424,268],[97,-450,320],[95,-458,410],[95,-484,540],[95,-572,708]]
  run(muff,M.hot,tail,33)
  const tip=group(muff,95,-572,708)
  tip.quaternion.setFromUnitVectors(V(0,1,0),V(0,-90,168).normalize())
  ring(tip,M.silver,0,0,0,32,1.6,'y');cyl(tip,M.rubber,0,-1,0,31,1,'y')
- const sh=group(cover,0,-338,66)
- sleeve(sh,M.silver,-151,151,77,74,'x')
+ const sh=group(cover,0,my,mz)
+ sleeve(sh,M.silver,-142,142,69,66,'x')
  for(const s of [-1,1]){
-   ring(sh,M.steel,s*132,0,0,77,3,'x')
-   ring(sh,M.nickel,s*148,0,0,76,3,'x')
-   box(sh,M.steel,0,s*69,33,294,4,20)
-   for(let j=-120;j<=120;j+=40)bolt(sh,M,j,s*73,32,3,'y')
+   ring(sh,M.steel,s*124,0,0,69,3,'x')
+   ring(sh,M.nickel,s*139,0,0,68,3,'x')
+   box(sh,M.steel,0,s*61,33,276,4,20)
+   for(let j=-120;j<=120;j+=40)bolt(sh,M,j,s*64,32,3,'y')
  }
- cyl(cover,M.steel,-86,-338,-22,36,50,'z')
- cyl(cover,M.steel,-76,-338,156,36,49,'z')
- const split=[189,-231,-220]
- const p=[[246,20,-287],[247,-33,-282],[259,-101,-255],[242,-186,-234],split]
- const q=[split,[176,-278,-175],[112,-329,-129],[19,-329,-125],[-75,-340,-99],[-86,-338,-32]]
- const f=[[-76,-338,166],[-67,-334,237],[-120,-308,323],[-122,-293,448],[-173,-277,519],[-204,-270,561]]
- const a=[split,[206,-213,-199],[199,-184,-163],[175,-159,-158]]
- for(const [line,r] of [[p,23],[q,28],[f,33],[a,17]]){
+ // Fresh air enters the shroud at the front right and leaves it at the rear left.
+ cyl(cover,M.steel,80,my+4,143,30,36,'z')
+ cyl(cover,M.steel,-86,my,288,34,34,'z')
+ const split=[246,-160,-176]
+ const p=[[284,-26,-203],[264,-52,-212],[250,-104,-204],split]
+ const q=[split,[250,-212,-128],[240,-268,-56],[222,-300,20],[166,-346,86],[104,-380,116],[80,my+4,134]]
+ const f=[[-86,my,300],[-90,-384,344],[-128,-348,408],[-160,-312,470],[-184,-284,519],[-204,-270,561]]
+ const a=[split,[238,-152,-128],[214,-158,-98],[176,-174,-84],[142,-190,-94]]
+ for(const [line,r] of [[p,21],[q,25],[f,31],[a,14]]){
    run(fresh,M.dryer,line,r,M.braid)
    ferrules(fresh,M,line,r,line===p?[1]:[0,1])
  }
- cyl(fresh,M.black,246,20,-288,23,5,'z');ring(fresh,M.steel,246,20,-292,21,2,'z');ball(fresh,M.steel,...split,29)
- trace('ram',[[246,20,-406],...p])
+ ball(fresh,M.steel,...split,27)
+ trace('ram',[[326,-4,-405],[318,-8,-226],...p])
  trace('ram',a)
- trace('heater',[...q,[-86,-338,-6],[-86,-389,18],[-88,-405,72],[-79,-383,121],[-77,-338,135],...f])
+ trace('heater',[...q,[80,my-2,166],[60,my-62,196],[10,my-66,228],[-40,my-58,254],[-80,my-20,276],...f])
  // Separate high-current cable and alternator output connection.
  for(const [name,pts] of [
-   ['start',[[-255,44,557],[-275,30,497],[-280,-67,338],[-197,-124,248],[-177,-157,143],[-181,-129,8],[-157,-98,-68],[-114,-96,-81]]],
-   ['generate',[[124,-141,-163],[140,-168,-97],[175,-203,6],[198,-228,169],[186,-214,281],[181,-92,415],[208,30,562]]]
+   ['start',[[-255,44,557],[-272,30,497],[-262,-70,372],[-222,-126,250],[-206,-129,120],[-206,-130,-20],[-172,-136,-96],[-126,-124,-122],[-109,-124,-136]]],
+   ['generate',[[146,-166,-94],[160,-156,-66],[208,-133,-10],[216,-130,110],[206,-128,226],[226,-84,310],[222,-26,430],[208,30,562]]]
  ]){
    run(start,M.redbraid,pts,6);ferrules(start,M,pts,6)
    trace(name,pts)

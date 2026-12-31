@@ -47,6 +47,14 @@ for id,cat,base,img in rows:
 # The home page lists every view and lesson of a lab under the same key.
 names={id:set(re.findall(r'(\w+):\'',row)) for id,row in re.findall(r"^ (\w+):\{(.*?)\},?$",source.split('const views={')[1].split('\n}\n')[0],re.M)}
 assert set(names)=={r[0] for r in rows}
+# Each page is a card of its own or a chapter of one, never both.
+part=source.split('const chapters={')[1].split('\n}\n')[0]
+heads=re.findall(r'^ (\w+):\[',part,re.M)
+paged={at.split('/')[0] for at in re.findall(r"^  \['([\w/]+)'",part,re.M)}
+carded=re.findall(r"'(\w+)'",' '.join(re.findall(r"^ \['[^']*','[^']*',\[(.*?)\]\]",source.split('const groups=[')[1].split('\n]\n')[0],re.M)))
+assert len(carded)==len(set(carded))==18 and set(heads)<=set(carded)
+assert set(carded)|paged=={r[0] for r in rows} and not (paged-set(heads))&set(carded)
+assert re.search(r'Explore 18 systems',home)
 assert 'href="explorer.html"' in home
 explorer=(root/'explorer.html').read_text()
 assert '<canvas id="model"' in explorer and '/*SCRIPT*/' not in explorer and '/*STYLES*/' not in explorer
@@ -60,4 +68,4 @@ for id,cat,base,img in rows:
  if id=='nav':shown=set(re.findall(r"'(\w+)'",page.split('const topics=[')[1].split(']')[0]))
  assert shown<=names[id],(id,shown-names[id])
  if id in ['aero','nav']:assert shown==names[id],id
-print('Verified 21 system pages and one legacy redirect, all thumbnails, 16 model sets and 4 film paths.')
+print('Verified 18 systems with 21 pages and one legacy redirect, all thumbnails, 16 model sets and 4 film paths.')

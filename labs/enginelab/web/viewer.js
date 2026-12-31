@@ -563,7 +563,7 @@ function grips() {
     },
   });
   return [
-    crank(['cut', 'train'], 'Crankshaft', 'Crankshaft', [55, 151, 0]),
+    crank(['cut', 'train'], 'Crankshaft', 'Crankshaft', [55, 92, 0]),
     crank(['engine'], 'Starter_ring_and_prop_flange', 'Propeller flange', [0, 334, 146]),
     {
       views: ['starter'],

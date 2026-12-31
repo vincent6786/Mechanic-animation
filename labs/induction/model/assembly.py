@@ -2,8 +2,8 @@
 
 from common import *
 from motion import CYLINDERS
-from mechanism import shaft, camshaft, piston, conrod
-from exterior import head
+from mechanism import shaft, camshaft, piston, conrod, timing_train
+from exterior import ENTRY, INLET_Z, head, intake_path
 
 
 INLET = "61  Filter and inlet"
@@ -340,6 +340,11 @@ def engine():
 
     move(shaft(), "crank", "crank")
     move(camshaft(), "cam", "cam")
+    for gear in timing_train():
+        if "idler" in gear.name:
+            move(gear, "cam", gear.name.split("_")[1])
+        else:
+            bpy.data.objects.remove(gear, do_unlink=True)
     for n, s, y, fire in CYLINDERS:
         move(conrod(n, s), "crank", "rod" + str(n))
         move(piston(n, s), "piston", "piston" + str(n))
@@ -357,48 +362,41 @@ def engine():
             else:
                 bpy.data.objects.remove(o, do_unlink=True)
 
-        # Port aft on 1 and 3, forward on 2 and 4; each pipe runs aft into the sump.
-        yy = y - 34 * s
-        ye = yy - (130 if n <= 2 else 80)
-        pts = [
-            (s * 69, ye, -164),
-            (s * 128, ye, -182),
-            (s * 190, ye, -192),
-            (s * 262, yy - 10, -180),
-            (s * 298, yy, -124),
-            (s * 298, yy, -79),
-            (s * 298, yy, -34),
-        ]
-        trace("Runner_" + str(n), ENG, "runner" + str(n), pts, 21, "runner" + str(n), 5, 33, True, 1)
+        # The same pipes as on the engine model, from the housing in the lower sump to the head
+        pts = [(s * x, y + dy, z) for x, dy, z in intake_path(n, s)][::-1]
+        trace("Runner_" + str(n), ENG, "runner" + str(n), pts, 20.5, "runner" + str(n), 5, 30, True, 1)
         p = Part("Intake_port_" + str(n), ENG, "runner" + str(n))
-        for x, r, mat, w in [(118, 30, "Nickel", 12), (147, 23, "Hose", 51), (169, 28, "Nickel", 11)]:
-            p.tube((s * x, ye, -184), "x", r, w, mat, 24, inner=19, bevel=2)
-        p.block((s * 298, yy, -95), (71, 63, 16), "Rim", 13, 2)
+        for x, r, mat, w in [(174, 30, "Nickel", 10), (190, 24, "Hose", 24)]:
+            p.tube((s * x, ENTRY[n], INLET_Z), "x", r, w, mat, 24, inner=19, bevel=2)
+        yy = pts[-1][1]
+        p.block((s * 331, yy, -77), (74, 50, 10), "Rim", 13, 2)
         for d in [-1, 1]:
-            p.bolt((s * 298 + d * 27, yy, -101), "z", 6, "Brass", -1)
+            p.bolt((s * 331 + d * 28, yy, -83), "z", 6, "Brass", -1)
         finish(p)
+    # Lower part of the sump: the air housing with the fuel injector in front of it
     p = Part("Induction_plenum", ENG, "plenum")
-    p.block((0, -31, -164), (182, 462, 115), "Body", 35, 5)
-    p.block((0, -31, -219), (153, 436, 18), "Intake", 21, 3)
-    for i in range(-173, 168, 26):
-        p.block((0, i, -229), (114, 6, 7), "Steel", 2, 1)
-    for x in [-68, 68]:
-        for y in [-222, -138, -54, 30, 114, 166]:
-            p.bolt((x, y, -223), "z", 7, "Rim", -1)
+    p.block((0, -160, INLET_Z), (340, 224, 68), "Body", 24, 6)
+    p.block((0, -160, INLET_Z - 35), (286, 176, 5), "Intake", 20, 2)
+    for x in range(-126, 127, 28):
+        p.block((x, -160, INLET_Z - 38), (5, 158, 5), "Steel", 2, 1)
+    for x in [-156, 156]:
+        for y in [-250, -200, -150, -100, -66]:
+            p.bolt((x, y, INLET_Z - 31), "z", 6, "Rim", -1)
     for y, r, t, m in [
-        (202, 55, 31, "Rim"),
-        (259, 54, 90, "Gunmetal"),
-        (295, 69, 15, "Nickel"),
-        (325, 54, 51, "Supply"),
-        (355, 61, 10, "Brass"),
+        (-42, 50, 14, "Rim"),
+        (-8, 44, 56, "Gunmetal"),
+        (24, 52, 10, "Nickel"),
+        (48, 44, 40, "Supply"),
+        (72, 50, 9, "Brass"),
     ]:
-        p.tube((0, y, -164), "y", r, t, m, 30, inner=43, bevel=2)
+        p.tube((0, y, INLET_Z), "y", r, t, m, 30, inner=36, bevel=2)
     finish(p)
+    below = INLET_Z - 46
     trace(
         "Manifold_feed",
         ENG,
         "plenum",
-        [(0, 365, -223), (0, 216, -237), (0, 81, -239), (0, -180, -239)],
+        [(0, 92, below), (0, 0, below), (0, -90, below), (0, -238, below)],
         6,
         "main",
         9,
@@ -411,11 +409,7 @@ def engine():
             "Branch_" + str(n),
             ENG,
             "runner" + str(n),
-            [
-                (0, y - 34 * s - (130 if n <= 2 else 80), -239),
-                (s * 52, y - 34 * s - (130 if n <= 2 else 80), -231),
-                (s * 103, y - 34 * s - (130 if n <= 2 else 80), -195),
-            ],
+            [(0, ENTRY[n], below), (s * 96, ENTRY[n], below), (s * 166, ENTRY[n], INLET_Z - 30)],
             6,
             "runner" + str(n),
             3,

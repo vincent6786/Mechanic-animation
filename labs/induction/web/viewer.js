@@ -537,7 +537,7 @@ function grips() {
         display();
       },
     },
-    turn(['engine'], 'Crankshaft', 'Crankshaft', [55, 151, 0]),
+    turn(['engine'], 'Crankshaft', 'Crankshaft', [55, 92, 0]),
     turn(['port'], 'Crank_throw', 'Crankshaft', [-81, -34, 0]),
   ];
 }

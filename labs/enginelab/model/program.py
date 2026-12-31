@@ -1,11 +1,12 @@
 """Illustrative slowed timeline. Running spark reference only."""
 
 from math import radians, asin
-from motion import slider, lift
+from motion import ARM, slider, lift
 from mathutils import Vector
 
 FPS = 24
 DURATION = 32
+RATIO = 149 / 9  # teeth of the ring gear and of the pinion
 RELEASE = 9.25  # key returns from START to BOTH; only then does the pinion withdraw
 
 
@@ -59,7 +60,9 @@ def transform(o, t, q, lookup):
     b = q["mode"]
     r = radians(q["theta"])
     if k in ("crank", "flange", "cam"):
-        return dict(ry=-r / 2 if k == "cam" else r)
+        return dict(ry=r / 2 if k == "cam" else r)
+    if k == "gears":
+        return dict(ry=r * o["turns"])
     if k in ("rod", "piston", "valve", "pushrod", "spring", "rocker"):
         (x, z, w, phi), e, h = lookup[o["cylinder"]]
         v = h if o["start"] == 360 else e
@@ -70,16 +73,16 @@ def transform(o, t, q, lookup):
             "valve": dict(x=-d * v),
             "pushrod": dict(x=d * v),
             "spring": dict(sx=1 - v / 41),
-            "rocker": dict(ry=d * asin(2 * v / 121)),
+            "rocker": dict(ry=d * asin(2 * v / ARM)),
         }[k]
     if k == "pinion":
-        return dict(y=248 + q["mesh"] * 28, ry=-12 * radians(q["spin"]))
+        return dict(y=262 + q["mesh"] * 22, ry=-RATIO * radians(q["spin"]))
     if k == "rotor":
         return dict(
-            ry=-12 * radians(q["spin"] + 120 * sat(t - 9) * 0.75 if t < 9.75 else q["spin"] + 67.5)
+            ry=-RATIO * radians(q["spin"] + 120 * sat(t - 9) * 0.75 if t < 9.75 else q["spin"] + 67.5)
         )
     if k == "fork":
-        return dict(y=237 + q["mesh"] * 28)
+        return dict(y=251 + q["mesh"] * 22)
     if k == "contact":
         return dict(z=16 if q["relay"] else 36)
     if k == "key":

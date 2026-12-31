@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090f17">
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="Explore the Diamond DA40-180 through 21 interactive labs, including a dual G1000 simulator and animated engine cutaways. Independent study aid.">
+<meta name="description" content="Explore 18 systems of the Diamond DA40-180 in interactive labs, including a dual G1000 simulator and animated engine cutaways. Independent study aid.">
 <meta property="og:title" content="DA40 Systems Lab">
-<meta property="og:description" content="Explore 21 interactive aircraft labs and practice G1000 failure scenarios.">
+<meta property="og:description" content="Explore 18 aircraft systems in interactive labs and practice G1000 failure scenarios.">
 <title>DA40 Systems Lab</title>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="site.css">
@@ -132,13 +132,14 @@
 <footer class="wrap">Independent, unofficial study aid. Simulated indications and illustrative models. Use approved aircraft documents and current checklists for flight.</footer>
 </div>
 <section id="viewer" hidden>
-<div class="bar">
+<div class="bar" id="bar">
 <button id="return" class="flat" title="Back to the library"><i data-icon="hangar"></i><span>Hangar</span></button>
 <div class="divider"></div>
 <a id="prev" class="icon"><i data-icon="prev"></i></a>
 <button class="flat title" id="jump" title="Switch system ( / )"><span></span><i data-icon="chevron"></i></button>
 <a id="next" class="icon"><i data-icon="next"></i></a>
 <div id="related" aria-label="Connected systems"></div>
+<div id="chapters" role="navigation" aria-label="Chapters" hidden></div>
 <div class="right"><button id="facts" class="flat" aria-expanded="false" aria-controls="sheet" title="Numbers and checks ( N )"><i data-icon="clip"></i><span>Numbers</span></button>
 <button class="icon share" aria-label="Copy link to this view" title="Copy link to this view"><i data-icon="share"></i></button>
 <button class="icon" id="fav"></button>
@@ -173,7 +174,7 @@
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
 <h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
-<h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems.</p>
+<h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems. The engine has five chapters: their names stand there instead.</p>
 <h3>Share with your class</h3><p>The link icon copies the lab and the view on screen. Bookmarks, history and quiz answers stay in your browser. <button class="link" id="forget">Clear my history</button></p>
 <h3>Practice instrument navigation</h3><p>Choose Instrument &amp; Navigation Lab. Drag your aircraft on the map, set a course and run the clock. Select Practice for scenario questions or Guide for source notes.</p>
 <h3>Compare flight forces</h3><p>Open Aerodynamics Lab, select a lesson and change one input. The link icon shares the selected lesson with its default settings.</p>

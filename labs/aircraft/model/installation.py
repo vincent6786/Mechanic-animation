@@ -2,15 +2,16 @@
 
 from common import *
 from mechanism import build_motion
-from exterior import build_exterior
+from exterior import build_exterior, front_accessories
 
-MOTOR = S(0, 710, 1120)
+MOTOR = S(0, 731, 1120)  # hub face to flywheel, matching the compartment model
 HUB = S(0, 274, 1120)
 
 
 def powerplant():
     build_motion()
     build_exterior()
+    front_accessories()
     eng = empty("Lycoming_IO_360_M1A", MOUNT, "Powerplant", MOTOR)
     for key in ENGINE:
         for obj in layer(key).objects:

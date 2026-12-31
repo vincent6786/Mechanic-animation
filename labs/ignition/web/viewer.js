@@ -689,7 +689,7 @@ async function start() {
     if (owner.userData.bank && ['Blue', 'Gold'].includes(o.material.name))
       coloured.push({ mesh: o, owner, base: o.material.color.clone() });
     if (role === 'spark') o.frustumCulled = false;
-    if (role === 'engine') o.material.color.multiplyScalar(0.39);
+    if (role === 'engine') o.material.color.multiplyScalar(0.55);
     o.castShadow = o.receiveShadow = true;
     meshes.set(o, { owner, glow: o.material.emissive.clone(), power: o.material.emissiveIntensity });
   });

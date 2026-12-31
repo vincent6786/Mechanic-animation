@@ -1,8 +1,8 @@
 """Wet-sump lubrication. Drawing units are millimetres, and spacing is exploded for teaching."""
 
 from common import *
-from motion import CYLINDERS
-from mechanism import shaft, camshaft, piston, conrod
+from motion import ARM, CAM as CAM_Z, CYLINDERS, MIDDLE, OFF
+from mechanism import shaft, camshaft, piston, conrod, timing_train
 from exterior import head
 
 FLOW = "51  Oil circuit"
@@ -148,6 +148,11 @@ def engine():
 
     move(shaft(), "journal", "crank")
     move(camshaft(), "cam", "cam")
+    for gear in timing_train():
+        if "idler" in gear.name:
+            move(gear, "cam", gear.name.split("_")[1])
+        else:
+            bpy.data.objects.remove(gear, do_unlink=True)
     for n, s, y, fire in CYLINDERS:
         move(conrod(n, s), "journal", "rod" + str(n))
         move(piston(n, s), "piston", "piston" + str(n))
@@ -164,22 +169,26 @@ def engine():
                 move(o, "head")
             else:
                 bpy.data.objects.remove(o, do_unlink=True)
-        # One highlighted hollow pushrod and gravity return per rocker box.
-        p = Part("Tappet_and_rocker_" + str(n), ENG, "valves")
-        p.tube((53 * s, y, 121), "x", 16, 57, "Nickel", 24, inner=9, bevel=1)
-        p.block((364 * s, y, 121), (52, 21, 21), "Nickel", 8, 1, "y")
-        p.tube((364 * s, y, 121), "y", 14, 32, "Brass", 18, bevel=1)
-        p.bolt((364 * s, y - 17, 121), "y", 8, "Steel", -1)
-        finish(p)
+        # Tappets, hollow pushrods and rockers. The oil is shown in the one of the intake valve.
+        for d in (-1, 1):
+            yy = y + d * OFF * s
+            p = Part("Tappet_and_rocker_" + str(n) + ("e" if d > 0 else ""), ENG, "valves")
+            p.tube((46 * s, yy, CAM_Z), "x", 11, 40, "Nickel", 24, inner=5, bevel=1)
+            if d > 0:
+                p.bar((66 * s, yy, CAM_Z - 2), (391 * s, yy, ARM), 5, "Nickel", 18)
+            p.block((401 * s, yy, ARM / 2), (14, 15, ARM + 4), "Nickel", 6, 1.5, "y")
+            p.tube((401 * s, yy, ARM / 2), "y", 13, 27, "Brass", 24, bevel=1)
+            finish(p)
+        yy = y - OFF * s
         trace(
             "Hollow_rod_" + str(n),
             ENG,
             "valves",
-            [(54 * s, y, 121), (207 * s, y, 121), (360 * s, y, 121)],
-            7,
+            [(60 * s, yy, CAM_Z - 1), (225 * s, yy, (CAM_Z + ARM) / 2), (391 * s, yy, ARM)],
+            6,
             "line",
             3,
-            12,
+            11,
         )
         trace(
             "Rocker_drain_" + str(n),
@@ -202,7 +211,7 @@ def engine():
             "Gallery_" + str(side),
             ENG,
             "gallery",
-            [(side * 61, -190, 95), (side * 61, 0, 95), (side * 61, 192, 95)],
+            [(side * 61, -202, 88), (side * 61, MIDDLE, 88), (side * 61, 150, 88)],
             9,
             "line",
             4,
@@ -212,7 +221,7 @@ def engine():
             "Fork_" + str(side),
             ENG,
             "gallery",
-            [(0, -196, 95), (side * 29, -196, 95), (side * 61, -190, 95)],
+            [(0, -208, 80), (side * 29, -208, 81), (side * 61, -202, 88)],
             8,
             "line",
             1,
@@ -222,14 +231,14 @@ def engine():
         for n, s, y, fire in CYLINDERS:
             if s == side:
                 p = Part("Tappet_feed_" + str(n), ENG, "valves")
-                p.bar((s * 61, y, 95), (s * 61, y, 121), 8, "Feed")
+                p.bar((s * 61, y - OFF * s, 88), (s * 54, y - OFF * s, CAM_Z), 7, "Feed")
                 finish(p)
-    for i, y in enumerate([-193, 0, 193]):
+    for i, y in enumerate([-205, MIDDLE, 150]):
         trace(
             "Bearing_feed_" + str(i),
             ENG,
             "journal",
-            [(-61, y, 95), (-61, y, 52), (-28, y, 16)],
+            [(-61, y, 88), (-61, y, 52), (-28, y, 16)],
             7,
             "line",
             2,
@@ -240,7 +249,7 @@ def engine():
             "Cam_feed_" + str(i),
             ENG,
             "cam",
-            [(61, y, 95), (42, y, 111), (14, y, 121)],
+            [(61, y, 88), (42, y, 101), (14, y, CAM_Z - 4)],
             6,
             "line",
             1,
@@ -558,9 +567,10 @@ def circuit():
             (-22, -110, 164),
             (79, -175, 265),
             (225, -201, 266),
-            (349, -234, 247),
-            (374, -248, 184),
-            (374, -196, 138),
+            (360, -242, 240),
+            (446, -246, 190),
+            (450, -232, 150),
+            (435, -202, 131),
         ],
         12,
         "line",

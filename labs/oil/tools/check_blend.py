@@ -54,7 +54,7 @@ for scene in scenes:
     if scene.name == "Engine":
         scene.frame_set(529)
         assert isclose(
-            get("Crankshaft").rotation_euler.y, -2 * get("Camshaft").rotation_euler.y, abs_tol=1e-4
+            get("Crankshaft").rotation_euler.y, 2 * get("Camshaft").rotation_euler.y, abs_tol=1e-4
         )
         for n in range(1, 5):
             assert pulse("Hollow_rod_" + str(n)) > 0.9

@@ -494,7 +494,7 @@ function grips() {
   });
   return [
     turn(['pump'], '53_left_gear', 'Drive gear', [0, -58, 64]),
-    turn(['engine'], 'Crankshaft', 'Crankshaft', [55, 151, 0]),
+    turn(['engine'], 'Crankshaft', 'Crankshaft', [55, 92, 0]),
     {
       views: ['valve'],
       node: 'Cone',

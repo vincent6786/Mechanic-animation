@@ -83,15 +83,6 @@ const tube = (points, r, color, glow = 0.35) => {
   const m = new T.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.2, emissive: color, emissiveIntensity: glow });
   return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, false, 'centripetal'), 200, r, 12), m);
 };
-const drum = (at, r, long, color) => {
-  const m = new T.Mesh(
-    new T.CylinderGeometry(r, r, long, 36).rotateX(Math.PI / 2),
-    new T.MeshStandardMaterial({ color, metalness: 0.8, roughness: 0.32 }),
-  );
-  m.position.copy(at);
-  return m;
-};
-
 async function start() {
   const files = await Promise.all([
     load('/aircraft/assets/DA40-180.glb'),
@@ -116,7 +107,7 @@ async function start() {
   reshape(files[1], () => 'span');
   reshape(files[2], (o) => {
     while (o.parent && !o.userData.assembly) o = o.parent;
-    return o.userData.assembly === 'outlet' ? 'nose' : 'duct';
+    return holdOf(o.userData.assembly);
   });
   studio(renderer, scene, 0.6);
   lights();
@@ -142,6 +133,8 @@ async function start() {
 }
 
 // ------------------------------------------------------------------------------------ what to show
+// As in ../../thermal.html: parts at the engine move with it, all others follow the fuselage.
+const holdOf = (key) => (airPaths.parts[key]?.place === 'engine' ? 'nose' : 'duct');
 const BODY = [10, 11, 12, 13, 14, 15, 16, 23, 24];
 const named = (model, test) =>
   [...nodes].flatMap(([k, list]) => (k.startsWith(model + ':') && test(k.slice(model.length + 1), list[0]) ? list : []));
@@ -164,15 +157,15 @@ const ends = (id) => {
 };
 const nearFirst = (list, to) => (list[0].distanceTo(to) > list[1].distanceTo(to) ? [list[1], list[0]] : list);
 const fuelPath = (k) => fuelMotion.paths[k].points.map(([x, y, z]) => put(x / 1000, z / 1000, -y / 1000));
-const airflow = (kinds) => airPaths.flows.filter((f) => kinds.includes(f.kind)).map((f) => f.p.map(([x, y, z]) => put(x, z, -y, 'duct')));
+const airflow = (kinds) => airPaths.flows.filter((f) => kinds.includes(f.kind)).map((f) => f.p.map(([x, y, z]) => put(x, z, -y, holdOf(f.key))));
 
 const AMBER = 0xffb84d,
   BLUE = 0x5db8ff;
 // Wire and line routes that the aircraft model does not have. The routes are illustrative.
 const routes = {
   battery: mm([[330, 1130, 960], [300, 1230, 900], [180, 1400, 960], [90, 1600, 1060]]),
-  alternator: mm([[170, 600, 850], [330, 760, 830], [340, 1060, 850], [250, 1300, 900], [120, 1600, 1040]]),
-  starter: mm([[320, 1100, 960], [300, 860, 820], [120, 520, 880]]),
+  alternator: mm([[150, 545, 930], [262, 640, 852], [330, 1060, 850], [250, 1300, 900], [120, 1600, 1040]]),
+  starter: mm([[320, 1100, 960], [300, 860, 820], [-20, 740, 905], [-75, 620, 940]]),
   flaps: mm([[60, 1700, 960], [40, 1900, 640], [30, 2400, 590], [30, 3060, 610]]),
   lightL: mm([[0, 2300, 600], [-560, 2600, 610], [-2400, 2760, 750], [-5560, 2640, 1060]]),
   lightR: mm([[0, 2300, 600], [560, 2600, 610], [2400, 2760, 750], [5560, 2640, 1060]]),
@@ -200,15 +193,15 @@ const systems = {
   engine: {
     crop: [32.6, 58, 3.1],
     parts: () => layer('air', 1, 2, 3, 4),
-    labels: [['Rocker cover', 'air:Rocker_cover_2', 'r'], ['Magnetos', 'air:Magneto_L', 't'], ['Crankcase', 'air:Split_crankcase', 't'], ['Oil sump', 'air:Wet_sump', 'b']],
+    labels: [['Rocker cover', 'air:Rocker_cover_2', 'r'], ['Alternator', 'air:Alternator', 'b'], ['Magnetos', 'air:Magneto_L', 't'], ['Crankcase', 'air:Split_crankcase', 't'], ['Oil sump', 'air:Wet_sump', 'b']],
   },
   propeller: {
     crop: [31, 61, 2.1],
-    parts: () => [...layer('air', 24), ...named('air', (n) => /^(governor_|Governor)/.test(n))],
-    colour: (n) => /^(governor|Governor)/.test(n) && 0x8fb4ff,
+    parts: () => [...layer('air', 24), ...named('air', (n) => /^(governor_|Governor|Propeller_governor)/.test(n))],
+    colour: (n) => /^(governor|Governor|Propeller_governor)/.test(n) && 0x8fb4ff,
     glow: 0.4,
     lines: () => [[0x8fb4ff, Array.from({ length: 61 }, (_, i) => V(Math.sin(i * 0.10472) * 0.915, 1.15 + Math.cos(i * 0.10472) * 0.915, 0.615))]],
-    labels: [['Blade', 'air:Blade_tip_1', 'l'], ['Hub and spinner', 'air:Spinner', 'l'], ['RPM lever', 'air:Governor_lever', 'r']],
+    labels: [['Blade', 'air:Blade_tip_1', 'l'], ['Hub and spinner', 'air:Spinner', 'l'], ['Governor', 'air:Propeller_governor', 't'], ['RPM lever', 'air:Governor_lever', 'r']],
   },
   fuel: {
     crop: [46, 55, 1.72],
@@ -242,17 +235,16 @@ const systems = {
   electrical: {
     crop: [46, 56, 1.3],
     parts: () => [
-      ...named('air', (n) => PANEL.test(n) || /^(Starter_motor|Exterior_tip|Flap_motor)/.test(n)),
+      ...named('air', (n) => PANEL.test(n) || /^(Starter_motor|Alternator|Exterior_tip|Flap_motor)/.test(n)),
       ...named('cabin', (n) => n === 'batteryAir'),
     ],
     colour: (n) => PANEL.test(n) && 0x1d4760,
     glow: 0.12,
     extra: () => [
-      drum(put(0.17, 0.85, 0.55), 0.072, 0.13, 0xc9d4da),
       ...Object.entries(routes).filter(([k]) => !/total|steady/.test(k)).map(([k, p]) => tube(p, 0.011, k === 'battery' || k === 'starter' ? BLUE : 0x71e3cf, 0.8)),
     ],
     lines: () => [[0xffffff, routes.battery], [0xffffff, routes.alternator], [0xffffff, routes.flaps], [0xffffff, routes.lightL], [0xffffff, routes.lightR]],
-    labels: [['Alternator', put(0.17, 0.85, 0.55), 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Exterior_flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't']],
+    labels: [['Alternator', 'air:Alternator', 'b'], ['Battery', 'cabin:batteryAir', 't'], ['G1000 displays', 'air:Exterior_flight_display', 't'], ['Flap motor', 'air:Flap_motor', 't']],
   },
   avionics: {
     crop: [51, 60, 1.42],
@@ -279,7 +271,7 @@ const systems = {
       ...airflow(['heated', 'admit', 'glass', 'floor']).filter((p, i) => i > 1 && i !== 5 && i !== 7).map((p) => [0xff9a4d, p]),
       ...airflow(['vent']).map((p) => [0x7bd0ff, p]),
     ],
-    labels: [['Heat exchanger', put(0, 0.7, 0.9), 'l'], ['Heat valve', put(-0.117, 0.816, 1.2), 'l'], ['Canopy defrost', put(0, 1.4, 1.62), 't'], ['Fresh air inlet', put(-0.82, 0.625, 2.2), 'b'], ['Roll bar outlets', put(0, 1.72, 2.75), 't']],
+    labels: [['Heat exchanger', 'cabin:muffler', 'l'], ['Heat valve', put(-0.117, 0.816, 1.2), 'l'], ['Canopy defrost', put(0, 1.4, 1.62), 't'], ['Fresh air inlet', put(-0.82, 0.625, 2.2), 'b'], ['Roll bar outlets', put(0, 1.72, 2.75), 't']],
   },
 };
 const spots = {

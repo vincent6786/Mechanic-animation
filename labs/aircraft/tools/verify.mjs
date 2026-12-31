@@ -38,7 +38,7 @@ for (const track of clip.tracks) {
   const err = (s) => Math.hypot(...a.map((x, i) => x - s * b[i]));
   assert.ok(err(1) < 1e-5 || (size === 4 && err(-1) < 1e-5), track.name + ' open loop');
 }
-assert.equal(ids.size, 133);
+assert.equal(ids.size, 138);
 root.updateMatrixWorld(true);
 let size = new Box3().setFromObject(root, true).getSize(new Vector3());
 near(size.x, 11.94, 0.005, 'Span');
@@ -73,7 +73,7 @@ for (let i = 0; i <= SECONDS * FPS; i++) {
   const theta = rad(90 * time);
   near(shaft.x, Math.cos(theta), 0.0001, 'crank x');
   near(shaft.y, -Math.sin(theta), 0.0001, 'crank y');
-  near(cam.y, Math.sin(theta / 2), 0.0001, 'half-speed cam');
+  near(cam.y, -Math.sin(theta / 2), 0.0001, 'half-speed cam, same direction');
   near(shaft.distanceTo(rotated('Propeller_hub', right)), 0, 0.0002, 'direct drive');
   near(shaft.distanceTo(rotated('Starter_ring_and_prop_flange', right)), 0, 0.0002, 'flange');
   for (let [n, s, phase] of [

@@ -18,7 +18,7 @@ const node = (name) => {
 const clip = gltf.animations[0];
 assert.equal(gltf.animations.length, 1);
 assert.equal(clip.duration, 8);
-assert.equal(clip.tracks.length, 49);
+assert.equal(clip.tracks.length, 52);
 // Include the end keys, since playback at exactly clip.duration wraps to zero.
 for (const track of clip.tracks) {
   const size = track.getValueSize();
@@ -80,8 +80,19 @@ for (let angle = 0; angle <= 720; angle++) {
   const cam = X.clone().applyQuaternion(node('Camshaft').quaternion);
   within(crank.x, Math.cos(rad), 0.0001, 'crank cosine');
   within(crank.y, -Math.sin(rad), 0.0001, 'crank direction');
+  // One idler gear between crankshaft and camshaft: the cam turns the same way, at half the speed.
   within(cam.x, Math.cos(rad / 2), 0.0001, 'cam cosine');
-  within(cam.y, Math.sin(rad / 2), 0.0001, 'cam direction');
+  within(cam.y, -Math.sin(rad / 2), 0.0001, 'cam direction');
+  for (const [name, turns] of [
+    ['idlerL', -0.5],
+    ['idlerR', -0.5],
+    ['magnetoL', 1],
+    ['magnetoR', 1],
+  ]) {
+    const gear = X.clone().applyQuaternion(node('Gear_' + name).quaternion);
+    within(gear.x, Math.cos(turns * rad), 0.0002, name + ' cosine');
+    within(gear.y, -Math.sin(turns * rad), 0.0002, name + ' direction');
+  }
   // The belt turns the alternator three times as fast, the same way round as the crankshaft.
   const fast = X.clone().applyQuaternion(node('Alternator_pulley').quaternion);
   within(fast.x, Math.cos(3 * rad), 0.0002, 'alternator cosine');
@@ -120,7 +131,7 @@ for (let angle = 0; angle <= 720; angle++) {
       within(node('Valve_' + id).position.x, -side * lift, 0.000012, 'valve ' + id);
       within(node('Pushrod_' + id).position.x, side * lift, 0.000012, 'pushrod ' + id);
       within(0.041 * (1 - node('Spring_' + id).scale.x), lift, 0.000012, 'spring ' + id);
-      const rocker = new Vector3(0, 0.0605, 0).applyQuaternion(node('Rocker_' + id).quaternion);
+      const rocker = new Vector3(0, 0.032, 0).applyQuaternion(node('Rocker_' + id).quaternion);
       within(rocker.x, side * lift, 0.000012, 'rocker ' + id);
     }
   }

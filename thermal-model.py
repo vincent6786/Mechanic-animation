@@ -34,10 +34,12 @@ rib=material('Hose wire','7e442c',.4,.5)
 hose=material('Silicone hose','e37b38',.05,.62)
 warm=material('Warm air outlets','c88d54',.27,.35)
 red=material('Fault location','f13b56',.12,.36)
-def part(key,title,category,info,marker,pivot=(0,0,0)):
+def part(key,title,category,info,marker,pivot=(0,0,0),place='airframe'):
+    # place: which rule of labs/aircraft/web/proportions.js moves the part into the measured fuselage.
+    # 'engine' parts keep their shape and stay with the engine, all others follow the fuselage and the cowl.
     global cur
     cur=key
-    parts[key]={'title':title,'section':category,'info':info,'mark':marker,'pivot':pivot,'verts':[],'faces':[],'mat':[],'smooth':[]}
+    parts[key]={'title':title,'section':category,'info':info,'mark':marker,'place':place,'pivot':pivot,'verts':[],'faces':[],'mat':[],'smooth':[]}
 def add(verts,faces,mat,smooth=False):
     a=parts[cur]; i=len(a['verts'])
     a['verts'].extend(tuple(p) for p in verts)
@@ -55,6 +57,28 @@ def smooth(path,passes=3):
     for _ in range(passes):
         p=[p[0]]+[a.lerp(b,t) for a,b in zip(p,p[1:]) for t in (.245,.755)]+[p[-1]]
     return p
+# The engine compartment lab measures in mm from the engine: x right, y up, z aft. The parts around the engine
+# use its numbers (labs/compartment/installation.js), so that both labs show the same installation.
+def E(x,y,z):
+    return V((x/1000,-(z+731)/1000,(y+1120)/1000))
+def mark(x,y,z):
+    return tuple(round(v,4) for v in E(x,y,z))
+def curve(path,steps=8):
+    # Centripetal Catmull-Rom curve through all points, as in the other labs
+    p=[V(q) for q in path]
+    p=[p[0]*2-p[1]]+p+[p[-1]*2-p[-2]]
+    out=[]
+    for a,b,c,d in zip(p,p[1:],p[2:],p[3:]):
+        t=[0]
+        for u,v in ((a,b),(b,c),(c,d)):t.append(t[-1]+max(1e-6,(v-u).length)**.5)
+        for i in range(steps):
+            k=t[1]+(t[2]-t[1])*i/steps
+            mix=lambda u,v,m,n:u*((t[n]-k)/(t[n]-t[m]))+v*((k-t[m])/(t[n]-t[m]))
+            e,f,g=mix(a,b,0,1),mix(b,c,1,2),mix(c,d,2,3)
+            out.append(mix(mix(e,f,0,2),mix(f,g,1,3),1,2))
+    return out+[V(path[-1])]
+def line(points,steps=8):
+    return curve([E(*q) for q in points],steps)
 def frames(p):
     u=None
     for j,pt in enumerate(p):
@@ -87,10 +111,12 @@ def bolt(p,w,r=.006):
     p=V(p);w=V(w).normalized()
     cyl(p,w,.35*r,r*1.37,steel,12)
     cyl(p+w*r*.54,w,r,r,bright,6)
-def trace(kind,path,width=.008):
-    flows.append(dict(key=cur,kind=kind,r=width,p=[[round(c,5) for c in p] for p in smooth(path,2)]))
-def flex(path,r,mat=hose):
-    p=smooth(path)
+def trace(kind,path,width=.008,passes=2):
+    flows.append(dict(key=cur,kind=kind,r=width,p=[[round(c,5) for c in p] for p in smooth(path,passes)]))
+def stream(kind,points,width=.0055):
+    trace(kind,line(points,5),width,0)
+def flex(path,r,mat=hose,passes=3):
+    p=smooth(path,passes)
     lengths=[0]
     for a,b in zip(p,p[1:]):lengths.append(lengths[-1]+(b-a).length)
     count=max(3,int(lengths[-1]/.009))
@@ -117,93 +143,99 @@ def outlet(p,w,r,mat):
     for a in (-.42,0,.42):
         cyl(p+w*.016+u*(a*r),v,r*(1.47-abs(a)*.38),.0017,mat,8)
 
-# The bottom of each existing exhaust stub defines the top of its downpipe.
-for i,y in enumerate([-.525,-.615,-.737,-.827]):
-    side=1 if i%2==0 else -1
-    x=side*.296; yy=-.938 if i<2 else -1.014
-    path=[(x,y,.963),(x,y,.862),(side*(.344 if i<2 else .269),yy+.07,.702),(side*(.32 if i<2 else .249),yy,.659),(side*.178,yy,.659)]
-    part('pipe'+str(i+1),'Downpipe '+str(i+1),'exhaust','Stainless tubing carries exhaust from cylinder '+str(i+1)+'. The port flange seals against a gasket. Paired expansion joints allow movement as the hot pipe grows.',path[2])
-    sweep(smooth(path),.022,bronze,24)
-    cyl((x,y,.952),Z,.005,.036,metal)
-    cyl((x,y,.947),Z,.005,.035,band)
-    for j in (-1,1):bolt((x+j*.029,y,.945),-Z,.006)
-    for z in [.93,.918]:ring((x,y,z),Z,.023,.003)
-    for xx in [.191,.222]:
-        p=V((xx*side,yy,.659))
-        for dx in [-.004,.004]:ring(p+X*dx,X,.031,.005,steel)
-        for a in range(3):
-            q=p+.03*(Y*cos(2*pi*a/3)+Z*sin(2*pi*a/3))
-            cyl(q,X,.022,.0025,band,10)
-            bolt(q+X*.007,X,.004);bolt(q-X*.007,-X,.004)
-    trace('gas',path+[(0,yy,.659)],.006)
-M=V((0,-.976,.659))
-part('muffler','Exhaust muffler','exhaust','All four pipes feed this single muffler. Heat passes through its wall to the separate air space under the shroud.',tuple(M))
-cyl(M,X,.36,.080,bronze,64)
+# Cylinders: number, side, station of the axis. The exhaust ports are 46 mm from the axis.
+CYL=[(1,1,-92),(2,-1,-31),(3,1,90),(4,-1,151)]
+MY,MZ=-390,215 # axis of the muffler
+RUNS=[
+    [(331,-150,-138),(338,-200,-114),(345,-248,-58),(326,-276,22),(290,-300,92),(240,-332,150),(196,-366,190),(152,MY+20,194)],
+    [(-331,-150,15),(-336,-200,32),(-334,-254,84),(-292,-302,142),(-230,-342,180),(-152,MY+20,194)],
+    [(331,-150,44),(336,-200,62),(334,-256,112),(290,-318,176),(226,-372,224),(152,MY-18,238)],
+    [(-331,-150,197),(-336,-206,214),(-318,-276,240),(-256,-344,252),(-204,-386,246),(-152,MY-18,238)]]
+for (n,side,z),run in zip(CYL,RUNS):
+    part('pipe'+str(n),'Exhaust pipe '+str(n),'exhaust','Stainless tubing carries exhaust from cylinder '+str(n)+'. The port flange seals against a gasket. The joint lets the hot pipe grow. The course of the pipe is illustrative.',mark(*run[3 if n%2 else 2]),place='engine')
+    sweep(line(run),.021,bronze,24)
+    d=z-46*side
+    cyl(E(331*side,-151,d),Z,.007,.0245,metal)
+    for y,l,m in [(-172,.026,steel),(-190,.007,metal)]:cyl(E(331*side,y,d),Z,l,.0238,m)
+    for y in (-157,-187):ring(E(331*side,y,d),Z,.0252,.003,band)
+    bolt(E(354*side,-172,d),X*side,.0045)
+    for x in (163,178):
+        end=E(x*side,run[-1][1]+(x-152)*.42,run[-1][2]-(x-152)*.1)
+        ring(end,X,.0245,.004,steel)
+    stream('gas',[(272*side,0,z-20*side),(308*side,-4,z-31*side),(328*side,-40,d)]+run+[(90*side,MY,MZ),(20*side,MY,MZ)],.0055)
+M=E(0,MY,MZ)
+part('muffler','Exhaust muffler','exhaust','All four pipes feed this single muffler below the engine. Heat passes through its wall to the separate air space under the shroud.',tuple(M),place='engine')
+cyl(M,X,.312,.056,bronze,64)
 for side in [-1,1]:
-    p=M+X*side*.179
-    cyl(p,X,.006,.081,steel,56)
-    for r in (.074,.082):ring(p+X*side*.002,X,r,.003,band,52)
-    for y in [-.038,.038]:
-        cyl(p+Y*y,X,.02,.025,bronze)
-        ring(p+Y*y+X*side*.006,X,.026,.003,bright)
+    p=M+X*side*.157
+    cyl(p,X,.004,.057,steel,56)
+    for r in (.050,.058):ring(p+X*side*.001,X,r,.0025,band,52)
+    for y,z in [(MY+20,194),(MY-18,238)]:
+        cyl(E(163*side,y,z),X,.018,.0235,bronze)
+        ring(E(168*side,y,z),X,.025,.003,bright)
 for k in range(6):
-    ring(M+X*(-.15+.06*k),X,.081,.002,bronze,48)
-part('outlet','Exhaust tail pipe','exhaust','The tail pipe runs aft and leaves behind the chin of the lower cowling, right of the centerline.',(.095,-1.36,.57))
-path=[(.04,-.976,.66),(.047,-1.065,.6),(.07,-1.2,.603),(.095,-1.3,.588),(.095,-1.418,.548)]
-sweep(smooth(path),.036,bronze,36)
-for h in (1.075,1.088):ring((.049,-h,.6),Y,.039,.005,steel)
-w=(V(path[-1])-V(path[-2])).normalized()
-ring(path[-1],w,.037,.003,steel)
-sweep([V(path[-1])-w*.085,V(path[-1])],.033,black,32)
-trace('gas',path+[(.095,-1.56,.49)],.009)
+    ring(M+X*(-.125+.05*k),X,.057,.002,bronze,48)
+part('outlet','Exhaust tail pipe','exhaust','The tail pipe runs aft below the engine and leaves behind the chin of the lower cowling, right of the centerline.',mark(95,-560,690),place='engine')
+TAIL=[(88,MY-16,232),(96,-424,268),(97,-450,320),(95,-458,410),(95,-484,540),(95,-572,708)]
+path=line(TAIL)
+sweep(path,.033,bronze,36)
+for q in (15,17):
+    ring(path[q],path[q+1]-path[q],.036,.005,steel)
+w=(path[-1]-path[-2]).normalized()
+ring(path[-1],w,.034,.003,steel)
+sweep([path[-1]-w*.085,path[-1]],.0305,black,32)
+stream('gas',[(20,MY,MZ)]+TAIL+[(95,-650,850)],.009)
 # Split shroud, folded seams and fasteners. Direct parametrization fixes shell angles.
+SHELL=.076
 for side in [1,-1]:
-    part('shroud' if side>0 else 'lid','Heat exchanger shroud' if side>0 else 'Removable shroud half','jacket','A clamped outer shell directs separate air around the hot muffler. Select Section to expose the air space.',(0,-.976+side*.103,.659))
-    for radius,mat in [(.104,metal),(.102,steel)]:
-        verts=[M+X*x+side*Y*radius*sin(pi*j/40)+Z*radius*cos(pi*j/40) for x in [-.176,.176] for j in range(41)]
+    part('shroud' if side>0 else 'lid','Heat exchanger shroud' if side>0 else 'Removable shroud half','jacket','A clamped outer shell directs separate air around the hot muffler. Select Section to expose the air space.',tuple(M+Y*side*SHELL),place='engine')
+    for radius,mat in [(SHELL,metal),(SHELL-.002,steel)]:
+        verts=[M+X*x+side*Y*radius*sin(pi*j/40)+Z*radius*cos(pi*j/40) for x in [-.142,.142] for j in range(41)]
         add(verts,[(i,i+1,i+42,i+41) for i in range(40)],mat,True)
     for z in [-1,1]:
-        box(M+Y*side*.002+Z*.112*z,(.356,.004,.021),steel)
-        for j in range(9):bolt(M+Y*side*.005+Z*.113*z+X*(j-4)*.04,Y*side,.0036)
-    for x in [-.174,-.132,.132,.174]:
-        sweep([M+X*x+Y*side*.104*sin(pi*j/40)+Z*.104*cos(pi*j/40) for j in range(41)],.0028,bright,8)
-    for x in [-.174,.174]:
-        vs=[M+X*x+side*Y*r*sin(pi*j/40)+Z*r*cos(pi*j/40) for r in [.080,.104] for j in range(41)]
+        box(M+Y*side*.002+Z*(SHELL+.007)*z,(.284,.004,.018),steel)
+        for j in range(7):bolt(M+Y*side*.005+Z*(SHELL+.008)*z+X*(j-3)*.042,Y*side,.0034)
+    for x in [-.139,-.112,.112,.139]:
+        sweep([M+X*x+Y*side*SHELL*sin(pi*j/40)+Z*SHELL*cos(pi*j/40) for j in range(41)],.0025,bright,8)
+    for x in [-.142,.142]:
+        vs=[M+X*x+side*Y*r*sin(pi*j/40)+Z*r*cos(pi*j/40) for r in [.056,SHELL] for j in range(41)]
         add(vs,[(i,i+1,i+42,i+41) for i in range(40)],metal)
-    p=M+Y*side*.126+X*side*.111
-    cyl(p,Y,.064,.034,steel,32,False)
-    ring(p+Y*side*.028,Y,.035,.003)
-    ring(p-Y*side*.022,Y,.037,.004,band)
-part('breach','Illustrative wall crack','fault','Possible exhaust entry through a damaged muffler wall. The red tracer identifies the modeled route only. It cannot measure CO exposure.',(.002,-.905,.704))
-sweep([M+V((a,.069,b)) for a,b in [(-.032,.041),(-.016,.035),(-.011,.048),(.005,.038),(.012,.047),(.027,.036)]],.0026,red,8)
-trace('crack',[(.012,-.972,.664),(.012,-.911,.704),(.012,-.897,.711)],.005)
-part('annulus','Shroud air space','jacket','Air flows over the outside of the muffler and picks up heat. No exhaust belongs in this stream.',(0,-.976,.751))
+    # Fresh air enters at the front right and leaves at the rear left.
+    p=M+X*(.08 if side>0 else -.086)+Y*side*(SHELL+.013)
+    cyl(p,Y,.036,.028 if side>0 else .031,steel,32,False)
+    ring(p+Y*side*.012,Y,.030 if side>0 else .033,.003)
+    ring(p-Y*side*.012,Y,.031 if side>0 else .034,.004,band)
+IN,OUT=M+V((.08,SHELL+.022,0)),M+V((-.086,-SHELL-.022,0))
+part('breach','Illustrative wall crack','fault','Possible exhaust entry through a damaged muffler wall. The red tracer identifies the modeled route only. It cannot measure CO exposure.',tuple(M+V((.002,.049,.032))),place='engine')
+sweep([M+V((a,.0487,b)) for a,b in [(-.032,.029),(-.016,.025),(-.011,.034),(.005,.027),(.012,.033),(.027,.026)]],.0024,red,8)
+trace('crack',[M+V(q) for q in [(.012,.003,.004),(.012,.046,.032),(.012,.056,.037)]],.0045)
+part('annulus','Shroud air space','jacket','Air flows over the outside of the muffler and picks up heat. No exhaust belongs in this stream.',tuple(M+Z*.066),place='engine')
 for sign in [-1,1]:
-    path=[(.111,-.817,.659)]+[(.112*cos(t),-.976+.092*cos(t),.659+.092*sin(t)*sign) for t in [i*pi/14 for i in range(15)]]+[(-.111,-1.137,.659)]
+    path=[IN]+[M+V((.08-.166*(1-cos(t))/2,.066*cos(t),.066*sin(t)*sign)) for t in [i*pi/14 for i in range(15)]]+[OUT]
     trace('cold',path[:6],.0045);trace('heated',path[5:],.0045)
 
-# Front right adaptor and branch line to alternator.
-part('adapter','Heater and alternator Y','heat','The right inlet’s auxiliary outlet feeds a Y connector. A large hose goes to the heat exchanger and a smaller branch serves the alternator.',(.267,-.432,.94))
-p=[(.303,-.444,1.048),(.26,-.443,.995),(.249,-.433,.95),(.251,-.452,.9)]
-sweep(smooth(p),.033,metal,28)
-ring(p[0],X,.036,.004);ring(p[-1],Z,.035,.004)
-sweep(smooth([(.25,-.437,.961),(.226,-.442,.944),(.209,-.453,.924)]),.015,metal,20)
-bolt((.271,-.405,.984),Y,.0045)
-trace('aux',[(.304,-.256,1.052)]+p,.0056)
-p=[(.251,-.452,.9),(.251,-.494,.816),(.227,-.579,.783),(.128,-.664,.721),(.111,-.732,.659),(.111,-.823,.659)]
-flex(p,.031)
-trace('cold',p,.006)
-part('alt','Alternator branch','heat','A smaller hose from the intake adapter leads to the rear of the alternator.',(.177,-.505,.869))
-p=[(.209,-.453,.924),(.193,-.495,.908),(.197,-.559,.886),(.155,-.558,.866)]
-flex(p,.013)
-cyl((.154,-.497,.866),Y,.113,.051,metal)
-for j in range(7):ring((.154,-.535+j*.014,.866),Y,.053,.004,steel)
-cyl((.154,-.426,.866),Y,.03,.028,seal)
-trace('aux',[(.25,-.437,.961)]+p,.004)
-part('hose','Heater outlet hose','heat','The flexible hose takes warmed air from the rear shroud stub to the heat control valve.',(-.123,-1.165,.702))
-p=[(-.111,-1.128,.659),(-.111,-1.183,.659),(-.117,-1.187,.754),(-.117,-1.191,.815)]
-flex(p,.031)
-trace('heated',p,.006)
+# The third outlet of the right inlet ends in a Y: one hose to the heat exchanger, one to the alternator.
+SPLIT=(246,-160,-176)
+part('adapter','Heater and alternator Y','heat','The right inlet’s auxiliary outlet feeds a Y connector. A large hose goes to the heat exchanger and a smaller branch serves the alternator.',mark(250,-104,-204),place='engine')
+p=[(284,-26,-203),(264,-52,-212),(250,-104,-204),SPLIT]
+sweep(line(p),.023,metal,28)
+ring(E(*p[0]),X,.026,.004)
+cyl(E(*SPLIT),V((0,-.5,-.87)),.05,.028,steel,28)
+ring(E(*SPLIT)+V((0,-.012,-.021)),V((0,-.5,-.87)),.03,.004)
+sweep(line([SPLIT,(240,-155,-140)]),.0165,metal,20)
+bolt(E(264,-52,-236),Y,.0045)
+stream('aux',[(336,4,-460),(330,-4,-260)]+p)
+p=[SPLIT,(250,-212,-128),(240,-268,-56),(222,-300,20),(166,-346,86),(104,-380,112),(80,MY,120)]
+flex(line(p),.026,passes=0)
+stream('cold',p+[(80,MY,140)],.006)
+part('alt','Alternator branch','heat','A smaller hose from the Y connector leads to the rear of the alternator. The belt drives the alternator at the front right of the engine.',mark(176,-174,-84),place='engine')
+p=[SPLIT,(238,-152,-128),(214,-158,-98),(176,-174,-84),(142,-190,-94)]
+flex(line(p),.014,passes=0)
+stream('aux',p+[(136,-192,-130)],.004)
+part('hose','Heater outlet hose','heat','The flexible hose takes warmed air from the rear shroud stub to the heat control valve.',mark(-98,-350,362),place='engine')
+p=[(-86,MY,305),(-88,-386,330),(-98,-350,362),(-112,-312,386),(-117,-304,404)]
+flex(line(p),.030,passes=0)
+stream('heated',[(-86,MY,290)]+p+[(-117,-304,462)],.006)
 for i,(key,y,title,info) in enumerate([('heatValve',-1.196,'Firewall heat valve','This flap sends heater air through the firewall or down to the cowling outlet. Intermediate positions split the flow.'),('distValve',-1.34,'Distribution valve','The second flap sends admitted air to the front canopy or the front and rear footwells.')]):
     center=V((-.117,y,.816));part(key,title,'valve',info,tuple(center))
     for sign in [-1,1]:
@@ -339,158 +371,132 @@ C=(0,-.477,.687,.05,.020,5.1)
 def mouth(section,k=1,d=0):
     x,y,z,w,h,p=section
     return loop(x,y+d,z,w*k,h*k,p)
-def skin(u,v):
-    return V((u*.509*(1-.256*v**4-.245*max(0,-v)**2),-.384-.092*u**6-.11*v**6-.277*max(0,-v)**2,
-              .920+v*.455*(1-.215*u**4-.024*u**2)))
-# Use aligned square perimeter rows for a watertight front panel and chin.
-def patch(section,u0,u1,v0,v1,steps):
-    boundary=[]; angles=[]
-    x,y,z,w,h,p=section
-    corners=[(u1,v1),(u0,v1),(u0,v0),(u1,v0)]
-    for i,(u,v) in enumerate(corners):
-        du,dv=corners[(i+1)%4]
-        for j in range(steps[i]):
-            f=j/steps[i];a=u*(1-f)+du*f;b=v*(1-f)+dv*f
-            boundary.append((a,b))
-            angles.append(atan2((.92+.455*b-z)/h,(a*.509-x)/w))
-    target=[]
-    for t in angles:
-        a,b=cos(t),sin(t);d=1.21/(abs(a)**p+abs(b)**p)**(1/p)
-        target.append(V((x+w*a*d,y-.008,z+h*b*d)))
-    rows=[]
-    for t in [0,.04,.08,.12,.18,.24,.30,.38,.46,.54,.62,.70,.77,.84,.9,.945,.98,1]:
-        row=[]
-        for q,(u,v) in zip(target,boundary):
-            uv=skin(q.x/.509*(1-t)+t*u,(q.z-.920)/.455*(1-t)+t*v)
-            a=(q.x/.509*(1-t)+t*u)*.509;b=.920+.455*((q.z-.920)/.455*(1-t)+t*v)
-            rho=sqrt(((a-x)/w)**2+((b-z)/h)**2)
-            # Blend to the analytic cowling profile outside the rolled lip.
-            blend=min(1,max(0,(rho-1.19)/(.59 if section!=C else 1.6)))
-            blend=blend*blend*(3-2*blend)
-            uv.y=uv.y*blend+q.y*(1-blend)
-            row.append(uv)
-        rows.append(row)
-    loft(rows,ivory)
-    return boundary
-part('cowlShell','Lower and upper cowling','nose','The two cooling mouths belong to the lower cowling. The third, lower center opening supplies induction air. The propeller blades are hidden for inspection.',(.26,-.398,.866))
-# Oversample the lips where adjacent grids stretch into the lower chin.
-p1=patch(L,-1,0,-.18,1,[58,50,58,50])
-p2=patch(R,0,1,-.18,1,[58,50,58,50])
-p3=patch(C,-1,1,-1,-.18,[116,32,116,32])
-edge=p2[:58]+p1[:108]+p3[116:]+p2[-50:]
-rows=[]
-for a,y in [(0,0),(.025,-.525),(.09,-.603),(.21,-.711),(.54,-.922),(.86,-1.168),(1,-1.272)]:
-    row=[]
-    for u,v in edge:
-        pt=skin(u,v)
-        row.append(V((pt.x*(1+.09*a),pt.y*(1-a)+a*min(pt.y-.01,y),
-                      pt.z*(1-a)+a*(.963+.478*v*(1-.18*u**6)))))
-    rows.append(row)
-loft(rows,ivory)
-for sign in (-1,1):
-    for u,v in [(.54,.79),(.93,.625),(.925,-.05),(.59,-.03)]:
-        q=skin(sign*u,v);cyl(q+Y*.0009,Y,.002,.0055,metal,16);cyl(q+Y*.002,Y,.001,.0023,seal,6)
-    sweep([skin(sign*(.32+.68*i/64),.815-.275*(i/64)**2)+Y*.0009 for i in range(65)],.00105,metal,6)
+# No own shape: the aircraft page draws the cowling. This entry gives its texts.
+part('cowlShell','Lower and upper cowling','nose','The two cooling mouths sit beside the spinner. The slot in the chin supplies the engine air filter. The propeller blades are hidden for inspection.',(.26,-.398,.866))
 # Rounded composite lips and the rubber seals are separate from the metal baffle.
 def rolled(sec):
     loft([mouth(sec,k,y) for k,y in [(1.25,-.007),(1.197,-.0083),(1.132,-.0103),(1.07,-.0094),(1.018,-.006),(.992,0),(.983,.006)]],ivory)
     loft([mouth(sec,.984,.006),mouth(sec,.96,-.004)],shade1)
     loft([mouth(sec,.96,-.004),mouth(sec,.945,-.023)],shade2)
     rim(mouth(sec,.954,-.021),.0038,seal)
-part('leftIn','Aircraft left inlet','inlet','The primary engine inlet seals to the upper and lower intake baffles. A rising duct opens into the plenum above both cylinder banks.',(-.345,-.38,1.07))
-rolled(L)
-la=mouth(L,.948,-.021)
-lb=loop(-.342,-.449,1.093,.103,.079,2.12,-.005)
-lc=loop(-.329,-.49,1.158,.11,.079,2.5,.026)
-ld=loop(-.308,-.525,1.218,.119,.05,3.25,.046)
-le=loop(-.295,-.56,1.298,.13,.013,3.9,.058)
-loft([la,lb,lc,ld,le],metal)
-# Dark interior lining following the actual rising passage.
-loft([mouth(L,.933,-.022),loop(-.342,-.449,1.093,.101,.077,2.12,-.005),loop(-.329,-.49,1.158,.107,.077,2.5,.026),loop(-.308,-.525,1.218,.117,.048,3.25,.046)],shadow)
-rim(le,.0035,steel)
-for q in [lb,lc,ld]:
-    for k in [0,32]:bolt(q[k],X*(1 if k==0 else -1),.0035)
-for dx in [-.058,0,.058]:
-    trace('ramL',[(-.345+dx,-.252,1.068),(-.345+dx,-.422,1.068),(-.335+dx,-.48,1.129),(-.304+dx,-.55,1.315),(-.298+dx,-.736,1.344),(-.23+dx,-.91,1.331)],.0054)
-# The shared high pressure region also supplies the opposite bank.
-trace('ramL',[(-.312,-.54,1.294),(-.252,-.592,1.34),(.042,-.632,1.362),(.233,-.74,1.322)],.0052)
-part('rightIn','Aircraft right inlet','inlet','This intake has three outlets. One supplies additional engine air, another feeds the oil cooler and the third supplies auxiliary air.',(.345,-.38,1.064))
-rolled(R)
-ra=mouth(R,.948,-.021)
-rb=loop(.351,-.447,1.059,.085,.077,2.75)
-loft([ra,rb],composite)
-loft([mouth(R,.933,-.022),loop(.351,-.447,1.059,.083,.075,2.75)],shadowEdge)
-rim(rb,.0038,steel)
-# Rounded rear of the molded collector. The outlets depart through the
-# top, bottom and inboard side. A deep liner shades the curved inner face.
-rc=loop(.351,-.466,1.058,.082,.073,2.9)
-rd=loop(.354,-.483,1.056,.068,.062,2.95)
-re=loop(.355,-.491,1.054,.051,.045,3)
-loft([rb,rc,rd,re],composite)
-cap(re,composite)
-ri=loop(.355,-.488,1.054,.05,.044,3)
-loft([loop(.351,-.447,1.059,.083,.075,2.75),loop(.351,-.463,1.058,.08,.071,2.9),loop(.354,-.48,1.056,.066,.060,2.95),ri],liner)
-cap(ri,shadowEdge)
-# Recessed mouth of the collector, viewed from the aircraft nose. Separate
-# recesses are illustrative, showing the three destinations inside the intake.
-throat=loop(.346,-.416,1.067,.0815,.076,2.55)
-loft([mouth(R,.939,-.019),throat],shade2)
-cap(throat,shadowEdge)
-def recess(x,z,w,h,e):
-    edge=loop(x,-.411,z,w,h,e)
-    loft([edge,loop(x,-.415,z,w-.001,h-.001,e)],liner)
-    rim(edge,.0017,shade1)
-    cap(loop(x,-.414,z,w-.001,h-.001,e),shadow)
-recess(.353,1.116,.047,.014,3.2)
-recess(.376,1.050,.041,.039,2.8)
-recess(.304,1.052,.023,.023,2)
+# The mouths in the coordinates of the engine compartment: ellipses that droop to the outside.
+from math import radians
+DROOP=radians(-27)
+def lip(s,k,z,lean=.27,grow=0):
+    out=[]
+    for i in range(65):
+        a=2*pi*i/64
+        x,y=(74*k+grow)*cos(a),(47*k+grow)*sin(a)
+        out.append(E(s*(336+x*cos(DROOP)-y*sin(DROOP)),x*sin(DROOP)+y*cos(DROOP),z+lean*x))
+    return out
+def intake(s):
+    # Rolled edge in the cowl, throat and the rubber seal towards the duct
+    loft([lip(s,1,z,.27,g) for z,g in [(-262,13),(-271,9),(-276,4),(-274,0),(-264,-2)]],ivory)
+    loft([lip(s,1,-264,.27,-2),lip(s,1,-240,.14,-2)],shade1)
+    loft([lip(s,1,-240,.14,-2),lip(s,1,-212,-.13,0)],shade2)
+    rim(lip(s,1.03,-214,-.13)[:-1],.006,seal)
+    rim(lip(s,1.05,-206,-.13)[:-1],.0025,steel)
+def ease(t):return t*t*(3-2*t)
+def mix(a,b,t):return a+(b-a)*t
+# Inside of the upper cowl above a point of the engine
+def roof(x,z):return 232+.045*z-.0007*max(0,-z-50)**2-58*(abs(x)/400)**3.4
+part('leftIn','Aircraft left inlet','inlet','The left inlet cools the engine. A rising duct passes over the front left cylinder into the space above all four cylinders.',mark(-336,0,-300),place='engine')
+intake(-1)
+trough=[]
+for j in range(13):
+    t=j/12;e=ease(t)
+    z,l,r=mix(-206,-127,t),mix(-408,-378,e),mix(-264,-196,e)
+    floor=mix(-50,109,t**1.35);row=[]
+    for i in range(41):
+        a=pi+pi*i/40
+        x=(l+r)/2+(l-r)/2*cos(a)
+        top=mix(20,roof(x,z)-26,e)
+        row.append(E(x,mix(floor+mix(26,0,t)*(1-abs(sin(a))),top,max(0,1+sin(a))**.55),z))
+    trough.append(row)
+loft(trough,metal,False)
+for i in (0,40):sweep([row[i] for row in trough],.006,seal,10)
+for (n,side,z) in CYL:
+    for d in (-22,22) if side<0 else (0,):
+        if side<0:p=[(-336+d,4,-460),(-336+d,6,-214),(-318+d,120,-150),(-292+d,168,z-32),(-232+d,164,z-12+d)]
+        else:p=[(-336,4,-460),(-332,14,-210),(-290,150,-130),(-160,196,-70),(40,200,z*.4),(190,184,z-22),(232,160,z-8)]
+        stream('ramL',p)
+part('rightIn','Aircraft right inlet','inlet','This inlet has three outlets. A small one supplies additional engine air, the large one feeds the oil cooler and the third supplies the heat exchanger, the alternator and the battery.',mark(336,0,-300),place='engine')
+intake(1)
+scoop=[lip(1,1.02,-212,-.13)]
+inner=[lip(1,.97,-213,-.13)]
+for x,y,z,w,h,q in [(338,-30,-203,66,20,.62),(352,-64,-199,56,19,.94),(378,-92,-190,44,24,1)]:
+    for rows,k in ((scoop,1),(inner,.95)):
+        rows.append([E(x+k*w*cos(a),y+k*h*sin(a)*(1-q)-k*w*cos(a)*.35,z+k*h*sin(a)*q) for a in [2*pi*i/64 for i in range(65)]])
+loft(scoop,composite)
+loft(inner,liner)
 
-# A small upward passage beside the right front baffle, and a larger downward
-# transition into the integral duct. Paths indicate functions, not flow ratios.
-part('assist','Additional engine air','inlet','A small outlet on the right supplies additional cooling air to the common upper plenum.',(.345,-.434,1.184))
-loft([loop(.336,-.441,1.118,.057,.019,3.4),loop(.335,-.454,1.143,.055,.019,3.1,.007),loop(.322,-.445,1.226,.056,.01,2.9,.015),loop(.32,-.483,1.289,.059,.005,3.2,.021)],metal)
-plate([(.27,-.42,1.099),(.408,-.42,1.099),(.413,-.45,1.101),(.27,-.45,1.101)],Z*.003,steel)
-trace('ramR',[(.353,-.26,1.116),(.333,-.436,1.116),(.322,-.449,1.236),(.32,-.481,1.30),(.306,-.702,1.322)],.0048)
-part('oilDuct','Integral oil cooler duct','inlet','The right inlet feeds a molded channel inside the lower cowling. The rear duct seal meets the cooler on the engine mount.',(.397,-.726,.809))
-stations=[(.355,-.444,1.037,.081,.061,2.6,.0),(.365,-.451,.979,.077,.05,2.6,.028),(.387,-.493,.902,.068,.054,2.5,.033),(.401,-.594,.834,.058,.073,2.9,.015),(.409,-.75,.787,.057,.078,3.3,0),(.405,-.887,.754,.063,.082,4,0),(.372,-.961,.728,.077,.085,5,0),(.343,-1.033,.710,.092,.086,7,0)]
-loft([loop(*args) for args in stations],composite)
-loft([loop(x,y,z,w-.002,h-.002,p,t) for x,y,z,w,h,p,t in stations[:5]],shadow)
-rim(loop(*stations[-1]),.008,seal)
-rim(loop(*stations[-2]),.003,metal)
-for dx in [-.027,.027]:
-    trace('oilAir',[(.376+dx,-.25,1.05),(.376+dx,-.416,1.05)]+[(p[0]+dx,p[1],p[2]) for p in stations]+[(.343+dx,-1.128,.70),(.343+dx,-1.182,.605)],.0055)
-part('cooler','Oil cooler core','inlet','The cooler mounts on brackets at the engine mount. Air passes across the fins. Engine oil travels in separate internal passages.',(.335,-1.074,.70))
-for sign in [-1,1]:
-    x=.343+sign*.092
-    box((x,-1.079,.71),(.017,.082,.182),metal)
-    box((.343,-1.079,.71+sign*.086),(.197,.087,.013),steel)
-    for z in [.63,.79]:
-        box((x,-1.092,z),(.027,.127,.012),metal)
-        bolt((x,-1.151,z+.006),Z,.005)
-    cyl((.343+sign*.063,-1.075,.817),Z,.038,.012,band,6)
-    ring((.343+sign*.063,-1.075,.835),Z,.013,.003,steel)
-box((.343,-1.08,.71),(.173,.067,.161),dark)
-for i in range(33):
-    x=.263+i*.005
-    box((x,-1.079,.71),(.0014,.08,.16),metal)
-for j in range(9):box((.343,-1.079,.635+.0185*j),(.174,.081,.0021),steel)
-for x in [.28,.406]:
-    sweep(smooth([(x,-1.075,.834),(x,-1.111,.883),(x*.75,-1.164,.894),(.164,-1.145,.927 if x<.33 else .953),(.104,-1.035,.99 if x<.33 else 1.052)]),.009,seal,14)
-part('batteryAir','Battery cooling','inlet','The right intake also supplies battery cooling. The battery sits forward of the firewall on the aircraft’s right. The dotted path indicates the destination only.',(.314,-1.153,1.066))
-box((.311,-1.137,1.037),(.157,.129,.145),seal)
-box((.311,-1.137,1.116),(.167,.132,.018),metal)
-box((.311,-1.137,.956),(.179,.174,.016),steel)
-for x in [.256,.366]:
-    cyl((x,-1.138,1.134),Z,.019,.011,red if x>.33 else dark)
-    box((x,-1.069,1.038),(.012,.008,.158),steel)
+# A small upward passage beside the right front baffle and a large molded duct along the cowl.
+# Paths indicate functions, not flow ratios.
+part('assist','Additional engine air','inlet','A small outlet on the right supplies additional cooling air to the space above the cylinders.',mark(316,100,-208),place='engine')
+p=[(322,30,-201),(318,66,-209),(316,100,-208),(314,122,-189)]
+sweep(line(p),.0125,composite,20)
+ring(E(*p[0]),Z,.0145,.004,steel)
+ring(E(*p[-1]),Y,.0145,.005,seal)
+stream('ramR',[(336,14,-460),(330,30,-212)]+p[1:]+[(306,144,-150),(290,162,-104),(250,152,-96)],.0048)
+part('oilDuct','Integral oil cooler duct','inlet','The right inlet feeds a molded channel inside the lower cowling. A seal at its rear end meets the cooler on the engine mount. The shape of the duct is illustrative.',mark(420,-121,60),place='engine')
+AT=(290,-205,362);TILT=-.38
+def turned(x,y,z):
+    # From the axes of the cooler to those of the engine
+    return (AT[0]+x,AT[1]+y*cos(TILT)-z*sin(TILT),AT[2]+y*sin(TILT)+z*cos(TILT))
+PATH=[(384,-94,-190),(404,-110,-168),(417,-116,-120),(420,-119,-20),(420,-128,110),(408,-156,196),(362,-200,254),(306,-229,296),turned(0,0,-33)]
+def channel(path,shape,mat,grow=0):
+    p=line(path,6);rows=[]
+    for i,pt in enumerate(p):
+        w=(p[min(i+1,len(p)-1)]-p[max(i-1,0)]).normalized()
+        if i>len(p)-5:w=w.lerp(V((0,-cos(TILT),-sin(TILT))),1-(len(p)-1-i)/4).normalized()
+        u=w.cross(Z).normalized();v=u.cross(w)
+        a,b,e=shape(i/(len(p)-1))
+        rows.append([pt+u*(a+grow)*x+v*(b+grow)*y for x,y in [(cos(t)*(abs(cos(t))**e+abs(sin(t))**e)**(-1/e),sin(t)*(abs(cos(t))**e+abs(sin(t))**e)**(-1/e)) for t in [2*pi*j/64 for j in range(65)]]])
+    loft(rows,mat)
+    return rows
+def shape(t):
+    k=ease(max(0,min(1,(t-.62)/.36)))
+    return mix(.030,.081,k),mix(.034,.075,k),mix(2.2,7,k)
+rows=channel(PATH,shape,composite)
+channel(PATH,shape,liner,-.0025)
+rim(rows[-1][:-1],.007,seal)
+rim(rows[-5][:-1],.0025,metal)
+for d in (-13,13):
+    stream('oilAir',[(336+d,4,-460),(338+d,0,-222)]+[(x+d,y,z) for x,y,z in PATH[:-1]]+[turned(d*3,0,0),turned(d*3,-10,60),(250+d,-250,470),(180+d,-430,530),(168+d,-600,640)])
+part('cooler','Oil cooler core','inlet','The cooler sits at the right rear, on brackets at the engine mount. Air passes across the fins. Engine oil travels in separate internal passages. The exact place is not in the documents used.',mark(290,-205,395),place='engine')
+def turnedbox(x,y,z,w,h,d,mat):
+    q=[E(*turned(x+a*w/2,y+b*h/2,z-d/2)) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+    plate(q,E(*turned(0,0,d))-E(*turned(0,0,0)),mat)
+AX=E(*turned(0,1,0))-E(*turned(0,0,0))
+turnedbox(0,0,0,161,148,58,dark)
+for i in range(33):turnedbox(-72+4.5*i,0,0,1.3,144,62,metal)
+for j in range(9):turnedbox(0,-64+16*j,0,158,2,63,steel)
+for side in [-1,1]:
+    turnedbox(90*side,0,0,24,154,68,metal)
+    turnedbox(0,79*side,0,208,6,72,steel)
+    for y in (-60,60):
+        turnedbox(106*side,y,0,20,24,6,steel)
+        bolt(E(*turned(110*side,y,-4)),Y,.0045)
+# From the fitting at the rear of the engine to the cooler, and from there up to the return fitting
+for p in [[(38,-26,331),(50,-40,356),(92,-66,400),(180,-84,440),(300,-104,436),(366,-124,398),(384,-150,372)],
+          [(380,-254,412),(364,-272,452),(262,-272,482),(128,-242,474),(24,-196,456),(-46,-92,452),(-62,0,446),(-70,66,424),(-73,93,372),(-73,96,323)]]:
+    sweep(line(p),.0105,seal,14)
+    q=line(p)
+    for a,b in ((q[0],q[2]),(q[-1],q[-3])):cyl(a.lerp(b,.5),b-a,.022,.013,band,12)
+part('batteryAir','Battery cooling','inlet','The right intake also supplies battery cooling. The battery sits forward of the firewall on the aircraft’s right. The dotted path indicates the destination only.',mark(308,60,430),place='engine')
+BAT=V((.308,-1.137,1.124))
+box(BAT,(.157,.129,.145),seal)
+box(BAT+Z*.079,(.167,.132,.018),metal)
+box(BAT-Z*.081,(.179,.15,.016),steel)
+for x in [-.055,.055]:
+    cyl(BAT+V((x,0,.097)),Z,.019,.011,red if x>0 else dark)
+    box(BAT+V((x,.068,0)),(.012,.008,.158),steel)
 # Firewall tray and bracing in the installation view.
-for x in [.245,.378]:
-    box((x,-1.217,1.041),(.024,.01,.212),metal)
-    for z in [.947,1.14]:bolt((x,-1.212,z),Y,.005)
-    sweep([(x,-1.212,.888),(x,-1.079,.953)],.007,metal,12)
-    sweep(smooth([(x,-1.14,1.132),(x,-1.151,1.161),(x-.045,-1.198,1.16),(x-.091,-1.218,1.081)]),.0045,seal,10)
-sweep([(.384,-1.221,.841),(.384,-1.201,.969),(.29,-1.188,1.16),(.145,-1.076,1.186)],.011,metal,16)
-trace('batteryAir',[(.303,-.444,1.048),(.253,-.445,.943),(.243,-.531,.904),(.20,-.77,.892),(.203,-1.017,.936),(.313,-1.076,1.037)],.0044)
+for x in [-.066,.066]:
+    box(BAT+V((x,-.08,.004)),(.024,.01,.212),metal)
+    for z in [-.09,.103]:bolt(BAT+V((x,-.075,z)),Y,.005)
+    sweep(smooth([BAT+V(q) for q in [(x,-.003,.095),(x,-.014,.124),(x-.045,-.061,.123),(x-.091,-.081,.044)]]),.0045,seal,10)
+stream('batteryAir',[(336,4,-460),(338,0,-222),(404,-60,-170),(436,-40,-60),(436,-20,140),(404,0,280),(345,8,335)],.0044)
 # Recessed interior shadow at the cowl face is hidden in Section.
 for sec,name in [(L,'shadowL'),(R,'shadowR')]:
     part(name,'Inlet interior','nose','Choose Section to inspect the passage behind the lip.',(sec[0],-.424,sec[2]))
@@ -501,41 +507,68 @@ rolled(C)
 loft([mouth(C,.94,-.02),loop(0,-.578,.709,.054,.035,4),loop(0,-.602,.771,.058,.036,3.1,.035)],liner)
 cap(mouth(C,.962,-.023),black)
 trace('induct',[(0,-.32,.683),(0,-.46,.687),(0,-.577,.697),(0,-.605,.783)],.005)
-part('baffles','Cylinder baffles','cool','Sheet-metal baffles direct incoming air over the cylinder banks. The upper cowling closes the top of the plenum.',(.435,-.712,1.282))
+def crankcase(x):
+    x=abs(x);rows=[(0,154),(28,154),(52,140),(104,106),(129,58),(138,-30)]
+    for (a,p),(b,q) in zip(rows,rows[1:]):
+        if x<=b:return p+(x-a)/(b-a)*(q-p)
+    return -40
+def cover(d):
+    # Edge around a rocker cover, which stays outside the baffle
+    d=abs(d)
+    return -28 if d>73 else 100 if d<26 else mix(100,86,(d-26)/28) if d<54 else mix(86,60,(d-54)/19)
+def rockers(a,b):return lambda x,z:cover(z-a) if cover(z-a)>-28 else cover(z-b)
+WALLS=[
+    ([(378,-188),(378,187)],rockers(-92,90)),
+    ([(-378,247),(-378,-126)],rockers(-31,151)),
+    ([(378,187),(132,187),(104,206),(-132,206),(-180,220),(-238,226),(-242,247),(-378,247)],lambda x,z:crankcase(x) if abs(x)<132 else 62 if -240<x<0 else -40),
+    ([(-196,-127),(-104,-127),(104,-127),(136,-142),(174,-188),(378,-188)],lambda x,z:min(crankcase(x*1.3),130)+2 if abs(x)<104 else 56 if x>290 else -40)]
+def way(points):
+    out=[]
+    for j,(a,b) in enumerate(zip(points,points[1:])):
+        n=max(1,round(sqrt((b[0]-a[0])**2+(b[1]-a[1])**2)/8))
+        for i in range(1 if j else 0,n+1):out.append((mix(a[0],b[0],i/n),mix(a[1],b[1],i/n)))
+    return out
+part('baffles','Cylinder baffles','cool','Sheet metal closes the space above the four cylinders at the front, the rear and the sides. The upper cowling closes it at the top. Air can only leave downwards, between the fins.',mark(378,150,70),place='engine')
+for points,low in WALLS:
+    p=way(points)
+    loft([[E(x,low(x,z),z) for x,z in p],[E(x,roof(x,z)-26,z) for x,z in p]],metal,False)
+    sweep([E(x,low(x,z),z) for x,z in p],.0018,bright,6)
+# Sheets between the cylinders of a side and the tie rods underneath keep the air close to the fins.
+for side,z in [(1,-1),(-1,60)]:
+    loft([[E(x*side,y,z+d) for x in (158,364)] for d,y in [(-34,-108),(-14,-88),(0,-72),(14,-88),(34,-108)]],metal,False)
+    ends=(-188,187) if side>0 else (-127,247)
+    for x in (152,238):
+        cyl((E(x*side,-112,ends[0])+E(x*side,-112,ends[1]))/2,Y,(ends[1]-ends[0])/1000,.0026,steel,10)
+        for q in ends:box(E(x*side,-76,q),(.02,.002,.078),metal)
+# Rubber grommets for cables, the drain of the flow divider and the leads of the upper plugs
+for x,y,z,r,a in [(-168,200,221,8,Y),(-164,206,216,8,Y),(-66,196,206,7,Y),(262,136,188,15,Y),(-212,170,-127,8,Y),(-176,164,-127,8,Y),(-378,133,-12,9,X),(-378,133,171,9,X)]:
+    ring(E(x,y,z),a,r/1000+.0025,.005,seal,24)
+for n,side,z in CYL:
+    for d in (-1,1):
+        # Down between the fins, in front of and behind the barrel, and out below the cylinder
+        down=[(236*side,176,z+30*d),(232*side,120,z+72*d),(226*side,0,z+80*d),(222*side,-84,z+70*d)]
+        stream('use',down)
+        stream('spent',[down[-1],(226*side,-150,z+60*d),(212*side,-250,max(z+130,160)),(190*side,-350,340),(168*side,-440,460),(156*side,-570,600)],.005)
+part('seal','Rubber baffle seal','cool','Rubber strips close the gap to the upper cowling. The air pressure holds them against it. A displaced strip allows air to bypass the fins.',mark(-378,170,150),place='engine')
+def strip(p):
+    def lean(h,d):return [E(x-copysign(d*min(1,abs(x)/200),x),roof(x,z)-h,z+(d if z<0 else -d)*.8) for x,z in p]
+    loft([lean(38,0),lean(22,0),lean(10,3),lean(3,12),lean(5,20)],seal,False)
+    for x,z in p[::4]:bolt(E(x*1.004,roof(x,z)-31,z+(1 if z>0 else -1)),X*copysign(1,x) if abs(x)>377 else -Y*copysign(1,z),.0026)
+GAP=(-60,70)
+gaps=[]
+for points,low in WALLS:
+    p=way(points)
+    if abs(points[0][0])==abs(points[1][0]) and len(points)==2:
+        p.sort(key=lambda q:q[1])
+        strip([q for q in p if q[1]<=GAP[0]+5]);strip([q for q in p if q[1]>=GAP[1]-5])
+        gaps.append([q for q in p if GAP[0]-5<=q[1]<=GAP[1]+5])
+    else:strip(p)
+part('sealSegment','Seal gap location','cool','Remove this segment to see the bypass. Compare incoming air and useful fin flow.',mark(378,165,5),place='engine')
+for p in gaps:strip(p)
+part('bypass','Bypass path','fault','The colored path illustrates air escaping through a gap in the perimeter seal.',mark(-384,180,5),place='engine')
 for side in [-1,1]:
-    rear=-.918 if side==1 else -1.001
-    # Contoured side rail above rocker covers and rear upstand.
-    xx=side*.427
-    plate([(xx,-.43,1.205),(xx,-.535,1.258),(xx,rear+.08,1.266),(xx,rear,1.19),(xx,rear,1.322),(xx,-.53,1.31),(xx,-.43,1.269)],X*side*.005,metal)
-    box((side*.286,rear,1.226),(.296,.006,.211),metal)
-    for j in range(10):bolt((xx+side*.005,-.51+(rear+.54)*j/9,1.29),side*X,.004)
-    for j in range(4):
-        h=1.166+.037*j
-        cyl((.261*side,rear,h),Y,.018,.013,seal,20)
-        cyl((.261*side,rear,h),Y,.019,.007,black,16)
-    for j in range(7):bolt((side*(.161+.042*j),rear-.006,1.306),-Y,.004)
-    for y in ([-.559,-.771] if side==1 else [-.649,-.861]):
-        x=side*.232
-        for dy in [-.094,.086]:
-            path=[(x,y+dy,1.326),(x,y+dy,1.211),(side*.199,y+dy,1.02),(side*.227,y+dy,.95)]
-            trace('use',path,.0055)
-            trace('spent',[path[-1],(side*.39,y+dy-.09,.833),(side*.376,-1.016,.716),(side*.292,-1.229,.483),(side*.288,-1.408,.402)],.005)
-part('seal','Rubber baffle seal','cool','Rubber strips close the gap to the upper cowling. A displaced strip allows air to bypass the fins.',(.43,-.576,1.33))
-for side in [-1,1]:
-    rear=-.918 if side==1 else -1.001
-    box((.288*side,rear,1.346),(.302,.017,.039),seal)
-    xx=side*.427
-    for a,b in [(-.446,-.628),(-.792,rear)]:
-        box((xx,(a+b)/2,1.32),(.013,abs(a-b),.044),seal)
-        box((xx+side*.008,(a+b)/2,1.305),(.003,abs(a-b),.01),steel)
-part('sealSegment','Seal gap location','cool','Remove this segment to see the bypass. Compare incoming air and useful fin flow.',(.427,-.703,1.32))
-for side in [-1,1]:
-    box((side*.427,-.71,1.32),(.013,.164,.044),seal)
-    box((side*.435,-.71,1.305),(.003,.164,.01),steel)
-part('bypass','Bypass path','fault','The colored path illustrates air escaping through a gap in the perimeter seal.',(-.442,-.702,1.337))
-for side in [-1,1]:
-    box((side*.43,-.708,1.3),(.012,.164,.011),red)
-    trace('bypass',[(side*.31,-.7,1.33),(side*.471,-.718,1.33),(side*.476,-.77,1.036),(side*.44,-1.078,.789),(side*.308,-1.27,.45)],.008)
+    box(E(side*380,146,5),(.007,.13,.009),red)
+    stream('bypass',[(300*side,176,-20),(376*side,178,0),(424*side,150,20),(440*side,-40,60),(410*side,-250,240),(300*side,-420,420),(236*side,-570,600)],.008)
 for side,sec in [(-1,L),(1,R)]:
     title='Left' if side<0 else 'Right'
     part('block' if side<0 else 'rightBlock',title+' inlet restriction','fault','Red bars indicate a simulated partial obstruction on the aircraft’s '+title.lower()+' side.',(sec[0],-.377,sec[2]))
@@ -566,7 +599,7 @@ for key,partdata in parts.items():
     obj['description']=partdata['info']
     obj['section']=section
     if section=='fault' or key in ['cowlShell','shadowL','shadowR']:obj.hide_render=True;obj.hide_set(True)
-data={k:{a:b for a,b in d.items() if a in ['title','info','section','mark']} for k,d in parts.items()}
+data={k:{a:b for a,b in d.items() if a in ['title','info','section','mark','place']} for k,d in parts.items()}
 (out/'paths.json').write_text(json.dumps({'parts':data,'flows':flows},separators=(',',':')))
 bpy.context.preferences.filepaths.save_version=0
 def export(name,sections=None):

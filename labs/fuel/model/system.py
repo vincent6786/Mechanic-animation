@@ -342,13 +342,14 @@ def tanks():
         "mechanical",
         [
             (0, -1297, 706),
-            (-6, -1210, 713),
-            (-44, -1175, 800),
-            (-75, -1162, 986),
-            (-78, -1132, 1058),
-            (-70, -1084, 1062),
+            (44, -1250, 726),
+            (110, -1212, 812),
+            (104, -1171, 924),
+            (40, -1123, 968),
+            (12, -1095, 981),
+            (-4, -1091, 982),
         ],
-        14,
+        11,
         count=3,
     )
     trace(
@@ -356,15 +357,18 @@ def tanks():
         SUPPLY,
         "mechanical",
         [
-            (-110, -1059, 1062),
-            (-179, -1059, 1050),
-            (-207, -1010, 938),
-            (-190, -834, 834),
-            (-179, -585, 856),
-            (-157, -488, 906),
-            (-87, -478, 921),
+            (-118, -1091, 982),
+            (-152, -1097, 960),
+            (-196, -1073, 934),
+            (-212, -1001, 960),
+            (-232, -931, 981),
+            (-238, -841, 982),
+            (-226, -777, 980),
+            (-176, -747, 944),
+            (-104, -753, 902),
+            (-52, -753, 896),
         ],
-        12,
+        10,
         count=5,
     )
     trace(
@@ -372,15 +376,17 @@ def tanks():
         LINES,
         "servo",
         [
-            (23, -492, 924),
-            (148, -456, 925),
-            (201, -439, 1082),
-            (185, -453, 1271),
-            (138, -550, 1342),
-            (116, -731, 1330),
-            (44, -767, 1316),
+            (-44, -667, 921),
+            (-60, -679, 930),
+            (-100, -707, 934),
+            (-150, -751, 970),
+            (-196, -791, 1020),
+            (-200, -791, 1120),
+            (-196, -791, 1240),
+            (-130, -768, 1290),
+            (-56, -782, 1306),
         ],
-        11,
+        9,
         "out",
         6,
     )
@@ -393,34 +399,35 @@ def tanks():
         (251, 42, 31, "Nickel"),
         (271, 32, 15, "Anodized"),
     ]:
-        p.tube((0, -767, 1120 + z), "z", r, h, ma, 40, bevel=3)
+        p.tube((0, -792, 1120 + z), "z", r, h, ma, 40, bevel=3)
     for i in range(8):
-        p.bolt((52 * cos(i * TAU / 8), -767 + 52 * sin(i * TAU / 8), 1350), "z", 5, "Brass")
+        p.bolt((52 * cos(i * TAU / 8), -792 + 52 * sin(i * TAU / 8), 1350), "z", 5, "Brass")
     finish(p)
     for num, s, y, _ in CYLINDERS:
-        # Shared engine nozzle position: under the head at the intake port, aft of the cylinder
-        # centre on 1 and 3, forward on 2 and 4 (engine coordinates shifted by the mount).
+        # Same course as on the engine model: over the cylinder, down the outside of the head to the nozzle
+        # at the intake port, aft of the cylinder centre on 1 and 3, forward on 2 and 4.
         q = -s
-        dest = (342 * s, y - 710 + 34 * q, 1021)
+        y -= 731
+        dest = (372 * s, y + 62 * q, 1070)
         dy = 21 if num <= 2 else -21
         p = part("Nozzle_" + str(num), LINES, "nozzle")
-        ferrule(p, (53 * s, -767 + dy, 1329), "x", 8)
-        ferrule(p, dest, "z", 11)
-        p.tube(Vector(dest) + Z * 13, "z", 10, 26, "Brass", 16)
+        ferrule(p, (53 * s, -792 + dy, 1329), "x", 8)
+        p.bar(Vector(dest), Vector((350 * s, y + 48 * q, 1054)), 11, "Brass", 6, e=2)
+        p.bar(Vector((378 * s, y + 66 * q, 1074)), Vector(dest), 8, "Nickel", 16, e=1)
         finish(p)
         trace(
             "Line_" + str(num),
             LINES,
             "nozzle",
             [
-                (52 * s, -767 + dy, 1329),
-                (99 * s, -767 + dy * 1.6, 1362 if num == 1 else 1336),  # 1 passes over the metered feed
-                (157 * s, y - 710 + 70 * q, 1362 if num == 1 else 1317),
-                (223 * s, y - 710 + 96 * q, 1298),
-                (279 * s, y - 710 + 102 * q, 1230),
-                (301 * s, y - 710 + 103 * q, 1120),
-                (327 * s, y - 710 + 98 * q, 1038),
-                (342 * s, y - 710 + 68 * q, 1008),
+                (52 * s, -792 + dy, 1329),
+                (99 * s, -792 + dy * 1.6, 1326),
+                (157 * s, y + 8 * q, 1280),
+                (250 * s, y + 6 * q, 1244),
+                (330 * s, y + 34 * q, 1224),
+                (366 * s, y + 72 * q, 1184),
+                (366 * s, y + 82 * q, 1130),
+                (368 * s, y + 76 * q, 1088),
                 dest,
             ],
             6,

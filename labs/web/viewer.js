@@ -487,25 +487,25 @@ function moveLeaders() {
     n,
     pistons[n].position.clone().add(V(0.012 * stations[n][0], 0.05, -0.039)),
   ];
-  const cam = ['cam', 0, V(0, 0.136, 0.057)],
-    flange = ['flange', 0, V(0.027, 0.03, -0.331)];
-  const crank = ['crank', 0, V(0, 0.012, -0.255)];
-  const head = ['head', 2, V(-0.333, 0.08, -0.116)];
-  const box = ['cover', 1, V(0.435, 0.117, -0.176)];
+  const cam = ['cam', 0, V(0, 0.127, 0.06)],
+    flange = ['flange', 0, V(0.03, 0.03, -0.325)];
+  const crank = ['crank', 0, V(0, 0.028, -0.17)];
+  const head = ['head', 2, V(-0.268, 0.105, -0.031)];
+  const box = ['cover', 1, V(0.42, 0.05, -0.12)];
   const o = focus || 2;
-  const rocker = ['rocker', o, V(0.403 * stations[o][0], 0.06, stations[o][1] - 0.034)];
+  const rocker = ['rocker', o, V(0.401 * stations[o][0], 0.04, stations[o][1] + 0.031 * stations[o][0])];
   let items =
     mode === 'cutaway'
       ? [cam, piston(1), head, flange]
       : mode === 'mechanism'
         ? [cam, piston(focus || 1), rocker, crank]
-        : [['fuel', 0, V(0, 0.218, 0.057)]];
+        : [['fuel', 0, V(0, 0.205, 0.061)]];
   // The assembled engine names what a pilot is asked about first.
   if (mode === 'assembled')
     items = [
-      ['governor', 0, V(-0.13, 0.162, -0.188)],
-      ['alternator', 0, V(0.182, -0.14, -0.273)],
-      ['starter', 0, V(-0.135, -0.135, -0.2)],
+      ['governor', 0, V(-0.19, 0.1, -0.203)],
+      ['alternator', 0, V(0.165, -0.13, -0.18)],
+      ['starter', 0, V(-0.108, -0.165, -0.19)],
       items[0],
       head,
       flange,
