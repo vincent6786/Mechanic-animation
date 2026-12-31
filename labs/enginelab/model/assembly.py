@@ -123,7 +123,8 @@ def chamber():
 def engine():
     check()
     build_exterior()
-    bpy.data.objects.remove(bpy.data.objects["Starter_motor"], do_unlink=True)
+    for name in ("Starter_motor", "Starter_pinion"):
+        bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)
 
     def moving(o, d=1, fire=0, start=0):
         o["drive"] = o["role"]
@@ -156,20 +157,20 @@ def starter():
     turn = beta + pi - ((-beta * ring_r) % pitch) / small + pitch / small / 2
     p = Part("Motor_housing", MOTOR, "motor")
     for y, r, l, m in [
-        (83, 36, 10, "Steel"),
-        (141, 37, 107, "Body"),
+        (127, 36, 10, "Steel"),
+        (160, 37, 68, "Body"),
         (191, 39, 16, "Nickel"),
         (209, 33, 23, "Steel"),
         (225, 22, 12, "Rim"),
         (233, 15, 7, "Bronze"),
     ]:
         p.tube((x, y, z), "y", r, l, m, 48, bevel=2)
-    for y in (96, 171, 176, 181):
+    for y in (136, 171, 176, 181):
         ring(p, x, y, z, 38, 3, 3, "Nickel")
     for a in samples(0, TAU, 6)[:-1]:
         xx = x + 35 * cos(a)
         zz = z + 35 * sin(a)
-        p.tube((xx, 139, zz), "y", 2.7, 116, "Nickel")
+        p.tube((xx, 161, zz), "y", 2.7, 72, "Nickel")
         p.bolt((xx, 199, zz), "y", 4, "Steel", 1)
     make(p)
     p = Part("Drive_shaft", MOTOR, "motor")
@@ -241,7 +242,7 @@ def starter():
             [(-201, 197, 16), (-178, 178, -12), (-190, 140, -40), (-176, 112, -96), (x + sx, 113, z + sz), (x + sx, 128, z + sz)],
             [(-313, 160, 125), (-284, 151, 127), (-283, 143, -80), (-344, 165, -96)],
             [(-304, 165, -119), (-221, 166, -110), (-224, 166, -22)],
-            [(x + sx - 8, 130, z + sz - 8), (x + sx - 10, 100, z + sz - 16), (x - 34, 76, z - 6), (x - 8, 80, z)],
+            [(x + sx - 8, 130, z + sz - 8), (x + sx - 10, 100, z + sz - 16), (x - 40, 104, z - 6), (x - 14, 108, z - 4), (x - 8, 123, z)],
         ]
     ):
         p = Part("Cable_" + str(i), POWER, "wire")

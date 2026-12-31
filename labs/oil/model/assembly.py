@@ -550,7 +550,7 @@ def circuit():
         "Filtered_oil",
         FLOW,
         "relief",
-        [(-112, -40, 13), (-41, -40, 13), (-18, -40, 13)],
+        [(-112, -40, 13), (-80, -40, 13), (-54, -40, 13)],
         12,
         "line",
         2,
@@ -563,8 +563,8 @@ def circuit():
         FLOW,
         "gallery",
         [
-            (-18, -40, 13),
-            (-22, -110, 164),
+            (-54, -40, 13),
+            (-50, -110, 164),
             (79, -175, 265),
             (225, -201, 266),
             (360, -242, 240),
@@ -585,20 +585,20 @@ def circuit():
         (-69, 23, 71, "Panel"),
         (-110, 31, 17, "Nickel"),
     ]:
-        p.tube((-18, -40, zz), "z", r, t, m, 24, bevel=3)
+        p.tube((-54, -40, zz), "z", r, t, m, 24, bevel=3)
     finish(p)
     # Valve disc and spring move together: the disc drops further when more oil spills back.
     p = Part("Relief_valve_disc", FLOW, "relief")
     p.tube(ZERO, "z", 33, 18, "Bronze", 6, bevel=3)
-    hang(p, (-18, -40, -27), "relief")
+    hang(p, (-54, -40, -27), "relief")
     p = Part("Relief_spring_coil", FLOW, "relief")
     coil(p, ZERO, "z", 27, 69, 6, 3, "Brass")
-    hang(p, (-18, -40, -103), "reliefSpring")
+    hang(p, (-54, -40, -103), "reliefSpring")
     trace(
         "Relief_return",
         FLOW,
         "relief",
-        [(-18, -40, -112), (-15, -50, -175), (36, -64, -205), (105, -73, -251)],
+        [(-54, -40, -112), (-46, -50, -175), (36, -64, -205), (105, -73, -251)],
         9,
         "drain",
         2,

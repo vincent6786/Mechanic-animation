@@ -189,7 +189,7 @@ function brake(b,parent){
  box(body,[-130,0,102],[38,95,51],'Aqua',9);tube(body,[-151,0,93],0,28,13,'Aqua',0,40);
  ring(body,[-158,0,93],0,21,2,'Alloy');
  for(const y of [-35,35]){
-  tube(body,[-103,y,124],0,7,90,'Bright');bolt(body,[-151,y,124],0,8,-1);
+  tube(body,[-112,y,124],0,7,72,'Bright');bolt(body,[-151,y,124],0,8,-1);
   tube(body,[-141,y,74],0,9,40,'Bright');
  }
  const fitting=part(body,'fitting',[-131,46,103]);
@@ -197,11 +197,11 @@ function brake(b,parent){
  const piston=part(carrier,'piston',[-116,0,91],[-40,0,42]);
  tube(piston,[0,0,0],0,22,17,'Bright');ring(piston,[-3,0,0],0,21,2,'Dark');
  const pad=part(carrier,'pad',[-105,0,95],[0,0,52]);
- const back=part(carrier,'back',[-76,0,95],[149,0,52]);
+ const back=part(carrier,'back',[-80,0,95],[149,0,52]);
  for(const [a,f] of [[pad,1],[back,-1]]){
   box(a,[0,0,0],[5,74,37],'Alloy',2);box(a,[3*f,0,-3],[3,67,30],'Lining',1);
  }
- box(back,[3,0,27],[8,86,17],'Steel',3);
+ box(back,[2,0,27],[6,86,17],'Steel',2);
  return {disc,carrier,piston,pad,back,axle,plate,hardware,mount,nut};
 }
 
@@ -325,8 +325,9 @@ function noseGear(b,parent){
  tube(post,[0,6,0],1,14,146,'Bright');
  const swivel=group(strut,'Caster_axis',v);
  const fork=part(swivel,'fork');
- tube(fork,[0,-69,0],1,40,21,'Alloy',14);
- bar(fork,[-87,-77,0],[87,-77,0],16,'Alloy');
+ // Its crown stays clear of the tyre
+ tube(fork,[0,-64.5,-6],1,26,11,'Alloy',14);
+ bar(fork,[-87,-66,-8],[87,-66,-8],16,'Alloy');
  for(let f of [-1,1]){
   const x=f*85;
   for(let [a,h] of [[[x,-74,-12],[x,-209,110]],[[x,-107,-30],[x,-209,110]],[[x,-74,-12],[x,-107,-30]]])bar(fork,a,h,10,'Alloy');
@@ -373,8 +374,8 @@ export function gearModel(){
    q.disc.rotation.x=s.angle[i];
    // Enlarged release gaps. Piston advances relative to the moving body.
    for(const o of end.children)if(['seal','bearing'].includes(o.userData.part))o.visible=!brakeView;
-   q.carrier.position.x=-s.pressure[i]*6.5;
-   q.pad.position.x+=12*s.pressure[i];q.piston.position.x+=12*s.pressure[i];
+   q.carrier.position.x=-s.pressure[i]*2.5;
+   q.pad.position.x+=8*s.pressure[i];q.piston.position.x+=8*s.pressure[i];
    q.nut.visible=!brakeView;q.carrier.visible=!wView;q.disc.visible=!wView;
    q.plate.visible=q.mount.visible=q.hardware.visible=!wView;
   }

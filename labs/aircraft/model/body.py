@@ -242,13 +242,18 @@ def cowl():
         p.face(p.loop(rows if s < 0 else rows[::-1]), "Graphite")
         for j in range(-1, 2):
             p.bar(S(s * 198, 347, 1104 + j * 22), S(s * 363, 411, 1135 + j * 22), 3.4, "Steel", 9)
-        p.hose(
-            [S(s * 296, 745, 982), S(s * 320, 764, 822), S(s * 310, 983, 632), S(s * 292, 1215, 502)],
-            32,
-            "Exhaust",
-            24,
-        )
-        p.bar(S(s * 292, 1215, 502), S(282 * s, 1277, 475), 32, "Steel", 28, 26, 1.2)
+    # Exhaust below the engine: four pipes into one muffler and a single tail pipe, on the same course as
+    # in compartment/installation.js. Points are x right, y up from the propeller shaft, z aft.
+    engine = lambda q: S(q[0], q[2] + 731, q[1] + 1120)
+    for run in (
+        [(331, -150, -138), (338, -200, -114), (345, -248, -58), (326, -276, 22), (290, -300, 92), (240, -332, 150), (196, -366, 190), (150, -370, 194)],
+        [(-331, -150, 15), (-336, -200, 32), (-334, -254, 84), (-292, -302, 142), (-230, -342, 180), (-150, -370, 194)],
+        [(331, -150, 44), (336, -200, 62), (334, -256, 112), (292, -312, 180), (240, -350, 226), (196, -392, 242), (150, -408, 238)],
+        [(-331, -150, 197), (-336, -206, 214), (-318, -276, 240), (-260, -332, 250), (-222, -358, 250), (-190, -390, 244), (-150, -408, 238)],
+    ):
+        p.hose([engine(q) for q in run], 21, "Exhaust", 16)
+    p.tube(engine((0, -390, 215)), "x", 58, 312, "Exhaust", 40, bevel=5)
+    p.hose([engine(q) for q in ((88, -406, 232), (96, -424, 268), (97, -450, 320), (95, -462, 410), (95, -520, 560), (95, -650, 730))], 33, "Exhaust", 24)
     # Induction scoop, lower oil cooler opening
     p.block(S(0, 409, 857), (287, 114, 97), "Porcelain", 35, 12, "y")
     p.block(S(0, 350, 858), (236, 11, 61), "Graphite", 25, 3, "y")
@@ -258,12 +263,21 @@ def cowl():
     p.tube(skin(956, -0.45, 8), "z", 56, 5, "Porcelain", 40)
     p.finish()
     p = Part("Firewall_and_mount", MOUNT, "Engine mount")
-    p.block(S(0, 1240, 1032), (871, 34, 670), "Steel", 244, 6, "y")
+    # The bulkhead inside the cowling, right ahead of station 1300, where the fuselage begins
+    half = [(0, 246), (208, 228), (383, 138), (480, 62), (508, 22), (498, -135), (431, -268), (278, -365), (0, -394)]
+    outline = half + [(-x, z) for x, z in half[-2:0:-1]]
+    for a, b, m in ((1296, 1300, "Steel"), (1300, 1304, "Aluminum")):
+        front, back = (p.loop([S(x, y, z + 1120) for x, z in outline]) for y in (a, b))
+        p.face(front, m)
+        p.face(back[::-1], m)
+        for j in range(len(outline)):
+            k = (j + 1) % len(outline)
+            p.face((front[j], back[j], back[k], front[k]), m)
     # Welded frame: two pads on each side of the firewall and one in the middle, two rubber mounts on each
     # side of the crankcase. The same points as in the engine compartment.
-    foot = S(0, 1218, 885)
+    foot = S(0, 1281, 885)
     for s in (-1, 1):
-        A, B = S(s * 355, 1218, 1142), S(s * 205, 1218, 850)
+        A, B = S(s * 355, 1283, 1142), S(s * 205, 1283, 850)
         c, d, e = S(s * 190, 1037, 1240), S(s * 188, 1037, 1016), S(s * 176, 1037, 974)
         for a, b, r in [(A, c, 12), (A, d, 10), (B, e, 12), (c, d, 10), (e, foot, 10), (B, c, 9)]:
             p.bar(a, b, r, "Aluminum", 16)

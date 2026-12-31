@@ -894,6 +894,11 @@ export function cowling(make, m, apart = false) {
     top = apart ? make(host, 'upper') : c
   const inlet = { x: 336, y: 1150, a: 74, b: 47, tilt: -27 * rad }
   const FRONT = 866 // where the rounded front turns into the sides
+  const AXIS = 1150, // height of the propeller shaft
+    HOLE = 167 // radius of the opening behind the spinner
+  // Chin below the lower cowl: [station, half width, lower edge]. It starts right behind the spinner, as in
+  // the photo of the school's aircraft, and leaves room for the injector, its air filter and the muffler.
+  const shape = spline([[789, 72, 956], [808, 92, 884], [832, 112, 842], [866, 130, 806], [905, 148, 774], [953, 164, 744], [1012, 182, 714], [1080, 198, 690], [1140, 206, 675], [1320, 210, 634], [1450, 208, 600], [1628, 202, 563]])
   // Long soft bulge that runs aft from each inlet and ends sharply along the split line.
   const cheek = (z, y) =>
     0.062 * smooth((1600 - z) / 640) * smooth((y - 1034) / 46) * Math.exp(-((max0(y - 1150) / 92) ** 2))
@@ -903,7 +908,8 @@ export function cowling(make, m, apart = false) {
     return p
   }
   const [w, belt, crown, keel] = section(FRONT)
-  // Station of the front at (x, y). Almost square at the top edge, rounder at the sides, sloping back below.
+  // Station of the front at (x, y). Almost square at the top edge, rounder at the sides. Below the spinner it stays
+  // in front of ring gear, starter and alternator pulley.
   const cap = (x, y) => {
     const up = y > belt,
       n = 2 / fullness(FRONT, up),
@@ -911,7 +917,28 @@ export function cowling(make, m, apart = false) {
       q = pow(abs(x) / (w * (1 + cheek(FRONT, y))), n),
       r = Math.min(1, pow(q + h, 1 / n)),
       t = h / (q + h + 1e-9)
-    return FRONT - 118 * sqrt(1 - pow(r, lerp(2.1, up ? 5 : 1.35, t)))
+    return FRONT - 121 * sqrt(1 - pow(r, lerp(2.1, 5, t)))
+  }
+  // The chin replaces the skin of the lower cowl. On both sides the two meet at half width reach(z): behind the front
+  // at angle mouth(z), and brim(z) is the height of that line.
+  const FLARE = 26,
+    reach = (z) => shape(z)[0] + FLARE * smooth((1640 - z) / 420) - 2
+  const halve = (a, b, inside) => {
+    for (let k = 0; k < 22; k++) {
+      const c = (a + b) / 2
+      if (inside(c)) b = c
+      else a = c
+    }
+    return a
+  }
+  const mouth = (z) => halve(pi / 2, pi, (a) => cowl(z, a).x < reach(z))
+  const line = (z) => (z < FRONT ? halve(belt, keel, (y) => cap(reach(z), y) > z) : cowl(z, mouth(z)).y)
+  const START = halve(FRONT, 760, (z) => line(z) < shape(z)[1])
+  const levels = sample(80, (t) => line(lerp(START, 1628, t)))
+  const brim = (z) => {
+    const t = clamp((z - START) / (1628 - START)) * 80,
+      i = Math.min(79, Math.floor(t))
+    return lerp(levels[i], levels[i + 1], t - i)
   }
   for (const s of [-1, 1]) {
     const at = (z, a) => cowl(z, s * a)
@@ -950,12 +977,18 @@ export function cowling(make, m, apart = false) {
       let a = 0,
         z = FRONT
       for (let k = 0; k < 8; k++) {
-        a = lerp(split(z) * rad, pi, v)
+        a = lerp(split(z) * rad, mouth(z), v)
         z = lerp(FRONT, joint(a) - 3, u)
       }
       return at(z, a)
     })
-    const edge = (u) => (u < 0.72 ? cowl(FRONT, (pi * s * u) / 0.72) : V(0, lerp(keel, crown, (u - 0.72) / 0.28), FRONT))
+    const edge = (u) => {
+      if (u < 0.72) return cowl(FRONT, (pi * s * u) / 0.72)
+      if (u < 0.76) return V(0, lerp(keel, AXIS - HOLE, (u - 0.72) / 0.04), FRONT)
+      if (u > 0.97) return V(0, lerp(AXIS + HOLE, crown, (u - 0.97) / 0.03), FRONT)
+      const a = (pi * (u - 0.76)) / 0.21
+      return V(s * HOLE * sin(a), AXIS - HOLE * cos(a), FRONT)
+    }
     const ring = (u, r) => {
       const e = edge(u),
         a = atan2(e.y - inlet.y, abs(e.x) - inlet.x) - inlet.tilt,
@@ -965,13 +998,34 @@ export function cowling(make, m, apart = false) {
       p.z = cap(p.x, p.y)
       return p
     }
-    // One surface from the rolled lip of the inlet to the outline of the front.
+    // One surface from the rolled lip of the inlet to the outline of the front, with a round opening behind the
+    // spinner for propeller flange and ring gear.
     const R = 1.5
+    const covered = (p) => {
+      const z = cap(p.x, p.y)
+      return p.y < belt && z > START && abs(p.x) < reach(z)
+    }
+    const ends = new Map()
+    const end = (u) => {
+      if (!ends.has(u)) {
+        const f = (t) => covered(ring(u, R).lerp(edge(u), t))
+        ends.set(u, f(0.999) ? halve(0, 1, f) : 1)
+      }
+      return ends.get(u)
+    }
+    const open = (p) => {
+      const d = Math.hypot(p.x, p.y - AXIS)
+      if (d < HOLE) {
+        p.x *= HOLE / d
+        p.y = AXIS + ((p.y - AXIS) * HOLE) / d
+      }
+      return p
+    }
     sheet(c, m.white, 120, 30, (u, v) => {
       if (v > 0.42) {
         const t = sin(((v - 0.42) / 0.58) * (pi / 2))
-        const p = ring(u, R).lerp(edge(u), t)
-        p.z = t > 0.9999 ? FRONT : cap(p.x, p.y)
+        const p = open(ring(u, R).lerp(edge(u), t * end(u)))
+        p.z = t * end(u) > 0.9999 && u < 0.72 ? FRONT : cap(p.x, p.y)
         return p
       }
       if (v > 0.14) {
@@ -983,6 +1037,12 @@ export function cowling(make, m, apart = false) {
       const t = (v / 0.14) * (pi / 2),
         p = ring(u, 1 + 0.1 * (1 - cos(t)))
       p.z += lerp(10, -11, sin(t))
+      return p
+    })
+    sheet(c, m.white, 60, 2, (u, v) => {
+      const a = s * pi * u,
+        p = V(HOLE * sin(a), AXIS + HOLE * cos(a), 0)
+      p.z = cap(p.x, p.y) + 7 * v
       return p
     })
     const lip = (u, r, d) => {
@@ -1011,19 +1071,15 @@ export function cowling(make, m, apart = false) {
       box(k, m.dark, s * 3.7, 0, 0, 1.5, 1.6, 8)
     }
   }
-  // Chin below the lower cowl: [station, half width, lower edge]. It starts right behind the spinner, as in
-  // the photo of the school's aircraft, and leaves room for the injector and its air filter.
-  const shape = spline([[789, 72, 956], [808, 92, 884], [832, 112, 842], [866, 130, 806], [905, 148, 774], [953, 164, 744], [1012, 182, 714], [1080, 198, 690], [1140, 206, 675], [1320, 210, 634], [1450, 208, 600], [1628, 202, 563]])
   const chin = (z, v, d = 0) => {
     const [h, low] = shape(z),
       a = v * pi,
-      top = section(z)[3] + 34
-    const flare = 26 * smooth((abs(v) - 0.36) / 0.14)
+      top = brim(z)
+    const flare = FLARE * smooth((abs(v) - 0.36) / 0.14)
     const x = (h - d) * Math.sign(sin(a)) * pow(abs(sin(a)), 0.5) + Math.sign(v) * flare * smooth((1640 - z) / 420)
     return V(x, low + d + (top - low - d) * (1 - pow(max0(cos(a)), 0.62)), z)
   }
-  sheet(c, m.white, 60, 48, (u, v) => chin(lerp(789, 1628, u * (0.55 + 0.45 * u)), v - 0.5))
-  sheet(c, m.white, 4, 40, (u, v) => chin(789 + 1.5 * u, (v - 0.5) * (1 - u) + 0, 0))
+  sheet(c, m.white, 60, 48, (u, v) => chin(lerp(START, 1628, u * (0.55 + 0.45 * u)), v - 0.5))
   sheet(c, m.edge, 2, 48, (u, v) => chin(1628, v - 0.5, 9 * u))
   sheet(c, m.trim, 10, 48, (u, v) => chin(1628 - 190 * u, v - 0.5, 9))
   sheet(c, m.black, 12, 48, (u, v) => {
@@ -1033,7 +1089,7 @@ export function cowling(make, m, apart = false) {
   // Opening for the fuel injector air in the slanted front of the chin.
   const slope = (x, z, d) => {
     const [h, low] = shape(z),
-      top = section(z)[3] + 34,
+      top = brim(z),
       t = Math.min(1, (abs(x) / h) ** 2)
     return V(x, low + (top - low) * (1 - pow(sqrt(1 - t * t), 0.62)) - 0.6 * d, z - 0.8 * d)
   }

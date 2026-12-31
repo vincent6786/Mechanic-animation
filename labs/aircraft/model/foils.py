@@ -216,7 +216,9 @@ def wing(side):
             surface(p, rows, "Steel")
             surface(p, rows, "Steel", True)
     for x in range(620, 5770, 348):
-        rib(p, s * x, 0.012, 0.735, "Cast alloy")
+        # The tank fills the space between the spars, so the ribs beside it stop at them
+        for a, b in [(0.012, 0.23), (0.585, 0.735)] if 660 < x < 2420 else [(0.012, 0.735)]:
+            rib(p, s * x, a, b, "Cast alloy")
         p.hose([foil(s * x, f, 1, -7) for f in samples(0.018, 0.74, 16)], 7, "Nickel", 8, 2)
     p.finish()
     p = Part("Wing_tank_" + tag, TANK, "Fuel tank")

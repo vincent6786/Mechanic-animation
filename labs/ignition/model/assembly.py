@@ -123,7 +123,7 @@ def engine():
             # Drawn for the right bank. The part turns the left ones round.
             p = Part("Harness_" + side + str(num), ENG, "lead" + side, 0, s)
             plug(p, y, h, ma)
-            p.hose(route, 6, ma, 12, 7)
+            p.hose(route, 4.6, ma, 12, 7)
             make(p, side=side)
             p = Part("Flash_" + side + str(num), ENG, "spark")
             p.tube(ZERO, "z", 17, 14, "Live" + side, 24, inner=9, bevel=2)

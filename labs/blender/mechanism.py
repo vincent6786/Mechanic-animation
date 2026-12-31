@@ -89,8 +89,8 @@ def propeller():
         96,
         smooth=False,
     )
-    p.wheel((0, 0, 0), "y", [(252, 101), (262, 101), (262, 74), (252, 74)], "Forged steel", 72, smooth=False)
-    p.tube((0, 280, 0), "y", 75, 46, "Forged steel", 60, inner=30, bevel=2)
+    p.wheel((0, 0, 0), "y", [(255, 101), (264, 101), (264, 74), (255, 74)], "Forged steel", 72, smooth=False)
+    p.tube((0, 279.5, 0), "y", 75, 47, "Forged steel", 60, inner=30, bevel=2)
     return p.finish()
 
 
