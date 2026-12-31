@@ -71,6 +71,11 @@ function frame(time) {
     reading = sample(sim, dt)
     if (wasAwake || prior !== Math.round(sim.energy * 30) || reading.i.essential !== lastPower) dirty = true
     flags.moving ||= angle !== sim.flaps
+    const flash = flashing(time)
+    if (flash !== !!flags.flash) {
+      flags.flash = flash
+      dirty = true
+    }
   }
   if (dirty) {
     dirty = false
@@ -92,6 +97,9 @@ function frame(time) {
   requestAnimationFrame(frame)
 }
 let lastPower = true
+// One short flash of both strobes at a time. With reduced motion the tubes stay lit instead.
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+const flashing = (time) => sim.strobe && !!reading.i.main && (calm.matches || time % 1300 < 95)
 function setLayer() {
   for (const button of $('layers').children)
     button.setAttribute('aria-pressed', Number(button.dataset.layer) === state.layer)

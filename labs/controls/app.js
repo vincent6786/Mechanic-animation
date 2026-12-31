@@ -83,7 +83,7 @@ function arrange(reframe = true) {
     const stick = (live.has(0) || live.has(1)) && /Pitch_gimbal|Control_stick/.test(o.name);
     const carrier = live.has(4) && o.name === 'Elevator';
     let show = true;
-    if (view === 0) show = l !== 20;
+    if (view === 0) show = l !== 20 && !o.name.startsWith('Spars_ribs');
     if (view === 1) show = rig ? live.has(i) || stick : [10, 11, 13, 15, 16].includes(l);
     // The cabin stays as a faint outline, so the controls do not float.
     if (view === 2) show = l === 19 || l === 17 || l === 18 || (l === 20 && live.has(i));

@@ -27,6 +27,19 @@ const displays = (k, n) => {
   if (bipolar[k]) return n === 0 ? 'Neutral' : bipolar[k][n > 0 ? 1 : 0] + ' ' + percent(Math.abs(n))
   return percent(n)
 }
+// The power behind each antenna: GIA 1 is on the essential bus, GIA 2 on the avionics bus.
+const radios = {
+  com1: (i) =>
+    i.essential ? 'GIA 1 has power. COM 1 works, with the avionics master on or off.' : 'No battery power. COM 1 is off.',
+  com2: (i) =>
+    i.av ? 'GIA 2 has power. COM 2 works.' : 'Avionics bus off. GIA 2 has no power, so COM 2 is off.',
+  gps: (i) =>
+    i.av
+      ? 'Both GIA units have power. Both GPS receivers work.'
+      : i.essential
+        ? 'Only GIA 1 has power. One GPS receiver works.'
+        : 'No battery power. Both GPS receivers are off.',
+}
 export function inspector(root, actions) {
   let sync = [],
     s,
@@ -160,6 +173,7 @@ export function inspector(root, actions) {
         sw('alt', 'Alternator field') +
         sw('alternator', 'Alternator failure') +
         sw('light', 'Position lights') +
+        sw('strobe', 'Strobe lights') +
         sw('landing', 'Landing light') +
         sw('taxi', 'Taxi light') +
         route
@@ -469,6 +483,7 @@ export function inspector(root, actions) {
     if (box) {
       const msg = readout(id === 'pfd' ? 'avionics' : id === 'console' ? 'engine' : view, s, info)
       let note = msg
+      if (view === 'avionics' && radios[id]) note = radios[id](info.i)
       if (view === 'walk') {
         if (!installed(id || '', flags))
           note = 'Option removed. The marker is hidden so you can compare the unmodified surface.'

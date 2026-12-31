@@ -129,8 +129,8 @@ export const views = {
     7.76,
     4.97,
     1,
-    'gmu ahrs rack gea adc pfd elt',
-    'Start in the right wing. Follow magnetic data to the attitude system, then trace the display and engine data connections.',
+    'gmu ahrs rack gea adc pfd elt gps com1 com2 lband',
+    'Start in the right wing. Follow magnetic data to the attitude system, then trace the display and engine data connections. The pink cables lead to the antennas.',
     'architecture/heading architecture/airdata g1000/both nav/gps',
   ),
   power: view(
@@ -652,18 +652,18 @@ for (const [s, k, side] of [
   part(
     'tip' + k,
     'power',
-    side + ' position light',
-    k + ' tip',
-    [s * 5.985, 1.235, 2.95],
-    [s, 0.42, -0.6],
-    1.4,
+    side + ' position light and strobe',
+    k + ' tip lights',
+    [s * 5.99, 1.251, 2.897],
+    [s, 0.4, -0.55],
+    0.72,
     '33-40 p. 3',
     'electrical/loads',
-    'The ' +
+    'One unit stands on the outer end of the ' +
       side.toLowerCase() +
-      ' tip shows ' +
+      ' wingtip. The front lens is ' +
       (s < 0 ? 'red' : 'green') +
-      ' forward and to the side, with white visible aft. The strobe has a separate circuit. Only steady position lighting is demonstrated here.',
+      ' and shows from straight ahead round to the side. The clear dome in the middle is the strobe and flashes in every direction. The clear rear lens is white and shows only from behind. There is no lamp on the tail.',
     0,
   )
   part(
@@ -830,12 +830,12 @@ part(
   'air',
   'GDC 74A air data computer',
   'Air data',
-  [-0.215, 1.108, 1.511],
+  [-0.162, 1.14, 1.925],
   [-0.28, 1, -0.34],
   0.94,
   '31-42 p. 11 · 34-10',
   'architecture/airdata',
-  'The ADC on the panel shelf uses pitot, static and outside air temperature inputs. It supplies airspeed, pressure altitude, vertical speed and temperature data.',
+  'The ADC behind the PFD uses pitot, static and outside air temperature inputs. It supplies airspeed, pressure altitude, vertical speed and temperature data.',
   2,
 )
 part(
@@ -843,12 +843,12 @@ part(
   'avionics',
   'GEA 71 engine interface',
   'GEA 71',
-  [0.194, 1.106, 1.506],
+  [0.224, 1.18, 1.925],
   [0.37, 1, -0.28],
   0.95,
   '31-42 p. 12',
   'architecture/eis',
-  'The GEA 71 on the panel shelf receives airframe and engine sensor signals and communicates with both integrated avionics units. A lost indication alone cannot establish a mechanical failure.',
+  'The GEA 71 behind the MFD receives airframe and engine sensor signals and communicates with both integrated avionics units. A lost indication alone cannot establish a mechanical failure.',
   2,
 )
 part(
@@ -869,12 +869,12 @@ part(
   'avionics',
   'GRS 77 attitude system',
   'AHRS',
-  [0.17, 1.018, 4.514],
+  [0.35, 0.96, 4.211],
   [1, 0.54, 0.45],
   1.04,
   '31-42 p. 11',
   'architecture/heading',
-  'Next to the rear avionics rack, the AHRS combines inertial sensing with magnetic, GPS and air data inputs. Compare loss of heading with loss of air data in the architecture lab.',
+  'On the right of the avionics rack, the AHRS combines inertial sensing with magnetic, GPS and air data inputs. Compare loss of heading with loss of air data in the architecture lab.',
   2,
 )
 part(
@@ -882,12 +882,12 @@ part(
   'avionics',
   'Rear avionics rack',
   'GIA rack',
-  [-0.102, 1.075, 4.48],
-  [-1, 0.62, 0.5],
+  [0.171, 0.882, 4.264],
+  [-1, 0.9, -0.42],
   1.2,
   '31-42 p. 11',
   'architecture/gps',
-  'Two independent GIA 63 units and a GTX 33 transponder sit behind the baggage frame. Either GIA can provide data to either display. The transponder communicates with both.',
+  'Right behind the baggage frame, the units stand upright in a row: the GTX 33 transponder in front, then GIA 2 and GIA 1. Either GIA can provide data to either display. The transponder communicates with both.',
   2,
 )
 part(
@@ -895,13 +895,91 @@ part(
   'avionics',
   'Emergency locator transmitter',
   'ELT',
-  [0.16, 0.847, 3.919],
-  [1, -0.68, 0.42],
-  1.08,
+  [-0.11, 0.99, 4.72],
+  [-1, 0.24, 0.4],
+  1.9,
   '25-60 p. 1',
   'aircraft/cutaway',
-  'This example shows a transmitter below the aft baggage area. ELT model, bracket and antenna locations vary by installation. Identify the fitted equipment using the aircraft records.',
-  2,
+  'The transmitter sits in the rear fuselage, behind the avionics rack. Its antenna is a rod inside the upper fuselage, just ahead of the COM 1 whip. The glass fiber shell lets the signal through. Model and bracket vary by installation. Identify the fitted equipment using the aircraft records.',
+  1,
+)
+part(
+  'gps',
+  'avionics',
+  'GPS antennas',
+  'GPS',
+  [0, 1.765, 2.972],
+  [-0.7, 0.75, 0.8],
+  0.78,
+  '34-00',
+  'architecture/gps',
+  'Two low domes sit side by side on the roof, between the canopy and the rear door. Each has its own receiver: one feeds GIA 1, the other GIA 2. On the walk-around, check that both are firmly attached, clean and free of ice.',
+  0,
+)
+part(
+  'com1',
+  'avionics',
+  'COM 1 antenna',
+  'COM 1',
+  [0, 1.58, 4.69],
+  [-1, 0.24, 0.24],
+  1.2,
+  '23-00',
+  'electrical/loads',
+  'The straight white whip on the upper rear fuselage serves COM 1. The radio is part of GIA 1 on the essential bus, so COM 1 still works with the ESS BUS switch ON.',
+  0,
+)
+part(
+  'com2',
+  'avionics',
+  'COM 2 antenna',
+  'COM 2',
+  [0, 0.56, 4.42],
+  [-1, -0.26, -0.26],
+  0.95,
+  '23-00',
+  'electrical/loads',
+  'The bent metal whip under the rear fuselage serves COM 2. The radio is part of GIA 2 and is lost with the ESS BUS switch ON. The whip hangs low. On the walk-around, check its foot and that nobody has bent it further.',
+  0,
+)
+part(
+  'lband',
+  'avionics',
+  'Transponder & DME antennas',
+  'XPDR & DME',
+  [0, 0.555, 2.75],
+  [-1, -0.52, -0.62],
+  0.72,
+  '34-00',
+  'g1000/both',
+  'Two short blades stand one behind the other under the belly, between the main wheels. One serves the GTX 33 transponder, the other the optional DME. Both systems work near 1,000 MHz, so the blades look alike. The aircraft records show which is which.',
+  0,
+)
+part(
+  'marker',
+  'avionics',
+  'Marker beacon antenna',
+  'Marker',
+  [0, 0.64, 2.095],
+  [-1, -0.8, -0.72],
+  0.8,
+  '34-00',
+  'nav/ils',
+  'The small boat-shaped antenna under the forward fuselage receives marker beacons on 75 MHz. Its receiver is part of the GMA 1347 audio panel. The exact place is approximate here.',
+  0,
+)
+part(
+  'navant',
+  'avionics',
+  'NAV & glideslope antenna',
+  'NAV antenna',
+  [0, 1.9, 7.5],
+  [-0.62, 1, -0.75],
+  2.1,
+  '34-00',
+  'nav/vor',
+  'VOR, localizer and glideslope share one antenna inside the horizontal stabilizer. A splitter feeds the NAV receivers in GIA 1 and GIA 2. On the walk-around you can not see it. Its shape and the cable run are approximate here.',
+  1,
 )
 part(
   'battery',
@@ -921,12 +999,12 @@ part(
   'power',
   'Landing & taxi lights',
   'Wing lights',
-  [-4.43, 1.029, 2.14],
-  [-0.37, -0.15, -1],
-  1.56,
+  [-4.55, 1.045, 2.24],
+  [-0.3, 0.12, -1],
+  0.95,
   '33-40',
   'electrical/loads',
-  'The left wing leading edge houses the landing and taxi lights. Compare them with the position light at the tip. The two forward lamps have separate controls.',
+  'Two lamps stand side by side behind one clear window in the outer leading edge of the left wing. Each has its own switch. Here the outer lamp is the landing light. On the walk-around, switch them on one at a time to see which is which on your aircraft.',
   0,
 )
 part(
@@ -1020,7 +1098,7 @@ part(
 // Points on wing and gear, and those listed second, are already right.
 const settled = new RegExp(
   '^(ail|flap|tank|tip|gear|leaf|wing|spar|walk|drain|cap|stub|pitot|stall|gmu|lamps|nose|spring|disc|actuator' +
-    '|step|naca|dv|handle|rearHandle|fixed|oilDoor)',
+    '|step|naca|dv|handle|rearHandle|fixed|oilDoor|adc|gea|ahrs|rack|elt|gps|com1|com2|lband|marker|navant)',
 )
 for (const p of Object.values(parts)) if (!settled.test(p.id)) p.point = placed(p.point)
 for (const k of ['engine', 'cabin', 'fuel']) views[k].center = placed(views[k].center)
@@ -1036,6 +1114,8 @@ export const tasks = [
   ['power', 'battery', 'Which source can energize the panel with the crankshaft at rest?'],
   ['structure', 'sparR', 'Find the load-carrying members inside the right wing.'],
   ['avionics', 'ahrs', 'Which unit processes the magnetic, GPS and air data inputs for attitude and heading?'],
+  ['avionics', 'gps', 'Which antennas receive the satellite signals?'],
+  ['avionics', 'com2', 'Which antenna belongs to the radio that is lost with the ESS BUS switch ON?'],
   ['controls', 'trim', 'Which small surface reduces sustained pitch control force?'],
   ['fuel', 'divider', 'Which component distributes metered fuel to four nozzles?'],
   ['engine', 'mags', 'What keeps ignition available after the airframe loses electrical power?'],

@@ -4,6 +4,8 @@ const icons={
  share:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8',
  hangar:'M3 21V9l9-6 9 6v12h-4V11H7v10H3ZM7 15h10M7 19h10',
  flight:'M3 20.500h18M3.600 10.500l3.300 3.100 12.600-4.100a1.600 1.600 0 0 0-1-3l-4.300 1.400L8 4.300l-1.900.6 4 4.200-3.600 1.200-2-1.200Z',
+ oral:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM7.500 8.700h9m-9 3.800h6',
+ speak:'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500ZM15.500 9a4.200 4.200 0 0 1 0 6m2.700-8.700a8 8 0 0 1 0 11.400',
  save:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z',
  book:'M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v15',
  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
@@ -424,15 +426,22 @@ $('filters').onclick=e=>{
 }
 $('grid').onclick=()=>layout('grid')
 $('list').onclick=()=>layout('list')
+// Shows the open page again, for example after a change of the search field.
+const refresh=()=>page==='numbers'?allNumbers():page==='oral'?oralPage():library()
 $('search').oninput=()=>{
  if(['flight','resources'].includes(page)){category=0;location.hash='hangar'}
- else {if(page==='numbers')allNumbers();else library();window.scrollTo(0,0)}
+ else if(page==='oral'&&$('oralHome').hidden)location.hash='oral'
+ else {refresh();window.scrollTo(0,0)}
 }
 // The field gets narrow on small screens.
-const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':page==='numbers'?'Search numbers':'Search systems'}
+const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':'Search '+({numbers:'numbers',oral:'questions'}[page]??'systems')}
 small.onchange=hint
 hint()
-$('search').onkeydown=e=>{if(e.key==='Enter'&&page!=='numbers')$('cards').querySelector('.main')?.click()}
+$('search').onkeydown=e=>{
+ if(e.key!=='Enter'||page==='numbers')return
+ if(page!=='oral')$('cards').querySelector('.main')?.click()
+ else if(!$('oralHome').hidden)$('oralAll').querySelector('a')?.click()
+}
 $('help').onclick=()=>$('guide').showModal()
 $('forget').onclick=()=>{
  seen={}
@@ -440,8 +449,15 @@ $('forget').onclick=()=>{
  flown=new Set
  lastLeg=undefined
  store('flight',{})
+ marks={}
+ mock=asked=null
+ for(const key of ['oral','mock','asked'])store(key,null)
  library()
  if(page==='flight')flightPage()
+ if(page==='oral'){
+  oralPage()
+  if(!$('question').hidden)location.hash='oral'
+ }
  $('guide').close()
  say('History cleared')
 }
@@ -490,7 +506,7 @@ function sheet(open){
  $('facts').hidden=!f
  $('facts').setAttribute('aria-expanded',String(open))
  $('sheet').hidden=!open
- if(open)$('sheetBlocks').innerHTML=kinds.map(([kind,name])=>f[kind].length?'<h3 class="'+kind+'">'+name+'</h3>'+f[kind].map(b=>block(kind,b)).join(''):'').join('')
+ if(open)$('sheetBlocks').innerHTML=kinds.map(([kind,name])=>f[kind].length?'<h3 class="'+kind+'">'+name+'</h3>'+f[kind].map(b=>block(kind,b)).join(''):'').join('')+(leg?'':oralLinks(current))
 }
 function toggleSheet(){
  const open=$('sheet').hidden
@@ -587,19 +603,22 @@ function openLeg(l){
  store('flight',{last:l.key,seen:[...flown]})
  show(l.s,l.view)
 }
-// The panel beside the lab: the steps of this phase, with the open one in full.
+// The panel beside the lab: the steps of this phase, with the open one in full. After an oral question, that question.
 function legPanel(){
  const box=$('leg'),kept=box.contains(document.activeElement)&&document.activeElement.id
  box.hidden=!leg
  $('viewer').classList.toggle('flying',!!leg)
  for(const id of ['prev','next'])$(id).hidden=!!leg
  signs()
- const to=leg?'flight':returnPage
- $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
- $('return').title=leg?'Back to all steps':to==='hangar'?'Back to the library':'Back to the page '+to[0].toUpperCase()+to.slice(1)
+ box.setAttribute('aria-label',leg?.q?'Oral question':'Step of the flight')
+ const to=leg?.q?'oral':leg?'flight':returnPage
+ $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',oral:'oral',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
+ $('return').title=leg?.q?'Back to the question':leg?'Back to all steps':to==='hangar'?'Back to the library':'Back to the page '+to[0].toUpperCase()+to.slice(1)
  $('return').setAttribute('aria-label',$('return').title)
- document.title=(leg?leg.p.name+' '+leg.n+' · ':'')+current.name+' · DA40 Systems Lab'
+ document.title=(leg?.q?leg.q.title+' · ':leg?leg.p.name+' '+leg.n+' · ':'')+current.name+' · DA40 Systems Lab'
  if(!leg){box.innerHTML='';return}
+ if(leg.q)box.innerHTML=askPanel(leg)
+ else{
  const i=legs.indexOf(leg),own=legs.filter(l=>l.p===leg.p),back=legs[i-1],on=legs[i+1],next=!on?'Finish':on.p===leg.p?'Next step':'Next: '+on.p.name
  box.innerHTML='<div class="where"><strong>'+leg.p.name+'</strong><span>'+leg.n+' of '+own.length+'</span><button id="legMore">Why?'+icon('chevron')+'</button></div><ol>'
   +own.map(l=>'<li'+(l===leg?' class="now"':flown.has(l.key)?' class="done"':'')+'><a href="#'+legHash(l)+'"'+(l===leg?' aria-current="step"':'')+'>'+badge(l)+'<span>'+l.title+'</span></a>'
@@ -607,6 +626,7 @@ function legPanel(){
   +(back?'<a class="btn" id="legBack" href="#'+legHash(back)+'" title="Previous step ( [ )" aria-label="Previous step">'+icon('prev')+'<span>Back</span></a>':'')
   +'<a class="btn primary" id="legNext" href="#'+(on?legHash(on):'flight')+'" title="'+next+' ( ] )" aria-label="'+next+'"><span>'+next+'</span><span class="short">'+(on?'Next':next)+'</span>'+icon('next')+'</a></div>'
  $('legSaid').textContent=leg.p.name+', step '+leg.n+' of '+own.length+': '+leg.title
+ }
  const more=$('legMore'),fold=()=>{
   box.classList.toggle('brief',brief)
   more.setAttribute('aria-expanded',String(!brief))
@@ -626,6 +646,231 @@ function stopTour(){
   // The tour of the airframe has moved the ailerons by now. At its start they are in the middle.
   if(current.id==='aircraft'&&time){time.value=0;time.dispatchEvent(new Event('input',{bubbles:true}))}
  }catch{}
+}
+
+// ------------------------------------------------------------------ oral practice
+// oral.js holds the questions. One unfolds part by part: situation, question, points to tick, reason, lab view, next part.
+// A part that names a lab or a view that does not exist keeps its answer and loses the link to the lab.
+const asks=(window.oral??[]).filter(q=>byId(q.about)&&q.parts?.length).map(q=>{
+ const parts=q.parts.map(p=>{
+  const [id,view]=p.see?.[0].split('/')??[],s=byId(id)
+  return {...p,s:s&&validTopic(s,view)?s:null,view,task:p.see?.[1].replace(/\*([^*]+)\*/g,'<strong>$1</strong>')}
+ })
+ return {...q,parts,total:parts.reduce((n,p)=>n+p.points.length,0),
+  text:[q.title,q.kind,byId(q.about).name,whole(byId(q.about)).name,...parts.flatMap(p=>[p.now,p.ask,...p.points,p.why,p.care])].join(' ').toLowerCase()}
+})
+document.querySelector('[data-page=oral]').hidden=!asks.length
+const askOf=id=>asks.find(q=>q.id===id)
+const oralKinds=[['all','All'],['scenario','Scenarios'],['explain','Explain'],['often','Often asked'],['review','To review']]
+let asking='all'
+// marks: question → [points said, points in all]. If a question has changed since, its mark no longer counts.
+const validMarks=all=>Object.fromEntries(Object.entries(all??{}).filter(([id,m])=>askOf(id)?.total===m?.[1]&&m[0]>=0&&m[0]<=m[1]))
+let marks=validMarks(read('oral',{}))
+// mock: the questions of the mock oral, the place in it and the marks so far. After the last question it shows the result.
+let mock=read('mock',null)
+mock=Array.isArray(mock?.list)&&mock.list.length&&mock.list.every(askOf)&&Number.isInteger(mock.i)&&mock.i>=0&&mock.i<=mock.list.length?{...mock,got:validMarks(mock.got)}:null
+// asked: the open question. Its parts stand for the unfolded ones: null before the answer shows, then the ticked points.
+let asked=read('asked',null)
+if(!(askOf(asked?.id)&&Array.isArray(asked.parts)&&asked.parts.length&&asked.parts.length<=askOf(asked.id).parts.length
+ &&asked.parts.every((said,i,all)=>said===null?i===all.length-1:Array.isArray(said)&&said.every(n=>askOf(asked.id).parts[i].points[n]))))asked=null
+const answered=()=>asked.parts.length===askOf(asked.id).parts.length&&asked.parts.at(-1)!==null
+const inMock=q=>!!mock&&mock.list[mock.i]===q.id
+// Fewer than three quarters of the points: worth another try.
+const weak=m=>m[0]<m[1]*.75
+const markOf=m=>!m?'':'<em'+(weak(m)?'':' class="good"')+' title="You said '+m[0]+' of '+m[1]+' points">'+(weak(m)?'':icon('check'))+m[0]+'/'+m[1]+'</em>'
+const oralSource=([doc,where])=>'<p class="source">'+doc+' [UNVERIFIED — check '+where+']</p>'
+// The examiner speaks. Without a voice in the browser there is no button.
+const voice=window.SpeechSynthesisUtterance?window.speechSynthesis:null
+function speak(text){
+ const u=new SpeechSynthesisUtterance(text)
+ u.lang='en-US'
+ u.rate=.94
+ voice.cancel()
+ voice.speak(u)
+}
+const inPart=q=>asking==='all'||(asking==='often'?q.often:asking==='review'?marks[q.id]&&weak(marks[q.id]):q.kind===asking)
+function askCard(q){
+ const s=byId(q.about),m=map.find(x=>x.labs.includes(whole(s).id)),first=q.parts[0]
+ return '<a href="#oral/'+q.id+'" style="--c:'+(m?.color??'#67d5ff')+'"><i>'+icon(m?.id??'cube')+'</i><strong>'+q.title+'</strong>'+markOf(marks[q.id])+'<span>'+(first.now??first.ask)+'</span><small>'+whole(s).name+(q.often?' <b>Often asked</b>':'')+'</small></a>'
+}
+function oralPage(){
+ const term=words($('search').value),list=asks.filter(q=>inPart(q)&&hasAll(q.text,term)),n=Object.keys(marks).length,again=asks.filter(q=>marks[q.id]&&weak(marks[q.id])).length
+ const done=mock&&mock.i===mock.list.length
+ $('mock').innerHTML=icon('oral')+(mock&&!done?'Continue the mock oral: question '+(mock.i+1)+' of '+mock.list.length:done?'Start a new mock oral':'Start a mock oral')
+ $('mockNew').hidden=!mock||done
+ $('oralDone').textContent=n?n+' of '+asks.length+' questions answered'+(again?', '+again+' to review':''):asks.length+' questions, '+asks.filter(q=>q.kind==='scenario').length+' of them scenarios'
+ $('mockResult').hidden=!done
+ if(done){
+  const all=mock.list.map(id=>[askOf(id),mock.got[id]??[0,askOf(id).total]]),sum=i=>all.reduce((n,[,m])=>n+m[i],0)
+  $('mockResult').innerHTML='<h3 tabindex="-1">Your mock oral: '+sum(0)+' of '+sum(1)+' points</h3><ol>'+all.map(([q,m])=>'<li><a href="#oral/'+q.id+'"><span>'+q.title+'</span>'+markOf(m)+'</a></li>').join('')+'</ol>'
+ }
+ $('oralParts').innerHTML=oralKinds.map(([id,name])=>'<button data-part="'+id+'" aria-pressed="'+(asking===id)+'">'+name+'</button>').join('')
+ const on=$('oralParts').querySelector('[aria-pressed=true]')
+ $('oralParts').scrollLeft=on.offsetLeft-$('oralParts').offsetLeft-16
+ $('oralAll').innerHTML=[['scenario','Scenarios','A situation unfolds step by step'],['explain','Explain','How a system works, and why']].map(([kind,name,note])=>{
+  const own=list.filter(q=>q.kind===kind)
+  return own.length?'<h3 class="group">'+name+'<span>'+note+'</span></h3><div class="asks">'+own.map(askCard).join('')+'</div>':''
+ }).join('')||'<div class="empty"><h3>'+(asking==='review'&&!term.length?'Nothing to review':'No matching question')+'</h3>'+(asking==='review'&&!term.length?'Questions where you said fewer than three quarters of the points appear here.':'Try a different word.')+'</div>'
+}
+$('oralParts').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ asking=b.dataset.part
+ oralPage()
+ $('oralParts').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+}
+// Eight questions as an examiner would mix them. New and weak ones come first, each from another system as long as there is one.
+function newMock(){
+ const rank=q=>Math.random()+(marks[q.id]?marks[q.id][0]/marks[q.id][1]:0)-(q.often?.25:0)
+ const draw=(kind,n,used)=>{
+  const pool=asks.filter(q=>q.kind===kind).map(q=>[rank(q),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),out=[]
+  while(out.length<n&&pool.length){
+   const q=pool.splice(Math.max(0,pool.findIndex(q=>!used.has(q.about))),1)[0]
+   used.add(q.about)
+   out.push(q.id)
+  }
+  return out
+ }
+ const used=new Set,stories=draw('scenario',3,used),talks=draw('explain',5,used)
+ mock={list:[...talks.slice(0,2),...stories.slice(0,1),...talks.slice(2,3),...stories.slice(1,2),...talks.slice(3),...stories.slice(2)],i:0,got:{}}
+ asked=null
+ store('mock',mock)
+}
+$('mock').onclick=()=>{
+ if(!mock||mock.i===mock.list.length)newMock()
+ location.hash='oral/'+mock.list[mock.i]
+}
+$('mockNew').onclick=()=>{newMock();location.hash='oral/'+mock.list[0]}
+function keepAnswer(){
+ store('asked',asked)
+ if(!answered())return
+ const q=askOf(asked.id)
+ marks[q.id]=[asked.parts.reduce((n,said)=>n+said.length,0),q.total]
+ store('oral',marks)
+}
+// The next question of the same list that is new or weak. When all are answered well, simply the next one.
+function following(q){
+ const own=asks.filter(x=>x===q||inPart(x)),i=own.indexOf(q),order=[...own.slice(i+1),...own.slice(0,i)]
+ return order.find(x=>!marks[x.id]||weak(marks[x.id]))??order[0]??asks[(asks.indexOf(q)+1)%asks.length]
+}
+function result(q){
+ const m=marks[q.id]
+ return m[0]===m[1]?'You said all '+m[1]+' points.':'You said '+m[0]+' of '+m[1]+' points.'+(weak(m)?' The question stays under To review.':'')
+}
+function askPart(q,i,said){
+ const p=q.parts[i],at=p.s&&p.s.id+'/'+p.view
+ return '<article data-part="'+i+'">'
+  +(p.now?'<p class="now"><b>'+(i?'Then':'Situation')+'</b>'+p.now+'</p>':'')
+  +'<h3 tabindex="-1">'+p.ask+'</h3>'
+  +(said?'<fieldset><legend>Which of these did you say?</legend>'+p.points.map((text,n)=>'<label><input type="checkbox" data-n="'+n+'"'+(said.includes(n)?' checked':'')+'><span>'+text+'</span></label>').join('')+'<button class="link" data-act="all">I said all of it</button></fieldset>'
+   +(p.why?'<p class="why"><b>Why</b>'+p.why+'</p>':'')+(p.care?'<p class="care"><b>Careful</b>'+p.care+'</p>':'')
+   +(at?'<a class="see" href="#oral/'+q.id+'/'+(i+1)+'">'+art(p.s)+'<span><b>See it in the lab</b><strong>'+p.s.name+' · '+viewName(p.s,p.view)+'</strong><small>'+p.task+'</small></span>'+icon('arrow')+'</a>':'')
+   +oralSource(p.from)
+  :'<div class="tasks"><button class="btn primary" data-act="show">Show the points</button>'+(voice?'<button class="btn" data-act="speak">'+icon('speak')+'Read aloud</button>':'')+'<span>Say your answer aloud first.</span></div>')+'</article>'
+}
+function questionPage(){
+ const q=askOf(asked.id),test=inMock(q),n=asked.parts.length,all=q.parts.length,next=!answered()?null:test?(mock.i+1<mock.list.length?'Next question':'See the result'):'Next question'
+ $('question').innerHTML='<div class="way">'+(test
+   ?'<strong>Mock oral</strong><span>Question '+(mock.i+1)+' of '+mock.list.length+'</span><i style="--done:'+mock.i/mock.list.length+'"></i><a href="#oral">Pause</a>'
+   :'<a href="#oral">'+icon('prev')+'All questions</a>')+'</div>'
+  +'<div class="eyebrow">'+(q.kind==='scenario'?'Scenario':'Explain')+' · '+whole(byId(q.about)).name+(all>1?' <span>· '+n+' of '+all+'</span>':'')+'</div><h2 tabindex="-1">'+q.title+'</h2>'
+  +asked.parts.map((said,i)=>askPart(q,i,said)).join('')
+  +(next?'<div class="result"><p role="status">'+result(q)+'</p><div class="tasks"><button class="btn primary" data-act="next">'+next+icon('arrow')+'</button>'+(test?'':'<button class="btn" data-act="again">Ask me again</button>')+'</div></div>'
+   :asked.parts.at(-1)?'<button class="btn primary" data-act="more">'+(q.kind==='scenario'?'What happens next':'Follow-up question')+icon('next')+'</button>':'')
+}
+$('question').onclick=e=>{
+ const act=e.target.closest('[data-act]')?.dataset.act,q=askOf(asked?.id),glide={behavior:calm.matches?'auto':'smooth'}
+ if(!act||!q)return
+ const i=e.target.closest('article')?.dataset.part,said=()=>$('question').querySelector('article:last-of-type')
+ if(act==='speak')speak([q.parts[i].now,q.parts[i].ask].filter(Boolean).join(' '))
+ if(act==='show'){
+  voice?.cancel()
+  asked.parts[i]=[]
+  keepAnswer()
+  questionPage()
+  said().querySelector('input').focus({preventScroll:true})
+  said().querySelector('fieldset').scrollIntoView({block:'nearest',...glide})
+ }
+ if(act==='all'){
+  const boxes=[...e.target.closest('fieldset').querySelectorAll('input')]
+  for(const b of boxes)b.checked=true
+  boxes[0].dispatchEvent(new Event('change',{bubbles:true}))
+ }
+ if(act==='more'){
+  asked.parts.push(null)
+  keepAnswer()
+  questionPage()
+  said().querySelector('h3').focus({preventScroll:true})
+  said().scrollIntoView({block:'start',...glide})
+ }
+ if(act==='again'){
+  asked={id:q.id,parts:[null]}
+  keepAnswer()
+  openOral(q,q,true)
+ }
+ if(act==='next'){
+  if(!inMock(q)){location.hash='oral/'+following(q).id;return}
+  mock.got[q.id]=marks[q.id]
+  mock.i++
+  store('mock',mock)
+  location.hash=mock.i===mock.list.length?'oral':'oral/'+mock.list[mock.i]
+ }
+}
+$('question').onchange=e=>{
+ const box=e.target.closest('article')
+ if(!box)return
+ asked.parts[box.dataset.part]=[...box.querySelectorAll('input:checked')].map(b=>+b.dataset.n)
+ keepAnswer()
+ if(answered())$('question').querySelector('.result p').textContent=result(askOf(asked.id))
+}
+// The page with all questions, or one question. from: the question whose lab view was open.
+// An answered question starts again from its first part, except on the way back from the lab and in the mock oral.
+let lastAsk=null
+function openOral(q,from,focus){
+ const old=lastAsk
+ lastAsk=q??null
+ $('oralHome').hidden=!!q
+ $('question').hidden=!q
+ if(!q){
+  oralPage()
+  const card=old&&$('oralAll').querySelector('a[href="#oral/'+old.id+'"]'),ended=old&&mock&&mock.i===mock.list.length&&mock.list.at(-1)===old.id
+  window.scrollTo(0,0)
+  if(ended)$('mockResult').querySelector('h3').focus({preventScroll:true})
+  else if(card){card.scrollIntoView({block:'center'});card.focus({preventScroll:true})}
+  else if(focus)$('oralTitle').focus({preventScroll:true})
+  return
+ }
+ if(asked?.id!==q.id||from!==q&&answered()&&!inMock(q))asked={id:q.id,parts:[null]}
+ store('asked',asked)
+ document.title=q.title+' · Oral · DA40 Systems Lab'
+ questionPage()
+ window.scrollTo(0,0)
+ const back=from===q&&backTo!==null&&$('question').querySelector('[data-part="'+backTo+'"] .see')
+ backTo=null
+ if(back){back.scrollIntoView({block:'center'});back.focus({preventScroll:true})}
+ else if(focus||old!==q)$('question').querySelector('h2').focus({preventScroll:true})
+}
+// The lab view of one answer. The panel beside the lab keeps the question on screen.
+let backTo=null
+function openAnswer(q,i){
+ const p=q.parts[i]
+ if(asked?.id!==q.id)asked={id:q.id,parts:[null]}
+ leg={q,i,s:p.s,view:p.view}
+ backTo=i
+ held=p.view
+ show(p.s,p.view)
+}
+function askPanel({q,i}){
+ const p=q.parts[i],said=asked?.id===q.id&&asked.parts[i]
+ $('legSaid').textContent='Oral question: '+p.ask
+ return '<div class="where"><strong>'+q.title+'</strong><span>'+(q.parts.length>1?i+1+' of '+q.parts.length:'')+'</span><button id="legMore">Points'+icon('chevron')+'</button></div><ol><li class="now"><a href="#oral/'+q.id+'"><span>'+p.ask+'</span></a><div class="text">'
+  +'<p class="task"><b>Try it</b>'+p.task+'</p>'+(said?'<ul class="why">'+p.points.map((text,n)=>'<li'+(said.includes(n)?' class="said"':'')+'>'+text+'</li>').join('')+'</ul>':'')+oralSource(p.from)
+  +'</div></li></ol><div class="go"><a class="btn primary back" id="legNext" href="#oral/'+q.id+'" title="Back to the question ( [ )">'+icon('prev')+'<span>Back to the question</span><span class="short">Question</span></a></div>'
+}
+// Beside a lab, the panel Numbers ends with the questions about it.
+function oralLinks(s){
+ const own=asks.filter(q=>q.about===s.id||q.parts.some(p=>p.s===s)).sort((a,b)=>(b.about===s.id)-(a.about===s.id)).slice(0,6)
+ return own.length?'<h3>Oral questions</h3><ul class="oral">'+own.map(q=>'<li><a href="#oral/'+q.id+'"><span>'+q.title+'</span>'+markOf(marks[q.id])+icon('arrow')+'</a></li>').join('')+'</ul>':''
 }
 
 // ------------------------------------------------------------------ one lab
@@ -739,18 +984,22 @@ function route(){
  routed=location.hash
  const hash=routed.slice(1)
  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+ voice?.cancel()
+ const was=leg
  const [path,...parts]=hash.slice(4).split('/'),topic=parts.join('/')
  const flight=legs.length&&hash.match(/^flight(?:\/([a-z]+)(?:\/(\d+))?)?$/),at=flight&&legs.find(l=>l.key===flight[1]+'/'+flight[2])
  if(at){openLeg(at);return}
+ const oral=asks.length&&hash.match(/^oral(?:\/([a-z0-9-]+)(?:\/(\d+))?)?$/),q=oral&&askOf(oral[1])
+ if(q?.parts[oral[2]-1]?.s){openAnswer(q,oral[2]-1);return}
  leg=null
  const s=hash.startsWith('lab/')&&byId(path)
  if(s){show(s,validTopic(s,topic)?topic:'');return}
  const numbers=window.sheets&&hash.match(/^numbers(?:\/(\w+))?$/)
- const dest=flight?'flight':numbers?'numbers':['saved','resources'].includes(hash)?hash:'hangar'
+ const dest=flight?'flight':oral?'oral':numbers?'numbers':['saved','resources'].includes(hash)?hash:'hangar'
  const left=current,restore=left&&dest===returnPage,stay=!left&&page===dest
  if(!restore){
   category=0
-  if(!['flight','resources'].includes(page)||dest!=='hangar')$('search').value=''
+  if(!(['flight','resources'].includes(page)&&dest==='hangar'||page==='oral'&&dest==='oral'))$('search').value=''
   part=numberParts.some(([id])=>id===numbers?.[1])?numbers[1]:'all'
  }
  if(document.fullscreenElement===$('viewer'))document.exitFullscreen().catch(()=>{})
@@ -760,8 +1009,8 @@ function route(){
  $('stage').replaceChildren()
  $('viewer').hidden=true
  $('home').hidden=false
- $('catalog').hidden=['flight','numbers','resources'].includes(page)
- for(const id of ['flight','numbers','resources'])$(id).hidden=page!==id
+ $('catalog').hidden=['flight','oral','numbers','resources'].includes(page)
+ for(const id of ['flight','oral','numbers','resources'])$(id).hidden=page!==id
  document.title=page[0].toUpperCase()+page.slice(1)+' · DA40 Systems Lab'
  hint()
  document.querySelectorAll('[data-page]').forEach(a=>{
@@ -780,6 +1029,7 @@ function route(){
   if(left||stay)(step||phase?.querySelector('h3')||$('flightTitle')).focus({preventScroll:true})
   return
  }
+ if(page==='oral'){openOral(q,was?.q,left||stay);return}
  window.scrollTo(0,restore?previousScroll:0)
  // The keyboard continues at the lab that was open.
  if(left)(page==='numbers'?$('all').querySelector('a[href="#lab/'+whole(left).id+'"]')??$('numbersTitle'):$('cards').querySelector('.main[href="#lab/'+whole(left).id+'"]')??$('results')).focus({preventScroll:true})
@@ -838,7 +1088,7 @@ $('switcher').addEventListener('keydown',e=>{
  if(i+step<0)$('find').focus()
  else all[Math.min(all.length-1,i+step)].focus()
 })
-$('return').onclick=()=>{location.hash=leg?'flight/'+leg.p.id:returnPage==='numbers'?partHash():returnPage}
+$('return').onclick=()=>{location.hash=leg?.q?'oral/'+leg.q.id:leg?'flight/'+leg.p.id:returnPage==='numbers'?partHash():returnPage}
 $('jump').onclick=openSwitcher
 // A new address closes the switcher in route(). Closing it here as well could close one that was opened again in between.
 $('choices').onclick=e=>{if(e.target.closest('a')?.hash===location.hash)$('switcher').close()}
@@ -857,7 +1107,7 @@ document.querySelectorAll('dialog').forEach(d=>{
  }
 })
 document.querySelectorAll('nav a,.logo').forEach(a=>a.onclick=()=>{
- if(a.hash===location.hash){category=0;$('search').value='';openSystem(null);library();if(page==='numbers')allNumbers();window.scrollTo(0,0)}
+ if(a.hash===location.hash){category=0;$('search').value='';openSystem(null);library();refresh();window.scrollTo(0,0)}
 })
 function shortcut(e){
  // The key may come from the page or from the open lab, which has dialogs of its own.
@@ -870,7 +1120,8 @@ function shortcut(e){
   if(k==='/'){e.preventDefault();openSwitcher()}
   if(k==='['||k===']'){
    const step=k==='['?-1:1,to=legs[legs.indexOf(leg)+step]
-   if(!leg)location.hash='lab/'+neighbour(current,step)
+   if(leg?.q)location.hash='oral/'+leg.q.id
+   else if(!leg)location.hash='lab/'+neighbour(current,step)
    else if(to||step>0)location.hash=to?legHash(to):'flight'
   }
   if(k.toLowerCase()==='n'&&facts[current.id])toggleSheet()
@@ -880,7 +1131,7 @@ function shortcut(e){
  }
  if(k==='/'&&e.target!==$('search')){e.preventDefault();$('search').focus();$('search').select()}
  if(k==='Escape'){
-  if(e.target===$('search')){$('search').value='';$('search').blur();if(page==='numbers')allNumbers();else library()}
+  if(e.target===$('search')){$('search').value='';$('search').blur();refresh()}
   else if(system){setTour(false);openSystem(null)}
  }
 }
@@ -917,11 +1168,11 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current||['flight','numbers'].includes(page)?location.hash:page==='resources'?page:'hangar'
+ u.hash=current||['flight','oral','numbers'].includes(page)?location.hash:page==='resources'?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
  try{
   await navigator.clipboard.writeText(u.href)
-  say((leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',resources:'Resources',numbers:'Numbers'}[page]??'Hangar')+' link copied')
+  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',oral:'Oral',resources:'Resources',numbers:'Numbers'}[page]??'Hangar')+' link copied')
  }catch{
   $('manualLink').value=u.href
   $('linkDialog').showModal()

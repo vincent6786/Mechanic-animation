@@ -1,5 +1,5 @@
 import { setup, engage, tick, read } from '../compartment/controls.js'
-export const fresh = (mode) => Object.assign(setup(mode), { caster: 0, landing: false, taxi: false })
+export const fresh = (mode) => Object.assign(setup(mode), { caster: 0, landing: false, taxi: false, strobe: false })
 export const flapStops = [0, 20 / 42, 1]
 export const exposed = (s) => s.door > 0 || s.canopy > 0
 export function start(s) {

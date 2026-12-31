@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, explorer, library, numbers, landing, flight, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, explorer, library, numbers, landing, flight, oral, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
@@ -240,7 +240,7 @@ const parts={
   assert.equal(await p.evaluate(()=>document.activeElement.id),'sheetTitle')
   assert.match(await p.getAttribute('#sheet .scale','aria-label'),/up to 25 red, 25 to 55 yellow, 55 to 95 green, 95 to 98 yellow, above 98 red/)
   // A test covers the text without moving it. The keyboard goes on to the next cover.
-  const places=()=>p.$$eval('#sheet dd,#sheet li',all=>all.map(e=>Math.round(e.getBoundingClientRect().top)))
+  const places=()=>p.$$eval('#sheet dd,#sheet ol li',all=>all.map(e=>Math.round(e.getBoundingClientRect().top)))
   const before=await places()
   await p.click('#sheet .quiz')
   const n=await p.locator('#sheet .cover').count()
@@ -422,7 +422,7 @@ const parts={
   await p.click('#fly')
   await lab(p,'Walk-around 1')
   assert.equal(await hash(p),'#flight/walk/1')
-  assert.equal(await p.locator('#leg li').count(),9)
+  assert.equal(await p.locator('#leg li').count(),11)
   assert.equal(await p.locator('#leg .task').count(),1)
   assert.match(await p.textContent('#leg .now'),/Ignition key out.*Try it.*UNVERIFIED/s)
   assert.equal(await p.isVisible('#related'),false)
@@ -430,8 +430,8 @@ const parts={
   await p.click('#legNext')
   await lab(p,'Walk-around 2 · Fuel')
   // The next step in the same lab changes the view and keeps the lab.
-  await p.click('#leg a[href="#flight/walk/4"]')
-  await lab(p,'Walk-around 4 · Fuel')
+  await p.click('#leg a[href="#flight/walk/5"]')
+  await lab(p,'Walk-around 5 · Fuel')
   await p.goto(base+'#flight/start/3')
   await lab(p,'Start 3 · Engine Starting')
   await p.evaluate(()=>document.querySelector('iframe').dataset.same='yes')
@@ -485,6 +485,154 @@ const parts={
   await lab(p,'Fuel & Injection')
   assert.equal(await p.isVisible('#leg'),false)
   assert.equal(await p.isVisible('#next'),true)
+ },
+ // Oral practice: the questions are complete, one unfolds part by part, the lab answers it, the mock oral ends with a result.
+ async oral({p,base}){
+  await p.goto(base+'#oral')
+  await p.waitForSelector('.asks a')
+  // Every entry of oral.js is complete, and no lab view of an answer has another name now.
+  assert.deepEqual(await p.evaluate(()=>window.oral.filter((q,i,all)=>!/^[a-z0-9-]+$/.test(q.id)||all.findIndex(x=>x.id===q.id)!==i||!['scenario','explain'].includes(q.kind)||!byId(q.about)||!q.title||!q.parts?.length||q.kind==='scenario'&&!q.parts[0].now).map(q=>q.id)),[])
+  assert.deepEqual(await p.evaluate(()=>asks.flatMap(q=>q.parts.filter(x=>!x.ask?.endsWith(q.id==='electrical-system'||/^(Describe|Explain|Follow|Name)/.test(x.ask)||/instead\.$|START\.$/.test(x.ask)?'':'?')||x.points.length<2||x.points.some(t=>t.length<4||/[.*]$|\*/.test(t))||x.from?.length!==2||x.see&&(!x.s||!/\S{3}/.test(x.see[1])||x.see[1].split('*').length%2===0)).map(x=>q.id+': '+x.ask))),[])
+  assert.doesNotMatch(await p.evaluate(()=>JSON.stringify(window.oral)),/\bEVA\b/)
+  // Every control that an answer names between stars is still in that lab.
+  const named=await p.evaluate(()=>asks.flatMap(q=>q.parts.filter(x=>x.s).flatMap(x=>[...x.see[1].matchAll(/\*([^*]+)\*/g)].map(m=>[html(x.s),m[1],q.id])))),pages={}
+  const plain=text=>text.replace(/&amp;/g,'&').toLowerCase()
+  assert(named.length>150)
+  assert.deepEqual(named.filter(([file,name])=>!(pages[file]??=plain(fs.readFileSync(path.join(__dirname,'public',file),'utf8').split('base64,').map((x,i)=>i?x.slice(x.search(/[^\w+/=]/)):x).join(''))).includes(plain(name))),[])
+  const all=await p.evaluate(()=>asks.length),stories=await p.evaluate(()=>asks.filter(q=>q.kind==='scenario').length)
+  assert(all>40&&stories>15)
+  assert.equal(await p.locator('.asks a').count(),all)
+  await p.click('#oralParts [data-part=scenario]')
+  assert.equal(await p.locator('.asks a').count(),stories)
+  await p.click('#oralParts [data-part=review]')
+  assert.match(await p.textContent('#oralAll'),/Nothing to review/)
+  await p.click('#oralParts [data-part=all]')
+  // The search field narrows the questions. Enter opens the first one.
+  await p.fill('#search','light gun signals')
+  assert.match(await p.textContent('#oralAll'),/No matching question/)
+  await p.fill('#search','flashing green')
+  assert.equal(await p.locator('.asks a').count(),1)
+  await p.press('#search','Enter')
+  await p.waitForFunction(()=>location.hash==='#oral/no-radio'&&!document.querySelector('#question').hidden)
+  await p.click('.way a')
+  await p.waitForFunction(()=>location.hash==='#oral')
+  assert.equal(await p.inputValue('#search'),'flashing green')
+  await p.press('#search','Escape')
+  assert.equal(await p.locator('.asks a').count(),all)
+  // One scenario: the answer and the next part stay hidden until the student asks for them.
+  await p.click('.asks a[href="#oral/alternator"]')
+  await p.waitForFunction(()=>document.activeElement.tagName==='H2')
+  assert.equal(await p.evaluate(()=>document.activeElement.textContent),await p.textContent('#question h2'))
+  assert.equal(await p.locator('#question article').count(),1)
+  assert.equal(await p.locator('#question input').count(),0)
+  await p.click('[data-act=show]')
+  assert.equal(await p.evaluate(()=>document.activeElement.type),'checkbox')
+  assert.equal(await p.locator('.see').count(),1)
+  assert.match(await p.textContent('#question .source'),/UNVERIFIED — check p\.\d/)
+  await p.keyboard.press('Space')
+  await p.locator('#question input').nth(1).check()
+  // The lab opens at the view of this answer, with the question beside it. The way back keeps the ticks.
+  await p.click('.see')
+  await lab(p,'The red ALTERNATOR message · Electrical')
+  assert.equal(await hash(p),'#oral/alternator/1')
+  assert.match(await p.textContent('#leg'),/Try it.*Fail ALT.*UNVERIFIED/s)
+  assert.equal(await p.locator('#leg .said').count(),2)
+  assert.equal(await p.isVisible('#next'),false)
+  await p.waitForFunction(()=>shown==='system')
+  await p.frameLocator('#stage iframe').getByRole('button',{name:'Standby',exact:true}).first().click()
+  await p.waitForFunction(()=>shown==='standby')
+  assert.equal(await hash(p),'#oral/alternator/1')
+  await p.frameLocator('#stage iframe').locator('body').press('[')
+  await p.waitForFunction(()=>location.hash==='#oral/alternator'&&!document.querySelector('iframe'))
+  assert.equal(await p.locator('#question input:checked').count(),2)
+  assert.equal(await p.evaluate(()=>document.activeElement.className),'see')
+  // The next parts unfold. After the last one the result counts all of them.
+  const parts=await p.evaluate(()=>askOf('alternator').parts.length),points=await p.evaluate(()=>askOf('alternator').total)
+  for(let i=1;i<parts;i++){
+   assert.equal(await p.locator('.result').count(),0)
+   await p.click('[data-act=more]')
+   assert.equal(await p.locator('#question article').count(),i+1)
+   assert.equal(await p.evaluate(()=>document.activeElement.tagName),'H3')
+   await p.click('[data-act=show]')
+  }
+  assert.match(await p.textContent('.result'),new RegExp('You said 2 of '+points+' points.*To review'))
+  await p.click('article:last-of-type [data-act=all]')
+  const last=await p.locator('article:last-of-type input').count()
+  assert.match(await p.textContent('.result'),new RegExp('You said '+(2+last)+' of '+points))
+  await p.reload()
+  await p.click('.way a')
+  await p.waitForFunction(()=>!document.querySelector('#oralHome').hidden)
+  assert.match(await p.textContent('#oralDone'),/^1 of \d+ questions answered, 1 to review/)
+  await p.click('#oralParts [data-part=review]')
+  assert.equal(await p.locator('.asks a').count(),1)
+  assert.equal(await p.textContent('.asks em'),2+last+'/'+points)
+  // An answered question starts again from its beginning.
+  await p.click('.asks a')
+  await p.waitForFunction(()=>!document.querySelector('#question').hidden)
+  assert.equal(await p.locator('#question input').count(),0)
+  await p.click('[data-page=oral]')
+  await p.waitForFunction(()=>!document.querySelector('#oralHome').hidden)
+  // The mock oral: eight different questions, three of them scenarios. It survives a reload and ends with a result.
+  await p.click('#mock')
+  await p.waitForSelector('#question h3')
+  const list=await p.evaluate(()=>mock.list)
+  assert.equal(new Set(list).size,8)
+  assert.deepEqual(await p.evaluate(()=>mock.list.map(id=>askOf(id).kind==='scenario')),[false,false,true,false,true,false,false,true])
+  assert(await p.evaluate(()=>new Set(mock.list.map(id=>askOf(id).about)).size)>=6)
+  for(const [i,id] of list.entries()){
+   await p.waitForFunction(id=>location.hash==='#oral/'+id&&document.querySelectorAll('#question article').length===1,id)
+   assert.match(await p.textContent('.way'),new RegExp('Mock oralQuestion '+(i+1)+' of 8'))
+   if(i===2){
+    await p.click('.way a')
+    await p.waitForFunction(()=>!document.querySelector('#oralHome').hidden)
+    await p.reload()
+    assert.match(await p.textContent('#mock'),/Continue the mock oral: question 3 of 8/)
+    await p.click('#mock')
+    await p.waitForSelector('[data-act=show]')
+   }
+   for(;;){
+    await p.click('[data-act=show]')
+    if(i)await p.click('article:last-of-type [data-act=all]')
+    if(!await p.locator('[data-act=more]').count())break
+    await p.click('[data-act=more]')
+   }
+   assert.equal(await p.textContent('[data-act=next]'),i<7?'Next question':'See the result')
+   await p.click('[data-act=next]')
+  }
+  await p.waitForSelector('#mockResult h3')
+  assert.equal(await hash(p),'#oral')
+  assert.equal(await p.locator('#mockResult em.good').count(),7)
+  const [got,of]=(await p.textContent('#mockResult h3')).match(/\d+/g).map(Number)
+  assert.equal(of-got,await p.evaluate(id=>askOf(id).total,list[0]))
+  assert.match(await p.textContent('#mock'),/Start a new mock oral/)
+  // Beside a lab, Numbers ends with its questions. A shared address of an answer that was not given yet keeps the points hidden.
+  await p.goto(base+'#lab/brakes')
+  await lab(p,'Brake System')
+  if(!await p.isVisible('#sheet'))await p.click('#facts')
+  assert(await p.locator('#sheet .oral a').count()>=2)
+  await p.goto(base+'#oral/brakes/2')
+  await lab(p,'Brakes and parking brake')
+  assert.equal(await p.locator('#leg ul').count(),0)
+  await p.click('#return')
+  await p.waitForFunction(()=>location.hash==='#oral/brakes'&&document.querySelectorAll('#question article').length===1)
+  // Unknown questions open the page. The history clears.
+  await p.goto(base+'#oral/unknown')
+  await p.waitForFunction(()=>!document.querySelector('#oralHome').hidden)
+  await p.click('#help')
+  await p.click('#forget')
+  assert.match(await p.textContent('#oralDone'),new RegExp('^'+all+' questions'))
+  assert.equal(await p.isVisible('#mockResult'),false)
+  assert.equal(await p.locator('.asks em').count(),0)
+  // Small screens: no part is wider than the screen.
+  for(const width of [320,375,768]){
+   await p.setViewportSize({width,height:760})
+   for(const at of ['#oral','#oral/intake-blocked']){
+    await p.goto(base+at)
+    await p.waitForSelector(at==='#oral'?'.asks a':'#question h3')
+    if(await p.locator('#question [data-act=show]').count()&&at!=='#oral')await p.click('[data-act=show]')
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+at)
+   }
+  }
  },
  // Unknown addresses fall back, Back works, lessons keep their case number.
  async links({p,base}){

@@ -12,6 +12,7 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="site.css">
 <script src="numbers.js" defer></script>
+<script src="oral.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -21,6 +22,7 @@
 <nav aria-label="Primary">
 <a href="#hangar" data-page="hangar"><i data-icon="hangar"></i>Hangar</a>
 <a href="#flight" data-page="flight"><i data-icon="flight"></i>Flight</a>
+<a href="#oral" data-page="oral"><i data-icon="oral"></i>Oral</a>
 <a href="#saved" data-page="saved"><i data-icon="save"></i>Saved<span id="savedCount"></span></a>
 <a href="#numbers" data-page="numbers"><i data-icon="clip"></i>Numbers</a>
 <a href="#resources" data-page="resources"><i data-icon="book"></i>Resources</a>
@@ -76,6 +78,19 @@
 <div class="tasks"><a class="primary btn" id="fly"></a><span id="flown"></span></div>
 <div id="profile"></div>
 <div id="phases"></div>
+</section>
+<section class="wrap" id="oral" hidden>
+<div id="oralHome">
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="oralTitle" tabindex="-1">Oral exam practice</h2>
+<p>Questions in the style of a stage check. Say your answer aloud, then compare it with the points and tick what you said. Each answer opens the lab view that shows it. Study aid: the current manuals and checklists decide.</p>
+<div class="tasks"><button class="primary btn" id="mock"></button><button class="link" id="mockNew">Start again with new questions</button><span id="oralDone"></span></div>
+<div id="mockResult" hidden></div>
+<div class="filters" id="oralParts" aria-label="What to show"></div>
+<div id="oralAll"></div>
+<p id="oralMore">More short questions are inside the labs: <a href="#lab/propeller">Propeller</a>, <a href="#lab/landing">Landing gear</a>, <a href="#lab/compartment">Engine in the aircraft</a> and the <a href="integrated.html">integrated simulator</a>.</p>
+</div>
+<div id="question" hidden></div>
 </section>
 <section class="wrap" id="numbers" hidden>
 <div class="eyebrow">DA40-180 · G1000</div>
@@ -148,7 +163,7 @@
 </div>
 </div>
 <div id="work">
-<aside id="leg" aria-label="Step of the flight" hidden></aside>
+<aside id="leg" hidden></aside>
 <p id="legSaid" class="unseen" role="status"></p>
 <aside id="sheet" aria-labelledby="sheetTitle" hidden>
 <div class="top"><h2 id="sheetTitle" tabindex="-1">Numbers and checks</h2><button class="icon" id="sheetClose" aria-label="Close numbers and checks" title="Close"><i data-icon="close"></i></button></div>
@@ -171,6 +186,7 @@
 <h3>Explore in 3D</h3><p>Open the aircraft explorer to remove covers, separate the wing shells and follow system connections. Use Find the part to practice identifying components.</p>
 <h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
 <h3>Fly one flight</h3><p>The page Flight goes from the walk-around to shutdown, in the order of the school’s procedures. Each step opens a lab view and says what to try there. Next step or the key <kbd>]</kbd> goes on, <kbd>[</kbd> goes back.</p>
+<h3>Practice the oral</h3><p>The page Oral asks questions as in a stage check. In a scenario, a situation unfolds step by step. Say your answer aloud, select Show the points and tick what you said. See it in the lab opens the view that explains the answer. A mock oral asks eight questions from different systems and shows your result at the end. Questions with few points come back under To review.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
 <h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>

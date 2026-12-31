@@ -8,7 +8,7 @@ import { Box3, Vector3, Raycaster } from 'three'
 import { exterior } from './exterior.js'
 import { airframe } from './airframe.mjs'
 import { rig } from '../aircraft/web/motion.js'
-import { reshape, section, station } from '../aircraft/web/proportions.js'
+import { reshape, section, station, fullness } from '../aircraft/web/proportions.js'
 import { views, labs, parts, tasks, installed } from './atlas.js'
 import { sample, start, fresh, awake, flapStops } from './simulation.js'
 const run = (s, time = 4) => {
@@ -46,7 +46,7 @@ test('Every bookmark, manual section, practice location and lab address resolves
     link(p.lab)
   }
   assert.equal(used.size, ids.length)
-  assert.equal(tasks.length, 14)
+  assert.equal(tasks.length, 16)
   assert.equal(new Set(tasks.map((t) => t[1])).size, tasks.length)
   for (const [k, id, q] of tasks) {
     assert(views[k].pins.length >= 4 && views[k].pins.includes(id), id)
@@ -247,4 +247,39 @@ test('Exterior fittings sit on the correct skins and move with the correct hinge
       assert.equal(firstAt(0.79, 1.665), vents ? 'nacaL' : 'body')
       assert(views.walk.pins.filter((k) => installed(k, { vents, rightWindow })).length >= 4)
     }
+})
+test('Frames stay inside the hull, antennas stand on it and have a card', async () => {
+  const buffer = (await airframe()).buffer
+  const body = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, '')).scene
+  const anchors = {}
+  exterior(body, anchors)
+  body.updateMatrixWorld(true)
+  const v = new Vector3()
+  // Distance outside the hull in mm, negative inside.
+  const outside = () => {
+    const [w, belt, top, base] = section(v.z * 1000),
+      y = v.y * 1000 - belt,
+      h = y > 0 ? top - belt : belt - base,
+      k = fullness(v.z * 1000, y > 0)
+    const r = ((Math.abs(v.x * 1000) / w) ** (2 / k) + (Math.abs(y) / h) ** (2 / k)) ** (k / 2)
+    return (r - 1) * Math.min(w, h)
+  }
+  const reach = (root) => {
+    let far = -Infinity
+    root.traverse((o) => {
+      const a = o.isMesh && o.geometry.attributes.position
+      for (let i = 0; a && i < a.count; i++) {
+        v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld)
+        far = Math.max(far, outside())
+      }
+    })
+    return far
+  }
+  assert(reach(body.getObjectByName('Cabin_frames')) < -3)
+  assert(reach(anchors.elt) < -10)
+  for (const id of ['gps', 'com1', 'com2', 'lband', 'marker']) {
+    assert(reach(anchors[id]) > 20, id)
+    const box = new Box3().setFromObject(anchors[id])
+    assert(box.expandByScalar(0.03).containsPoint(new Vector3(...parts[id].point)), id + ' card points at the antenna')
+  }
 })

@@ -6,7 +6,7 @@ import { reshape } from './proportions.js';
 
 // Parts of the file that explorer/exterior.js draws anew.
 export const redrawn =
-  /^(Composite_shell|Forward_canopy|Left_rear_door|Cabin_arch|Split_engine_cowl|Swept_fin|Rudder|Pitot_static_probe|Upturned_tip_[LR]|Type_badge_.*|Instrument_panel|Flight_display|Map_display|Panel_id|[PM]FD_caption|Center_console|Fuel_selector_(plate|left|right|off))$/;
+  /^(Composite_shell|Forward_canopy|Left_rear_door|Cabin_arch|Split_engine_cowl|Swept_fin|Rudder|Pitot_static_probe|ELT_antenna|Upturned_tip_[LR]|Type_badge_.*|Instrument_panel|Flight_display|Map_display|Panel_id|[PM]FD_caption|Center_console|Fuel_selector_(plate|left|right|off))$/;
 const bands = ['Flight blue', 'Lagoon', 'Pinstripe'];
 const fittings = ['Steel', 'Graphite', 'Seam', 'Nickel'];
 // Materials to drop from a part that otherwise stays.
@@ -14,7 +14,7 @@ export const dropped = (name) =>
   /^Upper_wing_/.test(name)
     ? [...bands, ...fittings]
     : /^Lower_wing_/.test(name)
-      ? bands
+      ? [...bands, 'Graphite', 'Nickel', 'Landing light']
       : /^Flap_[LR]$/.test(name)
         ? ['Graphite']
         : null;
