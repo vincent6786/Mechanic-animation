@@ -525,7 +525,7 @@ const parts={
    }
    // Height: the masts between Franklin and Rio Vista, and the hills in the east.
    const west=c.highest(towers,field('o88')),east=c.highest(towers,field('jaq'))
-   if(west.top!==2050||!/masts/.test(west.what)||east.top<1700||east.top>2400)out.push('heights '+west.top+' '+east.top)
+   if(west.top!==2051||!/masts/.test(west.what)||east.top<1700||east.top>2400)out.push('heights '+west.top+' '+east.top)
    if(c.through(field('mhr'),field('mcc')).map(s=>s.id+s.kind).sort().join()!=='mhrD,smfC')out.push('airspace to McClellan')
    // A bearing counts from the station's own north, 17 degrees. Linden to the towers: about radial 324, 17 NM.
    const lin=c.stations.find(s=>s.id==='LIN');near(c.norm(c.bearing(lin,towers)-lin.var),324,2,'radial of Linden');near(c.dist(lin,towers),17,.5,'distance to Linden')
@@ -537,9 +537,34 @@ const parts={
   })
   assert.deepEqual(bad,[])
   const text=s=>p.textContent(s),value=f=>p.evaluate(f)
+  // The chart lies where the numbers say: each airport of the lists has its symbol there, each station its blue sign.
+  assert.deepEqual(await value(async()=>{
+   const c=crossCountry.tools,m=c.chart,img=new Image,out=[]
+   img.src=m.file;await img.decode()
+   if(img.naturalWidth!==(m.right-m.left)*m.scale||img.naturalHeight!==(m.top-m.bottom)*m.scale)out.push('size '+img.naturalWidth+' '+img.naturalHeight)
+   const g=Object.assign(document.createElement('canvas'),{width:img.naturalWidth,height:img.naturalHeight}).getContext('2d');g.drawImage(img,0,0)
+   const ink=(p,r,is)=>{const d=g.getImageData(Math.round((p.x-m.left)*m.scale)-r,Math.round((m.top-p.y)*m.scale)-r,2*r,2*r).data;let n=0;for(let i=0;i<d.length;i+=4)if(is(d[i],d[i+1],d[i+2]))n++;return n/(4*r*r)}
+   const magenta=(r,g,b)=>r>80&&r<170&&g<85&&b>40&&b<130,blue=(r,g,b)=>r<70&&g>75&&g<145&&b>50 /* green above a yellow city */
+   for(const a of c.airports){const v=ink(a,9,a.tower?blue:magenta);if(v<.3)out.push(a.id+' '+v.toFixed(2))}
+   return out
+  }),[])
+  assert.deepEqual(await value(()=>['2027-01-05T12:00Z','2027-02-18T12:00Z'].map(d=>crossCountry.tools.edition(new Date(d)))),['FAA San Francisco Sectional, 24 December 2026 to 18 February 2027. For training only.','FAA San Francisco Sectional, 24 December 2026 to 18 February 2027. <strong>This edition is out of date.</strong> For training only.'])
+  // Larger, move, back. The edges of the chart are the limit. Two fingers change the size.
+  const view=()=>value(()=>({...crossCountry.tools.view})),home=await view(),map=await p.locator('#xcMap').boundingBox(),mid=[map.x+map.width/2,map.y+map.height/2]
+  await p.click('[data-zoom=in]');assert((await view()).s>home.s*1.5)
+  await p.mouse.move(mid[0]+90,mid[1]);await p.mouse.down();await p.mouse.move(mid[0]-10,mid[1]+50,{steps:5});await p.mouse.up()
+  let v=await view();assert(Math.abs(v.x-home.x-100/v.s)<.3&&Math.abs(v.y-home.y-50/v.s)<.3,JSON.stringify([home,v]))
+  for(let i=0;i<9;i++)await p.click('[data-zoom=out]')
+  assert(await value(()=>{const c=crossCountry.tools,b=c.box,m=c.chart;return b.x>=m.left-.01&&b.y>=m.bottom-.01&&b.x+b.w<=m.right+.01&&b.y+b.h<=m.top+.01}))
+  assert.equal(await p.locator('#xcMap.far').count(),1)
+  await p.click('[data-zoom=fit]');assert.deepEqual(await view(),home)
+  const hand=await p.context().newCDPSession(p),touch=(type,...x)=>hand.send('Input.dispatchTouchEvent',{type,touchPoints:x.map((x,id)=>({x,y:mid[1],id}))})
+  await touch('touchStart',mid[0]-40,mid[0]+40);for(const d of [60,80,100])await touch('touchMove',mid[0]-d,mid[0]+d);await touch('touchEnd')
+  v=await view();assert(v.s>home.s*1.9&&v.s<home.s*2.8&&Math.abs(v.x-home.x)<2,JSON.stringify([home,v]))
+  await p.focus('#xcMap');await p.keyboard.press('0');assert.deepEqual(await view(),home)
   // Plan: the log follows the plotter, which a finger can pull; then the own sums.
   assert.match(await text('#xcLog'),/True course.*353°.*Magnetic course340°.*Magnetic heading334°.*Distance21 NM.*Cruising altitude.*4,500 or 6,500 ft.*Mather Class D, surface to 2,600 ft/)
-  const grip=await p.locator('[data-grip=b] .ring').boundingBox()
+  const grip=await p.locator('[data-grip=b] .hit').boundingBox()
   await p.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await p.mouse.down();await p.mouse.move(grip.x-60,grip.y+150,{steps:4});await p.mouse.up()
   assert.doesNotMatch(await text('#xcLog'),/Distance21 NM/)
   assert.equal(await p.$eval('#xcB',e=>e.selectedOptions[0].textContent),'Free point')
@@ -553,7 +578,7 @@ const parts={
   await p.click('#xcMark');assert.match(await text('#xcSay'),/This is not/)
   for(const [id,n] of [['lhm',4],['o88',4],['f72',4],['jaq',2]]){
    await p.selectOption('#xcWay',id)
-   assert.match(await text('#xcSay'),id==='o88'?/10:00.*at 4,500 feet.*TV masts.*2,050 feet.*First checkpoint/:/10:00.*First checkpoint/)
+   assert.match(await text('#xcSay'),id==='o88'?/10:00.*at 4,500 feet.*TV masts.*2,051 feet.*First checkpoint/:/10:00.*First checkpoint/)
    assert(await value(()=>{const f=crossCountry.tools.flight;return f.alt>=f.high.top+1000}),id)
    await value(()=>{
     const c=crossCountry.tools,f=c.flight,box=document.getElementById('xcSay')
