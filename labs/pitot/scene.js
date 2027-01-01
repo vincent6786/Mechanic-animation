@@ -63,7 +63,7 @@ const labels = [
   ['Pitot hose', -76, 6, 'traps', '#86ecb0', 1],
   ['Upper run', 13, -18, 'traps', '#dfe9f2', 1],
   ['Lower run', 13, -110, 'traps', '#dfe9f2', 1],
-  ['Static hose', -138, -96, 'traps', '#8ec4ff', 1],
+  ['Static hose', 237, -92, 'traps', '#8ec4ff', 1],
   ['Lower run', -36, -192, 'traps', '#dfe9f2', 1],
   ['Below the pilot’s seat', -36, -213, 'traps', '#c8d5df', 1],
   ['Airspeed', 165, 80, 'system instruments', '#fff', 1],

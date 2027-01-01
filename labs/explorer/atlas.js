@@ -81,7 +81,7 @@ export const views = {
     3.23,
     2.35,
     0,
-    'canopy door pfd console stick seats',
+    'canopy door pfd console altair stick seats',
     'Open the canopy and rear door, then select the displays for a pilot’s-eye view. Switch off the battery to compare electrical and mechanical controls.',
     'g1000/both nav/hsi aircraft/cockpit cabin/whole',
   ),
@@ -149,7 +149,7 @@ export const views = {
     'Gear & brakes',
     'Gear',
     [0, 0.43, 2.16],
-    [-0.59, -0.17, -1],
+    [-0.62, 0.34, -1],
     4.51,
     2.66,
     2,
@@ -523,6 +523,19 @@ part(
   2,
 )
 part(
+  'altair',
+  'cabin',
+  'Alternate air handle',
+  'Alternate air',
+  [-0.101, 1.014, 2.053],
+  [-0.3, 0.42, 1],
+  0.62,
+  '71-60',
+  'induction/valve',
+  'The grey handle hangs below the panel, left of the console. Pull it in ice or when manifold pressure falls: warm air from the engine bay then bypasses the filter. For start and take-off it is closed.',
+  2,
+)
+part(
   'pfd',
   'cabin',
   'G1000 displays',
@@ -582,7 +595,7 @@ part(
   3.6,
   '27-50',
   'controls/surface',
-  'Both inboard flaps move together. Choose UP, T/O or LDG and watch the actual position lag the selector. With power removed the actuator stops mid-travel.',
+  'Both inboard flaps move together. Choose UP, T/O or LDG and watch the actual position lag the selector. With power removed the actuator stops mid-travel. Beside the selector one light shows the position reached. Two lights together mean that the flaps still move.',
 )
 part(
   'actuator',
@@ -887,7 +900,7 @@ part(
   1.2,
   '31-42 p. 11',
   'architecture/gps',
-  'Right behind the baggage frame, the units stand upright in a row: the GTX 33 transponder in front, then GIA 2 and GIA 1. Either GIA can provide data to either display. The transponder communicates with both.',
+  'Right behind the baggage frame, the units stand upright in a row: the transponder in front (GTX 345R with ADS-B Out, older aircraft GTX 33), then GIA 2 and GIA 1. Either GIA can provide data to either display. The transponder communicates with both.',
   2,
 )
 part(
@@ -945,14 +958,14 @@ part(
 part(
   'lband',
   'avionics',
-  'Transponder & DME antennas',
-  'XPDR & DME',
+  'Transponder antenna',
+  'Transponder',
   [0, 0.555, 2.75],
   [-1, -0.52, -0.62],
   0.72,
   '34-00',
   'g1000/both',
-  'Two short blades stand one behind the other under the belly, between the main wheels. One serves the GTX 33 transponder, the other the optional DME. Both systems work near 1,000 MHz, so the blades look alike. The aircraft records show which is which.',
+  'Two short blades stand one behind the other under the belly, between the main wheels. One serves the transponder. The second one is for a DME, which the equipment list of this aircraft does not show. Both systems work near 1,000 MHz, so the blades look alike. The aircraft records show which is which.',
   0,
 )
 part(
@@ -1098,7 +1111,7 @@ part(
 // Points on wing and gear, and those listed second, are already right.
 const settled = new RegExp(
   '^(ail|flap|tank|tip|gear|leaf|wing|spar|walk|drain|cap|stub|pitot|stall|gmu|lamps|nose|spring|disc|actuator' +
-    '|step|naca|dv|handle|rearHandle|fixed|oilDoor|adc|gea|ahrs|rack|elt|gps|com1|com2|lband|marker|navant)',
+    '|step|naca|dv|handle|rearHandle|fixed|oilDoor|adc|gea|ahrs|rack|elt|gps|com1|com2|lband|marker|navant|altair)',
 )
 for (const p of Object.values(parts)) if (!settled.test(p.id)) p.point = placed(p.point)
 for (const k of ['engine', 'cabin', 'fuel']) views[k].center = placed(views[k].center)

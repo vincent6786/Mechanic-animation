@@ -133,6 +133,7 @@ export function inspector(root, actions) {
         sw('empty', 'Left feed empty') +
         route
       )
+    if (id === 'altair') return sw('alternate', 'Alternate air') + sw('filter', 'Blocked filter') + slide('throttle', 'Throttle')
     if (view === 'cabin' && id !== 'pfd' && id !== 'console')
       return slide('canopy', 'Front canopy') + slide('door', 'Rear door') + battery()
     if (view === 'cabin' && id === 'console')
@@ -484,6 +485,12 @@ export function inspector(root, actions) {
       const msg = readout(id === 'pfd' ? 'avionics' : id === 'console' ? 'engine' : view, s, info)
       let note = msg
       if (view === 'avionics' && radios[id]) note = radios[id](info.i)
+      if (id === 'altair')
+        note = s.alternate
+          ? 'Pulled: OPEN. Warm air from the engine bay bypasses the filter and the engine gives a little less power.'
+          : s.filter
+            ? 'The filter is blocked. Pull the handle before the engine stops.'
+            : 'Pushed in: CLOSED, as for start and take-off.'
       if (view === 'walk') {
         if (!installed(id || '', flags))
           note = 'Option removed. The marker is hidden so you can compare the unmodified surface.'

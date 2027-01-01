@@ -109,7 +109,7 @@ function readout(v){
  if(run()){
    title=s.cycles===3?'Three cycles complete':'Cycle '+(s.cycles+1)+' of 3'
    kicker=s.exercise==='watch'?'RUN-UP  /  DEMONSTRATION':'RUN-UP  /  YOUR TURN'
-   why=s.cycles===3?'Simulated RPM drops of '+s.drops.join(', ')+'. This counts movement and recovery only. Check the current aircraft checklist for acceptance criteria.':s.exercise==='watch'?'Watch the lever move back, then return to HIGH. Compare shaft speed, pilot valve and blade angle.':s.low<1950?'Return the lever fully to HIGH RPM and wait for speed to recover.':'Pull the lever back until its selection falls below the 2,000 RPM shaft speed. Observe pitch and RPM.'
+   why=s.cycles===3?'Simulated RPM drops of '+s.drops.join(', ')+'. All are between 250 and 500 RPM, as the flight manual wants them. The school’s checklist says at most 500.':s.exercise==='watch'?'Watch the lever move back, then return to HIGH. Compare shaft speed, pilot valve and blade angle.':s.low<1500?'Too far: the drop is more than 500 RPM. Return the lever to HIGH RPM.':s.low<1950?(s.low>1750?'Go on until the drop is at least 250 RPM: below 1,750.':'Enough. Return the lever fully to HIGH RPM and wait for speed to recover.'):s.short?'A drop of only '+s.short+' RPM does not count. The flight manual wants 250 to 500 RPM. Pull the lever further back.':s.deep?'A drop of '+s.deep+' RPM does not count. The limit is 500 RPM. Move the lever back sooner.':'Pull the lever back until its selection falls below the 2,000 RPM shaft speed. Observe pitch and RPM.'
  }
  if(lesson>=0){title=tour[lesson][1];why=tour[lesson][2];kicker='GUIDED TOUR  /  '+(lesson+1)+' OF '+tour.length}
  if(focus){title=names[focus];why=parts[focus][1];kicker='PART INSPECTION'}

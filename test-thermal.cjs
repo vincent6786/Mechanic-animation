@@ -12,7 +12,7 @@ async function run(phase,fallback=false){
      setAttribute(k,v){this[k]=v},set innerHTML(s){for(const m of s.matchAll(/id="(\w+)"/g))make(m[1]);this.html=s},
      before(...args){this.append(...args)},append(...args){for(const a of args)if(a?.id)ids[a.id]=a;this.children.push(...args)},add(a){this.append(a)},
      replaceChildren(...args){this.children=[];this.append(...args)},insertAdjacentHTML(){},remove(){},
-     after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0));pictures++},setTransform(){},clearRect(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
+     after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0));pictures++},setTransform(){},clearRect(){},fillText(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
    if(id)ids[id]=e
    return e
  }

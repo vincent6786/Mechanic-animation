@@ -727,6 +727,37 @@ function printedPaint(name, plain, map, more) {
   o.userData.plain = plain
   return o
 }
+// Alternate air handle after the same photos: a bent sheet-metal grip below the panel, left of the console.
+// It hangs on a pin in the side of the console. Pull it toward you to open the valve.
+function alternateAir(make, m) {
+  const g = make('Center_console', 'altair'),
+    x = -101,
+    z = 2052
+  let map = null
+  if (typeof document !== 'undefined') {
+    const c = Object.assign(document.createElement('canvas'), { width: 200, height: 260 }),
+      t = c.getContext('2d')
+    t.fillStyle = '#9fa3a3'
+    t.fillRect(0, 0, 200, 260)
+    t.fillStyle = '#b9bdbc'
+    t.fillRect(4, 108, 192, 34)
+    t.fillStyle = '#101214'
+    t.font = '700 23px Arial'
+    t.textAlign = 'center'
+    t.fillText('ALTERNATE AIR', 100, 133, 184)
+    map = new T.CanvasTexture(c)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+  }
+  const face = printedPaint('Alternate air handle', 0x9fa3a3, map)
+  box(g, m.metal, x, 1014, z, 50, 65, 2, undefined, 1)
+  sheet(g, face, 1, 1, (u, v) => V(x - 24 + 48 * u, 982 + 64 * v, z + 1.4))
+  // Upper edge bent forward to the pin, lower edge bent forward as a finger grip.
+  box(g, m.metal, x, 1046, z - 11, 50, 2, 22, undefined, 1)
+  box(g, m.metal, x, 982, z - 13, 50, 2, 26, undefined, 1)
+  rod(g, m.metal, [x - 27, 1046, z - 20], [-64, 1046, z - 20], 3.4)
+  rod(g, m.dark, [x, 1046, z - 20], [x, 1040, 2000], 2.2)
+}
 function instruments(make, m) {
   const Z = PANEL[1],
     picture = print()
@@ -1819,7 +1850,8 @@ const fittings = {
   gps: 'GPS antennas',
   com1: 'COM 1 antenna',
   com2: 'COM 2 antenna',
-  lband: 'Transponder and DME antennas',
+  altair: 'Alternate air handle',
+  lband: 'Transponder antenna',
   marker: 'Marker beacon antenna',
   elt: 'ELT antenna',
   bumper: 'Ventral fin',
@@ -1866,6 +1898,7 @@ export function exterior(body, anchors, soft = false, lamps = true) {
   glareshield(make, m)
   instruments(make, m)
   centerConsole(make, m)
+  alternateAir(make, m)
   antennas(make, m, body)
   empennage(make, m)
   cowling(make, m)

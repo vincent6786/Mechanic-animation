@@ -193,7 +193,7 @@ function coolingArt(q){
  flow('M674 115Q694 115 694 142V295Q694 344 756 344L895 418',blue,q.use,14)+
  heater(402,376,200,75)+flow('M406 413H739L867 482',gas,s.power/80,15)+flow('M317 390H451',blue,.65,7)+flow('M451 390H572',warm,.7,7)+flow('M572 390H630V355H692',q.exhaust?co:warm,.7,7)+
  (q.exhaust?flow('M546 414L572 390',co,1,7):'')+
- label(582,350,'Heater air',q.exhaust?co:warm)+label(215,372,'Downpipes',gas)+label(120,334,'Crankcase')+label(798,314,'Lower rear exit',blue)+label(472,478,'Shrouded muffler',warm)+label(748,464,'Rear-right exhaust',gas)+label(818,212,'Fin airflow',blue)+label(204,477,'Banks unfolded',gray)
+ label(690,385,'Heater air',q.exhaust?co:warm)+label(196,402,'Downpipes',gas)+label(120,334,'Crankcase')+label(798,314,'Lower rear exit',blue)+label(472,478,'Shrouded muffler',warm)+label(748,464,'Rear-right exhaust',gas)+label(818,212,'Fin airflow',blue)+label(204,477,'Banks unfolded',gray)
 }
 const presets={
  cabin:[['Normal heat',{heat:72}],['Canopy defrost',{dist:100,heat:100}],['Muffler leak · heat on',{heat:100,vent:0,leak:true}],['Muffler leak · heat off',{leak:true,heat:0,vent:100}],['Fresh air only',{heat:0,vent:100}]],
@@ -799,7 +799,7 @@ function update(){
    body='Looking at the nose, aircraft right is on your left. Follow the three right-hand outlets and the main left-hand duct. The lower intake supplies induction air.'
  }else if(s.leak&&mode!=='inlets'){
    title=q.risk?'Possible CO entry':'Heater air diverted'
-   body=q.risk?'The simulated crack lets exhaust enter the heater stream. An open heat valve can carry that mixture into the cabin. Fresh vents cannot establish safe air. In the aircraft: cabin heat OFF, fresh air and emergency windows open.':'The valve diverts this stream below the cowling. The exhaust fault remains. Closing heat does not establish safe cabin air.'
+   body=q.risk?'The simulated crack lets exhaust enter the heater stream. An open heat valve can carry that mixture into the cabin. Fresh vents cannot establish safe air. In the aircraft: cabin heat OFF, ventilation open, emergency windows open, front canopy unlatched. It stays partly open.':'The valve diverts this stream below the cowling. The exhaust fault remains. Closing heat does not establish safe cabin air.'
  }else if(mode==='inlets'){
    const info={
     inlets:['Facing the nose','Aircraft right is on your left. The aircraft-left duct feeds engine cooling. The right splits three ways. The lower center opening supplies induction air. Select Section to remove the cowling.'],

@@ -74,13 +74,17 @@ function pfd(g,s,q,now=clockNow()){
   const x=alt?551:62,v=alt?s.alt:s.tas,inc=alt?100:10,step=alt?.52:5.2,w=alt?98:83
   rect(x,87,w,204,'#192939a6','#c0daecaa')
   g.save();g.beginPath();g.rect(x,87,w,204);g.clip()
+  // Speed ranges of the G1000 on this aircraft: stall warning, normal, caution, red line. White: flaps in landing position.
+  if(!alt)for(const [a,b,c,u,d] of [[20,53,red,7,7],[53,58,'#ffdf4d',7,7],[58,129,'#35d07c',7,7],[129,178,'#ffdf4d',7,7],[178,250,red,7,7],[58,91,ink,11,4]])
+   rect(x+w-u,185+(v-b)*step,d,(b-a)*step,c)
+  const e=alt?0:11 // the marks stand left of the ranges
   for(let j=Math.floor(v/inc)-3;j<=Math.ceil(v/inc)+3;j++){
    if(j<0)continue
    const y=185+(v-j*inc)*step
-   label(alt?x+20:x+w-21,y,j*inc,ink,alt?20:22,alt?'left':'right')
+   label(alt?x+20:x+w-30,y,j*inc,ink,alt?20:22,alt?'left':'right')
    for(let u=0;u<(alt?5:2);u++){
     const y1=y-u*inc*step/(alt?5:2)
-    line([[alt?x:x+w,y1],[alt?x+(u?8:15):x+w-(u?9:16),y1]],ink,2)
+    line([[alt?x:x+w-e,y1],[alt?x+(u?8:15):x+w-e-(u?7:13),y1]],ink,2)
    }
   }
   if(alt){
@@ -745,7 +749,7 @@ function chart(g,s,q,w,h,view){
   }
   arrow(px,py,...sum([px,py],vecScreen(s.hdg,r)),cyan,2)
   arrow(px,py,...sum([px,py],vecScreen(q.magnetic,r)),gold,2.3)
-  plaque(w/2,h-18,'CYAN   AHRS     /     AMBER   COMPASS',ink,11)
+  plaque(w/2,h-11,'CYAN   AHRS     /     AMBER   COMPASS',ink,11)
  }
  circle(px,py,22,'#61d6ff1f','#8deaff44');plane(px,py,s.hdg,19)
  if(px<0||py<0||px>w||py>h)plaque(w/2,h/2,'AIRCRAFT OFF MAP  ·  FIT',gold)

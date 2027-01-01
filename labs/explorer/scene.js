@@ -295,6 +295,12 @@ export async function makeScene(canvas, refresh, pick) {
     if (n === 13 || /^Lower_wing|^Split_engine_cowl/.test(o.name)) layers.set(o, o.position.clone())
   })
   const updateExterior = exterior(body, anchors, soft, false)
+  // The alternate air handle comes 24 mm toward the pilot when it is pulled.
+  const handle = body.getObjectByName('Exterior_altair'),
+    closed = handle.position.clone()
+  const open = handle.parent
+    .worldToLocal(handle.parent.localToWorld(closed.clone()).add(V(0, -0.003, 0.024)))
+    .sub(closed)
   for (const [index, m] of gear.mains.entries()) {
     const side = index ? 'R' : 'L'
     m.g.userData.id = 'leaf' + side
@@ -445,7 +451,7 @@ export async function makeScene(canvas, refresh, pick) {
       ghost = l === 1,
       split = l === 3,
       inside = l !== 0
-    const cockpit = ['pfd', 'stick', 'console'].includes(k),
+    const cockpit = ['pfd', 'stick', 'console', 'altair'].includes(k),
       focused = !!k
     const wide = v === 'overview' || v === 'structure'
     const controls = v === 'controls',
@@ -469,7 +475,7 @@ export async function makeScene(canvas, refresh, pick) {
         show = (air && ['pitot', 'stall'].includes(id)) || (power && id.startsWith('tip'))
       if (detail && v === 'gear' && n === 14) show = false
       if (detail && (av || power || air) && n === 16) show = ghost
-      if (n === 17) show = !detail || (v === 'cabin' && k !== 'pfd' && k !== 'console')
+      if (n === 17) show = !detail || (v === 'cabin' && !['pfd', 'console', 'altair'].includes(k))
       if (n === 18) show = !(detail && (air || av || v === 'gear' || (fuel && id !== 'selector') || k === 'battery'))
       if (n === 19)
         show =
@@ -739,6 +745,7 @@ export async function makeScene(canvas, refresh, pick) {
     for (const name of Object.keys(curves)) motion.set(name, controls[name] ?? s[name])
     motion.apply()
     updateExterior(flags)
+    handle.position.copy(closed).addScaledVector(open, +s.alternate)
     const delta = ((s.angle - last + 1080) % 720) - 360
     if (i.rot) altAngle = (altAngle - ((delta * Math.PI) / 180) * 3.2) % (Math.PI * 2)
     last = s.angle

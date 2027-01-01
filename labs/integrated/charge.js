@@ -127,6 +127,8 @@ export function bench(kind) {
       b.disabled = !ok;
       tag.hidden = !port && !!state.speed;
       tag.style.maxWidth='98%';
+      // Above the hint line where that is shown.
+      tag.style.bottom=document.querySelector('#hint')?.offsetWidth?'46px':'6px';
       tag.style.fontSize='clamp(9px,1.5vw,12px)';
       const live=charge?.lit||charge?.fuel;
       tag.setAttribute('aria-label','Cylinder phase');

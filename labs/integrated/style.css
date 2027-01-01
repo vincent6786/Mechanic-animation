@@ -663,13 +663,17 @@ output {
   display: grid;
   align-content: center;
 }
+/* Below the title and the engine status, which stand in the corners above. */
+#instruments {
+  top: 62px;
+}
 #pair {
   display: flex;
   gap: 2%;
   justify-content: center;
 }
 #pair canvas {
-  width: min(48%, 48vh);
+  width: min(48%, 44vh);
   height: auto;
   aspect-ratio: 4 / 3;
   background: black;

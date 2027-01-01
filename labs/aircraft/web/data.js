@@ -151,7 +151,9 @@ export const partText = {
   'GPS antennas': 'One for each GPS receiver. The receivers are in the two GIA units behind the baggage frame.',
   'COM 1 antenna': 'Belongs to the radio in GIA 1. It still works with the ESS BUS switch ON.',
   'COM 2 antenna': 'Belongs to the radio in GIA 2. Check that nobody has bent it further.',
-  'Transponder and DME antennas': 'One blade serves the transponder, the other the optional DME. The aircraft records show which is which.',
+  'Alternate air handle':
+    'Pull it to open the alternate air valve: in ice, or when manifold pressure falls. For start and take-off it is closed.',
+  'Transponder antenna': 'One blade serves the transponder. The second one is for a DME. The equipment list of this aircraft shows none. The aircraft records show which blade is which.',
   'Marker beacon antenna': 'Receives the marker beacons of an ILS for the audio panel.',
   'ELT antenna': 'Lies inside the fuselage. The glass fiber shell lets its signal through.',
   'Stall warning opening': 'Air sucked through this hole sounds the stall warning horn.',

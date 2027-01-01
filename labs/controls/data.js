@@ -30,7 +30,7 @@ export const parts = {
   pedalR: ['Right pedal', 'Press it to move the rudder right. The nose goes right. The left pedal comes back.', 2],
   toe: ['Toe brake', 'Works a wheel brake. It is separate from the rudder cables. Pedal position is adjusted on the ground only.', 2],
   wheel: ['Trim wheel', 'Roll it aft for nose-up trim. It moves the tab by Bowden cable. Set the T/O mark before take-off.', 4],
-  selector: ['Flap selector', 'Commands the electric flap motor. Positions are UP, T/O and LDG.', 3],
+  selector: ['Flap selector', 'Commands the electric flap motor. Positions are UP, T/O and LDG. Three lights stand beside it: one light shows the position reached, two lights mean that the flaps still move.', 3],
   aileronL: ['Left aileron', 'Rises for a left roll and lowers for a right roll. Up travel is 20°, down travel is 13°.', 0],
   aileronR: ['Right aileron', 'Rises for a right roll and lowers for a left roll. Up travel is 20°, down travel is 13°.', 0],
   elevator: ['Elevator', 'Pull the stick and the trailing edge rises, so the nose goes up. Travel is 18° up, 17° down.', 1],

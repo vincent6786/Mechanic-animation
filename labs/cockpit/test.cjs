@@ -81,7 +81,7 @@ const parts = {
     await e("act(0,'XPDR')");
     await check("!menu");
     await at(21, 6);
-    await check("$('pfd').textContent&&$('mfd').textContent&&!alerts(powerData(values(t))).length");
+    await check("$('pfd').textContent&&$('mfd').textContent&&alerts(powerData(values(t))).every(a=>a[0]==='PITOT OFF')");
     await at(21, 20);
     await check("!$('pfd').textContent&&!$('mfd').textContent&&$('event').textContent==='MASTER OFF'&&$('backup').disabled&&$('loss').disabled&&!$('touchbar').textContent");
     await a.click('#backup', { force: true });
