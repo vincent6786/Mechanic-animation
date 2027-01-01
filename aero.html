@@ -200,7 +200,7 @@ const side=(n,unit='°')=>Math.abs(n)<.0001?'Neutral':fmt(Math.abs(n))+unit+(n<0
 const angleSide=n=>Math.abs(n)<.05?'0°':fmt(Math.abs(n),1)+'° '+(n<0?'L':'R')
 const dir=n=>Math.abs(n)<.001?'None':n<0?'Left':'Right'
 const onOff=v=>v?'Shown':'Off'
-const aoa=['Angle of attack',0,22,1,deg],speed=['Airspeed',1,2.4,.05,v=>mult(v)+' Vₛ'],bias=['Yaw bias',-100,100,5,v=>side(v,'%'),'Left','Right']
+const aoa=['Angle of attack',0,22,1,deg],speed=['Airspeed',1,2.4,.01,v=>mult(v)+' Vₛ'],bias=['Yaw bias',-100,100,5,v=>side(v,'%'),'Left','Right']
 const lessons=[
  ['flow','Airflow','Airflow & boundary layer','Raise the angle of attack and watch where air separates from the upper surface.','Wing section · flow from left','orbit',
  [aoa,['Transition point',5,90,1,v=>v+'% chord','Leading edge','Trailing edge'],['Free-stream speed',.5,1.5,.05,mult]],
@@ -244,8 +244,8 @@ const lessons=[
  'CG arm = total moment ÷ total weight. A station arm is measured from the datum. The tail moment arm is measured from the CG to the line of action of the tail force. Those two distances have different origins. For a fixed wing force location, a forward CG increases the nose-down lever arm of the wing lift. The tail arm also grows, but more tail downforce is still needed to balance moments. In level flight the wing must carry both weight and that downforce. The model magnifies the CG travel and tail arrow. The solid dot shows the selected loading. In a case, the hollow ring marks the other loading. In Pitch response, cyan shows the selected response and the thinner gray lines give comparison slopes. The pitch graph shows a relative restoring moment, not measured DA40 stability derivatives.'],
  ['load','Load factor','Load factor','Increase bank in a coordinated level turn. Watch the load limits and the stall margin.','Level turn · stall speed multiplier','chase',
  [['Bank angle',0,75,1,deg],speed,['One-g reference stall speed',40,70,1,v=>v+' kt']],
- [['Level',0,1.55,50],['Steep turn',45,1.55,50],['Two g',60,1.55,50],['Accelerated stall',55,1.2,50]],
- 'Generic example speeds. Lift vectors show the requirement to hold altitude.<br><br>Normal category: +3.8 g to −1.52 g. With flaps: +2.0 g. Utility category, up to 2,161 lb: +4.4 g to −1.76 g. The normal category allows steep turns up to 60° of bank.<br>Source: EASA type certificate [UNVERIFIED — check p.5–6]. Bank limit: flight manual [UNVERIFIED — check section 2].',
+ [['Level',0,1.92,52],['Steep turn',45,1.92,52],['Two g',60,1.92,52],['Accelerated stall',55,1.2,52]],
+ 'The reference of 52 kt is the DA40-180 with flaps UP and 2,535 lb. The white rings in the graph are its stall speeds from the flight manual: 52, 57, 66 and 79 KIAS at 0°, 30°, 45° and 60° of bank [UNVERIFIED — check p.5-9]. They are a little above the formula. Use the table for flying.<br><br>Manoeuvring speed: 111 KIAS above 2,284 lb, 94 KIAS at 2,284 lb or less. Lighter means lower.<br><br>Normal category: +3.8 g to −1.52 g. With flaps: +2.0 g. Utility category, up to 2,161 lb: +4.4 g to −1.76 g. The normal category allows steep turns up to 60° of bank.<br>Source: EASA type certificate [UNVERIFIED — check p.5–6]. Bank limit: flight manual [UNVERIFIED — check section 2].',
  'For a coordinated, constant-altitude turn, n = 1 / cos(bank). At fixed weight and configuration the stall speed at load n is Vₛ × √n. Apparent weight is n times the one-g weight if the turn can be sustained. Below the required speed the displayed load is a demand, not an achieved load. FCTM Rev. 10 [UNVERIFIED — check §5.4.3] and FAA PHAK Ch. 5.'],
  ['power','Power & drag','Power & drag curves','Move the speed marker. Compare minimum drag, minimum power and the power available for level flight.','Normalized drag and power · V / Vₛ','side',
  [['Speed / reference Vₛ',1,2.5,.01,v=>mult(v)+' Vₛ'],['Power available',.65,2.1,.01,mult],['Weight / reference',.75,1.15,.01,mult]],
@@ -273,6 +273,8 @@ const polar=(v,w)=>{let u=v/1.5,d=(u*u+w*w/(u*u))/2;return [d,d*u]}
 const cgLimit=w=>94.5+3.1*clamp((w-2161)/485)
 let pitchPlot=false
 let follow=true
+// Flight manual: bank and stall speed in KIAS. DA40-180, flaps UP, 2,535 lb.
+const manualStall=[[0,52],[30,57],[45,66],[60,79]]
 // Load factor limits in g: flaps T/O or LDG, and normal category.
 const flapG=2,normalG=3.8
 function calculate(id,v,variant){
@@ -373,7 +375,8 @@ function calculate(id,v,variant){
   q.limit=q.n>normalG+1e-9?2:q.n>flapG+1e-9?1:0
   const limit=['','Over 60° bank and +2.0 g: too much with flaps. Normal category steep turns end at 60°. ','Over +3.8 g: the normal category limit is passed. '][q.limit]
   return show(q.warning?'Requested lift reaches its limit':['Coordinated, level turn','Over the +2.0 g flap limit','Over the +3.8 g limit'][q.limit],
-   limit+(q.warning?'At this speed the wing reaches critical AOA. The lift arrow shows demand only.':q.limit?'Reduce the bank to lower the load.':'The vertical lift component balances weight. Banking increases the total lift required and raises the stall speed by '+pct(q.vs-1)+'.'),
+   limit+(q.warning?'At this speed the wing reaches critical AOA. The lift arrow shows demand only.':q.limit?'Reduce the bank to lower the load.':'The vertical lift component balances weight. Banking increases the total lift required and raises the stall speed by '+pct(q.vs-1)+'.')+
+   (c===manualStall[0][1]&&manualStall.some(k=>k[0]===a)?' The flight manual gives '+manualStall.find(k=>k[0]===a)[1]+' KIAS for this bank.':''),
    ['Required load',fmt(q.n,2)+' g',[cyan,gold,red][q.limit]],['Stall speed',fmt(c*q.vs,1)+' kt',q.warning?red:gold],['Airspeed',fmt(b*c,1)+' kt',white],['Felt weight',q.warning?'At limit':mult(q.n),green])
  }
  case 'power':{
@@ -898,6 +901,7 @@ function drawPlot(){
     line(seq(61,f=>[X(f*bankAt(flapG)),Y(vs(f*bankAt(flapG)))]),cyan,2)
     for(const [from,to,col] of [[bankAt(flapG),bankAt(normalG),gold],[bankAt(normalG),x1,red]])line(seq(31,f=>{const v=from+(to-from)*f;return [X(v),Y(vs(v))]}),col,3)
     if(b<=y1)line([[L,Y(b)],[R,Y(b)]],white,1.2,.6,[2,4])
+    if(val[2]===manualStall[0][1])for(const [v,kt] of manualStall){ch.beginPath();ch.arc(X(v),Y(kt/manualStall[0][1]),4.5,0,7);ch.strokeStyle=white;ch.lineWidth=1.6;ch.stroke();if(v)t(X(v)-8,Y(kt/manualStall[0][1])-5,String(kt),white,'right')}
     cursor(a,white);mark(X(a),Y(q.vs),q.warning||q.limit===2?red:q.limit?gold:cyan)
     t(L,10,'Vₛ × √n',cyan,'left');t(R,10,'n = 1 / cos(bank)',grey,'right')
    }else if(id==='ground'){

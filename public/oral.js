@@ -240,7 +240,7 @@ window.oral=[
   ask:'How do you get equipment back and still keep the fault switched off?',
   points:['First try: battery ON and ESS BUS ON. Main and avionics bus stay dead','No smoke: leave it so and land','Smoke comes back: the fault is on the essential bus','Second try: ALT ON, ESS BUS OFF, pull the breakers BATT and ESS TIE. Now the essential bus is dead, so fly by the standby instruments again'],
   why:'Each try switches off one half of the system. The smoke tells you in which half the fault sits.',
-  see:['electrical/system','Compare *ESS only* with *Normal* and name the buses that lose their power.'],
+  see:['electrical/system','Choose the checklist *Smoke* and go through its three steps. At each step name the buses that have power.'],
   from:[SCHOOL,'p.27 to 28']}]},
 {id:'pfd-dark',kind:'scenario',about:'g1000',title:'The PFD goes dark',parts:[
  {now:'Cruise. The left display goes black. The right one still shows the map.',
