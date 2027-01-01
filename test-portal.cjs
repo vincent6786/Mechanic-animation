@@ -495,6 +495,115 @@ const parts={
   assert.equal(await p.isVisible('#leg'),false)
   assert.equal(await p.isVisible('#next'),true)
  },
+ // Cross-country: the sums, and each of the four exercises from the first tap to the verdict.
+ async crosscountry({p,base}){
+  await p.goto(base+'#crosscountry/plan')
+  await p.waitForSelector('#xcMap')
+  const bad=await p.evaluate(()=>{
+   const out=[],c=crossCountry.tools,rad=Math.PI/180,near=(a,b,d,t)=>{if(!(Math.abs(a-b)<=d))out.push(t+': '+a+' and '+b)}
+   // Every wind triangle closes: heading and wind together give the course and the groundspeed.
+   for(let tc=0;tc<360;tc+=30)for(let from=0;from<360;from+=40)for(const kt of [0,12,35]){
+    const a={x:20,y:20},b={x:20+10*Math.sin(tc*rad),y:20+10*Math.cos(tc*rad)},s=c.sums(a,b,{from,kt}),q=c.drift(a,s.th,120,{from,kt},s.min)
+    near(c.dist(q,b),0,.01,'triangle '+tc+' '+from+' '+kt);near(c.norm(s.th-s.mh),13,.01,'variation');near(s.min,s.d/s.gs*60,.001,'time');near(s.fuel,s.min/6,.001,'fuel')
+   }
+   near(c.sums({x:0,y:0},{x:0,y:10},{from:0,kt:20}).gs,100,.01,'headwind');near(c.sums({x:0,y:0},{x:0,y:10},{from:90,kt:20}).wca,9.6,.05,'crosswind')
+   // The checkpoints lie on the line, and the card names a page of the standards.
+   for(const r of c.route){const d=c.bearing(c.route[0],c.route[4])-c.bearing(c.route[0],r);near(r===c.route[0]?0:c.dist(c.route[0],r)*Math.sin(d*rad),0,.5,r.name)}
+   for(const [id,k] of Object.entries(crossCountry.check))if(!/^p\.\d+( to \d+)?$/.test(k.page)||k.looks.length<3||!k.limits.length||!/^VI\.[ACD]$/.test(k.tasks[0][0]))out.push('check '+id)
+   for(const [id,l] of Object.entries(crossCountry.facts))if(!l.length||l.some(f=>f.length<3))out.push('facts '+id)
+   return out
+  })
+  assert.deepEqual(bad,[])
+  const text=s=>p.textContent(s),value=f=>p.evaluate(f)
+  // Plan: the log follows the plotter, which a finger can pull; then the own sums.
+  assert.match(await text('#xcLog'),/True course.*052°.*Magnetic course039°.*Magnetic heading032°.*Distance50 NM/)
+  const grip=await p.locator('[data-grip=b] .ring').boundingBox()
+  await p.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await p.mouse.down();await p.mouse.move(grip.x-60,grip.y+150,{steps:4});await p.mouse.up()
+  assert.doesNotMatch(await text('#xcLog'),/Distance50 NM/)
+  assert.equal(await p.$eval('#xcB',e=>e.selectedOptions[0].textContent),'Free point')
+  await p.selectOption('#xcB',{label:'Birch airport'});await p.click('[data-work="1"]')
+  for(const [i,v] of ['039','32','125','24','9'].entries())await p.fill('#xcF'+i,v)
+  await p.press('#xcF4','Enter')
+  assert.match(await text('#xcBox'),/4 of 5/)
+  assert.match(await text('#xcBox .bad'),/Fuel.*Not quite.*4\.0 gallons/)
+  // Fly: a wrong mark is refused. With the heading that the page gives after each checkpoint, the leg stays within the limits.
+  await p.click('#xcSteps a[href$="/fly"]');await p.waitForSelector('#xcMark')
+  await p.click('#xcMark');assert.match(await text('#xcSay'),/This is not/)
+  await value(()=>{
+   const c=crossCountry.tools,f=c.flight,box=document.getElementById('xcSay')
+   while(!f.over){
+    f.heading+=20;c.advance(.5);f.heading-=40;c.advance(.5);f.heading+=20
+    let best=99;for(;;){const d=c.dist(f.p,c.route[f.next]);if(d>best&&best<3)break;best=d;if(f.over)return;c.advance(.05)}
+    document.getElementById('xcMark').click()
+    if(!f.over){document.getElementById('xcHint').click();f.heading=+box.textContent.match(/steer about (\d+)°/)[1]}
+   }
+  })
+  assert.match(await text('#xcSay'),/Within the limits.*Checkpoints noted: 4 of 4/)
+  assert.equal(await p.locator('#xcLive .track').count(),1)
+  // The button flies the aircraft, and another page stops it.
+  await p.click('#xcAgain');await p.click('#xcPlay')
+  await p.waitForFunction(()=>crossCountry.tools.flight.t>.2)
+  await p.click('#xcSteps a[href$="/lost"]');await p.waitForSelector('[data-five]')
+  assert.equal(await value(()=>crossCountry.tools.flight.playing),false)
+  // Lost: every position has landmarks and lies on the chart. Two bearings cross where the aircraft is.
+  const press=s=>p.click(s)
+  for(let i=0;i<12;i++){
+   const l=await value(()=>{const c=crossCountry.tools,l=c.lost,a=c.stations.map(s=>({x:s.x,y:s.y,b:c.bearing(s,l.p)}));return {p:l.p,start:c.dist(l.c,l.p),dr:c.dist(c.drift(l.c,l.heading+c.VAR,120,{from:0,kt:0},l.min),l.p),r:28*l.min/60}})
+   assert(l.p.x>=7&&l.p.x<=47&&l.p.y>=7&&l.p.y<=39&&l.start>=8&&l.dr<=l.r,JSON.stringify(l))
+   await press('#xcAgain')
+  }
+  assert.equal(await p.isDisabled('#xcGuess'),true)
+  for(const a of ['dr','MRA','SGE'])await press('[data-aid="'+a+'"]')
+  assert.equal(await p.locator('#xcLive .aid').count(),4)
+  for(const i of [0,1,3])await press('[data-five="'+i+'"]')
+  assert.match(await text('#xcSay'),/position uncertain/)
+  const tap=off=>p.evaluate(off=>{const m=document.getElementById('xcMap'),l=crossCountry.tools.lost.p,r=m.getBoundingClientRect();return {x:r.left+(l.x+off)/54*r.width,y:r.top+(46-l.y)/46*r.height}},off).then(q=>p.mouse.click(q.x,q.y))
+  await tap(1);await press('#xcGuess');assert.match(await text('#xcSay'),/Found\./)
+  await press('#xcAgain');await tap(5);await press('#xcGuess');assert.match(await text('#xcSay'),/Not there\./)
+  await press('#xcGo');await p.waitForSelector('[data-to]')
+  assert.match(await p.evaluate(()=>location.hash),/divert/)
+  // From every point of the chart, the cases that the page offers leave an airport that suits.
+  assert.deepEqual(await value(()=>{const c=crossCountry.tools,out=[];for(let x=7;x<=47;x+=4)for(let y=7;y<=39;y+=4)for(let n=0;n<6;n++){c.newDivert({x,y});if(!c.suited().length)out.push([x,y,c.divert.s.say])}c.newDivert();return out}),[])
+  await p.goto(base+'#crosscountry/plan');await p.goto(base+'#crosscountry/divert');await p.waitForSelector('[data-to]')
+  // Diversion: each case leaves a suitable airport, a wrong choice gets a reason, and good answers give a full score.
+  const seen=new Set
+  for(let n=0;n<40&&seen.size<4;n++){
+   const d=await value(()=>{const c=crossCountry.tools;return {say:c.divert.s.say,to:c.suited().map(a=>a.id),no:c.airports.filter(a=>c.against(a)).map(a=>a.id)}})
+   assert(d.to.length&&d.no.includes('cedar')&&(d.no.includes('birch')||/chest pain/.test(d.say)),JSON.stringify(d))
+   // Little fuel: nobody may send the student farther than the destination.
+   if(/headwind/.test(d.say))assert(await value(()=>{const c=crossCountry.tools,p=c.divert.p;return c.suited().every(a=>c.dist(a,p)<c.dist(c.airports[1],p))}))
+   if(seen.has(d.say)){await p.evaluate(()=>{crossCountry.tools.divert.stage=9});await p.evaluate(()=>{const c=crossCountry.tools.divert;c.stage=4;c.field=crossCountry.tools.airports[0];c.plotter=true;crossCountry.open('divert')});await press('[data-entry="0"]');await press('#xcAgain');continue}
+   seen.add(d.say)
+   if(seen.size===1){await press('[data-to=cedar]');assert.match(await text('#xcSay'),/only 2,300 feet/)}
+   await press('[data-to='+d.to[0]+']')
+   assert.match(await text('#xcSay'),/The nearest airport that suits/)
+   // Leaving and coming back must not block the page or count anything twice.
+   await press('#xcSteps a[href$="/plan"]');await press('#xcSteps a[href$="/divert"]');await press('[data-to='+d.to[0]+']')
+   await press('#xcNext')
+   const s=await value(()=>{const c=crossCountry.tools,d=c.divert;return c.sums(d.p,d.field,d.wind)})
+   await p.fill('#xcF0',String(Math.round(s.mc)));await p.fill('#xcF1',String(Math.round(s.d)));await p.selectOption('#xcF2',s.mc<180?'5500':'4500')
+   await press('.xcAsk .btn');assert.equal(await p.locator('.xcAsk .good').count(),3,await text('#xcPart'))
+   await press('#xcNext')
+   await press('[data-act="0"]');await press('#xcSteps a[href$="/plan"]');await press('#xcSteps a[href$="/divert"]')
+   if(seen.size===2){await press('[data-act="2"]');assert.match(await text('#xcSay'),/First: turn/)}
+   for(const i of [0,1,2])await press('[data-act="'+i+'"]')
+   await press('#xcNext')
+   const down=await value(()=>{const d=crossCountry.tools.divert;return (d.alt-d.field.tpa)/1000*3})
+   await p.fill('#xcF0',s.min.toFixed(1));await p.fill('#xcF1',s.fuel.toFixed(1));await p.fill('#xcF2',down.toFixed(1))
+   await press('.xcAsk .btn');assert.equal(await p.locator('.xcAsk .good').count(),3,await text('#xcPart'))
+   await press('#xcNext')
+   assert.equal(await p.locator('[data-entry]').count(),await value(()=>crossCountry.tools.divert.field.tower?2:3))
+   await press('[data-entry="0"]')
+   assert.match(await text('#xcSay'),/\d of 8 answers were good/)
+   const score=+(await text('#xcSay')).match(/(\d) of 8/)[1];assert(score>=6,'score '+score)
+   await press('#xcAgain')
+  }
+  assert.equal(seen.size,4)
+  // The school's checks lead to the exercises, and the exercises name the check.
+  assert.match(await text('#xcCheck'),/Stage 2 check.*VI\.C/)
+  assert.equal(await p.getAttribute('[data-page=flight]','aria-current'),'page')
+  for(const at of ['#crosscountry','#crosscountry/nothing']){await p.goto(base+at);await p.reload();assert.equal(await p.evaluate(()=>document.querySelector('#xcSteps [aria-current]').hash),'#crosscountry/plan')}
+ },
  // Maneuvers: every path reaches its targets, the page plays them, and mass, wind and camera change the drawing.
  async maneuvers({p,base}){
   await p.goto(base+'#maneuvers')
@@ -533,13 +642,29 @@ const parts={
   // The list, then one maneuver. Flight is marked in the navigation.
   assert.equal(await p.locator('#mvAll .paths a').count(),await p.evaluate(()=>window.maneuvers.length))
   assert.equal(await p.getAttribute('[data-page=flight]','aria-current'),'page')
-  // Every task of the private pilot check stands in the table once, in the order of the standards.
-  const codes=await p.$$eval('.tasklist b',a=>a.map(x=>x.textContent))
-  assert.deepEqual(codes,'III.A III.B IV.A IV.B IV.C IV.D IV.E IV.F IV.M IV.N V.A V.B VI.A VI.B VI.C VI.D VII.A VII.B VII.C VII.D VIII.A VIII.B VIII.C VIII.D VIII.E VIII.F IX.A IX.B IX.C IX.D'.split(' '))
-  assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.tasklist a')].map(a=>a.hash.slice(1)).filter(h=>{const [kind,id,view]=h.split('/');return !(kind==='maneuvers'?maneuvers.some(m=>m.id===id):kind==='oral'?!id||asks.some(q=>q.id===id):byId(id)&&validTopic(byId(id),view))})),[])
+  // The three stage checks of the school lead the page, in the school's order, with the FAA code behind each task.
+  const table=await p.evaluate(()=>{
+   const good=at=>{const [kind,id,view]=at.split('/')
+     return kind==='maneuvers'?maneuvers.some(m=>m.id===id):kind==='oral'?!id||asks.some(q=>q.id===id):kind==='crosscountry'?id in crossCountry.steps:kind==='flight'?trip.some(p=>p.id===id):!!byId(id)&&validTopic(byId(id),view)}
+   const keys=list=>list.split(' ').filter(Boolean),{items,list,rest}=stages,used=new Set([...list.flatMap(s=>s.parts.flatMap(p=>keys(p[1]))),...keys(rest)])
+   return {order:list.map(s=>s.id),unknown:[...used].filter(k=>!items[k]),unused:Object.keys(items).filter(k=>!used.has(k)),broken:Object.values(items).flatMap(x=>x.slice(2)).filter(at=>!good(at)),
+    twice:list.filter(s=>{const k=s.parts.flatMap(p=>keys(p[1]));return new Set(k).size!==k.length}).map(s=>s.id),codes:[...new Set([...used].flatMap(k=>items[k][1].split(/[ ,]+/)))]}
+  })
+  assert.deepEqual(table.order,['stage-1','stage-2','stage-3'])
+  for(const k of ['unknown','unused','broken','twice'])assert.deepEqual(table[k],[],k)
+  assert.deepEqual('III.A III.B IV.A IV.B IV.C IV.D IV.E IV.F IV.M IV.N V.A V.B VI.A VI.B VI.C VI.D VII.A VII.B VII.C VII.D VIII.A VIII.B VIII.C VIII.D VIII.E VIII.F IX.A IX.B IX.C IX.D'.split(' ').filter(c=>!table.codes.includes(c)),[])
+  const tasks=()=>p.$$eval('#mvStages .tasklist li',a=>a.map(x=>x.textContent)),one=await tasks()
+  await p.click('#mvStages a[href="#maneuvers/stage-2"]')
+  await p.waitForFunction(()=>document.querySelector('#mvStages .switch [aria-current]')?.hash==='#maneuvers/stage-2')
+  const two=await tasks(),at=n=>two.findIndex(x=>x.startsWith(n))
+  assert.notDeepEqual(one,two)
+  assert(at('Pilotage')>0&&at('Pilotage')<at('Lost procedures')&&at('Lost procedures')<at('Diversion')&&at('Diversion')<at('Traffic pattern'),two.join(' | '))
+  assert.match(await p.textContent('#checkTasks'),/nobody fails on them/)
+  await p.goto(base+'#maneuvers');await p.reload()
+  assert.equal(await p.evaluate(()=>document.querySelector('#mvStages .switch [aria-current]').hash),'#maneuvers/stage-2','the page remembers the check')
   await p.click('#mvAll .paths a[href="#maneuvers/pattern"]')
   await p.waitForSelector('#mvSky')
-  assert.match(await p.textContent('#mvCheck'),/In the checkIII\.BTraffic patterns.*What the examiner looks for.*±100 ft.*UNVERIFIED — check p\.16 to 20/)
+  assert.match(await p.textContent('#mvCheck'),/In the check.*Stage 1 check.*III\.BTraffic patterns.*What the examiner looks for.*±100 ft.*UNVERIFIED — check p\.16 to 20/)
   assert.equal(await p.evaluate(()=>document.activeElement.id),'mvName')
   assert.match(await p.title(),/^Traffic pattern/)
   const picture=()=>p.evaluate(()=>document.getElementById('mvSky').toDataURL().length+document.getElementById('mvSky').toDataURL().slice(-4000)),first=await picture()
@@ -844,6 +969,21 @@ const parts={
   await reads('#lab/starting')
   await step(2)
   await reads('#lab/starting/engage')
+  // The spark booster has power only while the starter turns, and only with its fuse closed.
+  await p.goto(base+'#lab/starting/boost')
+  const row=k=>inside.locator('#sparks .lit[data-row='+k+']').waitFor(),spark=()=>inside.locator('#sparks').evaluate(e=>[e.hidden,e.querySelector('.lit')?.dataset.row,[...document.querySelectorAll('#data div')].find(d=>d.textContent.startsWith('Spark')).textContent.slice(5),document.querySelector('#title').textContent])
+  await row('on')
+  assert.deepEqual(await spark(),[false,'on','Boosted','The booster gives a strong spark'])
+  await inside.locator('#fuse').click()
+  await row('off')
+  assert.deepEqual(await spark(),[false,'off','Weak','The booster has no power'])
+  await inside.locator('#fuse').click()
+  await inside.locator('#camera').selectOption('boost')
+  await step(5)
+  await row('run')
+  assert.deepEqual(await spark(),[false,'run','Available','The booster is off again'])
+  await inside.locator('#camera').selectOption('engine')
+  await inside.locator('#sparks').waitFor({state:'hidden'})
  },
  // Each lab opens at a view named by a link. No element may carry the name of a view as its id:
  // the browser would scroll there and hide the top of the lab.
@@ -955,12 +1095,14 @@ const parts={
    assert(await p.evaluate(()=>document.documentElement.classList.contains('pad')),size+'class pad is missing')
    const rail=await box('nav')
    assert(rail.x===0&&rail.width<100&&rail.bottom>=height-1,size+'rail '+JSON.stringify(rail))
-   for(const at of ['hangar','flight','maneuvers','maneuvers/steep','maneuvers/pattern','oral','oral/spin','saved','numbers','references','resources','app']){
+   for(const at of ['hangar','flight','maneuvers','maneuvers/steep','maneuvers/pattern','maneuvers/stage-2','crosscountry/plan','crosscountry/fly','crosscountry/lost','crosscountry/divert','oral','oral/spin','saved','numbers','references','resources','app']){
     await go(at)
     assert.equal(await wide(),0,size+at+' is too wide')
+    // An id that stands twice sends a lab into the wrong box.
+    assert.deepEqual(await p.$$eval('[id]',all=>all.map(e=>e.id).filter((id,i,a)=>a.indexOf(id)!==i)),[],size+at+': id twice')
     const small=await p.$$eval('#home :is(a,button,select,summary)',all=>all.filter(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).visibility==='visible'&&!e.closest('p,#mvSteps,.pin')&&Math.min(r.width,r.height)<36}).map(e=>e.id||e.className||e.textContent))
     assert.deepEqual(small,[],size+at+': targets too small')
-    if(at.startsWith('maneuvers/')){
+    if(/^maneuvers\/(?!stage)/.test(at)){
      assert((await box('#mvBar')).bottom<=height,size+at+': Play is below the edge')
      assert((await box('#mvBox')).bottom-(await box('#mvBox')).y>=240,size+at+': drawing too low')
     }

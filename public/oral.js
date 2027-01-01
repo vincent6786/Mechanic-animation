@@ -21,7 +21,7 @@
 // Order of trust: the school's procedures, the flight manual and its supplements, the maintenance manual, FAA books.
 // Call the school only "the school". Never name an examiner or a student.
 {
-const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',FLIGHT='Flight manual Rev. 10',MAINT='Maintenance manual',LYCOMING='Lycoming 60297-36',HANDBOOK='FAA pilot handbook',AIM='FAA information manual (AIM)',FLYING='FAA airplane flying handbook',RULE='14 CFR'
+const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',FLIGHT='Flight manual Rev. 10',MAINT='Maintenance manual',LYCOMING='Lycoming 60297-36',HANDBOOK='FAA pilot handbook',AIM='FAA information manual (AIM)',FLYING='FAA airplane flying handbook',RULE='14 CFR',ACS='FAA test standards, private pilot (ACS-6C)'
 window.oral=[
 // ------------------------------------------------------------------ scenarios: engine
 {id:'engine-out-takeoff',kind:'scenario',about:'engine',often:true,title:'Engine failure after take-off',parts:[
@@ -392,6 +392,28 @@ window.oral=[
   ask:'Do you continue the flight?',
   points:['No. Land soon: the blood needs hours to recover','Tell ATC early, because your judgment may fail','The CO detector stays on after TEST/RESET: that confirms it','The aircraft must not fly before maintenance has found the leak'],
   from:[HANDBOOK,'p.17-12, for the danger of carbon monoxide']}]},
+{id:'night-in-the-hills',kind:'scenario',about:'aircraft',title:'A night in the hills',parts:[
+ {now:'A flight over lonely hills. The engine has failed, and you glide toward a clearing. There is time for one more thing.',
+  ask:'How do you make sure that somebody finds you?',
+  points:['Tell ATC your position while you are still high, or call on 121.5','Squawk 7700','Emergency transmitter, the ELT: switch ON','Somebody on the ground knows your route: a flight plan, or a person who waits for you'],
+  why:'An ELT in the position ARM starts by itself after a hard impact. Switched ON in the air, it sends even if the landing is soft.',
+  care:'First fly the aircraft, then talk.',
+  see:['aircraft/cutaway','Show the labels with the tag symbol, then select ELT behind the cabin.'],
+  from:['ELT supplement','p.9-S4-11, for the switch. AIM 6-2-1 to 6-2-6, for the rest']},
+ {now:'You are down. The aircraft lies on its back, and the canopy does not open.',
+  ask:'How do you get out?',
+  points:['Through the rear door','Release the front hinge of the rear door. A placard beside it shows how','Away from the aircraft if fuel runs out'],
+  why:'The canopy now carries the weight of the aircraft. The rear door can come off at its front hinge.',
+  see:['aircraft/exterior','Open the rear door with its ringed marker and look where the hinges sit.'],
+  from:[SCHOOL,'p.42']},
+ {now:'Everybody is well. It gets dark, and nobody has answered on the radio.',
+  ask:'What do you need now, and for how long?',
+  points:['Water, clothing and shelter','Plan for 48 to 72 hours','Hot country: more water and shade. Cold country: warm clothing and protection from the wind','Mountains: both, because the nights are cold','Over water: life vests, and a raft far from the coast','Something that shows where you are: light, mirror, telephone, a locator beacon'],
+  why:'Help can take days. The chances of uninjured survivors fall quickly after the third day.',
+  from:[ACS,'p.53 to 54. AIM 6-2-6, for the time']},
+ {ask:'How do you know that the ELT works?',
+  points:['The signs that the maker describes: read the ELT supplement','A radio on 121.5 MHz, if the battery still has power','It sends for at least 48 hours','Leave it on. Do not switch it off to save the battery'],
+  from:[AIM,'6-2-4']}]},
 {id:'position-light',kind:'scenario',about:'aircraft',often:true,title:'A position light does not work',parts:[
  {now:'Walk-around at 14:00 for a local flight. The left position light stays dark.',
   ask:'Can you go?',
@@ -479,6 +501,24 @@ window.oral=[
   points:['It connects both magnetos to ground, so they cannot make a spark','A magneto is live unless it is grounded','If the wire is broken, the key says OFF but the magneto still works','So treat every propeller as live. The check: ignition OFF for a moment before shutdown'],
   see:['ignition/switch','Turn the key through all positions and watch the *Ground contact*.'],
   from:[FLIGHT,'p.7-18']}]},
+{id:'start-spark',kind:'explain',about:'starting',title:'The spark during the start',parts:[
+ {ask:'Why does the magneto need help while the starter turns the engine?',
+  points:['The voltage of a magneto depends on its speed. During the start it turns very slowly, so the spark is weak','The normal spark comes 25° before the top of the stroke. At this speed that is too early: the piston can be pushed back, which is called kickback'],
+  see:['starting/boost','*Open the 5 A fuse* and compare the spark with and without the booster.'],
+  from:[HANDBOOK,'p.7-15 to 7-16, for the magneto. Maintenance manual, chapter 74-00, for the 25°']},
+ {ask:'How does this aircraft solve it?',
+  points:['The left magneto has a second contact that opens later, the retard breaker','The SlickSTART box takes power from the starter and sends strong pulses to the coil','It also connects the retard breaker, so the spark comes near the top of the stroke','The box has a 5 A fuse. It works only while the starter turns'],
+  see:['starting/boost','Follow the orange lead to the box and the violet lead to the left magneto.'],
+  from:[MAINT,'chapter 74-00']},
+ {ask:'The box is dead. What do you notice on the ground, and what in flight?',
+  points:['The starter turns the engine as always, but the spark is weak and comes too early. The engine may not start, or it may kick back','Keep the starter limits: 10 seconds, then 20 seconds of pause. Then call maintenance','In flight nothing changes: the box has no power then, and both magnetos turn fast enough'],
+  care:'A weak spark is one cause of several. Fuel, mixture and battery come first.',
+  from:['SlickSTART manual L-1492E','p.3-1. School procedures p.78, for the limits']},
+ {now:'In the magneto check the RPM falls by about 500 on L.',
+  ask:'What can the booster have to do with it?',
+  points:['A relay in the box connects the late contact of the left magneto for the start','If it sticks, the left magneto still fires near the top of the stroke, far too late for a running engine','More than 175 RPM: do not fly, and report it'],
+  see:['ignition/switch','Turn the key to *L* and compare the RPM with the limit.'],
+  from:['SlickSTART manual L-1492E','p.5-1']}]},
 {id:'wrong-switch',kind:'explain',about:'electrical',title:'The wrong switch',parts:[
  {ask:'In cruise you switch the master OFF by mistake. What stops, and what does not?',
   points:['Both displays, the radios, the lights, the electric pump and the flaps stop','The engine runs on: magnetos and engine-driven pump need no electricity','Standby airspeed, altimeter and compass still work. The standby horizon runs on its own battery with HORIZON EMERGENCY ON','Battery and alternator ON again, then check the ammeter'],
@@ -603,6 +643,27 @@ window.oral=[
   points:['COM 1, NAV 1 and GPS 1: they are part of GIA 1 on the essential bus','The transponder too. After an alternator failure you pull its breaker to save the battery','Lost with GIA 2: COM 2, NAV 2 and GPS 2','The audio panel has no power either. COM 1 goes straight to the headset of the pilot'],
   see:['electrical/loads','Choose *ESS only* and find GIA 1 and GIA 2.'],
   from:[SCHOOL,'p.28 to 29 and 37']}]},
+{id:'emergency-equipment',kind:'explain',about:'aircraft',title:'Emergency equipment and the passenger briefing',parts:[
+ {ask:'Brief me as your passenger. Which six points do you go through?',
+  points:['S: seat belts and shoulder harness, seat locked','A: air vents, and say it if you feel unwell','F: fire extinguisher, where it is and how it works','E: exits, how they open, where we go, and where the survival kit is','T: traffic that you see, and no talking during taxi, take-off and landing','Y: your questions'],
+  why:'The first letters make the word SAFETY. The passenger must be able to help, and to get out without you.',
+  see:['aircraft/exterior','Open the canopy and the rear door with their ringed markers. Then explain both as if I had never seen them.'],
+  from:[HANDBOOK,'p.2-25']},
+ {ask:'The fire extinguisher: how do you use it, and what are its limits?',
+  points:['Pin out, aim at the base of the fire, squeeze','Know where it is before you need it. In the school’s aircraft it is behind the right seat: check it on the walk-around','It is small and empty after a few seconds','First the switches and the heat: stop what feeds the fire','Open the vents after you have used it, not before','Turn toward a landing place at once, while you fight the fire. Land even if it looks dead: it can come back'],
+  care:'Ask your instructor for the type of extinguisher and read its label: pressure, date and what it may be used on.',
+  from:[FLYING,'p.18-10, for the order. The rest is general training knowledge']},
+ {ask:'What do you know about the ELT?',
+  points:['A transmitter with its own battery that helps rescuers to find the aircraft','ARM in flight: a hard impact switches it on','406 MHz goes to satellites and names the aircraft. 121.5 MHz leads the searchers over the last distance','Inspection every 12 calendar months','New or charged battery after one hour of use in total, or when half of its useful life is over'],
+  see:['aircraft/cutaway','Show the labels with the tag symbol, then select ELT behind the cabin.'],
+  from:[RULE,'91.207, and AIM 6-2-4']},
+ {ask:'How and when may you test it?',
+  points:['As the maker of the unit says','An analog unit on 121.5 MHz: in the first 5 minutes of an hour, three sweeps at most','Never in the air','After a hard landing, listen on 121.5: it may have started'],
+  why:'A false alarm starts a search and covers a real signal.',
+  from:[AIM,'6-2-4. The school’s procedures, p.97, for listening after the flight']},
+ {ask:'Which gear do you take for a flight over mountains, desert or water?',
+  points:['Choose it for the place, the season and the people on board','Water, clothing and shelter for 48 to 72 hours','Cold and mountains: warm layers, a blanket, something to make fire','Heat: more water, shade, cover for the head','Water: life vests within reach, before you leave gliding distance of the shore','Pack it where you can reach it, and tell your passengers where it is'],
+  from:[ACS,'p.53 to 54, for the time. The lists are general training knowledge']}]},
 {id:'altimeter',kind:'explain',about:'pitot',title:'The standby altimeter',parts:[
  {ask:'How does it work without any power?',
   points:['Sealed metal capsules sit in a closed case','The static line brings the outside pressure into the case','As you climb, the pressure falls and the capsules expand','Levers and gears turn this small movement into the pointer'],

@@ -33,6 +33,11 @@
 //           without it: the lowest height
 //   wind    {from: degrees, kt: at the start, max}. The reader changes the speed.
 //
+// `stages` at the end: what the school's stage checks contain, in the school's order, with the FAA task behind each line.
+//   items   short name: [name, FAA code, address on this site, …]. Without an address the page says "With your instructor"
+//   list    the three checks: goal, done (when it is reached), parts [[heading, 'short names']], ground (topics of the oral part)
+//   rest    FAA tasks that no stage check asks for
+//
 // Order of trust: the school's procedures, the school's training manual, the flight manual. Call the school only "the school".
 {
 const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',ACS='FAA test standards, private pilot (ACS-6C)',FLYING='FAA airplane flying handbook',INSTRUMENT='FAA instrument flying handbook'
@@ -396,18 +401,78 @@ window.maneuvers=[
  see:[['g1000/primary','Attitude, speed and trend on the PFD'],['aero/load','Bank and load: why wings level comes before pulling'],['g1000/dials','The same with the standby instruments']],from:[INSTRUMENT,'p.7-26 to 7-28']}
 ]
 
-// The other tasks of the private pilot check that are flown or asked in the air, and where this site has something on them.
-// Tasks of a maneuver above come from its `check`. [code, name, page, address, words of the link]
-window.airTasks=[
- ['III.A','Communications and light signals','p.16','oral/no-radio','Questions: nobody answers on the radio'],
- ['VI.A','Pilotage and dead reckoning','p.38 to 39'],
- ['VI.B','Navigation systems and radar services','p.39','lab/nav/vor','Instrument & Navigation Lab'],
- ['VI.C','Diversion','p.39 to 40'],
- ['VI.D','Lost procedures','p.40 to 41'],
- ['VII.D','Spin awareness','p.45','oral/spin','Questions: a stall turns into a spin'],
- ['VIII.F','Radio communications and navigation by instruments','p.50','lab/nav/hsi','Instrument & Navigation Lab'],
- ['IX.C','Systems and equipment malfunctions','p.52 to 53','oral','Oral exam practice: scenarios'],
- ['IX.D','Emergency equipment and survival gear','p.53 to 54']
-]
-window.airTasksFrom=ACS
+// The checks of the school: what each of them contains, in the order of the school's training program. The page shows them first.
+// items   [name in the school's list, tasks of the FAA test standards, addresses on this site]
+// stages  parts: [heading, keys of items], done: what you must reach, ground: what is asked on the ground
+//         The heading EASY marks items that are flown, but that nobody fails on.
+const items={
+ preflight:['Preflight inspection','II.A','flight/walk'],
+ cockpit:['Cockpit management','II.B','flight/before'],
+ start:['Engine start','II.C','flight/start'],
+ radio:['Radio communication','III.A','oral/no-radio'],
+ taxi:['Taxi','II.D','flight/taxi'],
+ incursion:['Staying clear of active runways','II.D'],
+ signs:['Airport signs, markings and lights','II.D'],
+ runup:['Before take-off check','II.F','flight/runup'],
+ takeoff:['Normal and crosswind take-off','IV.A','maneuvers/pattern'],
+ 'takeoff-short':['Short-field take-off','IV.E','maneuvers/short-takeoff'],
+ 'takeoff-soft':['Soft-field take-off','IV.C','maneuvers/soft-takeoff'],
+ pilotage:['Pilotage','VI.A','crosscountry/fly'],
+ reckoning:['Dead reckoning','VI.A','crosscountry/plan'],
+ navigation:['Navigation','VI.B','lab/nav/gps'],
+ radar:['Radar services','VI.B','crosscountry/lost'],
+ lost:['Lost procedures','VI.D','crosscountry/lost'],
+ diversion:['Diversion','VI.C','crosscountry/divert'],
+ level:['Straight and level flight','VIII.A','maneuvers/instruments'],
+ descents:['Descents at constant airspeed','VIII.C','maneuvers/instruments'],
+ headings:['Turns to headings','VIII.D','maneuvers/instruments'],
+ rate:['Standard rate turn','VIII.D','maneuvers/instruments'],
+ tracking:['Tracking a VOR or GPS course','VIII.F','lab/nav/track','lab/nav/vor'],
+ attitudes:['Recovery from unusual attitudes','VIII.E','maneuvers/unusual-attitudes'],
+ 'by-radio':['Radio, navigation systems and radar services','VIII.F','lab/nav/hsi'],
+ steep:['Steep turns','V.A','maneuvers/steep'],
+ slow:['Slow flight','VII.A','maneuvers/slow'],
+ 'power-off':['Power-off stalls','VII.B','maneuvers/power-off'],
+ 'power-on':['Power-on stalls','VII.C','maneuvers/power-on'],
+ spin:['Spin awareness','VII.D','oral/spin'],
+ down:['Emergency descent','IX.A','maneuvers/emergency-descent'],
+ forced:['Emergency approach and landing','IX.B','maneuvers/emergency'],
+ failures:['Systems and equipment malfunctions','IX.C','oral'],
+ 's-turns':['S-turns','V.B','maneuvers/s-turns'],
+ around:['Turns around a point','V.B','maneuvers/around'],
+ pattern:['Traffic pattern','III.B','maneuvers/pattern'],
+ 'go-around':['Go-around','IV.N','maneuvers/go-around'],
+ landing:['Normal and crosswind landing','IV.B','maneuvers/pattern','maneuvers/slip'],
+ slips:['Slips to landing','IV.M','maneuvers/slip'],
+ 'landing-short':['Short-field landing','IV.F','maneuvers/short-landing'],
+ 'landing-soft':['Soft-field landing','IV.D','maneuvers/soft-landing'],
+ stop:['Stop and go, if the check pilot asks for it',''],
+ after:['After landing, parking and securing','XII.A','flight/landing'],
+ climbs:['Climbs at constant airspeed by instruments','VIII.B','maneuvers/instruments'],
+ rectangle:['Rectangular course','V.B','maneuvers/rectangle'],
+ equipment:['Emergency equipment and survival gear','IX.D','oral/emergency-equipment','oral/night-in-the-hills']
+}
+const EASY='Flown as well, but nobody fails on them'
+const ground='preflight cockpit start radio taxi incursion signs runup'
+window.stages={from:'School training program, core phase, Rev. 3',EASY,items,
+ list:[
+  {id:'stage-1',name:'Stage 1 check',page:'p.56',time:'1.5 hours',
+   goal:'Fly the aircraft safely without help from the instructor.',
+   done:['You need no help from the check pilot','Every maneuver is safe','Every landing is safe'],
+   parts:[['Before the flight',ground],['In the air','takeoff slow power-off forced down failures'],['Pattern and landing','pattern go-around landing after']],
+   ground:'Weather, performance, mass and balance, certificates and documents, airspace D, E and G with the VFR minimums, airworthiness for a day VFR flight, aircraft systems, collision, windshear and wake turbulence, working as a crew, threats and errors'},
+  {id:'stage-2',name:'Stage 2 check',page:'p.82 to 83',time:'1.7 hours, 0.3 of them by instruments',
+   goal:'Plan and navigate a flight, and go to another airport when the check pilot changes the situation.',
+   done:['Lost: you find your position promptly','Diversion: you identify the airport and enter its pattern without help','The normal landing stays within the FAA limits'],
+   parts:[['Before the flight',ground],['Finding the way','takeoff pilotage reckoning navigation'],['By instruments','level headings rate tracking attitudes'],['A change of plan','radar lost diversion'],['Pattern and landing','pattern go-around landing after'],[EASY,'takeoff-short takeoff-soft landing-short landing-soft slips']],
+   ground:'Cross-country planning and navigation log, diversion, radar services, opening and closing a flight plan, documents, inoperative equipment, weather, performance, mass and balance, VFR minimums, engine and propeller'},
+  {id:'stage-3',name:'Stage 3 check',page:'p.105 to 106',time:'2.0 hours, 0.3 of them by instruments',
+   goal:'Show every task that the FAA practical test asks for.',
+   done:['All tasks stay within the FAA limits'],
+   parts:[['Before the flight','preflight cockpit start radio taxi signs incursion runup'],['Take-off','takeoff takeoff-soft takeoff-short'],['Finding the way','pilotage reckoning navigation radar diversion lost'],['By instruments','descents headings attitudes by-radio'],['Air work','steep slow power-off power-on spin down forced failures'],['Ground reference','s-turns around'],['Pattern and landing','pattern go-around slips landing landing-short landing-soft stop after']],
+   ground:'The topics of the first two checks. In addition: day and night VFR equipment, airworthiness directives and records, all airspace classes, aeromedical factors, spin entry and recovery'}
+ ],
+ // In the FAA standards for the private pilot, but in none of the three lists above.
+ rest:'climbs rectangle equipment'}
+window.acsDoc=ACS
 }

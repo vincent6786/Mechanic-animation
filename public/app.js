@@ -44,7 +44,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.datase
 const systems=[
  ['engine','Engine','Engine','IO-360-M1A: inside, in the aircraft, starting and combustion','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway crankcase connecting rod pushrod rocker tappet valve stroke compression power exhaust firing order alternator'],
  ['compartment','Engine Compartment','Engine','Remove the cowling and trace connected systems','Engine-Compartment','bay.webp','firewall powerplant engine bay shutdown starter alternator mount cowling windmilling cooler exhaust stage check'],
- ['starting','Engine Starting','Engine','Cold, warm and flooded starts','Starting','starter.webp','hot starter no spark crank priming mixture magneto key'],
+ ['starting','Engine Starting','Engine','Cold, warm and flooded starts, and the spark booster','Starting','starter.webp','slickstart slick start booster retard breaker kickback weak spark hot starter no spark crank priming mixture magneto key'],
  ['induction','Induction & Alternate Air','Engine','Air filter, alternate air and throttle','Induction','','intake bypass alternate air venturi throttle butterfly filter ice'],
  ['fuel','Fuel & Injection','Engine','Tanks, selector, pumps and injection','Fuel','','pump mechanical electric fuel flow gascolator drain electric pump boost bypass diaphragm divider nozzle mixture idle water sump selector off'],
  ['ignition','Dual Magnetos','Engine','Magneto internals, P-leads and mag check','Ignition','','spark plugs ignition breaker points capacitor coil rotor distributor key switch grounding p-lead rpm drop retard'],
@@ -72,7 +72,7 @@ const systems=[
 const views={
  compartment:{bay:'Installation',cowl:'Cowling',core:'Cylinders',fuel:'Fuel & air',ignition:'Ignition',oil:'Oil',cooling:'Cooling',exhaust:'Exhaust',drive:'Drive'},
  engine:{assembled:'Assembled',cutaway:'Cutaway',mechanism:'Mechanism'},
- starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
+ starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',boost:'Spark booster',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
  induction:{system:'Intake',valve:'Alternate air',servo:'Throttle',engine:'Engine',port:'Cylinder'},
  fuel:{aircraft:'Tanks',supply:'Pumps',servo:'Servo',lines:'Divider',port:'Intake'},
  ignition:{engine:'Engine',mag:'Magneto',switch:'P-leads',bore:'Combustion'},
@@ -116,7 +116,7 @@ const related={
  starting:{fuel:'Priming uses the fuel system',electrical:'Power for the starter'},
  induction:{fuel:'The servo measures this air',engine:'Where the air burns'},
  fuel:{induction:'Airflow sets the fuel flow',starting:'Priming and flooded starts',electrical:'Power for the electric pump'},
- ignition:{starting:'Magnetos during the start','drive/fire':'Detonation and preignition'},
+ ignition:{'starting/boost':'The booster for the spark during the start','drive/fire':'Detonation and preignition'},
  oil:{propeller:'Engine oil moves the blades',cooling:'Air for the oil cooler'},
  cooling:{oil:'The oil cooler',cabin:'Heat from the muffler',compartment:'The same parts on the engine'},
  drive:{ignition:'Where the spark comes from',electrical:'Power for the starter'},
@@ -409,7 +409,7 @@ function library(){
  $('filters').innerHTML=categories.map((name,i)=>'<button data-filter="'+i+'" aria-pressed="'+(category===i)+'">'+name+'</button>').join('')
  const matches=entries.filter(s=>(page!=='saved'||saved.has(s.id))&&(!category||s.category===categories[category])&&hasAll(textOf(s),list))
  // The search finds maneuvers as well.
- const flights=page==='hangar'&&term&&!category?maneuvers.filter(m=>hasAll([m.name,m.group,m.lead,'acs',...m.check.tasks.flat()].join(' ').toLowerCase(),list)):[]
+ const flights=page==='hangar'&&term&&!category?maneuvers.filter(m=>hasAll([m.name,m.group,m.lead,'acs',...m.check.tasks.flat(),...stagesOf('maneuvers/'+m.id).map(([s])=>s.name)].join(' ').toLowerCase(),list)):[]
  $('count').textContent=matches.length+flights.length
  const told=matches.length+(matches.length===1?' system':' systems')+(flights.length?', '+flights.length+(flights.length===1?' maneuver':' maneuvers'):'')
  if($('told').textContent!==told)$('told').textContent=told
@@ -437,7 +437,7 @@ $('list').onclick=()=>layout('list')
 // Shows the open page again, for example after a change of the search field.
 const refresh=()=>page==='numbers'?allNumbers():page==='references'?referencePage():page==='oral'?oralPage():library()
 $('search').oninput=()=>{
- if(['flight','maneuvers','resources','app'].includes(page)){category=0;location.hash='hangar'}
+ if(['flight','crosscountry','maneuvers','resources','app'].includes(page)){category=0;location.hash='hangar'}
  else if(page==='oral'&&$('oralHome').hidden)location.hash='oral'
  else {refresh();window.scrollTo(0,0)}
 }
@@ -628,7 +628,7 @@ function legPanel(){
  signs()
  box.setAttribute('aria-label',leg?.q?'Oral question':'Step of the flight')
  const to=leg?.q?'oral':leg?'flight':returnPage
- $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',maneuvers:'flight',references:'clip',oral:'oral',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
+ $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',maneuvers:'flight',crosscountry:'flight',references:'clip',oral:'oral',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
  $('return').title=leg?.q?'Back to the question':leg?'Back to all steps':to==='hangar'?'Back to the library':'Back to the page '+to[0].toUpperCase()+to.slice(1)
  $('return').setAttribute('aria-label',$('return').title)
  document.title=(leg?.q?leg.q.title+' · ':leg?leg.p.name+' '+leg.n+' · ':'')+current.name+' · DA40 Systems Lab'
@@ -1245,12 +1245,12 @@ const RATES=[1,2,4,8],errorsTitle='Common errors'
 function mvText(){
  const {m}=mv
  $('mvSteps').innerHTML=m.steps.map(([title,text,call],i)=>'<li><button data-step="'+i+'"><i>'+(i+1)+'</i><strong>'+title+'</strong></button><p>'+cover(text,'step '+(i+1))+(call?' <q>'+(covered?cover(call,'the words'):call.replace(/[“”]/g,'').replace(/\. (?=\S)/g,'.</q> <q>'))+'</q>':'')+'</p></li>').join('')
- const c=m.check,source=[window.airTasksFrom,c.page]
- $('mvCheck').innerHTML='<section class="facts"><h3>In the check</h3><p class="codes">'+c.tasks.map(([code,name])=>'<b>'+code+'</b><span>'+name+'</span>').join('')+'</p><div><div><h4>What the examiner looks for</h4><ul>'+c.looks.map(l=>'<li>'+l+'</li>').join('')+'</ul></div><div><h4>Limits</h4><dl>'
-  +c.limits.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+cover(value,name)+'</dd></div>').join('')+'</dl></div></div>'+(c.note?'<p class="note">'+c.note+'</p>':'')+'<p class="source">'+cite(source,checkTitle(c),checkText(c))+'</p></section>'
+ $('mvCheck').innerHTML=checkCard(m.check,stagesOf('maneuvers/'+m.id))
  $('mvFacts').innerHTML=m.facts.map((b,i)=>block('limits',b,mv.raw.facts[i])).join('')+'<section class="facts fails"><h4>Common errors</h4><ul>'+m.errors.map(e=>'<li>'+e+'</li>').join('')+'</ul><p class="source">'+cite(m.errorsFrom??'General training knowledge',errorsTitle,factText(mv.raw.errors))+'. Ask your instructor which ones they see most.</p></section>'
  mv.step=-1
 }
+const checkCard=(c,flown)=>'<section class="facts"><h3>In the check</h3><p class="flown">'+(flown.length?'The school asks for it in: '+flown.map(([s,easy])=>'<a class="link" href="#maneuvers/'+s.id+'">'+s.name+'</a>'+(easy?' (nobody fails on it there)':'')).join(', '):'In none of the school’s three check lists. The FAA standards contain it')+'</p><p class="codes">'+c.tasks.map(([code,name])=>'<b>'+code+'</b><span>'+name+'</span>').join('')+'</p><div><div><h4>What the examiner looks for</h4><ul>'+c.looks.map(l=>'<li>'+l+'</li>').join('')+'</ul></div><div><h4>Limits</h4><dl>'
+  +c.limits.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+cover(value,name)+'</dd></div>').join('')+'</dl></div></div>'+(c.note?'<p class="note">'+c.note+'</p>':'')+'<p class="source">'+cite([window.acsDoc,c.page],checkTitle(c),checkText(c))+'</p></section>'
 function openManeuver(raw,focus){
  const at=maneuvers.indexOf(raw),next=maneuvers[(at+1)%maneuvers.length],same=mv?.raw===raw
  if(!same){
@@ -1271,7 +1271,7 @@ function openManeuver(raw,focus){
   +(m.wind?'<label class="wind">Wind <output id="mvKnots">'+mv.wind+' kt</output><input type="range" id="mvWind" min="0" max="'+m.wind.max+'" step="1" value="'+mv.wind+'"></label>':'')
   +'<button class="btn quiz" id="mvQuiz" aria-pressed="'+covered+'">'+icon('help')+'Test yourself</button></div>'+(m.wind?.note?'<p class="note" id="mvNote">'+m.wind.note+'</p>':'')+'<ol id="mvSteps"></ol><p class="source">'+cite(m.from,mv.raw.name,mv.raw.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '))+'</p></div></div>'
   +'<p class="hint">Select a step to fly only that step. The path and the values between the target numbers are an example for study, not performance data.'+(m.mass?'':' Speeds for 2,646 lb.')+'</p>'
-  +'<div id="mvCheck"></div><div class="blocks" id="mvFacts"></div>'
+  +'<div id="mvCheck" class="inCheck"></div><div class="blocks" id="mvFacts"></div>'
   +'<h3 class="sub">See why in the labs</h3><div class="asks">'+m.see.map(([at,why])=>{const s=byId(pageOf(at));return '<a href="#lab/'+at+'" style="--c:'+(map.find(x=>x.labs.includes(whole(s).id))?.color??'#67d5ff')+'"><i>'+icon(map.find(x=>x.labs.includes(whole(s).id))?.id??'cube')+'</i><strong>'+nameOf(at)+' · '+viewName(s,at.split('/')[1])+'</strong><span>'+why+'</span></a>'}).join('')+'</div>'
   +'<a class="btn" id="mvOn" href="#maneuvers/'+next.id+'">Next: '+next.name+icon('arrow')+'</a>'
  mvText()
@@ -1349,19 +1349,55 @@ function thumb(m){
 const checkTitle=c=>c.tasks.map(([code])=>code).join(', ')+' in the check'
 const checkText=c=>'Looks for: '+c.looks.join('; ')+'. Limits: '+factText(c.limits)
 const taskCodes=m=>m.check.tasks.map(([code])=>'<b>'+code+'</b>').join('')
-const paths=list=>'<div class="paths">'+list.map(m=>'<a href="#maneuvers/'+m.id+'">'+thumb(m)+'<strong>'+m.name+'</strong><span>'+m.lead+'</span><small class="codes" title="Task of the FAA test standards">'+taskCodes(m)+'</small></a>').join('')+'</div>'
-// Every task of the private pilot check that is flown or asked in the air, and where the site has it.
-function taskTable(){
- const rows=new Map
- for(const m of maneuvers)for(const [code,name] of m.check.tasks)(rows.get(code)??rows.set(code,{name,links:[]}).get(code)).links.push(['maneuvers/'+m.id,m.name])
- for(const [code,name,,at,words] of window.airTasks??[])rows.set(code,{name,links:at?[[at,words]]:[]})
- const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'],place=c=>roman.indexOf(c.split('.')[0])*100+c.charCodeAt(c.length-1)
- return '<ul class="tasklist">'+[...rows].sort((a,b)=>place(a[0])-place(b[0])).map(([code,r])=>'<li'+(r.links.length?'':' class="open"')+'><b>'+code+'</b><span>'+r.name+'</span><span>'+(r.links.map(([at,words])=>'<a class="link" href="#'+at+'">'+words+'</a>').join('')||'Not on this site. Practise it with your instructor')+'</span></li>').join('')+'</ul>'
+const paths=list=>'<div class="paths">'+list.map(m=>'<a href="#maneuvers/'+m.id+'">'+thumb(m)+'<strong>'+m.name+'</strong><span>'+m.lead+'</span><small class="codes">'+stagesOf('maneuvers/'+m.id).map(([s])=>'<i title="In the '+s.name+' of the school">'+s.name.replace(/ check$/,'')+'</i>').join('')+taskCodes(m)+'</small></a>').join('')+'</div>'
+// What the school's checks contain, in the school's order. The FAA task stands behind each item.
+const stages=window.stages,stageList=stages?.list??[],stageOf=id=>stageList.find(s=>s.id===id)
+const keysOf=s=>s.parts.flatMap(([,keys])=>keys.split(' '))
+// The checks that contain a page of this site, for example maneuvers/slow: [check, true if nobody fails on it there].
+const stagesOf=at=>stageList.flatMap(s=>{
+ const inside=s.parts.filter(([,keys])=>keys.split(' ').some(k=>stages.items[k].includes(at)))
+ return inside.length?[[s,inside.every(([name])=>name===stages.EASY)]]:[]
+})
+// Name of a page of this site for a link: a phase of the flight, a maneuver, a question, a lab view or a step of the cross-country exercise.
+function placeName(at){
+ const [kind,id,view]=at.split('/')
+ if(kind==='flight')return 'Flight: '+trip.find(p=>p.id===id).name
+ if(kind==='maneuvers')return maneuvers.find(m=>m.id===id).name
+ if(kind==='oral')return id?'Question: '+askOf(id).title:'Oral practice: scenarios'
+ if(kind==='crosscountry')return 'Map exercise: '+window.crossCountry.steps[id]
+ return byId(id).name+': '+viewName(byId(id),view)
 }
+const stageItem=k=>{
+ const [name,code,...at]=stages.items[k]
+ return '<li'+(at.length?'':' class="open"')+'><span>'+name+'</span>'+(code?'<b title="Task of the FAA test standards">'+code+'</b>':'<b class="none"></b>')+'<span>'+(at.map(a=>'<a class="link" href="#'+a+'">'+placeName(a)+'</a>').join('')||'With your instructor')+'</span></li>'
+}
+let stage=stageOf(read('stage',''))??stageList[0]
+function showStage(s){
+ if(s)store('stage',(stage=s).id)
+ $('mvStages').innerHTML='<h3 class="group">What the school’s checks contain<span>In the school’s order, with the FAA task behind it</span></h3>'
+  +'<div class="switch" role="navigation" aria-label="Checks of the school">'+stageList.map(s=>'<a href="#maneuvers/'+s.id+'"'+(s===stage?' aria-current="true"':'')+'>'+s.name+'</a>').join('')+'</div>'
+  +'<section id="checkTasks"><div class="aim"><p><strong>'+stage.goal+'</strong> <span>'+stage.time+'.</span></p><h4>You have reached it when</h4><ul>'+stage.done.map(d=>'<li>'+d+'</li>').join('')+'</ul></div><div class="columns">'
+  +stage.parts.map(([name,keys])=>'<div'+(name===stages.EASY?' class="easy"':'')+'><h4>'+name+'</h4><ul class="tasklist">'+keys.split(' ').map(stageItem).join('')+'</ul></div>').join('')
+  +'</div><p class="ground"><strong>Asked on the ground:</strong> '+stage.ground+'. <a class="link" href="#oral">Oral exam practice</a></p>'
+  +'<p class="source">'+cite([stages.from,stage.page],stage.name,stageText(stage))+'</p></section>'
+}
+const stageText=s=>s.goal+' '+s.done.join('; ')+'. '+s.parts.map(([name,keys])=>name+': '+keys.split(' ').map(k=>stages.items[k][0]).join(', ')).join('. ')+'. On the ground: '+s.ground+'.'
 function maneuverPage(){
  if($('mvAll').firstChild)return
  $('mvAll').innerHTML=[...new Set(maneuvers.map(m=>m.group))].map(g=>'<h3 class="group">'+g+'</h3>'+paths(maneuvers.filter(m=>m.group===g))).join('')
-  +'<h3 class="group" id="mvTasks">Tasks of the private pilot check<span>What the FAA test standards ask of you in the air</span></h3>'+taskTable()+'<p class="source">'+cite([window.airTasksFrom,'p.15 to 53'])+'</p><p class="hint">For a single-engine landplane. The check for the commercial license has its own tasks and limits.</p>'
+  +'<h3 class="group" id="mvRest">Only in the FAA standards<span>In none of the three lists of the school. The FAA examiner can ask for them</span></h3><ul class="tasklist">'+stages.rest.split(' ').map(stageItem).join('')+'</ul><p class="source">'+cite([window.acsDoc,'p.11 to 64'])+'</p><p class="hint">FAA standards for the private pilot, single-engine landplane. The check for the commercial license has its own tasks and limits.</p>'
+}
+
+// ------------------------------------------------------------------ cross-country
+// crosscountry.js holds the chart and the four exercises. This part draws the page around them.
+const crossing=window.crossCountry,uncovered=f=>{const c=covered;covered=false;const x=f();covered=c;return x}
+function crossPage(step){
+ $('xcSteps').innerHTML=Object.entries(crossing.steps).map(([id,name])=>'<a href="#crosscountry/'+id+'"'+(id===step?' aria-current="true"':'')+'>'+name+'</a>').join('')
+ crossing.open(step)
+ uncovered(()=>{
+  $('xcCheck').innerHTML=checkCard(crossing.check[step],stagesOf('crosscountry/'+step))
+  $('xcFacts').innerHTML=crossing.facts[step].map(b=>block('limits',b)).join('')
+ })
 }
 
 // ------------------------------------------------------------------ references
@@ -1389,10 +1425,16 @@ const sources=(()=>{
  for(const q of asks)q.parts.forEach(p=>add(p.from,p.ask,stepsText(p.points),'oral/'+q.id,'Oral, '+q.title))
  for(const m of maneuvers){
   add(m.from,m.name,m.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '),'maneuvers/'+m.id,'Maneuvers')
-  add([window.airTasksFrom,m.check.page],checkTitle(m.check),checkText(m.check),'maneuvers/'+m.id,'Maneuvers, '+m.name)
+  add([window.acsDoc,m.check.page],checkTitle(m.check),checkText(m.check),'maneuvers/'+m.id,'Maneuvers, '+m.name)
   for(const b of m.facts)add(b[1],b[0],factText(b[2]),'maneuvers/'+m.id,'Maneuvers, '+m.name)
   add(m.errorsFrom,errorsTitle,factText(m.errors),'maneuvers/'+m.id,'Maneuvers, '+m.name)
  }
+ for(const [id,name] of Object.entries(crossing?.steps??{})){
+  const c=crossing.check[id],where='Cross-country, '+name
+  add([window.acsDoc,c.page],checkTitle(c),checkText(c),'crosscountry/'+id,where)
+  for(const b of crossing.facts[id])add(b[1],b[0],factText(b[2]),'crosscountry/'+id,where)
+ }
+ for(const s of stageList)add([stages.from,s.page],s.name,stageText(s),'maneuvers/'+s.id,'Maneuvers')
  for(const [doc,page,lab,text] of book.labs){
   const flown=lab==='integrated'
   if(flown||byId(lab))add([doc,page],flown?'Integrated aircraft simulator':nameOf(lab),text,flown?'integrated.html':'lab/'+lab,'Open the lab')
@@ -1595,12 +1637,13 @@ function route(){
  const s=hash.startsWith('lab/')&&byId(path)
  if(s){show(s,validTopic(s,topic)?topic:'');return}
  const numbers=window.sheets&&hash.match(/^numbers(?:\/(\w+))?$/)
- const way=maneuvers.length&&hash.match(/^maneuvers(?:\/([a-z-]+))?$/),one=way&&maneuvers.find(m=>m.id===way[1])
- const dest=flight?'flight':way?'maneuvers':oral?'oral':numbers?'numbers':['references','saved','resources','app'].includes(hash)?hash:'hangar'
+ const way=maneuvers.length&&hash.match(/^maneuvers(?:\/([a-z0-9-]+))?$/),one=way&&maneuvers.find(m=>m.id===way[1])
+ const trek=crossing&&hash.match(/^crosscountry(?:\/([a-z]+))?$/)
+ const dest=flight?'flight':trek?'crosscountry':way?'maneuvers':oral?'oral':numbers?'numbers':['references','saved','resources','app'].includes(hash)?hash:'hangar'
  const left=current,restore=left&&dest===returnPage,stay=!left&&page===dest
  if(!restore){
   category=0
-  if(!(['flight','maneuvers','resources','app'].includes(page)&&dest==='hangar'||page==='oral'&&dest==='oral'))$('search').value=''
+  if(!(['flight','crosscountry','maneuvers','resources','app'].includes(page)&&dest==='hangar'||page==='oral'&&dest==='oral'))$('search').value=''
   part=numberParts.some(([id])=>id===numbers?.[1])?numbers[1]:'all'
  }
  if(document.fullscreenElement===$('viewer'))document.exitFullscreen().catch(()=>{})
@@ -1610,14 +1653,15 @@ function route(){
  $('stage').replaceChildren()
  $('viewer').hidden=true
  $('home').hidden=false
- $('catalog').hidden=['flight','maneuvers','oral','numbers','references','resources','app'].includes(page)
- for(const id of ['flight','maneuvers','oral','numbers','references','resources'])$(id).hidden=page!==id
+ $('catalog').hidden=['flight','crosscountry','maneuvers','oral','numbers','references','resources','app'].includes(page)
+ for(const id of ['flight','crosscountry','maneuvers','oral','numbers','references','resources'])$(id).hidden=page!==id
  $('phone').hidden=page!=='app'
  $('asApp').hidden=page!=='hangar'||installed||!!read('noHint',0)
+ if(page!=='crosscountry')crossing?.close()
  document.title=page[0].toUpperCase()+page.slice(1)+' · DA40 Systems Lab'
  hint()
  document.querySelectorAll('[data-page]').forEach(a=>{
-  if(a.dataset.page===({maneuvers:'flight',references:'numbers'}[page]??page))a.setAttribute('aria-current','page')
+  if(a.dataset.page===({maneuvers:'flight',crosscountry:'flight',references:'numbers'}[page]??page))a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
  })
  library()
@@ -1634,6 +1678,16 @@ function route(){
   if(left||stay)(step||phase?.querySelector('h3')||$('flightTitle')).focus({preventScroll:true})
   return
  }
+ if(page==='crosscountry'){
+  const step=Object.hasOwn(crossing.steps,trek[1])?trek[1]:'plan',y=scrollY
+  crossPage(step)
+  document.title=crossing.steps[step]+' · Cross-country · DA40 Systems Lab'
+  // A link to one exercise shows the chart at once.
+  if(!stay&&trek[1]===step)$('xcSteps').scrollIntoView()
+  else window.scrollTo(0,stay?y:0)
+  if(left||stay)(stay?$('xcSteps').querySelector('[aria-current]'):$('xcTitle')).focus({preventScroll:true})
+  return
+ }
  if(page==='maneuvers'){
   const old=mv?.raw
   $('mvHome').hidden=!!one
@@ -1646,6 +1700,15 @@ function route(){
    cancelAnimationFrame(mvFrame)
    mv=null
    maneuverPage()
+   const check=stageOf(way[1]),y=scrollY
+   showStage(check)
+   // From one check to the next the page stays where it is.
+   if(check){
+    if(stay&&!old)window.scrollTo(0,y)
+    else $('mvStages').scrollIntoView()
+    if(left||stay)$('mvStages').querySelector('[aria-current]').focus({preventScroll:true})
+    return
+   }
    window.scrollTo(0,0)
    const card=old&&$('mvAll').querySelector('a[href="#maneuvers/'+old.id+'"]')
    if(card){card.scrollIntoView({block:'center'});card.focus({preventScroll:true})}
@@ -1773,7 +1836,7 @@ const BOX='da40',ROOM=120
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
 // Where the browser forbids storage, for example in a sandboxed frame, even the question raises an error.
 const canKeep=(()=>{try{return location.protocol.startsWith('http')&&!!navigator.serviceWorker&&!!window.caches}catch{return false}})()
-const shell=['index.html','app.js','site.css','numbers.js','oral.js','maneuvers.js','references.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
+const shell=['index.html','app.js','site.css','numbers.js','oral.js','maneuvers.js','crosscountry.js','references.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
  'images/map/aircraft.webp',...map.map(m=>'images/map/'+m.id+'.webp'),...new Set(systems.map(s=>'images/'+s.img)),
  ...['icon-180.png','icon-192.png','icon-512.png','code.svg'].map(f=>'images/app/'+f)]
 const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]])]
@@ -1887,13 +1950,13 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current||['flight','maneuvers','oral','numbers'].includes(page)?location.hash:['resources','app','references'].includes(page)?page:'hangar'
+ u.hash=current||['flight','crosscountry','maneuvers','oral','numbers'].includes(page)?location.hash:['resources','app','references'].includes(page)?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
  // A phone has a share menu of its own.
  if(navigator.share&&matchMedia('(pointer: coarse)').matches){navigator.share({title:document.title,url:u.href}).catch(()=>{});return}
  try{
   await navigator.clipboard.writeText(u.href)
-  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',maneuvers:mv?.m.name??'Maneuvers',oral:'Oral',resources:'Resources',numbers:'Numbers',references:'References',app:'App'}[page]??'Hangar')+' link copied')
+  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',maneuvers:mv?.m.name??'Maneuvers',crosscountry:'Map exercise',oral:'Oral',resources:'Resources',numbers:'Numbers',references:'References',app:'App'}[page]??'Hangar')+' link copied')
  }catch{
   $('manualLink').value=u.href
   $('linkDialog').showModal()

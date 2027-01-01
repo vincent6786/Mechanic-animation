@@ -434,7 +434,7 @@ part(
   0.92,
   '74-00',
   'ignition/switch',
-  'Two engine-driven magnetos supply separate spark circuits. Switching off airframe battery power alone does not ground the magnetos. Compare that with switching ignition off.',
+  'Two engine-driven magnetos supply separate spark circuits. Switching off airframe battery power alone does not ground the magnetos. Compare that with switching ignition off. During the start, the SlickSTART box on the left of the engine mount gives the left magneto a stronger spark.',
 )
 part(
   'alternator',

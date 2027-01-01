@@ -5,7 +5,7 @@ export const palette={air:0x52d5ff,fuel:0xffb555,oil:0xffae48,return:0x42e5bf,ho
 export const legends={
  core:{air:'Intake',high:'Compress',fuel:'Burn',cold:'Exhaust'},
  fuel:{air:'Air',fuel:'Fuel',hot:'Alternate air'},
- ignition:{live:'Left mag',high:'Right mag'},
+ ignition:{live:'Left mag',high:'Right mag',air:'Booster'},
  oil:{oil:'Supply',return:'Return'},
  cooling:{air:'Cooling air',hot:'Warm air'},
  exhaust:{hot:'Exhaust gas',air:'Heater air',cold:'Unburned'},
@@ -32,6 +32,7 @@ export function active(key,view,s,i,warm){
    if(key.startsWith('top')&&c.flameTop)return n%2?'high':'live'
    if(key.startsWith('low')&&c.flameBottom)return n%2?'live':'high'
  }
+ if(view==='ignition'&&key.startsWith('boost')&&i.booster)return 'air'
  if(view==='oil'&&oil){
    if(key==='pump'||key==='pressure'||key==='governor'||key===(warm?'hot':'bypass'))return 'oil'
    if(key==='return')return 'return'
@@ -67,7 +68,7 @@ export function routes(parent){
      const color=on&&(!focus||Number(key.at(-1))===focus)&&active(key,view,s,i,warm)
      g.visible=!!color
      if(!color)continue
-     const flash=view==='ignition',phase=flash?0:s.time*(view==='fuel'?.98:1.6)
+     const flash=view==='ignition'&&!key.startsWith('boost'),phase=flash?0:s.time*(view==='fuel'?.98:1.6)
      m.color.setHex(palette[color]);mat.color.setHex(palette[color])
      m.opacity=flash?1:.86
      for(let j=0;j<tips.count;j++){
