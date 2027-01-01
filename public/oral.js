@@ -87,7 +87,7 @@ window.oral=[
  {ask:'Name the three groups of icing by the place where the ice forms.',
   points:['Structural: wings, tail, propeller, windshield, antennas','Induction: the air intake and the filter of the engine','Instrument: the pitot and static openings'],
   why:'Structural ice is also named by its look: rime is milky and rough, clear ice is smooth and heavy, mixed ice is both.',
-  from:['FAA weather handbook','the chapter on icing']},
+  from:['FAA instrument flying handbook','p.4-13, for structural and induction icing']},
  {ask:'What do you do about ice in this aircraft?',
   points:['Leave: turn back, or change altitude to warmer air','Pitot heat ON','Cabin heat ON and all air to the canopy','Raise the RPM against ice on the blades. 2,700 is allowed without time limit','Alternate air OPEN, emergency windows open if required','Expect a higher stall speed. Tell ATC'],
   care:'This aircraft must not fly into known icing. These steps only get you out.',

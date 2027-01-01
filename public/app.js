@@ -1237,11 +1237,11 @@ function mvStep(i,play=true){
  else mvPlay(false)
  mvDraw()
 }
-const RATES=[1,2,4,8]
+const RATES=[1,2,4,8],errorsTitle='Common errors'
 function mvText(){
  const {m}=mv
  $('mvSteps').innerHTML=m.steps.map(([title,text,call],i)=>'<li><button data-step="'+i+'"><i>'+(i+1)+'</i><strong>'+title+'</strong></button><p>'+cover(text,'step '+(i+1))+(call?' <q>'+(covered?cover(call,'the words'):call.replace(/[“”]/g,'').replace(/\. (?=\S)/g,'.</q> <q>'))+'</q>':'')+'</p></li>').join('')
- $('mvFacts').innerHTML=m.facts.map((b,i)=>block('limits',b,mv.raw.facts[i])).join('')+'<section class="facts fails"><h4>Common errors</h4><ul>'+m.errors.map(e=>'<li>'+e+'</li>').join('')+'</ul><p class="source">General training knowledge. Ask your instructor which ones they see most.</p></section>'
+ $('mvFacts').innerHTML=m.facts.map((b,i)=>block('limits',b,mv.raw.facts[i])).join('')+'<section class="facts fails"><h4>Common errors</h4><ul>'+m.errors.map(e=>'<li>'+e+'</li>').join('')+'</ul><p class="source">'+cite(m.errorsFrom??'General training knowledge',errorsTitle,factText(mv.raw.errors))+'. Ask your instructor which ones they see most.</p></section>'
  mv.step=-1
 }
 function openManeuver(raw,focus){
@@ -1371,6 +1371,7 @@ const sources=(()=>{
  for(const m of maneuvers){
   add(m.from,m.name,m.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '),'maneuvers/'+m.id,'Maneuvers')
   for(const b of m.facts)add(b[1],b[0],factText(b[2]),'maneuvers/'+m.id,'Maneuvers, '+m.name)
+  add(m.errorsFrom,errorsTitle,factText(m.errors),'maneuvers/'+m.id,'Maneuvers, '+m.name)
  }
  for(const [doc,page,lab,text] of book.labs){
   const flown=lab==='integrated'
