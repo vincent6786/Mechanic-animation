@@ -4,8 +4,12 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { Box3, Vector3, Raycaster } from 'three'
-import { exterior } from './exterior.js'
+import { Box3, Vector3, Raycaster, Group, MeshBasicMaterial } from 'three'
+import { exterior, stubFace, forwardFace } from './exterior.js'
+import { brightness } from './air-streams.js'
+import { airState, outlets, forwardPair } from './airpaths.js'
+import { ventilation, heaterRoutes } from './ventilation.js'
+import { exhaust } from '../compartment/installation.js'
 import { airframe } from './airframe.mjs'
 import { rig } from '../aircraft/web/motion.js'
 import { reshape, section, station, fullness } from '../aircraft/web/proportions.js'
@@ -251,12 +255,7 @@ test('Exterior fittings sit on the correct skins and move with the correct hinge
       assert(views.walk.pins.filter((k) => installed(k, { vents, rightWindow })).length >= 4)
     }
 })
-test('Frames stay inside the hull, antennas stand on it and have a card', async () => {
-  const buffer = (await airframe()).buffer
-  const body = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, '')).scene
-  const anchors = {}
-  exterior(body, anchors)
-  body.updateMatrixWorld(true)
+function reach(root) {
   const v = new Vector3()
   // Distance outside the hull in mm, negative inside.
   const outside = () => {
@@ -267,22 +266,201 @@ test('Frames stay inside the hull, antennas stand on it and have a card', async 
     const r = ((Math.abs(v.x * 1000) / w) ** (2 / k) + (Math.abs(y) / h) ** (2 / k)) ** (k / 2)
     return (r - 1) * Math.min(w, h)
   }
-  const reach = (root) => {
-    let far = -Infinity
-    root.traverse((o) => {
-      const a = o.isMesh && o.geometry.attributes.position
-      for (let i = 0; a && i < a.count; i++) {
-        v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld)
-        far = Math.max(far, outside())
-      }
-    })
-    return far
-  }
+  let far = -Infinity
+  root.traverse((o) => {
+    const a = o.isMesh && o.geometry.attributes.position
+    for (let i = 0; a && i < a.count; i++) {
+      v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld)
+      far = Math.max(far, outside())
+    }
+  })
+  return far
+}
+test('Frames stay inside the hull, antennas stand on it and have a card', async () => {
+  const buffer = (await airframe()).buffer
+  const body = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, '')).scene
+  const anchors = {}
+  exterior(body, anchors)
+  body.updateMatrixWorld(true)
   assert(reach(body.getObjectByName('Cabin_frames')) < -3)
   assert(reach(anchors.elt) < -10)
   for (const id of ['gps', 'com1', 'com2', 'lband', 'marker']) {
     assert(reach(anchors[id]) > 20, id)
     const box = new Box3().setFromObject(anchors[id])
     assert(box.expandByScalar(0.03).containsPoint(new Vector3(...parts[id].point)), id + ' card points at the antenna')
+  }
+})
+
+const supply = (s, fitted = true) => airState(s, sample(s, 0).i, fitted)
+test('Cabin ram air depends on the wind, independently of combustion and the electrical system', () => {
+  const s = fresh('park')
+  assert.equal(supply(s).exit, 0)
+  s.ramDemo = true
+  assert(awake(s, sample(s, 0).i, false, 'ventilation'))
+  assert.equal(supply(s).wing, 1)
+  assert.equal(supply(s).hot, false)
+  assert.equal(supply(fresh('run')).wing, 0)
+  const wind = fresh('wind')
+  wind.bat = wind.alt = false
+  assert.equal(supply(wind).wing, 1)
+  assert.equal(supply(wind).hot, false)
+  wind.wind = false
+  assert.equal(supply(wind).exit, 0)
+})
+test('Floor taps, both sides of the arch and the optional panel pair isolate independently', () => {
+  const s = fresh('flight')
+  for (const { key } of outlets) s[key] = 0
+  assert.equal(supply(s).exit, 0)
+  s.extraAirL = 1
+  assert.equal(supply(s).wing, 0)
+  assert.equal(supply(s).extraAirR, 0)
+  assert.equal(supply(s).exit, 1)
+  assert.equal(supply(s, false).exit, 0)
+  s.footAirL = 0.5
+  assert.equal(supply(s).cross, 0.5)
+  assert.equal(supply(s).ribR, 0)
+  s.footAirR = 1
+  assert.equal(supply(s).ribR, 1)
+  assert.equal(supply(s).rightEnd, 0)
+  s.panelAirR = 1
+  assert.equal(supply(s).rightEnd, 1)
+  assert.equal(supply(s).archR, 0)
+  s.postAirL = 1
+  assert.equal(supply(s).archL, 1)
+  assert.equal(supply(s).roof, 0)
+  s.roofAirR = 1
+  assert.equal(supply(s).archR, 1)
+  assert.equal(supply(s).roof, 1)
+})
+test('Heat valve bypasses the cabin when closed. The distributor splits admitted air only', () => {
+  const s = fresh('run')
+  const cold = supply(s)
+  assert(cold.hot && cold.cowl > 0)
+  assert.equal(cold.dump, cold.cowl)
+  assert.equal(cold.exit, 0)
+  for (const cabinHeat of [0, 0.5, 1])
+    for (const defrost of [0, 0.25, 1]) {
+      Object.assign(s, { cabinHeat, defrost })
+      const a = supply(s)
+      assert.equal(a.dump + a.admit, a.cowl)
+      assert.equal(a.screen, a.admit * defrost)
+      assert.equal(a.floor, a.admit * (1 - defrost))
+      assert.equal(a.exit, a.admit)
+    }
+})
+function cabinInstallation() {
+  const routes = heaterRoutes(new Vector3(0, 1.15, 1.061))
+  // Exercise the actual engine hose curves without browser canvas textures.
+  const material = new MeshBasicMaterial()
+  exhaust(new Proxy({}, { get: () => material }), () => new Group(), routes.trace)
+  assert.deepEqual(
+    routes.paths.map((r) => r.type),
+    ['ram', 'ram', 'heater'],
+  )
+  return ventilation(new Group(), routes.paths)
+}
+test('Cabin nozzles and internal ducts stay inside the shell. Only the collector extends into the left wing', () => {
+  const { root } = cabinInstallation()
+  root.updateMatrixWorld(true)
+  for (const group of root.children) {
+    for (const node of group.children) {
+      if (node.userData.id === 'collector') {
+        const box = new Box3().setFromObject(node)
+        assert(box.min.x < -0.8 && box.max.x < 0)
+      } else assert(reach(node) < 0, node.name)
+    }
+  }
+})
+test('Aircraft intake and heater stations join the visible ducts. Animated jets follow the nozzles', () => {
+  const { draw, branches, nozzles } = cabinInstallation()
+  const s = fresh('park'),
+    opts = { view: 'ventilation', layer: 1, id: null },
+    flags = { vents: forwardPair }
+  assert.equal(flags.vents, true)
+  let streams
+  const render = () => {
+    streams = []
+    draw(s, sample(s, 0).i, opts, flags, (path, kind, rate, key) => streams.push({ path, kind, rate, key }))
+  }
+  const paths = (k) => branches.filter((b) => b.key === k).map((b) => b.curve.points)
+  for (const b of branches) {
+    assert(Number.isFinite(b.length) && b.length > 0)
+    assert(b.key in supply(s), b.key)
+    assert(parts[b.node.userData.id])
+  }
+  const close = (a, b) => assert(a.distanceTo(b) < 0.001)
+  close(paths('wing')[0].at(-1), stubFace(1, 0, 18))
+  for (const [side, sign] of [
+    ['L', -1],
+    ['R', 1],
+  ]) {
+    const pair = paths('extraAir' + side)
+    close(pair[0].at(-1), forwardFace(sign, 1, 0, 20.5))
+    close(pair[0].at(-1), pair[1][0])
+  }
+  for (const n of nozzles) close(paths(n.key).at(-1).at(-1), new Vector3(...n.point))
+  const cowl = paths('cowl')
+  close(cowl[0].at(-1), cowl[1][0])
+  close(cowl[0].at(-1), cowl[2][0])
+  close(cowl[2].at(-1), cowl[3][0])
+  close(cowl[3].at(-1), paths('admit')[0][0])
+  close(cowl[3].at(-1), paths('dump')[0][0])
+  render()
+  assert.equal(streams.length, 0)
+  s.ramDemo = true
+  render()
+  assert.equal(streams.filter(({ path }) => path.jet).length, 10)
+  for (const { path, kind, rate } of streams) {
+    assert(path.points.length >= 2 && rate > 0 && kind !== 'heat')
+    assert(Number.isFinite(path.step + path.offset))
+    for (const [n, p] of path.points.entries()) {
+      assert(Number.isFinite(p.length()))
+      if (n) assert(p.distanceTo(path.points[n - 1]) < 17)
+    }
+  }
+  for (const key of ['extraAirL', 'extraAirR']) {
+    const paths = streams.filter((b) => b.key === key && !b.path.jet).map((b) => b.path)
+    close(paths[0].points.at(-1), paths[1].points[0])
+    assert(Math.abs(paths[1].offset - paths[0].step * (paths[0].points.length - 1)) < 1e-6)
+  }
+  flags.vents = false
+  render()
+  assert(nozzles.filter((n) => n.station === 'extraAir').every((n) => !n.host.visible))
+  assert(branches.filter((b) => b.kind === 'extra').every((b) => !b.node.visible))
+  assert(!streams.some((b) => b.kind === 'extra'))
+  assert.equal(streams.filter(({ path }) => path.jet).length, 8)
+  opts.id = 'roofAir'
+  s.roofAirR = 0
+  render()
+  const jet = () => streams.find(({ path }) => path.jet).path
+  const start = jet().points[0].clone()
+  const before = brightness(jet().offset, s.time)
+  render()
+  assert.equal(before, brightness(jet().offset, s.time))
+  sample(s, 0.05)
+  render()
+  close(jet().points[0], start)
+  assert.notEqual(before, brightness(jet().offset, s.time))
+  s.roofAirLAim = 1
+  s.roofAirLTurn = -1
+  render()
+  const nozzle = nozzles.find((n) => n.key === 'roofAirL')
+  const dir = new Vector3(0, 0, 1)
+    .applyQuaternion(nozzle.pivot.quaternion)
+    .applyQuaternion(nozzle.pivot.parent.quaternion)
+  close(dir, jet().points.at(-1).clone().sub(jet().points[0]).normalize())
+  s.roofAirL = 0
+  render()
+  assert.equal(streams.length, 0)
+  s.roofAirL = 1
+  s.airTrace = false
+  render()
+  assert.equal(streams.length, 0)
+})
+
+test('Light travels downstream with no jump at the lesson loop', () => {
+  for (let d = 0; d < 600; d += 7) {
+    assert(Math.abs(brightness(d, 0) - brightness(d + 75, 0.2)) < 1e-10)
+    assert(Math.abs(brightness(d, 0) - brightness(d, 8)) < 1e-10)
   }
 })

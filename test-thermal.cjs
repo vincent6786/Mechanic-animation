@@ -12,7 +12,10 @@ async function run(phase,fallback=false){
      setAttribute(k,v){this[k]=v},set innerHTML(s){for(const m of s.matchAll(/id="(\w+)"/g))make(m[1]);this.html=s},
      before(...args){this.append(...args)},append(...args){for(const a of args)if(a?.id)ids[a.id]=a;this.children.push(...args)},add(a){this.append(a)},
      replaceChildren(...args){this.children=[];this.append(...args)},insertAdjacentHTML(){},remove(){},
-     after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0));pictures++},setTransform(){},clearRect(){},fillText(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
+     after(){},getContext:()=>({createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),putImageData(image){assert(image.data.some(b=>b>0));pictures++},setTransform(){},clearRect(){},fillText(){},moveTo(){},lineTo(){},beginPath(){},stroke(){},createLinearGradient:(...coords)=>{
+       assert(coords.every(Number.isFinite))
+       return {addColorStop(pos,ink){assert(pos>=0&&pos<=1);assert.match(ink,/^#[a-f0-9]{8}$/i)}}
+     },createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})}
    if(id)ids[id]=e
    return e
  }
@@ -65,7 +68,52 @@ async function run(phase,fallback=false){
    assert(Object.keys(modelNodes).length>=30)
    assert(meshData.size>200)
    assert(airframe.getObjectByName('Lycoming_IO_360_M1A').visible)
-   assert.equal(tracers,false);$('play').onclick();assert(tracers)
+   assert.equal(tracers,cabin)
+   if(cabin){
+     $('play').onclick();assert(pause);$('play').onclick();assert(!pause)
+     assert(installation.assembly.visible)
+     assert(Object.values(modelNodes).every(n=>!n.visible),'No legacy cabin meshes')
+     assert.equal(installation.model.nozzles.length,10)
+     assert(initial.extra)
+     for(const side of ['L','R'])assert(airframe.getObjectByName('Exterior_naca_'+side).visible)
+     const samples=()=>{
+       const paths=new Set()
+       installation.trace(1.7,(path,kind,rate,key)=>{
+         assert(path.points.length>=2)
+         assert(Number.isFinite(path.offset+path.step+rate))
+         assert(path.points.every(point=>Number.isFinite(point.length())))
+         paths.add(key)
+       })
+       return paths
+     }
+     assert(samples().has('wing')&&samples().has('screen')&&samples().has('gas'))
+     switchMode('vent')
+     assert(!samples().has('cowl')&&!samples().has('gas'))
+     $('vent').oninput({target:{value:0}})
+     assert(!samples().has('wing'))
+     $('outletOpen').oninput({target:{value:100}})
+     $('outletAim').oninput({target:{value:100}})
+     const left=installation.model.nozzles.find(o=>o.key==='panelAirL')
+     assert(left.pivot.rotation.x>0&&samples().has('panelAirL')&&!samples().has('panelAirR'))
+     $('outletCenter').onclick();assert.equal(left.pivot.rotation.x,0)
+     $('vent').oninput({target:{value:100}})
+     assert(samples().has('extraAirL')&&samples().has('panelAirR'))
+     $('additional').onclick()
+     assert(!samples().has('extraAirL')&&samples().has('wing'))
+     assert(!airframe.getObjectByName('Exterior_naca_L').visible)
+     switchMode('valves')
+     assert(!samples().has('wing'))
+     $('heat').oninput({target:{value:0}})
+     assert(samples().has('dump')&&!samples().has('admit'))
+     $('heat').oninput({target:{value:100}})
+     $('dist').oninput({target:{value:100}})
+     assert(samples().has('screen')&&!samples().has('floor')&&!samples().has('dump'))
+     switchMode('model')
+     $('engineRun').onclick()
+     assert(samples().has('wing')&&!samples().has('gas'))
+     $('reset').onclick()
+     assert(s.extra&&samples().has('extraAirR'))
+   }else{$('play').onclick();assert(tracers)}
    for(const [id] of modes()){
      for(const fault of [false,true]){switchMode(id)
        s={...initial,baffle:fault,leak:fault,block:fault}

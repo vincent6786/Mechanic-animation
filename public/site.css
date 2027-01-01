@@ -53,6 +53,8 @@ kbd{font: .82rem var(--mono);padding:1px 6px;color:#95a6ba;border:1px solid #344
 .ready #runs{opacity:1;transition:opacity .5s .7s}
 #runs path{fill:none;stroke-width:calc(.24px/var(--s));stroke-linecap:round;stroke-dasharray:calc(1.1px/var(--s)) calc(2.6px/var(--s));animation:run 1.15s linear infinite;filter:brightness(1.35)}
 @keyframes run{to{stroke-dashoffset:calc(-3.7px/var(--s))}}
+#runs path[data-circuit]{stroke-linejoin:round;stroke-width:calc(.16px/var(--s));stroke-dasharray:calc(1.8px/var(--s)) calc(1.9px/var(--s));filter:brightness(1.22)}
+#runs path.strand{animation:none;stroke-dasharray:none;stroke-width:calc(.3px/var(--s));stroke-opacity:.43;filter:none}
 .pin{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;color:#a6ecff;background:#06273cd9;border:1.5px solid currentColor;box-shadow:0 0 0 5px #49c8ff29,0 0 14px #5fcfff44;transition:opacity .3s,visibility 0s,background .18s,color .18s,transform .18s}
 .pin i{position:absolute;inset:-7px;border-radius:50%}
 .pin:before{content:'';position:absolute;inset:7.5px;border-radius:50%;background:currentColor}
@@ -88,6 +90,15 @@ h1{font-size:clamp(3.3rem,5.2vw,5.6rem);line-height:1.1;letter-spacing:-.055em;f
 .primary:hover{background:#93e3ff;border-color:transparent}
 #resume{display:inline-flex;align-items:center;gap:9px;margin-top:20px;color:#9fb6ca;font-size:.92rem}
 #resume svg{width:17px;height:17px}#resume b{margin:0;color:#e8f4fd;font-weight:580}#resume:hover{color:var(--cyan)}
+#runs path.muted{opacity:.06;animation-play-state:paused}
+.airLegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 15px}
+.airLegend button{display:flex;align-items:center;gap:8px;text-align:left;min-height:42px;border-radius:7px;padding:6px 10px;font-size:.86rem;background:#0b1725;border:1px solid #294153;color:#d1dfed}
+.airLegend button:before{content:'';flex:none;width:14px;height:3px;border-radius:2px;background:var(--flow)}
+.airLegend button:hover,.airLegend button[aria-pressed=true]{color:var(--flow);border-color:var(--flow)}
+.airLegend button[aria-pressed=true]{background:color-mix(in srgb,var(--flow) 12%,#0b1725)}
+#about li .airExplore{background:#143649;color:#9eeaff;border-color:#37738d}
+#about .airExplore span{display:flex;align-items:center;gap:10px}
+.views .airCard{color:#9eeaff;border-color:#37738d}
 #about .eyebrow{color:var(--c);font-size:.95rem}
 #about p{margin:14px 0 20px;color:#d3dfeb;line-height:1.55;font-size:clamp(1rem,1.12vw,1.12rem)}
 #about ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
@@ -1045,7 +1056,9 @@ footer.wrap{margin-top:30px;padding-block:18px}
 .pad .copy{width:100%}
 .pad h1{margin:8px 0 5px;white-space:nowrap}
 .pad .actions{margin-top:20px}
+.pad .airLegend{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pad #about p{max-width:74ch;margin:10px 0 15px}
+.pad #about .airLegend+ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pad #about ul,.pad #about.many ul{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pad #whole{margin-top:8px;min-height:44px}
 .pad #map{position:relative;order:2;inset:auto;height:min(53vw,560px);mask-image:linear-gradient(transparent,#000 9%,#000 92%,transparent)}

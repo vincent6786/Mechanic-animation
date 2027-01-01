@@ -25,7 +25,7 @@ const cards = {
   brakes: ['DA40-Brakes', 'system', 'DA40-Brakes'],
   aircraft: ['DA40-180', 'exterior', 'aircraft'],
   cooling: ['DA40-Cooling', 'whole', 'cooling'],
-  cabin: ['DA40-Cabin', 'whole', 'cabin', 150],
+  cabin: ['explorer', 'ventilation', 'cabin', 62],
 };
 // Pages with a drawn background: page, view, file, window size, code and style that prepare the page.
 const fill = (el) => el + '{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;margin:0!important;z-index:99;background:#101b28!important}';
@@ -40,7 +40,7 @@ const out = process.env.OUT ?? '../public/images',
 await mkdir(out, { recursive: true });
 const server = createServer(async (q, r) => {
   const page = q.url.split(/[?#]/)[0];
-  const text = await readFile('../public/systems' + page).catch(() => readFile('dist' + page).catch(() => null));
+  const text = await readFile((page === '/explorer.html' ? '../public' : '../public/systems') + page).catch(() => readFile('dist' + page).catch(() => null));
   if (text) r.setHeader('content-type', 'text/html').end(text);
   else r.writeHead(404).end();
 }).listen(0);
@@ -51,6 +51,11 @@ async function shoot(id, browser) {
   p.on('pageerror', (e) => console.error(id, e.message));
   await p.goto(`http://127.0.0.1:${server.address().port}/${page}.html?look=full#${view}`);
   await p.waitForFunction(() => document.getElementById('loader')?.hidden ?? true, null, { timeout: 40000 });
+  if (id === 'cabin') {
+    await p.click('#layers [data-layer="2"]');
+    await p.check('[data-toggle="ramDemo"]');
+    await p.click('#pause');
+  }
   await p.waitForTimeout(1500);
   // Everything but the model disappears, also the backgrounds behind it.
   await p.addStyleTag({

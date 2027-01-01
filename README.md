@@ -16,6 +16,10 @@ The system and part IDs in `labs/explorer/atlas.js` are bookmarks. Try `explorer
 
 The [exterior walk-around](https://mechanic-animation-da40-180.vercel.app/explorer.html#walk) uses the Lycoming configuration in Diamond AMM 6.02.01 Rev. 7, in particular 05-28-50, 12-10, 21-00 figure 2, 28-10, 52-10, 52-40, 56-10 figure 1, 71-10 and 78-00. The [left](https://www.cadf.org.tw/blog/448) and [right](https://generalaviationnews.com/2023/02/02/sweet-sixteen-for-the-california-capital-airshow/) views of N876BR inform the green and gray paint scheme, step orientation, glazing and initial equipment. The exterior has no registration. Geometry, markings and fitting stations are illustrative. Compare the optional forward pair of air inlets (OÄM 40-099) with the standard left stub-wing inlet at `#stub`. A second emergency window is an independent option. The direct-vision panels are shown closed.
 
+The [Vents view](https://mechanic-animation-da40-180.vercel.app/explorer.html#ventilation) follows the Lycoming installation in DA 40 AMM 6.02.01 Rev. 7, 21-00-00 pp. 1–4, figures 1 and 2. Select **In flight** or switch on **Ram-air demo** while parked. Use **X-ray** for the airframe context or **Open** to see the passages. Pick a vent and adjust its opening, tilt and swivel. The N876BR photos above show a forward recess behind the cowling on each side. The explorer, Hangar and cabin lesson therefore start with the additional ventilation system enabled (OÄM 40-099, AMM 21-00-00 p. 3). This is a photo reference for N876BR. Check other aircraft individually. The walk-around and ventilation views share this setting. It controls both forward inlets, their hoses and the two extra lower panel outlets. The left stub-wing collector remains installed.
+
+The [DA 40 AFM, §7.4, p. 7-12](https://flygenesis.ca/wp-content/uploads/2014/12/DA40_POH.pdf#page=238) and [Diamond XLT interior photos, p. 4](https://www.shorelineaviation.net/wp-content/uploads/2019/01/N478DS-Brochure.pdf#page=4) inform the panel, side and tandem overhead nozzles. The model illustrates the concealed front branches, hardware, locations and adjustment ranges. These sources do not establish an individual aircraft's installation. `explorer/airpaths.js` models which passages carry air. `explorer/ventilation.js` shares the duct centerlines with `explorer/air-streams.js`. Highlights move along the ducts and follow the adjustable nozzles. The 3D views use the same projection for the airflow. The animation assumes a closed cabin, shows an illustrative heater slipstream during a ground run and omits residual heat, pressure and flow-rate calculations.
+
 The explorer replaces the old fuselage, canopy, cowl and wing details at build and load time. `explorer/exterior.js` builds these parts in millimetres and attaches them to the original hinge and skin nodes in the closed pose. Every page that shows the whole aircraft uses the same outside: explorer, airframe, flight controls, aerodynamics, cabin and cooling labs, the integrated simulator and the hangar map. The engine compartment lab uses the same cowling.
 
 To change the shape of the aircraft, edit only these files in `labs/`:
@@ -56,10 +60,19 @@ From `labs` after installing the locked dependencies, run `node landing/tools/ch
 - **Flight presets in the simulator:** `poses` in `labs/cockpit/console.js` holds pitch, RPM, manifold pressure and airspeed of seven conditions. The table "Pitch and power" in `public/numbers.js` shows the same numbers. Change both: `node cockpit/test.cjs` compares them.
 - **Steps in the simulator:** `cases` in `labs/cockpit/cockpit.template.html` holds what happens in each fault, the steps of the action, their source and the number of memory items. After a change run `python3 cockpit/rebuild.py` and `node cockpit/test.cjs` in `labs/`.
 
-- **System map:** `map` holds name, colour, text and labs of the eight systems. `link` connects a label to a view. The pictures and label positions come from the real models. Run this in `labs/` after a model change; it also rewrites the `places` line in `app.js`:
+- **System map** — `map` holds the name, color, text and labs of each of the eight systems. A label uses `link` for a lesson or `stations` for a part in the aircraft explorer. To regenerate the pictures and the `places` data in `public/app.js`, run these commands from `labs/`. The thermal model still supplies the battery for the electrical view.
 
 ```sh
+mkdir -p build/portal
+blender -b --factory-startup -P ../thermal-model.py -- build/portal
 NODE_PATH=$(npm root -g) node portal/build.mjs --site
+```
+
+- **[Cabin air](https://mechanic-animation-da40-180.vercel.app/#hangar/cabin)** — Select any of the four circuits to highlight it. Select it again to restore all paths. The five labels open their corresponding 3D views. The cutaway shows the optional front inlets fitted and cabin heat split between the footwells and canopy. The explorer lets you change those settings. `portal/airflow.js` projects the explorer's ventilation and heater paths onto the Hangar view. With the assets above and the published explorer in place, rebuild just this view and its library card from `labs/` with the following commands.
+
+```sh
+NODE_PATH=$(npm root -g) node portal/build.mjs --site cabin
+NODE_PATH=$(npm root -g) node portal/cards.mjs cabin
 ```
 
 - **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the published pages in `public/systems/`. Without names it renews all of them except the propeller.
@@ -97,9 +110,13 @@ The [Resources tab](https://mechanic-animation-da40-180.vercel.app/#resources) l
 
 ## Thermal modules
 
-Run `python3 build-thermal.py` with Blender 4.3 available to regenerate both offline viewers and model archives. Both pages are the aircraft page with another lesson. The builder takes `labs/dist/DA40-180.html` when it exists and `public/systems/DA40-180.html` otherwise, and puts `thermal.html` at its `<!--lesson-->` line. The aircraft viewer then calls `window.thermalLesson` and passes its renderer, cockpit, engine and controls. Rebuild both pages after the aircraft page changes. `--out <directory>` writes them somewhere else. The new meshes are generated from `thermal-model.py`. The Blender coordinates use metres with the nose near y = 0, aft toward negative y, right along positive x and up along positive z.
+Open [Cabin Heat, Ventilation & CO](https://mechanic-animation-da40-180.vercel.app/#lab/cabin) in the Hangar. In [Vents](https://mechanic-animation-da40-180.vercel.app/#lab/cabin/vents), select an outlet to inspect it, adjust its opening, tilt or swivel and choose **Full path** to see the supply. The optional OÄM 40-099 switch changes the fuselage inlets, hoses and two lower panel outlets together. **Heat → Firewall valves → Section** reveals both moving flaps. **Exchanger** retains the exploded muffler and the leak scenario.
 
-For a viewer-only rebuild, extract the model ZIPs to a working directory, copy Thermal-complete.glb to thermal.glb in that directory and run `python3 build-thermal.py <directory>`. Run `node test-thermal.cjs` and `python3 check.py`. Check both viewers in a WebGL 2 browser, including offline downloads. The linked modules carry settings through session storage on the classroom site. Browsers without hardware acceleration use a CPU triangle renderer with the same meshes, controls and cameras. A separate schematic is also available. Use --viewer-only after the export directory to skip repackaging the model ZIPs.
+The lesson uses the same 3D ventilation assembly and flow calculations as the aircraft explorer. `labs/explorer/cabin-install.js` connects the heater hoses for the Hangar and thermal viewers. `labs/aircraft/web/lesson-air.js` supplies the camera selections, animated parts and projected tracer samples for the lesson. The complete cabin, vents and heating circuit use this installation. The exchanger inspection and cooling lesson continue to use the detailed Blender sections in `thermal-model.py`. The model archives contain those Blender parts. The interactive installation ships inside both HTML downloads.
+
+After `npm ci` in `labs/`, run `python3 build-thermal.py` from the repository root with Blender 4.3 available to regenerate both offline viewers and model archives. This builds the thermal version of the aircraft viewer, then inserts `thermal.html` at its lesson marker. Pass `--out <directory>` to write the results elsewhere. For a viewer-only rebuild, extract the two thermal model archives into one directory, copy `Thermal-complete.glb` to `thermal.glb` there and run `python3 build-thermal.py <directory> --viewer-only`.
+
+Test using `node test-thermal.cjs`, `NODE_PATH=$(npm root -g) node test-portal.cjs thermal` and `python3 check.py`. Check both viewers in a WebGL 2 browser, including offline downloads. The linked modules carry settings through session storage on the classroom site. Browsers without hardware acceleration use a CPU triangle renderer with the same meshes, controls and cameras. A separate schematic is also available.
 
 ## G1000 signal paths
 
