@@ -113,7 +113,7 @@ window.sheets={
   checks:[],fails:[]},
  engine:{
   limits:[
-   ['Lycoming IO-360-M1A',[LYCOMING,'the page'],[['Power','180 hp at 2,700 RPM'],['Firing order','1 – 3 – 2 – 4'],['Spark','25° before top dead centre'],['Displacement','361 in³'],['Compression','8.5 : 1']]],
+   ['Lycoming IO-360-M1A',[LYCOMING,'p.9'],[['Power','180 hp at 2,700 RPM'],['Firing order','1 – 3 – 2 – 4'],['Spark','25° before top dead centre'],['Displacement','361 in³'],['Compression','8.5 : 1']]],
    engineBands,cruise],
   checks:[mixture,shutdown],
   fails:[groundProblem,abort,takeoffFailure,restart,rough,engineFire,cables]},
@@ -148,7 +148,7 @@ window.sheets={
   checks:[
    ['Run-up',[SCHOOL,'p.65, 86'],['Oil at least 100 °F, then 2,000 RPM','Lean to peak RPM','Key R, BOTH, L, BOTH','Read both drops and their difference','Later, at 1,000 RPM: mixture RICH below 5,000 ft density altitude']],
    shutdown],
-  fails:[['Drop above 175 RPM',['Lycoming SI 1132B','the page'],['Lean slowly to peak RPM','Return to the check RPM and test again','Then mixture fully RICH']],rough]},
+  fails:[['Drop above 175 RPM',['Lycoming SI 1132B','the page on the magneto check'],['Lean slowly to peak RPM','Return to the check RPM and test again','Then mixture fully RICH']],rough]},
  oil:{
   limits:[
    ['Quantity',[SCHOOL,'p.74'],[['VFR flight','at least 4 qt'],['IFR flight','at least 6 qt']]],
@@ -164,7 +164,7 @@ window.sheets={
   checks:[climb,['Descent',[SCHOOL,'p.93'],['Reduce power in steps, not at once','The cylinder head indication flashes: it cools too fast']]],
   fails:[headHot,oilHot]},
  drive:{
-  limits:[starter,['Drive',[LYCOMING,'the page'],[['Starter motor to crankshaft','16.556 : 1']]]],
+  limits:[starter,['Drive',[LYCOMING,'p.9'],[['Starter motor to crankshaft','16.556 : 1']]]],
   checks:[['Take-off power',[SCHOOL,'p.87'],['Throttle MAX, not abruptly','2,680 ± 20 RPM early in the take-off run','Rough, slow or too little RPM: abort']]],
   fails:[takeoffFailure,['Detonation or preignition',[HANDBOOK,'p.7-18 to 7-19'],['Less power','Climb less steeply for more cooling air','Richer mixture']]]},
  propeller:{
@@ -204,7 +204,7 @@ window.sheets={
  aircraft:{
   limits:[byMass,otherSpeeds,speeds,standbySpeeds,
    ['Mass and balance',[FLIGHT,'p.2-12 to 2-13'],[['Take-off','2,646 lb'],['Landing','2,535 lb with the reinforced gear strut, otherwise 2,407 lb'],['Centre of gravity, aft','102.0 in'],['Forward, up to 2,161 lb','94.5 in'],['Forward, at 2,646 lb','97.6 in']]],
-   ['Size',[TYPE,'the page'],[['Span','11.94 m'],['Length','8.01 m'],['Tyres','nose 5.00-5, main 6.00-6 or 15×6.0-6']]]],
+   ['Size',[TYPE,'the page on dimensions'],[['Span','11.94 m'],['Length','8.01 m'],['Tyres','nose 5.00-5, main 6.00-6 or 15×6.0-6']]]],
   checks:[
    ['Walk-around, the numbers',[SCHOOL,'p.70 to 75'],[['Tyres','main 36 PSI, nose 29 PSI'],['Oil','at least 4 qt VFR, 6 qt IFR'],['Propeller blades','shake 3 mm, angular play 2° at most'],['Fuel drains','both tanks and the gascolator'],['Stall warning','suck on the opening'],['Gauge shows 17 US gal','measure the tank']]],
    landing],

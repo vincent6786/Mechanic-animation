@@ -141,7 +141,7 @@ window.oral=[
   points:['Dirty spark plugs, after taxiing with a rich mixture at idle','Lean slowly to the highest RPM and let the plugs burn clean','Return to 2,000 RPM and test again','Then mixture RICH again for the take-off, below 5,000 feet density altitude','Still above the limit: do not fly, call maintenance'],
   why:'On L only the left magneto fires, so the fault lies in the left magneto, its leads or its four plugs.',
   see:['compartment/ignition','Choose *Foul No. 1 upper* and compare the two plugs of the cylinder.'],
-  from:['Lycoming SI 1132B','the page']},
+  from:['Lycoming SI 1132B','the page on the magneto check']},
  {now:'On another day the RPM does not fall at all when you turn the key to L.',
   ask:'Is this a very good magneto?',
   points:['No, it is a fault too','The other magneto is probably not switched off: its grounding wire is broken','Or the ignition timing is wrong','The propeller can fire when somebody turns it by hand. Keep people away. In doubt, repeat the check with a leaner mixture, and report it'],
@@ -417,7 +417,7 @@ window.oral=[
  {ask:'Name the four strokes. When does the spark come?',
   points:['Intake, compression, power, exhaust','One cycle takes two turns of the crankshaft and one turn of the camshaft','The spark comes 25 degrees before the piston reaches the top','The mixture needs that time to burn. The pressure peaks just after the top','Firing order 1, 3, 2, 4: one power stroke in every half turn'],
   see:['engine/mechanism','Stop the engine and turn it with *Next 15 degrees*. Name the stroke of each cylinder.'],
-  from:[LYCOMING,'the page']}]},
+  from:[LYCOMING,'p.9, for spark and firing order']}]},
 {id:'throttle-mixture',kind:'explain',about:'fuel',title:'Throttle and mixture',parts:[
  {ask:'What does each of the three levers change?',
   points:['Throttle, black: how much air enters. You read it as manifold pressure','Mixture, red: how much fuel goes to that air. Fully back stops the engine','RPM, blue: the speed that the governor holds','The servo adds fuel by itself when the throttle lets in more air'],
@@ -519,7 +519,7 @@ window.oral=[
  {ask:'Why does cold oil take another way than hot oil?',
   points:['A thermal valve decides whether the oil goes through the cooler','Cold: the valve is open, and the oil takes the shortcut past the cooler','Hot: the thermal element grows and closes the shortcut, so the oil must go through the cooler','So the oil warms up quickly and does not get too hot later'],
   see:['oil/valve','Change from *Cold* to *Warming* and *Hot*.'],
-  from:[LYCOMING,'the page']}]},
+  from:[LYCOMING,'p.5, for the bypass']}]},
 {id:'cooling-air',kind:'explain',about:'cooling',title:'Engine cooling',parts:[
  {ask:'How does an air-cooled engine get rid of its heat?',
   points:['Air enters through the inlets beside the propeller','Baffles and rubber seals keep it above the cylinders','It must flow down between the cooling fins and leaves at the bottom','The oil carries heat to the oil cooler','Most of the heat leaves with the exhaust gas'],
