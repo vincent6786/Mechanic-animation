@@ -2460,3 +2460,22 @@ aside {
     padding: 0 2px;
   }
 }
+
+/* Opens the page with the details */
+.deeper {
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid #2f6f66;
+  border-radius: 8px;
+  background: #12303a;
+  color: #9af0dd;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  grid-column: 1/-1;
+}
+.deeper:hover {
+  border-color: var(--mint);
+}

@@ -8,6 +8,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio, Streams } from '../../kit/index.js';
+import { detail, reading } from '../../kit/detail.js';
+import { page } from './feed.js';
 import binary from '../assets/DA40-Fuel.glb';
 import program from '../assets/motion.json';
 import { motion, sample, rates, benchRates, clamp, phase, fuelled, feeds, valveAngle } from './control.js';
@@ -750,7 +752,7 @@ function step(now) {
   seen = now;
   const dt = last ? clamp((now - last) / 1000, 0, 0.33) * Number($('rate').value) : 0;
   last = now;
-  if (!document.hidden && !$('guide').open) {
+  if (!document.hidden && !document.querySelector('dialog[open]')) {
     if (playing) {
       if (demo) {
         t = (t + dt) % program.duration;
@@ -875,7 +877,7 @@ async function start() {
     links,
     role: mkey,
     wake: () => (dirty = true),
-    view: () => view,
+    view: () => !reading() && view,
     labels: () => labels,
     selected: () => selected,
     current: () => state,
@@ -902,6 +904,7 @@ async function start() {
   $('loader').hidden = true;
   step(performance.now());
 }
+detail({ ...page, back: () => view, wake: () => (dirty = true) });
 start().catch((e) => {
   console.error(e);
   $('loader').textContent = 'Open the downloaded file in a WebGL 2 browser. ' + e.message;

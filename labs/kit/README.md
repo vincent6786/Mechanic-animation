@@ -89,6 +89,17 @@ the page around it with `postMessage({ view })`. The home page uses both. With r
 
 Colours mean the same in every lab: amber supply, mint metered or return, blue air, orange hot. `flow.tint()` changes the colour along a path, for example hot to cool.
 
+## A page with the details
+
+`detail.js` puts a page over a lab: a drawing that reacts, switches, gauges, steps and a text. Four labs use it
+(`electrical/web/regulator.js`, `controls/flapdrive.js`, `fuel/web/feed.js`, `oil/web/trouble.js`). To add one:
+
+1. Copy one of these files. `solve(state)` is the model: it gives the numbers of the gauges, which parts are `on` or `open`, and the sentence `now`. Keep it free of the page, so the lab's check can test it.
+2. The head of `detail.js` explains each field and the classes for the drawing. `data-on="x"` in the drawing follows `on.x`, `data-say="x"` follows `text.x`.
+3. In the viewer, call `detail({ ...page, back: () => view, wake: () => (dirty = true) })` before `start()`. Give the kit `view: () => !reading() && view`, and let the 3D loop rest while `dialog[open]` exists.
+4. Any button with `data-detail="key"` opens the page. Its address is `#key`. Add the key to `views` in `public/app.js`.
+5. Say in `.kd-scope` which numbers come from a manual and which are examples.
+
 ## Check
 
 ```bash

@@ -935,7 +935,7 @@ const parts={
   await p.press('#search','Enter')
   await p.waitForFunction(()=>location.hash==='#oral/no-radio'&&!document.querySelector('#question').hidden)
   await p.click('.way a')
-  await p.waitForFunction(()=>location.hash==='#oral')
+  await p.waitForFunction(()=>location.hash==='#oral'&&!document.querySelector('#oralHome').hidden)
   assert.equal(await p.inputValue('#search'),'flashing green')
   await p.press('#search','Escape')
   assert.equal(await p.locator('.asks a').count(),all)
@@ -1133,6 +1133,43 @@ const parts={
   await reads('#lab/starting/boost')
   await inside.locator('#slickOpen').click()
   await reads('#lab/starting/slickstart')
+ },
+ // The four pages with the details over a lab: open by address, show the right end of a case, close to a view of the lab.
+ async details({p:first,base}){
+  const cases=[
+   ['electrical/regulator',[[['BAT and ALT','Control breaker out'],/Pin 1 has no power/],[['Belt broken'],/battery feeds everything/]]],
+   ['controls/flapdrive',[[['LDG','LDG and limit stick'],/breaker has tripped/],[['T/O','All good'],/One light: T\/O/],[['Breaker out'],/lights are dark/]]],
+   ['fuel/feed',[[['ON','Engine pump dead'],/the engine runs on/],[['OFF'],/Nothing moves the fuel/],[['All good','Both blocked'],/then change to the other tank/]]],
+   ['oil/trouble',[[['Oil runs out'],/Emergency landing/],[['Pressure sender wrong'],/real pressure is 78 PSI/],[['Temperature sensor wrong'],/sensor has failed/]]]]
+  // Two labs at a time: four would slow each other down without a graphics processor.
+  await Promise.all([0,1].map(async()=>{
+   const p=await first.context().newPage(),inside=p.frameLocator('#stage iframe'),page=inside.locator('#detailPage')
+   for(let x;x=cases.shift();){
+    const [key,acts]=x
+    await p.goto(base+'#lab/'+key)
+    await inside.locator('#detailPage[open]').waitFor({timeout:30000})
+    const now=page.locator('.kd-now')
+    for(const [names,text] of acts){
+     for(const n of names)await page.getByRole('button',{name:n,exact:true}).first().click()
+     for(let i=0;i<160&&!text.test(await now.textContent());i++)await p.waitForTimeout(150)
+     assert.match(await now.textContent(),text)
+    }
+    // Every step and every “Show it” works, and no drawing or text leaves the page.
+    const said=await page.evaluate(async e=>{
+     const out=[]
+     for(const b of e.querySelectorAll('[data-step],[data-show]')){b.click();await new Promise(r=>setTimeout(r,60));out.push(e.querySelector('.kd-now').textContent)}
+     return out
+    })
+    assert(said.length>7&&said.every(s=>s.length>20),key)
+    assert.equal(await page.evaluate(e=>e.scrollWidth-e.clientWidth),0,key+' is too wide')
+    assert.doesNotMatch(await page.textContent(),/\b(NaN|undefined|null|Infinity)\b/,key)
+    await page.locator('[data-close]').click()
+    await p.waitForFunction(key=>location.hash.startsWith('#lab/')&&!location.hash.endsWith(key),key)
+    await inside.locator('[data-detail]:visible').first().click()
+    await p.waitForFunction(key=>location.hash==='#lab/'+key,key)
+   }
+   await p.close()
+  }))
  },
  // Each lab opens at a view named by a link. No element may carry the name of a view as its id:
  // the browser would scroll there and hide the top of the lab.

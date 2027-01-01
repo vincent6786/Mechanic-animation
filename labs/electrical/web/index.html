@@ -56,6 +56,7 @@
  <div><button data-list="fail">ALT failure</button><button data-list="smoke">Smoke</button><button data-list="volts">Above 32 V</button></div>
  <button id="listNext" hidden></button></section>
  <section class="reading"><div><small>ALTERNATOR</small><b id="alt"></b></div><div><small>SHIP BATTERY</small><b id="bat"></b></div></section>
+ <button class="deeper" data-detail="regulator">How the alternator is controlled</button>
  <section class="switches"><small>SWITCHES</small>
  <button id="ext"><span>External power</span><b></b></button>
  <button id="av"><span>Avionics master</span><b></b></button>
@@ -91,6 +92,8 @@
 <h3>Separate failure from isolation</h3>
 <p>Choose G1000 and Fail ALT. The modeled battery still supplies all connected buses. Select ESS BUS to isolate the battery and Essential from Main. Compare the PFD, MFD and equipment lamps. The simplified PFD adds engine data in composite mode.</p>
 <p>Depleted jumps to a hypothetical loss of usable ship power. The separate Horizon emergency switch supplies the standby gyro and floodlight. No G1000 screens run from that pack.</p>
+<h3>What controls the alternator</h3>
+<p>A regulator holds 28 V at every engine speed. <button class="deeper" data-detail="regulator">Open the page about the regulator</button></p>
 <h3>School checklists</h3>
 <p>ALT failure, Smoke and Above 32 V set the switches step by step in the order of the school’s emergency procedures. Change between Buses, G1000 and Equipment at each step to see what has power. In the last step for smoke, Essential is off and the alternator alone feeds Main and Avionics. Attitude, air data and engine values are lost then, so the MFD shows red crosses.</p>
 <h3>What the controls mean</h3>

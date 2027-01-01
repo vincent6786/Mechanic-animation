@@ -24,6 +24,8 @@ The circular arrow starts a 28-second tour. Scrub the timeline to examine a poin
 3. Hold **Hot** and select **Block cooler oil path**. In this example differential pressure unseats the bypass valve. Follow the shortcut to the filter. Clear the checkbox to restore the cooler path.
 4. Return to **Circuit** and compare the two valves. The temperature-controlled bypass routes oil around the cooler. The engine pressure relief valve regulates pressure by spilling excess oil to the sump.
 
+**Oil pressure drops: real or not?** opens a page (`#trouble`) that compares a leak, a relief valve that sticks, a cooler without air and wrong sensors over 15 minutes. Times and speeds of the failures are examples.
+
 ## Model scope
 
 The flow topology follows Lycoming's pressure wet-sump description for the IO-360-M1A. The installation is shown as an exploded teaching model. The placement of the cooler, header layout, filter cutaway, hoses, oil passages and moving parts are representative. The Lycoming diagram depicts an oil filter and the text describes a pressure screen. The viewer uses one symbol for pressure-side filtration. One pushrod route per cylinder is highlighted. Some parallel feeds and accessory branches are omitted.

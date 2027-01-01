@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { motion, sample, rates, phase } from '../web/control.js';
 import { anchors, layout, links, parts, views } from '../web/parts.js';
+import { simulate, sample as sampleCase } from '../web/trouble.js';
 
 const program = JSON.parse(await readFile('oil/assets/motion.json', 'utf8'));
 const bytes = await readFile('oil/assets/DA40-Oil.glb');
@@ -147,3 +148,23 @@ for (const [side, turn, phaseOffset] of [['left',1,0], ['right',-1,Math.PI / 12]
   }
 }
 console.log('Oil circuit, bore boundaries, pump isolation, shutoff and two gear rotations passed.');
+
+// The page about oil pressure: which value moves first, and which cases look alike.
+{
+  const at = (fault, time, act = 'on') => sampleCase({ fault, act, time }),
+    first = (fault, test) => simulate(fault, 'on').find(test)?.t ?? Infinity;
+  const calm = at('none', 15);
+  assert.ok(calm.psi > 55 && calm.psi < 95 && Math.abs(calm.temp - 185) < 4 && calm.rpm === 2400);
+  assert.ok(first('leak', (q) => q.temp > 205) < first('leak', (q) => q.psi < 55), 'leak: temperature first');
+  assert.ok(first('leak', (q) => q.psi < 25) < first('leak', (q) => q.dead));
+  assert.ok(at('leak', 10.6).rpm > 2450 && at('leak', 15).dead);
+  assert.ok(simulate('leak', 'less').find((q) => q.psi < 55).t > first('leak', (q) => q.psi < 55), 'less power gives time');
+  for (const fault of ['open', 'sender']) {
+    const q = at(fault, 8);
+    assert.ok(q.psi < 55 && Math.abs(q.temp - 185) < 4 && Math.abs(q.head - calm.head) < 4 && q.rpm === 2400, fault);
+  }
+  assert.ok(at('sender', 8).real > 70 && at('open', 8).real < 55);
+  assert.ok(Math.abs(at('sender', 8).psi - at('open', 8).psi) < 1.5, 'the gauge shows the same for both');
+  assert.ok(at('shut', 8).psi > 98 && at('heat', 8).shown === 317);
+  assert.ok(first('cooler', (q) => q.temp > 245) < first('cooler', (q) => q.psi < 55), 'cooler: temperature first');
+}

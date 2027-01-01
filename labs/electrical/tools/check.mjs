@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { motion, sample, rates, phase, presets, branches, closed, selectExternal, turning } from '../web/control.js';
 import { anchors, layout, links, parts } from '../web/parts.js';
+import { solve as regulator } from '../web/regulator.js';
 
 const program = JSON.parse(await readFile('electrical/assets/motion.json', 'utf8'));
 const bytes = await readFile('electrical/assets/DA40-Electrical.glb');
@@ -111,4 +112,27 @@ for(const src of [0,1,2,3]){
   assert.equal(turning(source),src===1||src===2);
   selectExternal(source,false);
   assert.equal(turning(source),src===1||src===2);
+}
+
+// The page about the voltage regulator.
+{
+  const at = (s) => regulator({ sw: 'alt', fault: 'none', rpm: 2400, load: 32, ...s });
+  const near = (a, b, gap, say) => assert.ok(Math.abs(a - b) <= gap, say + ': ' + a);
+  near(at({}).volts, 28, 0.01, 'normal');
+  assert.equal(at({}).on.low || at({}).on.out_, false);
+  assert.ok(at({ rpm: 650 }).on.low, 'LOW VOLTS at idle with load');
+  assert.equal(at({ rpm: 1200, load: 10 }).on.low, false);
+  for (const fault of ['belt', 'cb', 'open', 'flat']) {
+    assert.equal(at({ fault }).amps, 0, fault);
+    assert.equal(at({ fault }).on.out_, fault !== 'flat', fault);
+  }
+  assert.ok(at({ fault: 'full', load: 10 }).volts > 32);
+  near(at({ fault: 'full', sw: 'bat', load: 10 }).amps, 0, 0, 'ALT OFF stops a stuck regulator');
+  for (const sw of ['off', 'bat', 'alt'])
+    for (const fault of ['none', 'cb', 'belt', 'open', 'full', 'flat'])
+      for (let rpm = 0; rpm <= 2700; rpm += 90)
+        for (let load = 5; load <= 65; load += 10) {
+          const q = at({ sw, fault, rpm, load });
+          assert.ok([q.volts, q.amps, q.percent].every(Number.isFinite) && q.amps <= 70.01 && q.percent <= 100 && q.now, [sw, fault, rpm, load].join());
+        }
 }

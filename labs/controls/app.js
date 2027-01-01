@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach as connect, finish, isSoftware, studio } from '../kit/index.js';
+import { detail, reading } from '../kit/detail.js';
+import { page } from './flapdrive.js';
 import { LoadPath } from './loadpath.js';
 import binary from './DA40-Flight-Controls.glb';
 import { dress } from '../aircraft/web/dress.js';
@@ -594,7 +596,7 @@ function loop(now) {
   const real = last ? Math.min(0.25, (now - last) / 1000) : 0,
     dt = real * Number($('rate').value);
   last = now;
-  if (!document.hidden && !$('guide').open) {
+  if (!document.hidden && !document.querySelector('dialog[open]')) {
     if (playing) {
       tour(Math.min(25, t + dt));
       if (t >= 25) playing = false;
@@ -698,7 +700,7 @@ async function start() {
     parts: cards,
     role: (o) => partOf(o.name),
     wake: () => (dirty = true),
-    view: () => viewKeys[view],
+    view: () => !reading() && viewKeys[view],
     labels: () => labels,
     selected: () => selected,
     current: () => state,
@@ -718,6 +720,7 @@ async function start() {
   $('loader').hidden = true;
   loop(performance.now());
 }
+detail({ ...page, back: () => viewKeys[view], wake: () => (dirty = true) });
 start().catch((e) => {
   console.error(e);
   $('loader').textContent = e.message;
