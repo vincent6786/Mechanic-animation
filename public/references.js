@@ -11,15 +11,15 @@
 window.references={
 labs:[
  ['EASA type certificate','p.5 to 6','aero','The load factor limits for the normal, flap and utility cases.'],
- ['FAA information manual (AIM)','1-1-3','nav','Source of the VOR lesson.'],
+ ['FAA information manual (AIM)','1-1-3','nav','Source of the VOR lesson: the VOR itself.'],
  ['FAA information manual (AIM)','1-1-9','nav','Source of the ILS lesson.'],
  ['FAA information manual (AIM)','1-1-17, 1-1-18','nav','Source of the WAAS GPS lesson.'],
- ['FAA information manual (AIM)','5-3, fig. 5-3-8','nav','Source of the holding lesson.'],
- ['FAA instrument flying handbook','Ch. 9','nav','Source of the VOR lesson.'],
- ['FAA instrument flying handbook','Ch. 5','nav','Source of the magnetic compass lesson.'],
+ ['FAA information manual (AIM)','5-3-8, fig. 5-3-4','nav','Source of the holding lesson.'],
+ ['FAA instrument flying handbook','p.9-11 to 9-16','nav','Source of the VOR lesson: needle, TO and FROM, reverse sensing.'],
+ ['FAA instrument flying handbook','p.5-11 to 5-14 and 7-22','nav','Source of the magnetic compass lesson.'],
  ['FAA pilot handbook','p.7-18 to 7-19','drive','Abnormal combustion and ignition.'],
- ['FAA pilot handbook','Ch. 16','nav','Source of the wind correction lesson.'],
- ['FAA pilot handbook','Ch. 8, 16','nav','Source of the magnetic compass lesson.'],
+ ['FAA pilot handbook','p.16-8 to 16-17','nav','Source of the wind correction lesson.'],
+ ['FAA pilot handbook','p.8-24 to 8-27 and 16-6 to 16-8','nav','Source of the magnetic compass lesson.'],
  ['Flight manual Rev. 10','p.2-12','aero','The maximum landing weight is 2,407 lb, or 2,535 lb with MÄM 40-123 or OÄM 40-283.'],
  ['Flight manual Rev. 10','§2','aero','The normal category allows steep turns up to 60 degrees of bank.'],
  ['Flight manual Rev. 10','p.7-47','architecture','The standby instruments.'],
@@ -167,6 +167,11 @@ labs:[
  ['School training manual Rev. 10','p.160 to 161','starting','The pump and mixture sequence.'],
 ],
 notes:{
+ 'FAA pilot handbook':'Pilot’s Handbook of Aeronautical Knowledge, FAA-H-8083-25C. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them. Some entries add an explanation that the page does not have.',
+ 'FAA airplane flying handbook':'FAA-H-8083-3C. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them.',
+ 'FAA test standards, private pilot (ACS-6C)':'FAA-S-ACS-6C. The limits and what the examiner looks for were written from the text by computer on 1 January 2027, in shorter words. A person still has to confirm them. The commercial check has its own limits.',
+ 'FAA information manual (AIM)':'Edition of 24 December 2026. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them. Some entries add an explanation that the page does not have.',
+ 'FAA instrument flying handbook':'FAA-H-8083-15B. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them.',
  'School procedures Rev. 5':'The entries were compared with the text of Rev. 5 by computer on 1 January 2027, and the differences are corrected. A person still has to confirm them. Some entries add an explanation that the page does not have.',
  'Lycoming 60297-36':'The pages were compared with the manual by computer on 1 January 2027. A person still has to confirm them.'
 },

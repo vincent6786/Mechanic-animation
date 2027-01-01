@@ -771,7 +771,7 @@ dialog::backdrop {
     padding: 12px 8px;
   }
 }
-@media (max-width: 930px) {
+@media (max-width: 930px), (max-width: 1080px) and (orientation: portrait) {
   main {
     display: flex;
     flex-direction: column;
@@ -1040,12 +1040,12 @@ dialog::backdrop {
   display: block;
   margin-top: 14px;
 }
-@media (min-width: 931px) {
+@media (min-width: 1081px), (min-width: 931px) and (orientation: landscape) {
   #main.hasChart {
     grid-template-rows: auto minmax(354px, 1fr) auto auto auto;
   }
 }
-@media (max-width: 930px) {
+@media (max-width: 930px), (max-width: 1080px) and (orientation: portrait) {
   #main.hasChart {
     grid-template-rows: auto clamp(410px, 53vh, 610px) auto auto auto;
   }

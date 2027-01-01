@@ -1,8 +1,8 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, pad, app, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const {chromium}=require('playwright')
+const {chromium,devices}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
 const open=path.join(__dirname,'public')
 // Answers like the live site: with a tag for each file, and "not modified" for a file the browser has.
@@ -504,7 +504,9 @@ const parts={
    for(const t of [m.name,m.lead,m.group,...m.steps.flatMap(s=>s.slice(0,2)),...m.errors])if(!t||t.length<4)say('short text '+t)
    if(m.errors.length<4)say('errors')
    for(const [at] of m.see){const s=byId(at.split('/')[0]);if(!s||!validTopic(s,at.split('/')[1]))say('lab view '+at)}
-   if(!Array.isArray(m.from)||!/^p\.\d+( (to|and) \d+)?$/.test(m.from[1]))say('source')
+   if(!Array.isArray(m.from)||!/^p\.[\d-]+( (to|and) [\d-]+)?$/.test(m.from[1]))say('source')
+   const c=m.check
+   if(!c?.tasks.length||c.tasks.some(([code,name])=>!/^(III|IV|V|VII|VIII|IX)\.[A-N]$/.test(code)||!name)||!/^p\.\d+( to \d+)?$/.test(c.page)||c.looks.length<3||!c.limits.length)say('check')
    if(!m.mass&&/\{(climb|cruise|approach)\}/.test(JSON.stringify(m)))say('speeds without mass')
    if(m.path.some(([i],k)=>i<(m.path[k-1]?.[0]??0))||new Set(m.path.map(x=>x[0])).size!==m.steps.length)say('steps of the path')
    for(const i of m.mass?[0,1,2,3]:[3])for(const kt of m.wind?[0,m.wind.kt,m.wind.max]:[0]){
@@ -514,7 +516,7 @@ const parts={
     if(Math.min(...a.map(s=>s.alt))<(m.floor??0)-1)say(end+'too low')
     if(m.ground?.runway&&Math.abs(e.x)>3)say(end+'not on the centreline: '+e.x)
     if(m.ground?.runway&&e.alt<1&&e.y>m.ground.runway)say(end+'behind the runway')
-    if(!['steep','rectangle','s-turns'].includes(m.id)&&peak(a,'bank')>30)say(end+'bank '+peak(a,'bank'))
+    if(!['steep','rectangle','s-turns','emergency-descent','unusual-attitudes'].includes(m.id)&&peak(a,'bank')>30)say(end+'bank '+peak(a,'bank'))
     if(['pattern','short-landing','soft-landing'].includes(m.id)&&a.some(s=>s.alt>60&&s.alt<300&&s.flaps===2&&(()=>{const q=a.find(x=>x.t>=s.t+8);return q&&q.alt>40&&(s.alt-q.alt)/(q.t-s.t)*60>530})()))say(end+'sinks too fast on final')
    }
    return out
@@ -531,8 +533,13 @@ const parts={
   // The list, then one maneuver. Flight is marked in the navigation.
   assert.equal(await p.locator('#mvAll .paths a').count(),await p.evaluate(()=>window.maneuvers.length))
   assert.equal(await p.getAttribute('[data-page=flight]','aria-current'),'page')
-  await p.click('#mvAll a[href="#maneuvers/pattern"]')
+  // Every task of the private pilot check stands in the table once, in the order of the standards.
+  const codes=await p.$$eval('.tasklist b',a=>a.map(x=>x.textContent))
+  assert.deepEqual(codes,'III.A III.B IV.A IV.B IV.C IV.D IV.E IV.F IV.M IV.N V.A V.B VI.A VI.B VI.C VI.D VII.A VII.B VII.C VII.D VIII.A VIII.B VIII.C VIII.D VIII.E VIII.F IX.A IX.B IX.C IX.D'.split(' '))
+  assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.tasklist a')].map(a=>a.hash.slice(1)).filter(h=>{const [kind,id,view]=h.split('/');return !(kind==='maneuvers'?maneuvers.some(m=>m.id===id):kind==='oral'?!id||asks.some(q=>q.id===id):byId(id)&&validTopic(byId(id),view))})),[])
+  await p.click('#mvAll .paths a[href="#maneuvers/pattern"]')
   await p.waitForSelector('#mvSky')
+  assert.match(await p.textContent('#mvCheck'),/In the checkIII\.BTraffic patterns.*What the examiner looks for.*±100 ft.*UNVERIFIED — check p\.16 to 20/)
   assert.equal(await p.evaluate(()=>document.activeElement.id),'mvName')
   assert.match(await p.title(),/^Traffic pattern/)
   const picture=()=>p.evaluate(()=>document.getElementById('mvSky').toDataURL().length+document.getElementById('mvSky').toDataURL().slice(-4000)),first=await picture()
@@ -930,6 +937,70 @@ const parts={
   await p.tap('#legNext')
   await lab(p,'Take-off and climb 1')
  },
+ // A tablet: the pages in a rail at the left, targets for a finger, Play always on the screen. A narrow window beside another app looks like a phone.
+ async pad({p,base,context}){
+  const tools=p=>({
+   wide:()=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),
+   box:s=>p.$eval(s,e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width}}),
+   go:async at=>{await p.evaluate(h=>location.hash=h,at);await p.waitForTimeout(250)}
+  })
+  const sizes=[[744,1133],[1133,744],[820,1180],[1180,820],[1024,1366],[1366,1024],[981,820]]
+  await Promise.all([0,1,2].map(async()=>{for(let next;next=sizes.shift();){
+   const [width,height]=next,p=await context.newPage(),{wide,box,go}=tools(p)
+   p.setDefaultTimeout(20000)
+   await p.setViewportSize({width,height})
+   await p.goto(base)
+   await p.waitForSelector('#rail button')
+   const size=width+'x'+height+' '
+   assert(await p.evaluate(()=>document.documentElement.classList.contains('pad')),size+'class pad is missing')
+   const rail=await box('nav')
+   assert(rail.x===0&&rail.width<100&&rail.bottom>=height-1,size+'rail '+JSON.stringify(rail))
+   for(const at of ['hangar','flight','maneuvers','maneuvers/steep','maneuvers/pattern','oral','oral/spin','saved','numbers','references','resources','app']){
+    await go(at)
+    assert.equal(await wide(),0,size+at+' is too wide')
+    const small=await p.$$eval('#home :is(a,button,select,summary)',all=>all.filter(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).visibility==='visible'&&!e.closest('p,#mvSteps,.pin')&&Math.min(r.width,r.height)<36}).map(e=>e.id||e.className||e.textContent))
+    assert.deepEqual(small,[],size+at+': targets too small')
+    if(at.startsWith('maneuvers/')){
+     assert((await box('#mvBar')).bottom<=height,size+at+': Play is below the edge')
+     assert((await box('#mvBox')).bottom-(await box('#mvBox')).y>=240,size+at+': drawing too low')
+    }
+   }
+   await go('lab/cooling')
+   await p.waitForSelector('#stage iframe')
+   assert.equal(await wide(),0,size+'lab is too wide')
+   assert(await p.$$eval('.bar a,.bar button',all=>all.every(e=>e.getBoundingClientRect().right<=innerWidth)),size+'lab bar is too wide')
+   assert(await p.$eval('.title span',e=>e.scrollWidth<=e.clientWidth+1),size+'lab name is cut off')
+   await p.close()
+  }}))
+  const {wide,box,go}=tools(p)
+  // Held upright, a lab gives the model the whole width. The controls stand below it.
+  for(const [width,height] of [[820,1180],[1024,1366]]){
+   await p.setViewportSize({width,height})
+   await go('hangar')
+   await go('lab/cooling')
+   const view=await (await p.waitForSelector('#stage iframe')).contentFrame()
+   await view.waitForSelector('canvas')
+   assert(await view.$$eval('canvas',(all,w)=>Math.max(...all.map(e=>e.getBoundingClientRect().width))>w*.9,width),width+': the model does not take the whole width')
+  }
+  // A finger may touch a step anywhere.
+  await p.setViewportSize({width:1180,height:820})
+  await go('maneuvers/steep')
+  const step=await p.$eval('#mvSteps li:nth-child(2)',e=>{const r=e.getBoundingClientRect();return[r.right-12,r.bottom-8]})
+  await p.touchscreen.tap(...step)
+  await p.waitForFunction(()=>document.querySelector('#mvSteps [aria-current]')?.closest('li')===document.querySelector('#mvSteps li:nth-child(2)')||document.querySelector('#mvSteps li:nth-child(2)').matches('.on,.now,[aria-current]'))
+  // The page about the app shows the steps for the iPad only.
+  await go('app')
+  assert(await p.isVisible('#onIpad')&&await p.isVisible('#besides'))
+  for(const s of ['#onIphone','#onAndroid','#onDesk'])assert.equal(await p.isVisible(s),false,s)
+  // Beside another app.
+  for(const width of [678,639,507,375]){
+   await p.setViewportSize({width,height:820})
+   await go('hangar')
+   const bar=await box('nav')
+   assert(bar.y>700&&bar.width===width,width+': no bar at the bottom '+JSON.stringify(bar))
+   for(const at of ['hangar','maneuvers/steep','numbers']){await go(at);assert.equal(await wide(),0,width+' '+at)}
+  }
+ },
  // Another site may show a lab in a sandboxed frame. There a page cannot reach into its inner frame.
  async sandbox({p,base}){
   await p.route(base+'box',r=>r.fulfill({contentType:'text/html',body:'<iframe sandbox="allow-scripts" width=1200 height=800 src="systems/DA40-Architecture.html"></iframe>'}))
@@ -1079,7 +1150,7 @@ const parts={
  await new Promise(r=>server.listen(0,r))
  const base='http://127.0.0.1:'+server.address().port+'/',browser=await chromium.launch()
  const results=await Promise.allSettled(names.map(async n=>{
-  const context=await browser.newContext(['phone','app'].includes(n)?{viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:n==='app'?'allow':'block'}:{serviceWorkers:'block',viewport:{width:1440,height:900},reducedMotion:n==='calm'?'reduce':'no-preference'})
+  const context=await browser.newContext(n==='pad'?{viewport:{width:1180,height:820},screen:{width:820,height:1180},userAgent:devices['iPad Pro 11'].userAgent,hasTouch:true,isMobile:true,serviceWorkers:'block'}:['phone','app'].includes(n)?{viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:n==='app'?'allow':'block'}:{serviceWorkers:'block',viewport:{width:1440,height:900},reducedMotion:n==='calm'?'reduce':'no-preference'})
   const p=await context.newPage(),errors=[]
   p.setDefaultTimeout(20000)
   // The block of service workers is a script of Playwright. In a sandboxed frame it raises this error, on any page.

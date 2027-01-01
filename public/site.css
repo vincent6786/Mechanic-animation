@@ -292,7 +292,7 @@ iframe{width:100%;height:100%;border:0}
 #legNext span{white-space:normal;text-align:left;line-height:1.15}
 #legNext .short{display:none}
 /* Upright screens have no room beside the lab: the open step stands above it. The lab keeps the height it needs, so the page can scroll. */
-@media(max-width:999px) and (orientation:portrait){
+@media(max-width:1080px) and (orientation:portrait){
 #viewer.flying{height:auto;min-height:100dvh}
 .flying .bar{position:sticky;top:0;z-index:7}
 .flying #work{flex:1 0 auto;flex-direction:column}
@@ -435,15 +435,37 @@ iframe{width:100%;height:100%;border:0}
 #mvSteps i{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;border:1px solid #31506a;font:500 .76rem var(--mono);color:var(--cyan)}
 #mvSteps strong{font-weight:600;letter-spacing:-.012em}
 #mvSteps button:hover strong{color:var(--cyan)}
+/* For a finger the whole step is the button. A cover stays on top of it. */
+@media(pointer:coarse){#mvSteps li{position:relative}#mvSteps button[data-step]:after{content:'';position:absolute;inset:0;border-radius:11px}#mvSteps .cover{position:relative;z-index:1}}
 #mvSteps p{margin:3px 0 0 35px;color:var(--secondary);font-size:.9rem;line-height:1.5}
 #mvSteps .now{border-color:#2f4f69;background:#122435}
 #mvSteps .now i{background:var(--cyan);border-color:transparent;color:#07131f}
 #mvSteps .now p{color:#d3e0ec}
 #mvSteps .done i{background:#143447;border-color:transparent}
-#mvOne>.hint{max-width:76ch;margin:16px 0 26px;color:var(--muted);font-size:.84rem;line-height:1.5}
-#mvFacts ul{margin:0;padding:0;list-style:none;font-size:.9rem;line-height:1.42}
-#mvFacts ul li{position:relative;min-height:0;padding:5px 0 5px 17px;border-top:1px solid #1b2937}
-#mvFacts ul li:before{content:'';position:absolute;left:1px;top:.95em;width:6px;height:6px;border:0;border-radius:50%;background:#ff9d8f}
+#mvOne>.hint,#mvAll>.hint{max-width:76ch;margin:16px 0 26px;color:var(--muted);font-size:.84rem;line-height:1.5}
+#mvFacts ul,#mvCheck ul{margin:0;padding:0;list-style:none;font-size:.9rem;line-height:1.42}
+#mvFacts ul li,#mvCheck li{position:relative;min-height:0;padding:5px 0 5px 17px;border-top:1px solid #1b2937}
+#mvFacts ul li:before,#mvCheck li:before{content:'';position:absolute;left:1px;top:.95em;width:6px;height:6px;border:0;border-radius:50%;background:#ff9d8f}
+/* What the FAA test standards ask: the codes of the tasks, the card of one maneuver and the table of all tasks. */
+.codes b,.tasklist b{display:inline-block;padding:1px 7px;border-radius:5px;background:#1b3a36;color:#9fe6cf;font:500 .74rem/1.5 var(--mono);white-space:nowrap}
+.paths .codes{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+#mvCheck{margin:0 0 30px}
+#mvCheck section{padding:18px 22px 16px;border:1px solid #2c5a4f;border-radius:14px;background:#0f2224}
+#mvCheck h3{margin:0;font-size:1.16rem}
+#mvCheck p.codes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:7px 0 15px;color:var(--secondary);font-size:.92rem}
+#mvCheck p.codes span{margin-right:10px}
+#mvCheck section>div{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px 36px}
+#mvCheck li,#mvCheck dl>div{border-color:#23403f}
+#mvCheck li:before{background:#5fd6b4}
+#maneuvers #mvCheck .note{margin:14px 0 0;color:#ffd98e}
+#mvCheck .source{margin-top:12px}
+.tasklist+.source{margin:14px 0 0}
+#mvAll>.hint{margin-top:4px}
+.tasklist{margin:0;padding:0;list-style:none}
+.tasklist li{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1.2fr);gap:4px 14px;align-items:baseline;padding:10px 2px;border-top:1px solid #1b2937;line-height:1.4}
+.tasklist b{justify-self:start}
+.tasklist li>span:last-child{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.92rem}
+.tasklist .open>span:last-child{color:var(--muted)}
 #mvOn{width:max-content;max-width:100%;margin:28px 0 20px}
 #mvOn svg{width:18px;height:18px}
 /* Without room for two columns the drawing stays at the top while the steps scroll below it. */
@@ -455,6 +477,8 @@ iframe{width:100%;height:100%;border:0}
 #mvSteps li{scroll-margin-top:70dvh}
 }
 @media(max-width:710px){
+#mvCheck section{padding:15px 16px 13px}#mvCheck section>div{grid-template-columns:minmax(0,1fr)}
+.tasklist li{grid-template-columns:58px minmax(0,1fr)}.tasklist li>span:last-child{grid-column:2}
 .switch{width:auto;margin-bottom:20px}.switch a{flex:1 1 auto;text-align:center;padding-inline:8px;font-size:.86rem;white-space:nowrap}
 #mvStage{top:56px;margin-inline:calc(var(--pad)*-1);border-width:1px 0;border-radius:0}
 .installed #mvStage{top:calc(56px + env(safe-area-inset-top))}
@@ -598,7 +622,7 @@ div:has(>dd>.cover) .scale{visibility:hidden}
 #sheet{position:absolute;z-index:6;inset:0 0 0 auto;width:min(352px,60vw);box-shadow:-18px 0 40px #02070dcc}
 }
 @media(max-width:1499px){.flying #sheet{position:absolute;z-index:6;inset:0 0 0 auto;box-shadow:-18px 0 40px #02070dcc}}
-@media(max-width:999px) and (orientation:portrait){.flying #sheet{top:52px}}
+@media(max-width:1080px) and (orientation:portrait){.flying #sheet{top:52px}}
 dialog{position:fixed;max-width:min(92vw,560px);width:100%;max-height:90dvh;overflow:auto;padding:28px;border:1px solid #334659;background:#101c29;color:var(--text);border-radius:15px}
 dialog::backdrop{background:#030913ca;backdrop-filter:blur(6px)}
 dialog h2{padding-right:32px;margin-bottom:24px}
@@ -810,4 +834,100 @@ footer.wrap{margin-top:30px;padding-block:18px}
 #chapters{display:none!important}
 .head{height:52px;gap:14px}.logo{font-size:.98rem}.logo img{width:27px;margin-right:6px}nav{gap:15px}nav svg{display:none}header .search{gap:4px;padding:0 7px}header .search input{width:66px}.tools{gap:4px}
 #asApp{display:none!important}
+}
+
+/* A tablet (class pad, set in index.html): the pages stand in a rail at the left, the search has room, and every target fits
+   a finger. In a narrow window beside another app, up to 710 px, the phone layout above takes over. */
+@media(min-width:711px){
+.pad{--rail:88px;--head:60px;--top:calc(var(--head) + env(safe-area-inset-top));--pad:clamp(20px,2.6vw,38px)}
+.pad #home{padding-left:calc(var(--rail) + env(safe-area-inset-left))}
+.pad .wrap{padding-inline:var(--pad) max(var(--pad),env(safe-area-inset-right))}
+.pad header{background:#0b121c;backdrop-filter:none}
+.pad .head{height:var(--head);gap:20px}
+.pad .logo{height:44px;font-size:1.2rem}
+.pad .file a{min-height:44px}
+.pad .logo img{display:none}
+.pad nav{position:fixed;z-index:25;inset:0 auto 0 0;display:flex;flex-direction:column;gap:2px;width:calc(var(--rail) + env(safe-area-inset-left));height:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-y:auto;scrollbar-width:none;background:#0b121c;border-right:1px solid var(--border)}
+.pad nav:before{content:'';flex:none;width:100%;height:var(--head);margin-bottom:8px;background:url(mark.svg) center/38px no-repeat}
+.pad nav a{flex:none;isolation:isolate;flex-direction:column;justify-content:flex-start;gap:9px;width:100%;height:72px;padding-top:12px;font-size:.78rem;font-weight:560}
+.pad nav svg{display:block;width:23px;height:23px}
+.pad nav a[aria-current]{color:#a6ecff}
+.pad nav a[aria-current]:after{z-index:-1;left:50%;top:6px;bottom:auto;width:60px;height:35px;margin-left:-30px;border-radius:18px;background:#1a4057}
+.pad #savedCount{position:absolute;top:7px;left:calc(50% + 15px)}
+.pad .tools{flex:1;justify-content:flex-end;gap:4px;margin:0}
+.pad header .search{flex:1;max-width:430px;height:44px;margin-right:8px;padding:0 14px;gap:11px;border-radius:11px}
+.pad header .search input{flex:1;width:100%;min-width:0}
+.pad .search kbd{display:none}
+.pad .icon{width:44px;height:44px}
+.pad header .share{display:grid}
+.pad:not(.installed) #toApp{display:grid}
+.pad #asApp:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px 16px;padding-block:10px;border-bottom:1px solid var(--border);background:#0e1d2c}
+.pad #asApp>svg{width:26px;height:26px;color:var(--cyan)}
+.pad #asApp p{color:var(--secondary);font-size:.92rem}
+.pad #asApp strong{margin-right:6px;color:var(--text);font-weight:600}
+.pad :is(.btn,#question .btn,#numbers .btn,#mvQuiz,#mvPlay,#leg .btn,#asApp .btn){height:44px}
+.pad :is(.filters button,.switch a,.cams button,#mvSide select){min-height:44px;padding-inline:15px}
+.pad .switch a{display:flex;align-items:center}
+.pad .modes button{width:44px;height:40px}
+.pad #results{white-space:nowrap}
+.pad #resume{min-height:44px;margin-top:9px}
+.pad .filters{min-width:0;overflow-x:auto;scrollbar-width:none}
+.pad .save{width:44px;height:44px;right:6px;top:6px}
+.pad .marks button{height:44px;padding-inline:15px}
+.pad :is(.way a,#phases .link,.tasklist .link,#refAll .link,#question .link,#all h3 a){min-height:44px}
+.pad .tasklist li{align-items:center;padding-block:2px;min-height:48px}
+.pad .tasklist b{align-self:center}
+.pad #mvRate{min-width:54px;height:44px}
+.pad #maneuvers input[type=range]{height:44px}
+.pad #maneuvers input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:4px}
+.pad #maneuvers input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-9.5px}
+.pad #rail button{min-width:78px}
+.pad #tour{flex:none}
+.pad :is(#resources,#numbers,#references,#flight,#maneuvers,#oral,#phone){padding-top:28px;scroll-margin-top:calc(var(--top) + 20px)}
+.pad #phases article,.pad #question article{scroll-margin-top:calc(var(--top) + 6px)}
+.pad .phase{top:calc(var(--top) + 24px)}
+.pad #refAll h4{top:var(--top)}
+.pad #cards{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+/* One maneuver fits the screen: drawing, values and Play beside the steps, or above them when the tablet stands upright. */
+.pad #mvOne{margin-top:-14px}
+.pad #mvOne .way{min-height:0}
+.pad #mvOne>.lead{margin-bottom:14px}
+.pad #maneuvers #mvOne h2{margin:0 0 3px;font-size:1.7rem}
+.pad #mvStage{top:calc(var(--top) + 12px)}
+.pad #mvBox{height:clamp(250px,calc(100dvh - var(--top) - env(safe-area-inset-bottom) - 345px),640px)}
+.pad #mvSteps{max-height:calc(100dvh - var(--top) - env(safe-area-inset-bottom) - 222px)}
+/* The bar above a lab, and the lab with the step of a flight. */
+.pad .bar{height:56px;gap:8px}
+.pad .bar :is(.icon,.flat){height:44px}
+.pad .bar .icon svg,.pad .flat svg{width:20px;height:20px}
+.pad #chapters a,.pad #related a{display:flex;align-items:center;min-height:40px;padding-block:0}
+.pad #related{height:44px}
+.pad .title{flex:0 1 auto}
+.pad #related{flex:0 9999 auto}
+.pad #leg li a{padding-block:11px}
+}
+@media(min-width:711px) and (max-width:800px){.pad .bar{gap:4px}.pad #download{display:none}}
+@media(min-width:711px) and (max-width:1250px){.pad #progress{display:none}}
+@media(min-width:711px) and (orientation:portrait){
+.pad #related{display:none}
+/* The aircraft takes the whole width, the words stand above it. */
+.pad #hero{display:flex;flex-direction:column}
+.pad #hero .wrap{width:100%}
+.pad .intro{min-height:246px;padding-block:22px 6px;align-items:start}
+.pad .copy{width:100%}
+.pad h1{margin:8px 0 5px;white-space:nowrap}
+.pad .actions{margin-top:20px}
+.pad #about p{max-width:74ch;margin:10px 0 15px}
+.pad #about ul,.pad #about.many ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pad #whole{margin-top:8px;min-height:44px}
+.pad #map{position:relative;order:2;inset:auto;height:min(53vw,560px);mask-image:linear-gradient(transparent,#000 9%,#000 92%,transparent)}
+.pad .dock{order:3;position:static}
+.pad #rail button{min-width:0;font-size:.78rem;line-height:1.15}
+.pad #mvBox{height:clamp(300px,39dvh,560px)}
+.pad #mvGrid{grid-template-columns:minmax(0,1fr);gap:16px}
+.pad #mvSteps{max-height:none;min-height:0;overflow:visible}
+.pad #mvSteps li{scroll-margin-top:70dvh}
+.pad #phases article{grid-template-columns:minmax(0,1fr);gap:16px}
+.pad .phase{position:static}
+.pad .flying #sheet{top:56px}
 }
