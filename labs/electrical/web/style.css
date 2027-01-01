@@ -2479,3 +2479,12 @@ aside {
 .deeper:hover {
   border-color: var(--mint);
 }
+/* A narrow frame, such as the lab inside another app on a phone */
+@media (max-width: 345px) and (min-height: 541px) {
+  .switches {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .switches button span {
+    white-space: normal;
+  }
+}
