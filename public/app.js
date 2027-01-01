@@ -19,6 +19,7 @@ const icons={
  full:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5',
  close:'M5 5l14 14M19 5 5 19',play:'M6 4v16l13-8Z',
  prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',arrow:'M5 12h14m-6-6 6 6-6 6',check:'m5 12.5 4.5 4.5L19 7.5',pause:'M8 5v14m8-14v14',
+ tablet:'M6 2.500h12a1.500 1.500 0 0 1 1.500 1.500v16a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 20V4A1.500 1.500 0 0 1 6 2.500Zm4.500 16.300h3',
  phone:'M8 2.500h8a1.500 1.500 0 0 1 1.500 1.500v16a1.500 1.500 0 0 1-1.500 1.500H8A1.500 1.500 0 0 1 6.500 20V4A1.500 1.500 0 0 1 8 2.500Zm2.700 16h2.600',
  clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5V12l3.2 2',
  engine:'M7 3h10v6.5H7zM7 6h10M12 9.5v4.2m0 0a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z',
@@ -32,6 +33,9 @@ const icons={
  cabin:'M3 8.500h11a2.75 2.75 0 1 0-2.7-3.300M3 12.500h15.500a2.6 2.6 0 1 1-2.5 3.300M3 16.500h7.500a2.4 2.4 0 1 1-2.3 3'
 }
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
+// The class pad comes from the head of index.html: a tablet.
+const pad=document.documentElement.classList.contains('pad')
+if(pad)icons.phone=icons.tablet
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 
 // ------------------------------------------------------------------ labs
@@ -1862,7 +1866,9 @@ $('installNow').onclick=async()=>{
 $('install').hidden=installed
 {
  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1,android=/Android/.test(navigator.userAgent)
- $('onIphone').hidden=android
+ $('onIphone').hidden=android||apple&&pad
+ $('onIpad').hidden=!(apple&&pad)
+ $('besides').hidden=!pad
  $('onAndroid').hidden=apple
  $('onDesk').hidden=apple||android
 }

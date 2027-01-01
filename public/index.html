@@ -16,6 +16,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="DA40 Lab">
+<!-- A tablet gets the class pad: pages in a rail at the left, larger targets. A narrow window on it looks like a phone. -->
+<script>
+if(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)>=600&&(/iPad/.test(navigator.userAgent)||/Mac/.test(navigator.platform)||matchMedia('(hover:none) and (pointer:coarse)').matches))document.documentElement.classList.add('pad')
+</script>
 <link rel="stylesheet" href="site.css">
 <script src="numbers.js" defer></script>
 <script src="oral.js" defer></script>
@@ -38,7 +42,7 @@
 <div class="tools">
 <label class="search"><i data-icon="search"></i><input type="search" aria-label="Search systems" placeholder="Search systems" autocomplete="off" id="search"><kbd>/</kbd></label>
 <button class="icon share" aria-label="Copy page link" title="Copy page link"><i data-icon="share"></i></button>
-<a class="icon" id="toApp" href="#app" aria-label="The lab on your phone" title="The lab on your phone"><i data-icon="phone"></i></a>
+<a class="icon" id="toApp" href="#app" aria-label="The lab as an app" title="The lab as an app"><i data-icon="phone"></i></a>
 <button class="icon" id="help" aria-label="Lab guide" title="Lab guide"><i data-icon="help"></i></button>
 </div>
 </div></header>
@@ -131,12 +135,14 @@
 </section>
 <section class="wrap" id="phone" hidden>
 <div class="eyebrow">DA40-180 · App</div>
-<h2 id="appTitle" tabindex="-1">The lab on your phone</h2>
+<h2 id="appTitle" tabindex="-1">The lab as an app</h2>
 <div id="install">
 <p>Put the lab on your home screen. It opens full screen like an app, starts without a connection and brings every update by itself. No store and no account.</p>
 <div class="tasks"><button class="primary btn" id="installNow" hidden><i data-icon="download"></i>Install the app</button></div>
 <div class="ways">
 <article id="onIphone"><h3>iPhone and iPad</h3><ol><li>Open this page in Safari.</li><li>Select Share, the square with an arrow. If you do not see it, select <b>···</b> first.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>. If there is a switch <b>Open as Web App</b>, leave it on.</li></ol><p>The app keeps its own bookmarks and results, apart from Safari.</p></article>
+<article id="onIpad" hidden><h3>iPad</h3><ol><li>Open this page in Safari.</li><li>Select Share, the square with an arrow at the top right. If you do not see it, select <b>···</b> first.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>. If there is a switch <b>Open as Web App</b>, leave it on.</li></ol><p>The app keeps its own bookmarks and results, apart from Safari.</p></article>
+<article id="besides" hidden><h3>Beside your books</h3><p>Put the lab next to another app, for example the flight manual or your notes. In a narrow window it looks like the phone app, with the pages at the lower edge.</p><p>Hold the iPad upright in a lab: the model takes the whole width, and the controls stand below it. Held sideways, they stand beside it.</p></article>
 <article id="onAndroid"><h3>Android</h3><ol><li>Open this page in Chrome.</li><li>Open the menu <b>⋮</b> at the top.</li><li>Choose <b>Add to home screen</b> or <b>Install app</b>, then <b>Install</b>.</li></ol></article>
 <article id="onDesk"><h3>From a computer to the phone</h3><img src="images/app/code.svg" width="148" height="148" loading="lazy" alt="QR code with the address of this page"><p>Point the camera of your phone at the code.</p></article>
 </div>
@@ -241,7 +247,7 @@
 <h3>Check the sources</h3><p>The tag [UNVERIFIED] means that nobody has compared that page with the book yet. <a class="link" href="#references">Compare the references</a> lists all of them by document and page. Mark an entry with Matches or Differs.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
 <h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems. The engine has five chapters: their names stand there instead.</p>
-<h3>Use it on your phone</h3><p><a class="link" href="#app">The lab on your phone</a> shows how to put it on the home screen and how to save all labs for use without a connection.</p>
+<h3>Use it on your phone or tablet</h3><p><a class="link" href="#app">The lab as an app</a> shows how to put it on the home screen and how to save all labs for use without a connection.</p>
 <h3>Share with your class</h3><p>The link icon copies the lab and the view on screen. Bookmarks, history and quiz answers stay in your browser. <button class="link" id="forget">Clear my history</button></p>
 <h3>Practice instrument navigation</h3><p>Choose Instrument &amp; Navigation Lab. Drag your aircraft on the map, set a course and run the clock. Select Practice for scenario questions or Guide for source notes.</p>
 <h3>Compare flight forces</h3><p>Open Aerodynamics Lab, select a lesson and change one input. The link icon shares the selected lesson with its default settings.</p>

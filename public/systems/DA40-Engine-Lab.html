@@ -725,7 +725,7 @@ option {
     right: 12px;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   :root {
     --head: 100px;
     --foot: 58px;
@@ -903,7 +903,7 @@ option {
     font-size: 11px;
   }
 }
-@media (max-height: 690px) and (max-width: 800px) and (min-height: 541px) {
+@media (max-height: 690px) and (max-width: 800px) and (min-height: 541px), (max-height: 690px) and (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   :root {
     --head: 87px;
     --foot: 48px;
@@ -1241,7 +1241,7 @@ body:not(.tour) #play {
     display: none;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   .exam {
     grid-row: 1;
     grid-column: 1/-1;
@@ -1365,7 +1365,7 @@ body:not(.tour) #play {
   padding: 3px;
   color: var(--sub);
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1080px) and (orientation: portrait) {
   .transport {
     display: none;
   }
@@ -1502,7 +1502,7 @@ body:not(.tour) #play {
     margin-top: 2px;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   aside {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1713,7 +1713,7 @@ body:not(.tour) #play {
     margin-top: 12px;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   #viewbar button {
     padding: 0 3px;
     font-size: 11px;
@@ -1849,7 +1849,7 @@ body:not(.tour) #play {
   background: #10283b;
   border-color: #285476;
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   .filterCtrl {
     grid-row: 3;
     grid-column: 1/-1;
@@ -1904,7 +1904,7 @@ body:not(.tour) #play {
   }
 }
 /* The reset button shares a row with the source selector on narrow screens. */
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   .asidehead {
     position: relative;
     z-index: 2;
@@ -2008,7 +2008,7 @@ aside small {
     padding-top: 10px;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   aside {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2202,7 +2202,7 @@ aside {
     min-height: 30px;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   aside {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto auto auto;
@@ -2513,7 +2513,7 @@ aside > * {
     display: none;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   aside {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2692,7 +2692,7 @@ aside > * {
 #ticks button:first-child {
   display: none;
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   #viewbar button:last-child {
     flex: 1.32;
   }
@@ -2744,7 +2744,7 @@ aside:has(#pilot:not([hidden])) #chart {
     font-size: 11.5px;
   }
 }
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   #pilot,
   #fact {
     grid-column: 1/3;
@@ -2769,7 +2769,7 @@ aside:has(#pilot:not([hidden])) #chart {
   }
 }
 /* On a phone the starter cases make way for the cockpit rows. The Starter views stay in the top bar. */
-@media (max-width: 800px) and (min-height: 541px) {
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
   aside:has(#pilot:not([hidden])) #starts {
     display: none;
   }

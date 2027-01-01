@@ -75,6 +75,18 @@ After adding a picture, a page or a lab, run `NODE_PATH=$(npm root -g) node test
 
 On a phone the pages stand in a bar at the bottom. `env(safe-area-inset-…)` keeps content clear of the notch and of the line at the bottom: in `site.css` for the pages and labs, in `labs/explorer/style.css` and `labs/integrated/style.css` for the two pages that open on their own. Labs opened inside the site need nothing. An iPhone has no full-screen mode for web pages, so the button for it is hidden there.
 
+## iPad and other tablets
+
+A tablet uses the same app with a layout of its own. A short script in the head of `public/index.html` gives `<html>` the class `pad`: a touch screen whose short side is at least 600 px. All its rules stand together at the end of `public/site.css`, in `@media(min-width:711px)`:
+
+- The pages stand in a rail at the left (`--rail`), the search has room in the bar at the top (`--head`). Every button is at least 44 px high.
+- A maneuver fits the screen: the drawing, the values and **Play** beside the steps, or above them when the tablet stands upright.
+- In a narrow window beside another app (710 px and less) the phone layout takes over, with the bar at the bottom.
+
+Held upright, a lab gives the model the whole width and puts the controls below it. In the style of each lab, the stacked layout has the condition `(max-width:800px),(max-width:1080px) and (orientation:portrait)` (the first number differs). Keep both parts when you change a layout.
+
+`NODE_PATH=$(npm root -g) node test-portal.cjs pad` checks seven window sizes from iPad mini to 13 inch and four narrow windows: nothing wider than the screen, no target too small, Play on the screen.
+
 ## Resources
 
 The [Resources tab](https://mechanic-animation-da40-180.vercel.app/#resources) links to manufacturer catalogs. In Diamond Technical Publications, choose **Aircraft Publications → DA40-180**, then the AFM or AMM. Check the basic manual, temporary revisions and applicable supplements for the aircraft. Match Garmin guides to installed software. Keep classroom downloads separate from these references. Do not package copies of manuals or superseded review sheets in the site.

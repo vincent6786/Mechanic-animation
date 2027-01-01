@@ -871,7 +871,7 @@ a {
     padding: 0 5px;
   }
 }
-@media (max-width: 780px) and (min-height: 521px) {
+@media (max-width: 780px) and (min-height: 521px), (max-width: 1080px) and (min-height: 521px) and (orientation: portrait) {
   :root {
     --top: 101px;
     --bottom: 60px;
@@ -1254,7 +1254,7 @@ a {
 #diagram.big{display:block}#diagram.big svg{height:auto;width:max(100%,830px)}#diagram.big .sectionswitch{position:sticky;left:0;bottom:0;width:fit-content}
 @media(max-width:1080px){#badge{display:none}#filters button{padding:0 7px}nav button{padding:0 8px}}
 @media(max-width:940px){nav button svg{display:none}.topbar{left:10px;right:10px;top:10px;gap:4px}.camera select{padding-left:10px;padding-right:22px;font-size:11px;height:32px}.camera span:first-child{display:none}.camera span:last-child{right:6px}#filters button{font-size:11px;min-height:26px}}
-@media(max-width:780px) and (min-height:521px){nav button{font-size:11px}#tray{gap:12px}#note{display:block;margin-top:12px;padding:10px 0}#pick{max-width:min(90%,345px);bottom:53px}#pick p{display:block;font-size:11px}#legend{left:12px;bottom:10px;width:calc(100% - 164px);gap:4px 9px;font-size:10px}#legend span:before{width:7px;margin-right:3px}#alert{top:52px;left:11px;font-size:10px}#swap{margin-top:6px}}
+@media (max-width:780px) and (min-height:521px),(max-width:1080px) and (min-height:521px) and (orientation:portrait){nav button{font-size:11px}#tray{gap:12px}#note{display:block;margin-top:12px;padding:10px 0}#pick{max-width:min(90%,345px);bottom:53px}#pick p{display:block;font-size:11px}#legend{left:12px;bottom:10px;width:calc(100% - 164px);gap:4px 9px;font-size:10px}#legend span:before{width:7px;margin-right:3px}#alert{top:52px;left:11px;font-size:10px}#swap{margin-top:6px}}
 @media(max-width:620px){nav button{padding:0 3px}#filters button{padding:0 6px;font-size:10px}#legend{font-size:9px}#badge{display:none}}
 @media(max-height:520px){#legend{display:none}#controlHead h1{font-size:16px}#alert{top:50px;left:12px;font-size:10px}#tray{gap:10px}#filters button{font-size:10px;padding:0 5px}}
 @media(max-width:355px){nav button{font-size:10px}.camera select{max-width:108px}}
@@ -1264,7 +1264,7 @@ a {
 #ductViews button:hover{color:#fff}
 @media(max-width:1160px){#modes button{padding:0 8px;gap:5px}.tools{width:auto}}
 @media(max-width:965px){#modes button svg{display:none}}
-@media(max-width:780px){#modes button{padding:0 4px;font-size:11px}}
+@media (max-width:780px),(max-width:1080px) and (orientation:portrait){#modes button{padding:0 4px;font-size:11px}}
 @media(max-width:420px){#modes button{font-size:10px;padding:0 2px}.wordmark span{letter-spacing:1px}}
 @media(max-width:350px){#modes{overflow-x:auto;justify-content:flex-start}#modes button{font-size:10px}}
 [hidden]{display:none!important}
