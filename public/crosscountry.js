@@ -23,7 +23,8 @@
 //   VAR             variation today in degrees, east is positive. `var` of a station: the variation its radials stand on
 //   airports        runways: [two names, true heading of the first, length in feet, L or R traffic for each of them,
 //                   latitude and longitude of both ends]
-//                   tpa: pattern altitude in the Chart Supplement, or about 1,000 ft above the field where it gives none
+//                   tpa: pattern altitude in the Chart Supplement (pub:true). Where it gives none, the school's rule: 1,000 ft above
+//                   the field, rounded up to the next 100. cross: what to mind when you cross over the field
 //   routes          the legs to fly: start, checkpoints and destination. They lie on one line, within half a mile
 //   scenarios       the cases of the diversion, with the airports that do not suit and why
 //   check           the cards "In the check", like `check` in maneuvers.js
@@ -31,7 +32,7 @@
 //
 // Order of trust: the school's procedures, its training manual, then the FAA books. Call the school only "the school".
 {
-const ACS='FAA test standards, private pilot (ACS-6C)',TRAINING='School training manual Rev. 10',OPERATIONS='Flight operations manual Rev. 09',HANDBOOK='FAA pilot handbook',AIM='FAA information manual (AIM)',SUPPLEMENT='FAA Chart Supplement',GUIDE='FAA chart guide',RULE='14 CFR',COMMON='General training knowledge'
+const ACS='FAA test standards, private pilot (ACS-6C)',TRAINING='School training manual Rev. 10',OPERATIONS='Flight operations manual Rev. 09',HANDBOOK='FAA pilot handbook',AIM='FAA information manual (AIM)',SUPPLEMENT='FAA Chart Supplement',GUIDE='FAA chart guide',FLYING='FAA airplane flying handbook',RULE='14 CFR',COMMON='General training knowledge'
 const W=57,H=56,VAR=13,TAS=120,FLOW=10
 const geo=(lat,lon)=>({x:(lon+121.9)*47.102,y:(lat-38.03)*59.938})
 // The picture of the chart, and where its edges lie in nautical miles from the corner of geo(). make-chart.py has the same numbers.
@@ -39,15 +40,15 @@ const chart={file:'charts/mather.webp',name:'San Francisco Sectional',from:'2026
 // The pictures of the view outside: count x count squares, each of them side NM wide. make-view.py has the same numbers.
 const outside={folder:'charts/view/',day:'2026-05-13',side:12,count:5}
 const airports=[
- {id:'mhr',code:'KMHR',name:'Mather',at:[38.5553,-121.2972],elev:98,tpa:1098,tower:true,radio:'120.65',weather:'118.325',runways:[['04R','22L',54,11301,'RL',[38.54471,-121.31352],[38.56308,-121.28167]],['04L','22R',54,6081,'LR',[38.55299,-121.30507],[38.56288,-121.28793]]],note:'Heavy transports use the long runway: mind their wake turbulence.'},
- {id:'mcc',code:'KMCC',name:'McClellan',at:[38.6676,-121.4006],elev:77,tpa:1153,radio:'122.975',weather:'125.975',runways:[['16','34',180,10599,'RL',[38.68219,-121.40058],[38.65309,-121.40062]]],note:'The Class C shelf of Sacramento lies above it, from 1,600 to 4,100 feet. Talk to approach before you enter it, or stay below.'},
- {id:'lhm',code:'KLHM',name:'Lincoln',at:[38.9092,-121.3513],elev:121,tpa:1100,radio:'123.0',weather:'124.25',runways:[['15','33',165,6001,'LL',[38.91713,-121.35401],[38.90119,-121.34866]]],note:'Parachutes and powered parachutes are possible here.'},
- {id:'f72',code:'F72',name:'Franklin',at:[38.304,-121.4293],elev:23,tpa:1000,radio:'122.9',weather:'',runways:[['18','36',194,3123,'LR',[38.31049,-121.42781],[38.30218,-121.43047]],['09','27',104,3031,'RL',[38.30262,-121.43459],[38.30058,-121.42435]]],note:'Do not fly over the detention facility on the east side. Students and helicopters train here.'},
- {id:'o88',code:'O88',name:'Rio Vista',at:[38.1934,-121.7036],elev:23,tpa:1023,radio:'122.725',weather:'127.075',runways:[['07','25',86,4199,'LR',[38.19345,-121.70956],[38.19431,-121.69499]],['15','33',160,2199,'LR',[38.19527,-121.70754],[38.18960,-121.70493]]],note:'Runway 15/33 has only 2,199 feet: too short for the school.'},
+ {id:'mhr',code:'KMHR',name:'Mather',at:[38.5553,-121.2972],elev:98,tpa:1098,pub:true,tower:true,radio:'120.65',weather:'118.325',runways:[['04R','22L',54,11301,'RL',[38.54471,-121.31352],[38.56308,-121.28167]],['04L','22R',54,6081,'LR',[38.55299,-121.30507],[38.56288,-121.28793]]],note:'Heavy transports use the long runway: mind their wake turbulence.'},
+ {id:'mcc',code:'KMCC',name:'McClellan',at:[38.6676,-121.4006],elev:77,tpa:1153,pub:true,radio:'122.975',weather:'125.975',runways:[['16','34',180,10599,'RL',[38.68219,-121.40058],[38.65309,-121.40062]]],note:'The Class C shelf of Sacramento lies above it, from 1,600 to 4,100 feet. Talk to approach before you enter it, or stay below.'},
+ {id:'lhm',code:'KLHM',name:'Lincoln',at:[38.9092,-121.3513],elev:121,tpa:1200,radio:'123.0',weather:'124.25',runways:[['15','33',165,6001,'LL',[38.91713,-121.35401],[38.90119,-121.34866]]],note:'Parachutes and powered parachutes are possible here.',cross:'Parachutes are possible here. Ask on the frequency first, and stay away while they come down.'},
+ {id:'f72',code:'F72',name:'Franklin',at:[38.304,-121.4293],elev:23,tpa:1100,radio:'122.9',weather:'',runways:[['18','36',194,3123,'LR',[38.31049,-121.42781],[38.30218,-121.43047]],['09','27',104,3031,'RL',[38.30262,-121.43459],[38.30058,-121.42435]]],note:'Do not fly over the detention facility on the east side. Students and helicopters train here.',cross:'Do not fly over the detention facility on the east side.'},
+ {id:'o88',code:'O88',name:'Rio Vista',at:[38.1934,-121.7036],elev:23,tpa:1100,radio:'122.725',weather:'127.075',runways:[['07','25',86,4199,'LR',[38.19345,-121.70956],[38.19431,-121.69499]],['15','33',160,2199,'LR',[38.19527,-121.70754],[38.18960,-121.70493]]],note:'Runway 15/33 has only 2,199 feet: too short for the school.'},
  {id:'jaq',code:'KJAQ',name:'Westover Amador',at:[38.3768,-120.7939],elev:1693,tpa:2700,radio:'122.725',weather:'121.125',runways:[['01','19',22,3401,'LL',[38.37247,-120.79613],[38.38113,-120.79169]]],note:'The field lies in the hills at 1,693 feet. Runway 19 is the preferred runway.'},
- {id:'riu',code:'KRIU',name:'Rancho Murieta',at:[38.4868,-121.1028],elev:144,tpa:944,radio:'122.8',weather:'',runways:[['04','22',53,3798,'RL',[38.48363,-121.10809],[38.48990,-121.09748]]],note:'Power poles stand beside the runway.',drill:true},
- {id:'sac',code:'KSAC',name:'Executive',at:[38.5129,-121.4933],elev:23,tpa:1023,tower:true,radio:'119.5',weather:'118.075',runways:[['02','20',33,5503,'LL',[38.50521,-121.50073],[38.51786,-121.49022]],['12','30',133,3837,'LL',[38.51836,-121.49507],[38.51116,-121.48529]]],note:'It has its own Class D airspace, which meets that of Mather in the east. Class C begins north of it.'},
- {id:'dwa',code:'KDWA',name:'Yolo County',at:[38.5794,-121.8569],elev:100,tpa:1100,radio:'123.0',weather:'125.775',runways:[['16','34',180,6000,'RL',[38.58762,-121.85687],[38.57114,-121.85702]]],note:'Parachutes come down east of the field.'}
+ {id:'riu',code:'KRIU',name:'Rancho Murieta',at:[38.4868,-121.1028],elev:144,tpa:944,pub:true,radio:'122.8',weather:'',runways:[['04','22',53,3798,'RL',[38.48363,-121.10809],[38.48990,-121.09748]]],note:'Power poles stand beside the runway.',drill:true},
+ {id:'sac',code:'KSAC',name:'Executive',at:[38.5129,-121.4933],elev:23,tpa:1023,pub:true,tower:true,radio:'119.5',weather:'118.075',runways:[['02','20',33,5503,'LL',[38.50521,-121.50073],[38.51786,-121.49022]],['12','30',133,3837,'LL',[38.51836,-121.49507],[38.51116,-121.48529]]],note:'It has its own Class D airspace, which meets that of Mather in the east. Class C begins north of it.'},
+ {id:'dwa',code:'KDWA',name:'Yolo County',at:[38.5794,-121.8569],elev:100,tpa:1100,radio:'123.0',weather:'125.775',runways:[['16','34',180,6000,'RL',[38.58762,-121.85687],[38.57114,-121.85702]]],note:'Parachutes come down east of the field.',cross:'Parachutes come down east of the runway. Ask on the frequency first, and stay away while they come down.'}
 ].map(a=>({...a,...geo(...a.at),len:Math.max(...a.runways.map(r=>r[3]))}))
 // Other airports, for the lines in the view outside. runs: both ends of each runway.
 const fields=[
@@ -246,27 +247,6 @@ const check={
  divert:{tasks:[['VI.C','Diversion']],page:'p.39 to 40',
   looks:['You choose a suitable airport and route, and you turn promptly','Your estimates of heading, groundspeed, arrival time and fuel are reasonable','You get the weather and use the displays','You use all help: ATC, the G1000, the chart'],
   limits:[['Altitude','±200 ft'],['Heading','±15°'],['School, stage 2','identify the airport and enter its pattern without help']]}}
-const facts={
- plan:[
-  ['From the chart to the heading',[HANDBOOK,'p.16-17 to 16-21'],['True course: measure it with the plotter','Wind correction: turn into the wind. That gives the true heading','Variation: subtract east, add west. That gives the magnetic heading','Groundspeed: airspeed and wind together','Time = distance ÷ groundspeed. Fuel = time × fuel flow']],
-  ['Quick sums',COMMON,[['120 knots','2 NM in one minute'],['10 gallons per hour','1 gallon in 6 minutes'],['500 feet per minute','2 minutes for 1,000 feet'],['One minute of latitude','1 NM, on the lines at the side of the chart']]],
-  ['Cruising altitude, VFR',[RULE,'91.159'],[['When','more than 3,000 ft above the ground'],['Magnetic course 0 to 179°','odd thousands + 500 ft'],['Magnetic course 180 to 359°','even thousands + 500 ft']]]],
- fly:[
-  ['Reading this chart',[GUIDE,'p.11 to 16'],[['Beside Franklin','23 – 31 122.9 Ⓒ RP 9, 36'],['23','elevation in feet'],['–','no runway lights. L means lights, a star before it: with limits, see the Chart Supplement'],['31','longest runway, 3,100 ft'],['122.9 Ⓒ','common frequency'],['RP 9, 36','right-hand pattern for runways 9 and 36'],['Blue airport','with a tower. Above a yellow city it looks green. Magenta: no tower'],['2051 (2049)','top of a mast: feet above the sea, and above the ground'],['Large 2²','2,200 ft, above all ground and masts in this square of 30 minutes. The FAA adds a margin and rounds up'],['One tick','on a line of longitude: 1 minute of latitude, 1 NM']]],
-  ['Good checkpoints',[HANDBOOK,'p.16-17 to 16-19'],['Large towns, lakes and rivers','Better: two things together, such as a town with an airport, or a railway that crosses a highway','Not one pond among many, and not a hamlet']],
-  ['At each checkpoint',COMMON,['Look outside first, then find it on the chart','Note the time and compare it with your estimate','New groundspeed, new heading, new arrival time','Fuel: as planned?','Look ahead to the next one']],
-  ['Landmarks around Mather','From the chart and the satellite pictures',[['North and south','Interstate 5 and Highway 99, each with a railway'],['East and west','US 50 and the American River north of Mather, the Cosumnes River south of it'],['Practice area','the two cooling towers beside a small lake'],['East','the hills begin near Ione. Folsom Lake in the north, Camanche in the south'],['Seasons','the grass is green in April and golden from June. Water, roads and railways look the same all year'],['Danger','TV masts of more than 2,000 ft near Walnut Grove, between Franklin and Rio Vista']]]],
- lost:[
-  ['The five C',COMMON,['Circle, climb, conserve, confess, comply','It is a memory aid. Some instructors use another order: ask yours','Flying the aircraft always comes first']],
-  ['What helps to find you',[HANDBOOK,'p.16-34'],['Climb if you see no town. Mind traffic and clouds','Bearings from two VOR stations cross where you are','The GPS shows the position and the nearest airport','Call ATC on a frequency from the chart. A controller may give you radar vectors','It becomes dangerous: 121.5 MHz and 7700']],
-  ['Help from radar',[AIM,'6-2-1'],['It is advice. You still fly the aircraft','Tell the controller about the weather around you and ahead','Without an instrument rating, do not accept a heading into clouds. Say so']],
-  ['VOR stations around Mather',[SUPPLEMENT,'entry of each station'],[...stations.map(s=>[s.name,s.id+', '+s.mhz+' MHz']),['Their radials','stand on a variation of 17° east. Today it is 13°, so a compass rose is 4° off']]]],
- divert:[
-  ['Three before the turn, three after it',COMMON,[['Before','course, distance, altitude'],['Turn','look for traffic, turn, start the timer, tell ATC'],['After','arrival time, fuel, top of descent']]],
-  ['In a hurry',[HANDBOOK,'p.16-34 to 16-35'],['Turn first, calculate later: a real emergency does not wait for the sums','Use a compass rose on the chart for the course','Note the time when you are on course','Choose the altitude by clouds, wind, terrain and radio reception']],
-  ['Before the pattern',[TRAINING,'p.69 to 75'],[['4 A','ATIS or AWOS, altimeters, avionics, approach briefing'],['F S L C','fuel selector to the fuller tank, safety harnesses, landing light, checklist'],['First call without a tower','about 10 NM out'],['Entry','45° to the downwind at midfield, at pattern altitude 1 NM before it'],['From the other side','cross 1,000 ft above the pattern, then turn back to the 45°']]],
-  ['Airports around Mather',[SUPPLEMENT,'entry of each airport'],{head:['Airport','Radio','Weather','Pattern'],rows:airports.map(a=>[a.code+' '+a.name,(a.tower?'tower ':'')+a.radio,a.weather||'none',a.tpa.toLocaleString('en-US')+' ft'])}],
-  ['With the school',[OPERATIONS,'p.69 to 70'],[['McClellan, Executive','dual, solo and night'],['Lincoln','dual and night'],['Franklin, Rio Vista, Westover Amador, Yolo County','dual'],['Rancho Murieta','only to practice emergency landings']]]]}
 
 // ------------------------------------------------------------------ geometry and wind
 const rad=Math.PI/180,norm=d=>((d%360)+360)%360,turnOf=(a,b)=>norm(b-a+180)-180
@@ -308,6 +288,15 @@ function highest(a,b){
 // The airspace that a line touches.
 const CLASS={C:'Class C',D:'Class D'}
 const through=(a,b)=>space.filter(s=>along(a,b).some(p=>inside(p,s.ring)))
+// The height to cross over a field without a tower: 1,000 ft above the pattern, but below an airspace shelf that lies over it.
+const shelf=a=>space.find(s=>s.kind!=='A'&&s.from&&inside(a,s.ring)),usual=a=>Math.round(a.tpa/100)*100+1000
+const over=a=>{const s=shelf(a);return s&&s.from<=usual(a)?s.from-100:usual(a)}
+// The Class C and D airspace on the way from p down to a, apart from that of the airport itself. The descent from alt begins
+// start NM before the field and points at the ground there. It ends at the pattern altitude.
+const wayDown=(p,a,alt,start)=>space.filter(s=>s.kind!=='A'&&s.id!==a.id&&along(p,a).some(q=>{
+ const h=Math.max(a.tpa,a.elev+(alt-a.elev)*Math.min(1,1-(Math.min(start,dist(p,a))-dist(q,a))/start))
+ return h>=s.from&&h<=s.to&&inside(q,s.ring)
+}))
 const spaceText=s=>s.kind==='A'?s.name:s.name+' '+CLASS[s.kind]+', '+(s.from?ft(s.from):'surface')+' to '+ft(s.to)+' ft'
 
 // ------------------------------------------------------------------ drawing
@@ -394,6 +383,31 @@ const ring=(p,cls,r,n='')=>place(p,'<g class="size"><circle class="halo" r="'+r+
 // A ring around the symbol of an airport. It grows with the chart, so that the symbol stays free.
 const AROUND=.85
 const around=(p,cls,n='',more='')=>place(p,(more?'<g class="size"><circle class="hit" r="24"/></g>':'')+'<circle class="halo" r="'+AROUND*K+'"/><circle r="'+AROUND*K+'"/>','ring '+cls,more)+(n?place(go(p,40,AROUND),'<g class="size"><text x="4" y="1">'+n+'</text></g>','ring'):'')
+const facts={
+ plan:[
+  ['From the chart to the heading',[HANDBOOK,'p.16-17 to 16-21'],['True course: measure it with the plotter','Wind correction: turn into the wind. That gives the true heading','Variation: subtract east, add west. That gives the magnetic heading','Groundspeed: airspeed and wind together','Time = distance ÷ groundspeed. Fuel = time × fuel flow']],
+  ['Quick sums',COMMON,[['120 knots','2 NM in one minute'],['10 gallons per hour','1 gallon in 6 minutes'],['500 feet per minute','2 minutes for 1,000 feet'],['One minute of latitude','1 NM, on the lines at the side of the chart']]],
+  ['Cruising altitude, VFR',[RULE,'91.159'],[['When','more than 3,000 ft above the ground'],['Magnetic course 0 to 179°','odd thousands + 500 ft'],['Magnetic course 180 to 359°','even thousands + 500 ft']]]],
+ fly:[
+  ['Reading this chart',[GUIDE,'p.11 to 16'],[['Beside Franklin','23 – 31 122.9 Ⓒ RP 9, 36'],['23','elevation in feet'],['–','no runway lights. L means lights, a star before it: with limits, see the Chart Supplement'],['31','longest runway, 3,100 ft'],['122.9 Ⓒ','common frequency'],['RP 9, 36','right-hand pattern for runways 9 and 36'],['Blue airport','with a tower. Above a yellow city it looks green. Magenta: no tower'],['2051 (2049)','top of a mast: feet above the sea, and above the ground'],['Large 2²','2,200 ft, above all ground and masts in this square of 30 minutes. The FAA adds a margin and rounds up'],['One tick','on a line of longitude: 1 minute of latitude, 1 NM']]],
+  ['Good checkpoints',[HANDBOOK,'p.16-17 to 16-19'],['Large towns, lakes and rivers','Better: two things together, such as a town with an airport, or a railway that crosses a highway','Not one pond among many, and not a hamlet']],
+  ['At each checkpoint',COMMON,['Look outside first, then find it on the chart','Note the time and compare it with your estimate','New groundspeed, new heading, new arrival time','Fuel: as planned?','Look ahead to the next one']],
+  ['Landmarks around Mather','From the chart and the satellite pictures',[['North and south','Interstate 5 and Highway 99, each with a railway'],['East and west','US 50 and the American River north of Mather, the Cosumnes River south of it'],['Practice area','the two cooling towers beside a small lake'],['East','the hills begin near Ione. Folsom Lake in the north, Camanche in the south'],['Seasons','the grass is green in April and golden from June. Water, roads and railways look the same all year'],['Danger','TV masts of more than 2,000 ft near Walnut Grove, between Franklin and Rio Vista']]]],
+ lost:[
+  ['The five C',COMMON,['Circle, climb, conserve, confess, comply','It is a memory aid. Some instructors use another order: ask yours','Flying the aircraft always comes first']],
+  ['What helps to find you',[HANDBOOK,'p.16-34'],['Climb if you see no town. Mind traffic and clouds','Bearings from two VOR stations cross where you are','The GPS shows the position and the nearest airport','Call ATC on a frequency from the chart. A controller may give you radar vectors','It becomes dangerous: 121.5 MHz and 7700']],
+  ['Help from radar',[AIM,'6-2-1'],['It is advice. You still fly the aircraft','Tell the controller about the weather around you and ahead','Without an instrument rating, do not accept a heading into clouds. Say so']],
+  ['VOR stations around Mather',[SUPPLEMENT,'entry of each station'],[...stations.map(s=>[s.name,s.id+', '+s.mhz+' MHz']),['Their radials','stand on a variation of 17° east. Today it is 13°, so a compass rose is 4° off']]]],
+ divert:[
+  ['Three before the turn, three after it',COMMON,[['Before','course, distance, altitude'],['Turn','look for traffic, turn, start the timer, tell ATC'],['After','arrival time, fuel, top of descent']]],
+  ['Top of descent',COMMON,[['Height to lose','your altitude − field elevation. Down to the ground, not only to the pattern: you start 3 to 4 NM earlier and have time'],['Rule of thumb','3 NM for 1,000 ft'],['At 500 ft per minute','height ÷ 500 × groundspeed ÷ 60. At 120 knots: 4 NM for 1,000 ft'],['Which one','the greater number. More than the distance left: start down now'],['Rough engine','stay high until you can glide to the runway']]],
+  ['In a hurry',[HANDBOOK,'p.16-34 to 16-35'],['Turn first, calculate later: a real emergency does not wait for the sums','Use a compass rose on the chart for the course','Note the time when you are on course','Choose the altitude by clouds, wind, terrain and radio reception']],
+  ['Before the pattern',[TRAINING,'p.69 to 75'],[['4 A','ATIS or AWOS, altimeters, avionics, approach briefing'],['F S L C','fuel selector to the fuller tank, safety harnesses, landing light, checklist'],['First call without a tower','about 10 NM out'],['Pattern altitude','as published. None published (*): 1,000 ft above the field, rounded up to the next 100'],['Entry','45° to the downwind at midfield, at pattern altitude 1 NM before it'],['From the other side','cross 1,000 ft above the pattern, then turn back to the 45°. Lower where Class C lies above']]],
+  ['How high over the field?',[FLYING,'p.8-4'],[['At least','500 ft above the pattern, normally 1,500 ft above the ground'],['Large aircraft or jets there','better 2,000 ft above the ground'],['Fly out','about 2 NM, go down to pattern altitude, turn back to the 45°']]],
+  ['Class C above the field','From the chart',[['McClellan','Class C begins at 1,600 ft, so cross at 1,500'],['The price','only 350 ft above the pattern. Look for traffic below you'],['Higher','only in contact with approach']]],
+  ['Airports around Mather',[SUPPLEMENT,'entry of each airport'],{head:['Airport','Radio','Weather'],rows:airports.map(a=>[a.code+' '+a.name,(a.tower?'tower ':'')+a.radio,a.weather||'none'])}],
+  ['Heights at the airports',[SUPPLEMENT,'entry of each airport'],{head:['* school’s rule','Field','Pattern','Cross at *'],rows:airports.map(a=>[a.name,ft(a.elev),ft(a.tpa)+(a.pub?'':' *'),a.tower?'ask tower':ft(over(a))])}],
+  ['With the school',[OPERATIONS,'p.69 to 70'],[['McClellan, Executive','dual, solo and night'],['Lincoln','dual and night'],['Franklin, Rio Vista, Westover Amador, Yolo County','dual'],['Rancho Murieta','only to practice emergency landings']]]]}
 // Straight wings and a T-tail, seen from above.
 const SHAPE='M0 -14C1.7 -14 2.3 -10 2.3 -6L18 -5.4V-1.8L2.3 .6L1.1 10L6 10.8V13.6L0 14L-6 13.6V10.8L-1.1 10L-2.3 .6L-18 -1.8V-5.4L-2.3 -6C-2.3 -10 -1.7 -14 0 -14Z'
 const plane=(p,heading)=>place(p,'<g class="size"><path transform="rotate('+heading.toFixed(1)+')" d="'+SHAPE+'"/></g>','plane')
@@ -774,6 +788,7 @@ function judgeLost(){
 
 // ------------------------------------------------------------------ divert
 let divert=null
+const NOW=3500 // the altitude when the case begins
 const SMOKE='It lies in the smoke. You would not see the runway.'
 // where: north on the way to Lincoln, south in the practice area. no: airports that do not suit. tower: only with a tower.
 // urgent: every runway counts, also one that the school does not use for normal landings.
@@ -790,7 +805,7 @@ function newDivert(from){
  const p=from?{x:from.x,y:from.y}:north?go(go(way[0],dir,8+Math.random()*7),dir+90,.4+Math.random()*1.2):go(PRACTICE,Math.random()*360,Math.random()*4)
  // Only a case that leaves an airport to go to.
  const s=pick(scenarios.filter(s=>(from||!s.where||s.where===(north?'north':'south'))&&airports.some(a=>!objection(s,a)&&dist(a,p)>4)))
- divert={p,now:{...p},from:!!from,north,s,heading:north?sums(way[0],way.at(-1),{from:300,kt:15}).th:Math.floor(Math.random()*36)*10,wind:{from:Math.floor(Math.random()*36)*10,kt:10+Math.floor(Math.random()*14)},low:{from:Math.floor(Math.random()*36)*10,kt:6+Math.floor(Math.random()*9)},stage:0,field:null,wrong:0,marks:{},did:[],alt:3500,plotter:false}
+ divert={p,now:{...p},from:!!from,north,s,heading:north?sums(way[0],way.at(-1),{from:300,kt:15}).th:Math.floor(Math.random()*36)*10,wind:{from:Math.floor(Math.random()*36)*10,kt:10+Math.floor(Math.random()*14)},low:{from:Math.floor(Math.random()*36)*10,kt:6+Math.floor(Math.random()*9)},stage:0,field:null,wrong:0,marks:{},did:[],alt:NOW,plotter:false}
 }
 // Why an airport does not suit. Nothing means that it does.
 function objection(s,a){
@@ -819,7 +834,7 @@ function divertPage(){
   $('xcNext').focus({preventScroll:true})
  }
  if(d.stage===0){
-  part.innerHTML='<p>'+(d.from?'':d.north?'You are on the way from Mather to Lincoln. ':'You are in the practice area, the dashed circle. Its limits are only approximate here. ')+'Where do you go? Tap an airport on the chart or choose it here. Zoom in: the text beside each airport gives elevation, longest runway in hundreds of feet, and frequency.</p><p class="xcAids">'+airports.map(x=>'<button data-to="'+x.id+'">'+x.name+' <small>'+x.code+'</small></button>').join('')+'</p>'
+  part.innerHTML='<p>'+(d.from?'':d.north?'You are on the way from Mather to Lincoln. ':'You are in the practice area, the dashed circle. Its limits are only approximate here. ')+'You fly at '+ft(NOW)+' feet. Where do you go? Tap an airport on the chart or choose it here. Zoom in: the text beside each airport gives elevation, longest runway in hundreds of feet, and frequency.</p><p class="xcAids">'+airports.map(x=>'<button data-to="'+x.id+'">'+x.name+' <small>'+x.code+'</small></button>').join('')+'</p>'
   const choose=x=>{
    if(d.stage||d.field)return
    const no=against(x),best=suited()[0]
@@ -833,7 +848,7 @@ function divertPage(){
   now.field=id=>choose(airports.find(x=>x.id===id))
  }
  if(d.stage===1){
-  const s=sums(d.p,a,d.wind),high=highest(d.p,a),top=high.top,need=Math.max(top+1000,a.tpa),heights=[2500,3500,4500,5500,6500,7500],fit=h=>h%2000===(s.mc<180?1500:500),low=Math.min(a.elev,300)
+  const s=sums(d.p,a,d.wind),peakOf=highest(d.p,a),top=peakOf.top,high=h=>(h-a.elev)/1000*3>s.d,need=Math.max(top+1000,a.tpa),heights=[2000,2500,3500,4500,5500,6500,7500],fit=h=>h%2000===(s.mc<180?1500:500),low=Math.min(a.elev,300)
   const spaces=through(d.p,a)
   part.innerHTML='<p>To '+a.name+'. Estimate first. The compass roses stand 4° off today’s variation, which is close enough here. One tick on the vertical lines is 1 NM. <button class="link" id="xcPlot">Lay the plotter on the chart</button></p><div id="xcBox"></div>'
   $('xcPlot').onclick=()=>{d.plotter=true;$('xcPlot').outerHTML='<strong>The plotter reads true course '+deg(s.tc)+' and '+nm(s.d)+'.</strong> Variation '+VAR+'° east.';paintDivert()}
@@ -843,13 +858,17 @@ function divertPage(){
    {name:'Altitude',unit:'ft',options:heights,judge:v=>{
     const rule='Magnetic course '+deg(s.mc)+': '+(s.mc<180?'odd':'even')+' thousands + 500 when you are more than 3,000 feet above the ground.'
     const good=heights.filter(h=>h>=need&&(h-low<=3000||fit(h)))
-    d.alt=good.includes(v)?v:good.find(fit)??good[0]
-    const peak=high.what==='the ground'?'the ground near the line reaches '+ft(top)+' feet.':high.what+(/masts|towers|turbines/.test(high.what)?' reach ':' reaches ')+ft(top)+' feet, close to the line.'
+    const cross=a.tower?0:over(a),best=h=>h>2000&&fit(h)&&!high(h)
+    d.alt=good.includes(v)?v:good.find(h=>best(h)&&h>=cross)??good.find(best)??good.find(h=>!high(h))??good[0]
+    const peak=peakOf.what==='the ground'?'the ground near the line reaches '+ft(top)+' feet.':peakOf.what+(/masts|towers|turbines/.test(peakOf.what)?' reach ':' reaches ')+ft(top)+' feet, close to the line.'
+    // Height is gliding distance: with a bad engine nobody gives it away, and the rule for cruising altitudes can wait.
+    if(d.s.urgent){const stay=Math.max(NOW,...heights.filter(h=>h>=need).slice(0,1));d.alt=v>=stay?v:stay;return [v>=stay,'With a rough engine, height is gliding distance. Keep the '+ft(stay)+' feet that you have'+(v>stay?', or climb while the engine still lets you':'')+'. The rule for cruising altitudes can wait in an emergency.']}
     if(v<need)return [false,'Too low: '+peak+' '+ft(d.alt)+' works.']
     if(!(v>=need))return [false,'Note that '+peak+' '+ft(d.alt)+' works.']
-    if(v-low<=3000)return [true,'Less than 3,000 feet above the ground, so the rule for cruising altitudes does not apply yet. Check clouds and airspace.']
-    return [fit(v),rule+(fit(v)?'':' '+ft(d.alt)+' works.')]}}
-  ],marks=>{d.marks[1]=marks;d.plotter=true;say('Wind '+deg(d.wind.from)+' at '+d.wind.kt+' knots: steer '+deg(s.mh)+'.'+(spaces.length?' On the way: '+spaces.map(spaceText).join('; ')+'.'+(spaces.some(x=>x.kind!=='A')?' Talk to the controller before you enter Class C or D.':' Many training flights: look out.'):''));paintDivert();next('Turn')})
+    const steep=high(v)?' But only '+nm(s.d)+' are left. From '+ft(v)+' feet you have to start down at once'+(good[0]<v?'. '+ft(good[0])+' is enough.':'.'):v<cross?' To cross over the field you need '+ft(cross)+' feet there.':''
+    if(v-low<=3000)return [true,'Less than 3,000 feet above the ground, so the rule for cruising altitudes does not apply yet. Check clouds and airspace.'+steep]
+    return [fit(v),rule+(fit(v)?steep:' '+ft(d.alt)+' works.')]}}
+  ],marks=>{d.marks[1]=marks;d.plotter=true;say('Wind '+deg(d.wind.from)+' at '+d.wind.kt+' knots: steer '+deg(s.mh)+'.'+(spaces.length?' On the way: '+spaces.map(x=>spaceText(x)+(d.alt>x.to?' (below you)':d.alt<x.from?' (above you)':'')).join('; ')+'.'+(spaces.some(x=>x.kind!=='A'&&d.alt>=x.from&&d.alt<=x.to)?' Talk to the controller before you enter Class C or D, or stay outside.':'')+(spaces.some(x=>x.kind==='A')?' Many training flights: look out.':''):''));paintDivert();next('Turn')})
  }
  if(d.stage===2){
   const s=sums(d.p,a,d.wind),acts=[['Look for traffic, then turn to '+deg(s.mh),'Set the heading bug, look left and right, turn. Aviate, navigate, communicate: the aircraft comes first.'],['Start the timer','Note the time when you are on course. Every estimate counts from here.'],['Tell ATC','<q>Approach, [callsign], diverting to '+a.name+', '+ft(d.alt)+' feet.</q> If you filed a flight plan, change it with Flight Service too.']]
@@ -864,13 +883,24 @@ function divertPage(){
   }
  }
  if(d.stage===3){
-  const s=sums(d.p,a,d.wind),down=d.alt-a.tpa,miles=down/500/60*s.gs,rule=down/1000*3,lo=Math.min(rule,miles)-1,hi=Math.max(rule,miles)+2
-  part.innerHTML='<p>On course to '+a.name+', '+nm(s.d)+'. The G1000 shows:</p>'+rows([['Groundspeed',Math.round(s.gs)+' kt'],['Fuel flow',FLOW.toFixed(1)+' gal/h'],['Altitude',ft(d.alt)+' ft'],['Pattern altitude at '+a.name,ft(a.tpa)+' ft']])+'<div id="xcBox"></div>'
+  // The height counts down to the field and not only to the pattern: the descent begins earlier and leaves time.
+  const s=sums(d.p,a,d.wind),down=d.alt-a.elev,miles=down/500/60*s.gs,rule=down/1000*3,start=Math.max(rule,miles),late=start>s.d,lo=Math.min(Math.min(rule,miles)-1,s.d-1),hi=start+2,glide=down/1000*1.45
+  part.innerHTML='<p>On course to '+a.name+', '+nm(s.d)+'. The G1000 shows the first three. Count the height down to the field, not only to the pattern: that leaves a margin.</p>'+rows([['Groundspeed',Math.round(s.gs)+' kt'],['Fuel flow',FLOW.toFixed(1)+' gal/h'],['Altitude',ft(d.alt)+' ft'],['Field elevation',ft(a.elev)+' ft'],['Pattern altitude',ft(a.tpa)+' ft'],...(d.s.urgent?[['Glide with flaps UP','1.45 NM for 1,000 ft']]:[])])+'<div id="xcBox"></div>'
   questions($('xcBox'),[
    {name:'Time to go',unit:'min',answer:s.min,off:1.5,how:nm(s.d)+' × 60 ÷ '+Math.round(s.gs)+' = '+s.min.toFixed(0)+' minutes.'},
    {name:'Fuel',unit:'gal',answer:s.fuel,off:.4,how:s.min.toFixed(0)+' × '+FLOW+' ÷ 60 = '+s.fuel.toFixed(1)+' gallons. Compare it with the tanks, and keep your reserve.'},
-   {name:'Start down before the airport',unit:'NM',judge:v=>[v>=lo&&v<=hi,ft(down)+' feet to lose. Rule of thumb, 3 NM for 1,000 feet: '+rule.toFixed(0)+' NM. At 500 feet per minute and your groundspeed: '+miles.toFixed(0)+' NM. Be level 1 NM before the downwind.']}
-  ],marks=>{d.marks[3]=marks;next('Arrive')})
+   d.s.urgent?{name:'The engine stops now: how far do you glide?',unit:'NM',answer:glide,off:1,how:ft(down)+' feet above the field × 1.45 ÷ 1,000 = '+nm(glide)+' without wind.'}
+   :{name:'Start down before the airport',unit:'NM',judge:v=>[v>=lo&&v<=hi,ft(d.alt)+' − '+ft(a.elev)+' = '+ft(down)+' feet to lose. Rule of thumb, 3 NM for 1,000 feet: '+rule.toFixed(0)+' NM. At 500 feet per minute and your groundspeed: '+miles.toFixed(0)+' NM. Take the greater one.']}
+  ],marks=>{
+   d.marks[3]=marks
+   const left=d.alt-s.d/start*down,circle=late&&left>over(a),way=d.s.urgent?[]:wayDown(d.p,a,d.alt,start).filter(x=>!circle||x!==shelf(a))
+   say((d.s.urgent?'<strong>Keep your height.</strong> With a rough engine you do not start down early. Stay high until you can glide to the runway, then lose the height near the field.'
+    :late?'<strong>Start down now.</strong> Only '+nm(s.d)+' are left.'+(circle?' At this rate you still arrive at '+ft(Math.round(left/100)*100)+' feet: too high. Do not dive. Fly a circle before the field'+(shelf(a)?' and outside Class C':'')+' until you are down.':'')
+    :'You reach the pattern altitude about '+nm(start*(a.tpa-a.elev)/down)+' before the field. That leaves time to level off, to slow down to 100 knots and to look for traffic.')
+    +(d.s.urgent||a.tower?'':' If you have to cross over the field, '+(d.alt<over(a)?'climb to ':'stop at ')+ft(over(a))+' feet.')
+    +(way.length?' The way down leads through '+way.map(spaceText).join('; ')+'. Stay in contact with approach'+(way.some(x=>x.kind==='D')?', or call the tower before you enter Class D.':', or stay outside.'):''))
+   next('Arrive')
+  })
  }
  if(d.stage===4){
   // The runway with the best headwind, if it is long enough.
@@ -878,16 +908,25 @@ function divertPage(){
   const comes=bearing(a,d.p),angle=turnOf(t,comes),same=left?angle<0:angle>0,along=Math.abs(Math.sin(angle*rad))<.3
   d.now=go(a,comes,Math.min(8,dist(a,d.p)*.6));if(!d.done)paintDivert()
   part.innerHTML='<p><strong>4 A:</strong> weather, altimeters, avionics, approach briefing. <strong>F S L C:</strong> fuel selector to the fuller tank, safety harnesses, landing light, checklist.</p>'
-   +rows([['Weather',a.weather||'no report on the radio: look at the windsock'],[a.tower?'Tower':'Common frequency',a.radio],['Wind at '+a.name,deg(low.from-VAR)+' at '+low.kt+' kt'],['Runway in use',end.no+', '+(left?'left':'right')+' traffic'+(ends[0]===end||ends[0].head-end.head<.15?'':'<br><small>'+ends[0].no+' faces the wind better, but it has only '+ft(ends[0].len)+' feet</small>')],['You come from the',toward(comes)]])
+   +rows([['Weather',a.weather||'no report on the radio: look at the windsock'],[a.tower?'Tower':'Common frequency',a.radio],['Pattern altitude',ft(a.tpa)+' ft'+(a.pub?'':'<br><small>not published: 1,000 ft above the field, rounded up</small>')],['Wind at '+a.name,deg(low.from-VAR)+' at '+low.kt+' kt'],['Runway in use',end.no+', '+(left?'left':'right')+' traffic'+(ends[0]===end||ends[0].head-end.head<.15?'':'<br><small>'+ends[0].no+' faces the wind better, but it has only '+ft(ends[0].len)+' feet</small>')],['You come from the',toward(comes)]])
    +(a.tower?'<p>'+a.name+' has a tower. When do you call?</p>':'<p>No tower. You have the airport in sight and have called on its frequency about 10 miles out. How do you enter the pattern?</p>')+'<p class="xcAids stack">'
-   +(a.tower?['Before the Class D airspace, about 10 miles out','On downwind, when I see the runway']:['45° to the downwind at midfield','Cross over the field 1,000 ft above the pattern, then 45°','Straight in, because it is shorter']).map((x,i)=>'<button data-entry="'+i+'">'+x+'</button>').join('')+'</p>'
+   +(a.tower?[[0,'Before the Class D airspace, about 10 miles out'],[1,'On downwind, when I see the runway']]
+    :[[0,'45° to the downwind at midfield'],...(over(a)<usual(a)?[[3,'Cross over the field at '+ft(usual(a))+' ft, then 45°']]:[]),[1,'Cross over the field at '+ft(over(a))+' ft, then 45°'],[2,'Straight in, because it is shorter']]).map(([i,x])=>'<button data-entry="'+i+'">'+x+'</button>').join('')+'</p>'
   const end2=i=>{
-   const good=a.tower?i===0:along?i<2:i===(same?0:1)
+   // In an emergency the short way is right when you already come from the side of the final approach.
+   const final=d.s.urgent&&Math.abs(angle)>120,cross=over(a),good=a.tower?i===0:i===2&&final||(along?i<2:i===(same?0:1))
    d.done=true;d.marks[4]=[good]
    for(const b of part.querySelectorAll('button')){b.disabled=true;if(+b.dataset.entry===i)b.setAttribute('aria-pressed','true')}
-   const why=a.tower?'You need two-way radio contact before you enter Class D. The tower then tells you how to enter the pattern.':along?'You arrive near the extended centreline. Move to the side of the downwind and enter at 45°, or cross above the field.':same?'The downwind lies on your side, so you can enter directly.':'The downwind lies on the other side. Cross 1,000 feet above the pattern, fly out, turn back and enter at 45°.'
+   const low2=cross<usual(a),crossing=!a.tower&&(along||!same)&&!(i===2&&final),how='Cross at '+ft(cross)+' feet, fly out about 2 miles, go down to '+ft(a.tpa)+', turn back and enter at 45°.'
+   const why=a.tower?'You need two-way radio contact before you enter Class D. The tower then tells you how to enter the pattern.'
+    :(i===2&&final?'In an emergency the short way counts, and you come from the side of the final approach. Say on the frequency that you have an emergency.'
+     :i===3?'At '+ft(usual(a))+' feet you would be inside Class C. Its shelf begins at '+ft(shelf(a).from)+' feet over this field.'+(same&&!along?' And the downwind lies on your side: enter it directly.':' '+how)
+     :along?'You arrive near the extended centreline. Move to the side of the downwind and enter at 45°, or cross over the field at '+ft(cross)+' feet.'
+     :same?'The downwind lies on your side, so you can enter directly.':'The downwind lies on the other side. '+how)
+    +(crossing?(low2?' Class C leaves no room for the usual 1,000 feet above the pattern. You are only about '+ft(Math.round((cross-a.tpa)/50)*50)+' feet above it: look for traffic below you. Higher only in contact with approach.':'')+(a.cross?' '+a.cross:''):'')
+    +(d.s.urgent&&!(i===2&&final)?' If the engine gets worse, take the nearest runway end: an aircraft in distress has the right of way.':'')
    const all=Object.values(d.marks).flat(),total=all.filter(Boolean).length
-   say((a.tower?'':entryPicture(t,left,comes,same||along))+'<strong>'+(good?'Right.':'Not like that.')+'</strong> '+why+' <strong>'+total+' of '+all.length+' answers were good</strong>'+(d.wrong?', and '+d.wrong+(d.wrong===1?' airport':' airports')+' did not suit':'')+'.'+actions(['xcAgain','Another diversion',1]))
+   say((a.tower?'':entryPicture(t,left,comes,i===2&&final?'in':same||along,a))+'<strong>'+(good?'Right.':'Not like that.')+'</strong> '+why+' <strong>'+total+' of '+all.length+' answers were good</strong>'+(d.wrong?', and '+d.wrong+(d.wrong===1?' airport':' airports')+' did not suit':'')+'.'+actions(['xcAgain','Another diversion',1]))
    $('xcAgain').onclick=()=>{divert=null;divertPage();$('xcPart').querySelector('button')?.focus({preventScroll:true})}
    d.entry=i
   }
@@ -901,11 +940,12 @@ function paintDivert(){
  $('xcMap').classList.toggle('area',!d.north&&!d.from)
  $('xcLive').innerHTML=(d.stage<2&&d.north?ruler(way[0],way.at(-1),'ruler faint'):'')+(a?(d.plotter||d.stage>1?course(d.p,a,0):'')+around(a,'next'):'')+plane(d.stage===4?d.now:d.p,d.stage===4?bearing(d.now,a):d.heading)
 }
-// The pattern from above: true north is up. t: landing direction, comes: where the aircraft comes from.
-function entryPicture(t,left,comes,direct){
+// The pattern from above: true north is up. t: landing direction, comes: where the aircraft comes from. direct: no crossing,
+// 'in': straight to the runway.
+function entryPicture(t,left,comes,direct,a){
  const S=33,u=go({x:0,y:0},t,1),s=go({x:0,y:0},t+(left?-90:90),1),v=(a,b)=>({x:u.x*a+s.x*b,y:u.y*a+s.y*b}),P=p=>(p.x*S).toFixed(1)+' '+(-p.y*S).toFixed(1),path=l=>'M'+l.map(P).join('L')
- const you=go({x:0,y:0},comes,3.3),mid=v(0,.9),entry=v(1.15,2.05),far=v(.75,2.9)
- return '<svg class="xcEntry" viewBox="-130 -130 260 260" role="img" aria-label="The way into the pattern, seen from above"><path class="strip" d="'+path([v(-.4,0),v(.4,0)])+'"/><path class="circuit" d="'+path([v(1.1,.9),v(-1.3,.9),v(-1.3,0),v(-.4,0)])+'"/><path class="in" d="'+path(direct?[you,entry,mid]:[you,v(0,0),far,entry,mid])+'"/><circle cx="'+P(you).replace(' ','" cy="')+'" r="6"/><text x="0" y="-117">N</text></svg>'
+ const you=go({x:0,y:0},comes,3.3),mid=v(0,.9),entry=v(1.15,2.05),back=[v(0,2.5),v(.35,2.95),v(.95,3.1),v(1.5,2.85),v(1.6,2.5)]
+ return '<svg class="xcEntry" viewBox="-130 -130 260 '+(direct?292:318)+'" role="img" aria-label="The way into the pattern, seen from above"><path class="strip" d="'+path([v(-.4,0),v(.4,0)])+'"/><path class="circuit" d="'+path([v(1.1,.9),v(-1.3,.9),v(-1.3,0),v(-.4,0)])+'"/><path class="in" d="'+path(direct==='in'?[you,v(-1.9,0),v(-.4,0)]:direct?[you,entry,mid]:[you,v(0,0),...back,mid])+'"/><circle cx="'+P(you).replace(' ','" cy="')+'" r="6"/><text x="0" y="-113">N</text><text class="high" x="0" y="154">pattern '+ft(a.tpa)+' ft</text>'+(direct?'':'<text class="high over" x="0" y="181">over field '+ft(over(a))+' ft</text>')+'</svg>'
 }
 
 // ------------------------------------------------------------------ the page
@@ -981,5 +1021,5 @@ function open(step){
 function close(){cancelAnimationFrame(now.frame);if(flight)flight.playing=false;now.step=''}
 window.crossCountry={steps,check,facts,open,close,
  // For the tests.
- tools:{sums,windOn,dist,bearing,drift,routes,airports,stations,space,land,scenarios,chart,outside,photos,sight,edition,zoom,highest,through,trace,inside,norm,VAR,get box(){return now.box},get view(){return now.view},get flight(){return flight},get lost(){return lost},get divert(){return divert},advance,paintFlight,suited,against,newDivert,newLost,newLegFlight}}
+ tools:{over,sums,windOn,dist,bearing,drift,routes,airports,stations,space,land,scenarios,chart,outside,photos,sight,edition,zoom,highest,through,trace,inside,norm,VAR,get box(){return now.box},get view(){return now.view},get flight(){return flight},get lost(){return lost},get divert(){return divert},advance,paintFlight,suited,against,newDivert,newLost,newLegFlight}}
 }

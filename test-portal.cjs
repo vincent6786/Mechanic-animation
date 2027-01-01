@@ -521,7 +521,7 @@ const parts={
    for(const a of c.airports){
     if(!a.runways.every(([p,q,t,len,turns])=>Math.abs((c.norm(t-c.VAR-10*parseInt(p)+180)-180))<12&&(parseInt(q)+36-parseInt(p))%36===18&&len>2000&&/^[LR]{2}$/.test(turns)))out.push('runways of '+a.id)
     if(a.tower!==(c.space.some(s=>s.kind==='D'&&c.inside(a,s.ring))||undefined))out.push('tower of '+a.id)
-    if(a.tpa<a.elev+790||a.tpa>a.elev+1100)out.push('pattern altitude of '+a.id)
+    if(a.pub?a.tpa<a.elev+790||a.tpa>a.elev+1100:a.tpa!==Math.ceil((a.elev+1000)/100)*100)out.push('pattern altitude of '+a.id)
    }
    // Height: the masts between Franklin and Rio Vista, and the hills in the east.
    const west=c.highest(towers,field('o88')),east=c.highest(towers,field('jaq'))
@@ -680,17 +680,51 @@ const parts={
    if(seen.size===2){await press('[data-act="2"]');assert.match(await text('#xcSay'),/First: turn/)}
    for(const i of [0,1,2])await press('[data-act="'+i+'"]')
    await press('#xcNext')
-   const down=await value(()=>{const d=crossCountry.tools.divert;return (d.alt-d.field.tpa)/1000*3})
+   // Top of descent: the height counts down to the field, not to the pattern altitude. With a bad engine the page asks for the glide.
+   const down=await value(()=>{const d=crossCountry.tools.divert;return (d.alt-d.field.elev)/1000*(d.s.urgent?1.45:3)})
    await p.fill('#xcF0',s.min.toFixed(1));await p.fill('#xcF1',s.fuel.toFixed(1));await p.fill('#xcF2',down.toFixed(1))
    await press('.xcAsk .btn');assert.equal(await p.locator('.xcAsk .good').count(),3,await text('#xcPart'))
    await press('#xcNext')
-   assert.equal(await p.locator('[data-entry]').count(),await value(()=>crossCountry.tools.divert.field.tower?2:3))
+   assert.equal(await p.locator('[data-entry]').count(),await value(()=>{const a=crossCountry.tools.divert.field;return a.tower?2:a.id==='mcc'?4:3}))
    await press('[data-entry="0"]')
    assert.match(await text('#xcSay'),/\d of 8 answers were good/)
    const score=+(await text('#xcSay')).match(/(\d) of 8/)[1];assert(score>=6,'score '+score)
    await press('#xcAgain')
   }
   assert.equal(seen.size,all)
+  // The height over the field: 1,000 ft above the pattern, but never inside Class C or D. At McClellan Class C begins at 1,600 ft.
+  const arrive=(id,low,comes,entry)=>p.evaluate(([id,low,comes,entry])=>{
+   const c=crossCountry.tools,a=c.airports.find(a=>a.id===id),r=comes*Math.PI/180
+   do c.newDivert({x:a.x+Math.sin(r)*12,y:a.y+Math.cos(r)*12});while(c.divert.s.urgent)
+   Object.assign(c.divert,{stage:4,field:a,low:{from:low,kt:10}});crossCountry.open('divert')
+   const ways=[...document.querySelectorAll('[data-entry]')].map(b=>b.textContent);document.querySelector('[data-entry="'+entry+'"]').click()
+   return {ways,text:document.getElementById('xcSay').textContent}
+  },[id,low,comes,entry])
+  const heights=await value(()=>{const c=crossCountry.tools;return Object.fromEntries(c.airports.filter(a=>!a.tower).map(a=>[a.id,[c.over(a),a.tpa,c.space.some(s=>s.kind!=='A'&&c.inside(a,s.ring)&&c.over(a)>=s.from&&c.over(a)<=s.to)]]))})
+  assert.deepEqual(heights,{mcc:[1500,1153,false],lhm:[2200,1200,false],f72:[2100,1100,false],o88:[2100,1100,false],jaq:[3700,2700,false],riu:[1900,944,false],dwa:[2100,1100,false]})
+  for(const low of [160,340]){
+   const right=await arrive('mcc',low,90,1),wrong=await arrive('mcc',low,90,3)
+   assert.match(right.ways.join(),/2,200 ft.*1,500 ft/);assert.match(right.text,/Right\..*Cross at 1,500 feet.*350 feet above it/);assert.match(wrong.text,/Not like that\..*inside Class C.*1,600/)
+  }
+  assert.match((await arrive('dwa',160,90,1)).text,/Right\..*Cross at 2,100 feet.*Parachutes/)
+  assert.match((await arrive('jaq',200,100,0)).text,/Right\..*on your side/)
+  // Close to the field there is no top of descent any more, and a rough engine keeps its height.
+  const late=async(id,urgent,nm)=>{
+   await p.evaluate(([id,urgent,nm])=>{const c=crossCountry.tools,a=c.airports.find(a=>a.id===id);do c.newDivert({x:a.x+nm,y:a.y});while(!!c.divert.s.urgent!==urgent);Object.assign(c.divert,{stage:3,field:a,alt:3500});crossCountry.open('divert')},[id,urgent,nm])
+   for(const i of [0,1,2])await p.fill('#xcF'+i,'5')
+   await press('.xcAsk .btn');return text('#xcSay')
+  }
+  assert.match(await late('mcc',false,4.5),/Start down now.*too high.*outside Class C/)
+  assert.match(await late('mcc',false,25),/before the field.*stop at 1,500 feet/)
+  assert.match(await late('riu',true,9),/Keep your height/)
+  await value(()=>crossCountry.tools.newDivert())
+  // A narrow phone does not scroll sideways on the flight pages.
+  const size=p.viewportSize()
+  for(const width of [320,390]){
+   await p.setViewportSize({width,height:844})
+   for(const at of ['flight','maneuvers','crosscountry/plan','crosscountry/divert']){await p.goto(base+'#'+at);await p.waitForTimeout(150);assert(await value(()=>document.documentElement.scrollWidth<=innerWidth),at+' is wider than '+width)}
+  }
+  await p.setViewportSize(size)
   // Short runways are not in use: at Rio Vista always 07 or 25.
   assert.deepEqual(await value(()=>{const c=crossCountry.tools,out=new Set;for(let from=0;from<360;from+=30){c.newDivert();Object.assign(c.divert,{stage:4,field:c.airports.find(a=>a.id==='o88'),low:{from,kt:10}});crossCountry.open('divert');out.add(document.getElementById('xcPart').textContent.match(/Runway in use(\d+)/)[1])}c.newDivert();return [...out].sort()}),['07','25'])
   // The school's checks lead to the exercises, and the exercises name the check.

@@ -601,7 +601,7 @@ iframe{width:100%;height:100%;border:0}
 .xcWay{display:flex;gap:4px;margin:0 0 14px;padding:0;list-style:none;font-size:.8rem;color:var(--muted)}
 .xcWay li{flex:1;padding-top:7px;border-top:3px solid #24384a}.xcWay .done{border-color:#2f7d66;color:var(--secondary)}.xcWay [aria-current]{border-color:var(--cyan);color:var(--text)}
 .xcPilot{margin:0 0 12px}
-.xcEntry{float:right;width:136px;height:auto;margin:0 0 6px 12px}.xcEntry path{fill:none;stroke-linecap:round;stroke-linejoin:round}.xcEntry .strip{stroke:#dfe7ee;stroke-width:8;stroke-linecap:butt}.xcEntry .circuit{stroke:#9db8cc;stroke-width:3;stroke-dasharray:5 5}.xcEntry .in{stroke:#ffb454;stroke-width:3.4}.xcEntry circle{fill:#ffb454}.xcEntry text{fill:var(--secondary);font-size:15px;text-anchor:middle}
+.xcEntry{float:right;width:136px;height:auto;margin:0 0 6px 12px}.xcEntry path{fill:none;stroke-linecap:round;stroke-linejoin:round}.xcEntry .strip{stroke:#dfe7ee;stroke-width:8;stroke-linecap:butt}.xcEntry .circuit{stroke:#9db8cc;stroke-width:3;stroke-dasharray:5 5}.xcEntry .in{stroke:#ffb454;stroke-width:3.4}.xcEntry circle{fill:#ffb454}.xcEntry text{fill:var(--secondary);font-size:20px;text-anchor:middle}.xcEntry .high{font-size:23px}.xcEntry .over{fill:#ffb454}
 @media(max-width:1000px){#xcGrid{grid-template-columns:minmax(0,1fr)}#xcChart{position:static}#xcView{max-height:none}}
 @media(max-width:710px){
 #xcGrid{gap:12px}#xcSteps{display:grid;grid-template-columns:1fr 1fr;scroll-margin-top:max(8px,env(safe-area-inset-top))}#mvStages{scroll-margin-top:max(8px,env(safe-area-inset-top))}
@@ -713,6 +713,8 @@ iframe{width:100%;height:100%;border:0}
 .facts td{white-space:nowrap}
 .facts tr>:first-child{padding-left:0;text-align:left;font-weight:400;color:var(--secondary)}
 .facts thead :is(th,td){font-size:.76rem;font-weight:500;color:#93a6ba;border:0}
+/* Three long names do not fit beside each other on a narrow phone: they may break into two lines. */
+@media(max-width:430px){.switch a{display:grid;place-items:center;min-width:0;padding-inline:6px;white-space:normal}}
 @media(max-width:350px){.facts table{font-size:.79rem}.facts :is(th,td){padding-left:6px}}
 .facts li{counter-increment:step;position:relative;padding:4px 0 4px 31px;min-height:29px}
 .facts li:before{content:counter(step);position:absolute;left:0;top:4px;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font:500 .72rem var(--mono);color:var(--cyan);border:1px solid #31506a}
