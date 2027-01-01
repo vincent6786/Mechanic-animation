@@ -1,3 +1,4 @@
+import { optional } from './airpaths.js'
 // metres, right / up / aft. Pin coordinates are illustration stations.
 // Camera vectors point from the target toward the viewer.
 export const labs = {
@@ -83,6 +84,18 @@ export const views = {
     'canopy door pfd console stick seats',
     'Open the canopy and rear door, then select the displays for a pilot’s-eye view. Switch off the battery to compare electrical and mechanical controls.',
     'g1000/both nav/hsi aircraft/cockpit cabin/whole',
+  ),
+  ventilation: view(
+    'Cabin ventilation',
+    'Vents',
+    [0, 1.06, 2.21],
+    [-1, 0.47, 0.54],
+    4.8,
+    2.69,
+    1,
+    'collector panelAir extraAir rollAir heatAir outflow',
+    'Follow air from the left wing root to the cabin. Turn on the ram-air demo or select In flight. Pick a vent to change its opening and aim.',
+    'cabin/vents cabin/valves cooling/whole',
   ),
   controls: view(
     'Flight controls',
@@ -178,9 +191,137 @@ const port = [-0.98, 0.46, -0.57],
   aft = [-0.42, 0.42, 1],
   low = [-0.74, -0.41, -1]
 export function installed(k, flags) {
-  if (k === 'nacaL' || k === 'nacaR') return flags.vents
+  if (optional(k)) return flags.vents
   return k !== 'dvR' || flags.rightWindow
 }
+// Front nozzle stations follow the G1000 panel photo. Hidden branches are schematic.
+function cabinPart(id, name, short, point, eye, span, text, layer = 2) {
+  const heat = id === 'heatAir'
+  part(
+    id,
+    'ventilation',
+    name,
+    short,
+    point,
+    eye,
+    span,
+    heat ? '21-00-00 · Fig. 1' : '21-00-00 · Fig. 2',
+    heat ? 'cabin/valves' : 'cabin/vents',
+    text,
+    layer,
+  )
+}
+cabinPart(
+  'collector',
+  'Left inlet & collector',
+  'Wing inlet',
+  [-0.819, 0.653, 2.345],
+  [-0.64, -0.8, -0.7],
+  1.12,
+  'Look up at the recessed ramp under the left stub wing. The front bulkhead and closing ribs form the collector. Its air enters the left front closing rib. There is no right wing intake.',
+  1,
+)
+cabinPart(
+  'crossAir',
+  'Cross-fuselage pipe',
+  'Cross pipe',
+  [0, 0.69, 2.4],
+  [0.2, -1, -0.3],
+  1.88,
+  'Air crosses from the left front closing rib to the right. Compare the floor outlets with the rising side ducts. Close the right outlets and both center nozzles to isolate the far end.',
+)
+cabinPart(
+  'footAir',
+  'Floor panel outlets',
+  'Floor vents',
+  [-0.378, 0.797, 1.91],
+  [0.21, 0.87, 0.49],
+  1.35,
+  'These controllable outlets supply outside air from the cross pipe. The rectangular heater grilles are on a different circuit.',
+)
+cabinPart(
+  'sideAir',
+  'Fuselage side ducts',
+  'Side ducts',
+  [-0.56, 0.972, 2.41],
+  [-1, 0.27, 0.46],
+  1.97,
+  'Both front closing ribs supply side passages running up to the roll bar. The front branches and junction shapes illustrate the air path. Individual hose locations vary.',
+)
+cabinPart(
+  'panelAir',
+  'Instrument panel vents',
+  'Panel vents',
+  [-0.457, 1.158, 1.77],
+  [0.29, 0.13, 1],
+  1.34,
+  'The two round outlets flank the G1000 displays. This example routes the standard front supply through the side passages. The exact feed behind the panel is illustrative.',
+)
+cabinPart(
+  'extraAir',
+  'Optional lower outlets',
+  'OÄM 40-099',
+  [0.412, 0.996, 1.786],
+  [0.38, -0.25, 1],
+  1.48,
+  'The two forward fuselage NACA inlets each supply a lower panel outlet through a hose. Remove the option to compare the airframe and the standard wing supply.',
+  2,
+)
+cabinPart(
+  'rollAir',
+  'Roll bar distribution',
+  'Roll bar',
+  [0, 1.73, 2.748],
+  [0.05, 0.18, -1],
+  1.84,
+  'The side ducts rise into the fixed roll bar. This layout shows four adjustable nozzles, one on each side beside the front seats and two on the center console above the passengers.',
+)
+cabinPart(
+  'postAir',
+  'Roll bar side vents',
+  'Side vents',
+  [-0.519, 1.24, 2.732],
+  [0.8, 0.17, -1],
+  0.76,
+  'Look beside each front seat. Twist a spherical nozzle to close its opening. Tilting the nozzle redirects the stream while the overhead supply remains available.',
+)
+cabinPart(
+  'roofAir',
+  'Overhead center vents',
+  'Overhead',
+  [0, 1.69, 2.76],
+  [0.36, -1, 0.37],
+  0.63,
+  'Two black nozzles sit in tandem above the passengers. The surrounding pale fittings represent lights. Compare the forward and aft jets by closing one at a time.',
+)
+cabinPart(
+  'heatAir',
+  'Cabin heat & defrost',
+  'Heat valve',
+  [-0.204, 0.85, 1.295],
+  [-0.95, 0.55, 0.28],
+  3.55,
+  'Air from the right cowl passes around the muffler. The firewall valve diverts it overboard or admits it to a distributor. Split delivery between front and rear footwells and the canopy. The small Y branch cools the alternator.',
+)
+cabinPart(
+  'outflow',
+  'Baggage frame & tail',
+  'Cabin exit',
+  [-0.262, 1.06, 3.83],
+  [-0.42, 0.25, -1],
+  1.36,
+  'Air leaves through openings in the baggage frame, crosses the rear fuselage and exits at the rudder gap. Select Tail path to see the whole route. The arrows indicate open space inside the fuselage.',
+)
+cabinPart(
+  'tailAir',
+  'Tail path',
+  'Rudder gap',
+  [0, 1.018, 7.54],
+  [-1, 0.24, 0.12],
+  5.2,
+  'The rear fuselage itself carries cabin air aft. Look at the base of the rudder for the final exit. The model shows the closed-cabin path only.',
+  1,
+)
 for (const s of [-1, 1]) {
   const side = s < 0 ? 'L' : 'R',
     name = s < 0 ? 'Left' : 'Right'

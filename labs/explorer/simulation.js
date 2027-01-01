@@ -1,5 +1,6 @@
+import { airControls } from './airpaths.js'
 import { setup, engage, tick, read } from '../compartment/controls.js'
-export const fresh = (mode) => Object.assign(setup(mode), { caster: 0, landing: false, taxi: false })
+export const fresh = (mode) => Object.assign(setup(mode), airControls(), { caster: 0, landing: false, taxi: false })
 export const flapStops = [0, 20 / 42, 1]
 export const exposed = (s) => s.door > 0 || s.canopy > 0
 export function start(s) {
@@ -20,6 +21,7 @@ export function sample(s, dt) {
 export const pinLocked = (s) => s.flight || s.rpm > 0 || s.start
 export const awake = (s, i, routes, v) =>
   !!(
+    (v === 'ventilation' && s.airTrace && s.ramDemo) ||
     i.rot ||
     i.starter ||
     i.wind ||

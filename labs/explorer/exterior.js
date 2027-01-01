@@ -236,6 +236,8 @@ function livery(g, m, s) {
     })
   }
 }
+// The duct and the cut in the outer skin use the very same surface.
+export const forwardFace = (s, u, v, d) => skin(1325 + 187 * u, s * (115 * rad - v / 537), -d)
 function hull(make, m, s, flags) {
   const shell = make('Composite_shell', 'body')
   const side = s < 0 ? 'L' : 'R'
@@ -249,7 +251,7 @@ function hull(make, m, s, flags) {
   const plain = make('Composite_shell', 'body')
   flags.push([inlet, 'vents', true], [plain, 'vents', false])
   // The splitter runs fore and aft, between the two curved recesses.
-  const face = (u, v, d) => skin(1325 + 187 * u, s * (115 * rad - v / 537), -d)
+  const face = (u, v, d) => forwardFace(s, u, v, d)
   const w = duct(inlet, m, face, 58, 43, true)
   sheet(plain, m.white, 14, 32, (u, v) => face(u, lerp(-65, 25, v) * rad * 537, 0))
   for (const k of [-1, 1])
@@ -549,6 +551,10 @@ function foil(x, f, face, offset = 0) {
     2110 + (abs(x) - 435) * 0.01746 + 1280 * f,
   )
 }
+const start = 0.022,
+  end = 0.178,
+  center = -819
+export const stubFace = (u, v, d) => foil(center + v, lerp(start, end, u), -1, d)
 function stub(make, body, m) {
   const parent = 'Lower_wing_L'
   const wing = body.getObjectByName(parent)
@@ -567,10 +573,7 @@ function stub(make, body, m) {
   lower.side = T.DoubleSide
   const g = make(parent, 'wingL')
   const intake = make(parent, 'stub')
-  const start = 0.022,
-    end = 0.178,
-    center = -819
-  const face = (u, v, d) => foil(center + v, lerp(start, end, u), -1, d)
+  const face = stubFace
   const w = duct(intake, m, face, 61, 36, false)
   const f = (a, b, v) => lerp(a, b, (1 - cos(pi * v)) / 2)
   for (const [a, b, n] of [

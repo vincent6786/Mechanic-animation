@@ -98,6 +98,7 @@ function setLayer() {
   $('split').hidden = state.layer !== 3
   $('labels').setAttribute('aria-pressed', flags.labels || !!test)
   $('labels').disabled = !!test
+  $('layers').querySelector('[data-layer="3"]').hidden = state.view === 'ventilation'
   $('layers').hidden = !!test || state.view === 'walk'
   $('sides').hidden = !!test || state.view !== 'walk' || !!state.id
   $('angle').value = state.dir

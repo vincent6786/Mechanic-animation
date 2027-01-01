@@ -23,7 +23,7 @@
   --panel: #0f1c28;
   --warn: #ffc271;
   --font: Inter, system-ui, sans-serif;
-  --mono: Plex, monospace;
+  --mono: Plex, Inter, monospace;
 }
 html,
 body {
@@ -773,6 +773,23 @@ input[type='range'] {
   background: #17303f;
   color: #b5e6ff;
   border: 1px solid #315165;
+}
+.airShortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 14px;
+}
+.airShortcuts button {
+  border: 1px solid #315165;
+  border-radius: 7px;
+  padding: 9px 0;
+  font-size: 12px;
+  background: #122937;
+  color: #c8edff;
+}
+.airShortcuts button:hover {
+  background: #224250;
 }
 .info {
   margin-top: 13px;

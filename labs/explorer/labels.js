@@ -1,5 +1,12 @@
 import { views, parts, palette, installed } from './atlas.js'
+import { tracks } from './airpaths.js'
 export const colors = {
+  collector: tracks.fresh,
+  rollAir: tracks.fresh,
+  panelAir: tracks.fresh,
+  extraAir: tracks.extra,
+  outflow: tracks.exit,
+  heatAir: tracks.heat,
   ailL: palette.roll,
   ailR: palette.roll,
   elevator: palette.pitch,
@@ -11,6 +18,12 @@ export const colors = {
 const guides = {
   overview: ['Drag to orbit', 'Scroll to zoom', 'Select to inspect'],
   controls: Object.entries(palette).map(([s, c]) => [s[0].toUpperCase() + s.slice(1), c]),
+  ventilation: [
+    ['Fresh', tracks.fresh],
+    ['Optional', tracks.extra],
+    ['Heater duct', tracks.heat],
+    ['Exit', tracks.exit],
+  ],
   fuel: [
     ['Selected', '#ffb247'],
     ['Inactive', '#8195ab'],
@@ -58,9 +71,9 @@ export function markers(stage, pins, svg, legend, choose) {
     if (
       !quiz &&
       (!id || view === 'fuel' || view === 'air') &&
-      (flags.routes || ['overview', 'controls'].includes(view))
+      (view === 'ventilation' ? layer !== 0 : flags.routes || ['overview', 'controls'].includes(view))
     ) {
-      const g = guides[view] || []
+      const g = (guides[view] || []).filter((a) => view !== 'ventilation' || flags.vents || a[0] !== 'Optional')
       legend.innerHTML = g
         .map((a) =>
           Array.isArray(a)
@@ -73,6 +86,7 @@ export function markers(stage, pins, svg, legend, choose) {
     svg.replaceChildren()
     if (!active) return
     let ids = test ? test.ids : id ? [id] : views[view].pins
+    if (view === 'ventilation' && !test) ids = ids.filter((k) => installed(k, flags))
     if (view === 'walk' && !test) {
       if (!id)
         ids =
@@ -101,7 +115,8 @@ export function markers(stage, pins, svg, legend, choose) {
             pitot: 'Air data',
           }[k] || label
       b.className = 'pin' + (quiz ? ' quiz' : '') + (k === id ? ' pick' : '')
-      if (view === 'controls' && !quiz) b.style.setProperty('--color', colors[k] || '#72e4ce')
+      if ((view === 'controls' || view === 'ventilation') && !quiz)
+        b.style.setProperty('--color', colors[k] || '#72e4ce')
       b.textContent = quiz ? String.fromCharCode(65 + n) : label
       b.setAttribute('aria-label', quiz ? 'Location ' + b.textContent : 'Inspect ' + label)
       if (quiz && test.chosen) b.classList.add(k === test.answer ? 'right' : k === test.chosen ? 'wrong' : 'neutral')

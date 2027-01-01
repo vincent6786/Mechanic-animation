@@ -760,7 +760,7 @@ function choices(){
  $('choices').innerHTML=out
 }
 // System switcher links back to the common physical installation.
-const installation={engine:'cylinders',compartment:'engine',starting:'starter',induction:'intake',fuel:'fuel',ignition:'mags',oil:'cooler',cooling:'exhaust',drive:'starter',propeller:'prop',electrical:'power',g1000:'pfd',architecture:'avionics',pitot:'air',aircraft:'overview',controls:'controls',landing:'gear',brakes:'disc',cabin:'exhaust',aero:'wingL',nav:'pfd'}
+const installation={engine:'cylinders',compartment:'engine',starting:'starter',induction:'intake',fuel:'fuel',ignition:'mags',oil:'cooler',cooling:'exhaust',drive:'starter',propeller:'prop',electrical:'power',g1000:'pfd',architecture:'avionics',pitot:'air',aircraft:'overview',controls:'controls',landing:'gear',brakes:'disc',cabin:'ventilation',aero:'wingL',nav:'pfd'}
 function openSwitcher(){
  $('locate').href='explorer.html#'+(installation[current?.id]||'overview')
  if($('switcher').open)return
