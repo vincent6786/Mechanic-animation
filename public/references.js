@@ -172,6 +172,7 @@ labs:[
  ['SlickSTART manual L-1492E','p.5-1','starting','A relay that sticks gives a drop of about 500 RPM in the magneto check.'],
 ],
 notes:{
+ 'FAA Chart Supplement':'The positions, runways, frequencies and airspace on the cross-country chart come from the FAA airport data of 29 October 2026, the pattern altitudes from the edition of 3 September 2026. They change several times a year: compare them with the current edition. Rio Vista publishes no pattern altitude, so the page takes 1,000 feet above the field.',
  'FAA pilot handbook':'Pilot’s Handbook of Aeronautical Knowledge, FAA-H-8083-25C. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them. Some entries add an explanation that the page does not have.',
  'FAA airplane flying handbook':'FAA-H-8083-3C. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them.',
  'FAA test standards, private pilot (ACS-6C)':'FAA-S-ACS-6C. The limits and what the examiner looks for were written from the text by computer on 1 January 2027, in shorter words. A person still has to confirm them. The commercial check has its own limits.',

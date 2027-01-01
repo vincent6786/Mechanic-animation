@@ -507,8 +507,29 @@ const parts={
     near(c.dist(q,b),0,.01,'triangle '+tc+' '+from+' '+kt);near(c.norm(s.th-s.mh),13,.01,'variation');near(s.min,s.d/s.gs*60,.001,'time');near(s.fuel,s.min/6,.001,'fuel')
    }
    near(c.sums({x:0,y:0},{x:0,y:10},{from:0,kt:20}).gs,100,.01,'headwind');near(c.sums({x:0,y:0},{x:0,y:10},{from:90,kt:20}).wca,9.6,.05,'crosswind')
-   // The checkpoints lie on the line, and the card names a page of the standards.
-   for(const r of c.route){const d=c.bearing(c.route[0],c.route[4])-c.bearing(c.route[0],r);near(r===c.route[0]?0:c.dist(c.route[0],r)*Math.sin(d*rad),0,.5,r.name)}
+   // The checkpoints lie on the line and in order. Each of them lies at the things that its text names.
+   for(const {name,points:q} of c.routes){
+    let old=-9
+    for(const r of q){const d=c.bearing(q[0],q.at(-1))-c.bearing(q[0],r),v=r===q[0]?0:c.dist(q[0],r),on=v*Math.cos(d*rad);near(v*Math.sin(d*rad),0,.5,name+', '+r.name);if(on<old+2)out.push('order '+r.name);old=on}
+    for(const r of q.slice(1))if(!r.look)out.push('no text '+r.name)
+   }
+   const off=(kind,name,p)=>Math.min(...c.trace(c.land[kind].find(l=>l[0]===name)[1]).flatMap(l=>l.slice(1).flatMap((b,i)=>Array.from({length:61},(_,k)=>c.dist(p,{x:l[i].x+(b.x-l[i].x)*k/60,y:l[i].y+(b.y-l[i].y)*k/60})))))
+   for(const [i,n,...of] of [[0,1,['rivers','American River']],[0,2,['highways','I-80'],['rails','Martinez']],[0,4,['highways','65',1.5]],[1,1,['highways','99'],['rails','Fresno']],[1,2,['highways','I-5'],['rails','Sacramento',.9],['rivers','Mokelumne River',.9]],[1,3,['rivers','Sacramento River'],['roads','160']],[2,1,['canal','Folsom South Canal'],['rails','Ione Ind Ld',1]],[2,2,['highways','99'],['rails','Fresno']],[2,3,['rivers','Cosumnes River']],[2,4,['rails','Sacramento',1]],[3,2,['roads','49',.6]]])for(const [kind,name,far=.5] of of){const r=c.routes[i].points[n],v=off(kind,name,r);if(!(v<far))out.push(r.name+' is '+v.toFixed(2)+' NM from '+name)}
+   // The distances from Mather agree with the school's own list.
+   const field=id=>c.airports.find(a=>a.id===id),towers=c.routes[1].points[0]
+   for(const [id,nm] of Object.entries({mcc:8.3,lhm:21.4,sac:9.6,riu:10,f72:16.3,o88:28.9,jaq:26,dwa:26.3}))near(c.dist(field('mhr'),field(id)),nm,.3,'distance to '+id)
+   for(const a of c.airports){
+    if(!a.runways.every(([p,q,t,len,turns])=>Math.abs((c.norm(t-c.VAR-10*parseInt(p)+180)-180))<12&&(parseInt(q)+36-parseInt(p))%36===18&&len>2000&&/^[LR]{2}$/.test(turns)))out.push('runways of '+a.id)
+    if(a.tower!==(c.space.some(s=>s.kind==='D'&&c.inside(a,s.ring))||undefined))out.push('tower of '+a.id)
+    if(a.tpa<a.elev+790||a.tpa>a.elev+1100)out.push('pattern altitude of '+a.id)
+   }
+   // Height: the masts between Franklin and Rio Vista, and the hills in the east.
+   const west=c.highest(towers,field('o88')),east=c.highest(towers,field('jaq'))
+   if(west.top!==2050||!/masts/.test(west.what)||east.top<1700||east.top>2400)out.push('heights '+west.top+' '+east.top)
+   if(c.through(field('mhr'),field('mcc')).map(s=>s.id+s.kind).sort().join()!=='mhrD,smfC')out.push('airspace to McClellan')
+   // A bearing counts from the station's own north, 17 degrees. Linden to the towers: about radial 324, 17 NM.
+   const lin=c.stations.find(s=>s.id==='LIN');near(c.norm(c.bearing(lin,towers)-lin.var),324,2,'radial of Linden');near(c.dist(lin,towers),17,.5,'distance to Linden')
+   if(c.land.ground.length!==56||c.land.ground.some(r=>r.length!==57))out.push('ground')
    for(const [id,k] of Object.entries(crossCountry.check))if(!/^p\.\d+( to \d+)?$/.test(k.page)||k.looks.length<3||!k.limits.length||!/^VI\.[ACD]$/.test(k.tasks[0][0]))out.push('check '+id)
    for(const [id,l] of Object.entries(crossCountry.facts))if(!l.length||l.some(f=>f.length<3))out.push('facts '+id)
    return out
@@ -516,30 +537,37 @@ const parts={
   assert.deepEqual(bad,[])
   const text=s=>p.textContent(s),value=f=>p.evaluate(f)
   // Plan: the log follows the plotter, which a finger can pull; then the own sums.
-  assert.match(await text('#xcLog'),/True course.*052°.*Magnetic course039°.*Magnetic heading032°.*Distance50 NM/)
+  assert.match(await text('#xcLog'),/True course.*353°.*Magnetic course340°.*Magnetic heading334°.*Distance21 NM.*Cruising altitude.*4,500 or 6,500 ft.*Mather Class D, surface to 2,600 ft/)
   const grip=await p.locator('[data-grip=b] .ring').boundingBox()
   await p.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await p.mouse.down();await p.mouse.move(grip.x-60,grip.y+150,{steps:4});await p.mouse.up()
-  assert.doesNotMatch(await text('#xcLog'),/Distance50 NM/)
+  assert.doesNotMatch(await text('#xcLog'),/Distance21 NM/)
   assert.equal(await p.$eval('#xcB',e=>e.selectedOptions[0].textContent),'Free point')
-  await p.selectOption('#xcB',{label:'Birch airport'});await p.click('[data-work="1"]')
-  for(const [i,v] of ['039','32','125','24','9'].entries())await p.fill('#xcF'+i,v)
+  await p.selectOption('#xcB',{label:'Lincoln KLHM'});await p.click('[data-work="1"]')
+  for(const [i,v] of ['340','334','110','12','9'].entries())await p.fill('#xcF'+i,v)
   await p.press('#xcF4','Enter')
   assert.match(await text('#xcBox'),/4 of 5/)
-  assert.match(await text('#xcBox .bad'),/Fuel.*Not quite.*4\.0 gallons/)
+  assert.match(await text('#xcBox .bad'),/Fuel.*Not quite.*1\.9 gallons/)
   // Fly: a wrong mark is refused. With the heading that the page gives after each checkpoint, the leg stays within the limits.
   await p.click('#xcSteps a[href$="/fly"]');await p.waitForSelector('#xcMark')
   await p.click('#xcMark');assert.match(await text('#xcSay'),/This is not/)
-  await value(()=>{
-   const c=crossCountry.tools,f=c.flight,box=document.getElementById('xcSay')
-   while(!f.over){
-    f.heading+=20;c.advance(.5);f.heading-=40;c.advance(.5);f.heading+=20
-    let best=99;for(;;){const d=c.dist(f.p,c.route[f.next]);if(d>best&&best<3)break;best=d;if(f.over)return;c.advance(.05)}
-    document.getElementById('xcMark').click()
-    if(!f.over){document.getElementById('xcHint').click();f.heading=+box.textContent.match(/steer about (\d+)°/)[1]}
-   }
-  })
-  assert.match(await text('#xcSay'),/Within the limits.*Checkpoints noted: 4 of 4/)
-  assert.equal(await p.locator('#xcLive .track').count(),1)
+  for(const [id,n] of [['lhm',4],['o88',4],['f72',4],['jaq',2]]){
+   await p.selectOption('#xcWay',id)
+   assert.match(await text('#xcSay'),/10:00.*First checkpoint/)
+   await value(()=>{
+    const c=crossCountry.tools,f=c.flight,box=document.getElementById('xcSay')
+    while(!f.over){
+     f.heading+=20;c.advance(.3);f.heading-=40;c.advance(.3);f.heading+=20
+     let best=99;for(;;){const d=c.dist(f.p,f.route[f.next]);if(d>best&&best<3)break;best=d;if(f.over)return;c.advance(.05)}
+     document.getElementById('xcMark').click()
+     if(!f.over){document.getElementById('xcHint').click();f.heading=+box.textContent.match(/steer about (\d+)°/)[1]}
+    }
+   })
+   assert.match(await text('#xcSay'),new RegExp('Within the limits.*Checkpoints noted: '+n+' of '+n),id)
+   assert.equal(await p.locator('#xcLive .track').count(),1)
+  }
+  // Who never notes a checkpoint misses each of them, and the flight still ends.
+  await p.click('#xcAgain');await value(()=>{const c=crossCountry.tools;for(let i=0;i<400&&!c.flight.over;i++)c.advance(.1)})
+  assert.match(await text('#xcSay'),/Not yet within the limits.*noted: 0 of 2/)
   // The button flies the aircraft, and another page stops it.
   await p.click('#xcAgain');await p.click('#xcPlay')
   await p.waitForFunction(()=>crossCountry.tools.flight.t>.2)
@@ -548,40 +576,41 @@ const parts={
   // Lost: every position has landmarks and lies on the chart. Two bearings cross where the aircraft is.
   const press=s=>p.click(s)
   for(let i=0;i<12;i++){
-   const l=await value(()=>{const c=crossCountry.tools,l=c.lost,a=c.stations.map(s=>({x:s.x,y:s.y,b:c.bearing(s,l.p)}));return {p:l.p,start:c.dist(l.c,l.p),dr:c.dist(c.drift(l.c,l.heading+c.VAR,120,{from:0,kt:0},l.min),l.p),r:28*l.min/60}})
-   assert(l.p.x>=7&&l.p.x<=47&&l.p.y>=7&&l.p.y<=39&&l.start>=8&&l.dr<=l.r,JSON.stringify(l))
+   const l=await value(()=>{const c=crossCountry.tools,l=c.lost,b=c.box;return {p:l.p,shown:l.p.x>b.x&&l.p.x<b.x+b.w&&l.p.y>b.y&&l.p.y<b.y+b.h,start:c.dist(l.c,l.p),dr:c.dist(c.drift(l.c,l.heading+c.VAR,120,{from:0,kt:0},l.min),l.p),r:28*l.min/60}})
+   assert(l.p.x>=5&&l.p.x<=52&&l.p.y>=5&&l.p.y<=51&&l.shown&&l.start>=7&&l.dr<=l.r,JSON.stringify(l))
    await press('#xcAgain')
   }
   assert.equal(await p.isDisabled('#xcGuess'),true)
-  for(const a of ['dr','MRA','SGE'])await press('[data-aid="'+a+'"]')
+  for(const a of ['dr','SAC','LIN'])await press('[data-aid="'+a+'"]')
   assert.equal(await p.locator('#xcLive .aid').count(),4)
   for(const i of [0,1,3])await press('[data-five="'+i+'"]')
   assert.match(await text('#xcSay'),/position uncertain/)
-  const tap=off=>p.evaluate(off=>{const m=document.getElementById('xcMap'),l=crossCountry.tools.lost.p,r=m.getBoundingClientRect();return {x:r.left+(l.x+off)/54*r.width,y:r.top+(46-l.y)/46*r.height}},off).then(q=>p.mouse.click(q.x,q.y))
+  const tap=off=>p.evaluate(off=>{const m=document.getElementById('xcMap'),l=crossCountry.tools.lost.p,r=m.getBoundingClientRect();const b=crossCountry.tools.box,k=Math.min(r.width/b.w,r.height/b.h);return {x:r.left+r.width/2+(l.x+off-b.x-b.w/2)*k,y:r.top+r.height/2-(l.y-b.y-b.h/2)*k}},off).then(q=>p.mouse.click(q.x,q.y))
   await tap(1);await press('#xcGuess');assert.match(await text('#xcSay'),/Found\./)
-  await press('#xcAgain');await tap(5);await press('#xcGuess');assert.match(await text('#xcSay'),/Not there\./)
+  await press('#xcAgain');await tap(await value(()=>crossCountry.tools.lost.p.x<crossCountry.tools.box.x+crossCountry.tools.box.w/2?4.5:-4.5));await press('#xcGuess');assert.match(await text('#xcSay'),/Not there\./)
   await press('#xcGo');await p.waitForSelector('[data-to]')
   assert.match(await p.evaluate(()=>location.hash),/divert/)
   // From every point of the chart, the cases that the page offers leave an airport that suits.
-  assert.deepEqual(await value(()=>{const c=crossCountry.tools,out=[];for(let x=7;x<=47;x+=4)for(let y=7;y<=39;y+=4)for(let n=0;n<6;n++){c.newDivert({x,y});if(!c.suited().length)out.push([x,y,c.divert.s.say])}c.newDivert();return out}),[])
+  assert.deepEqual(await value(()=>{const c=crossCountry.tools,out=[];for(let x=5;x<=52;x+=4)for(let y=5;y<=51;y+=4)for(let n=0;n<6;n++){c.newDivert({x,y});if(!c.suited().length)out.push([x,y,c.divert.s.say])}c.newDivert();return out}),[])
   await p.goto(base+'#crosscountry/plan');await p.goto(base+'#crosscountry/divert');await p.waitForSelector('[data-to]')
   // Diversion: each case leaves a suitable airport, a wrong choice gets a reason, and good answers give a full score.
-  const seen=new Set
-  for(let n=0;n<40&&seen.size<4;n++){
-   const d=await value(()=>{const c=crossCountry.tools;return {say:c.divert.s.say,to:c.suited().map(a=>a.id),no:c.airports.filter(a=>c.against(a)).map(a=>a.id)}})
-   assert(d.to.length&&d.no.includes('cedar')&&(d.no.includes('birch')||/chest pain/.test(d.say)),JSON.stringify(d))
-   // Little fuel: nobody may send the student farther than the destination.
-   if(/headwind/.test(d.say))assert(await value(()=>{const c=crossCountry.tools,p=c.divert.p;return c.suited().every(a=>c.dist(a,p)<c.dist(c.airports[1],p))}))
+  // From the practice area the cases lead to Franklin or Westover Amador, and one of them only to Rio Vista.
+  assert.deepEqual(await value(()=>{const c=crossCountry.tools,first={};for(let n=0;n<300;n++){c.newDivert();const d=c.divert;(first[c.scenarios.indexOf(d.s)]??=new Set).add(c.suited()[0].id)}c.newDivert();if(!first[6].has('riu'))return 'Rancho Murieta counts in an emergency';delete first[6];return Object.fromEntries(Object.entries(first).map(([k,v])=>[k,[...v].sort().join()]))}),{0:'mcc',1:'mhr',2:'f72,jaq',3:'jaq',4:'o88',5:'mhr'})
+  await p.goto(base+'#crosscountry/plan');await p.goto(base+'#crosscountry/divert');await p.waitForSelector('[data-to]')
+  const seen=new Set,all=await value(()=>crossCountry.tools.scenarios.length)
+  for(let n=0;n<160&&seen.size<all;n++){
+   const d=await value(()=>{const c=crossCountry.tools;return {say:c.divert.s.say,urgent:!!c.divert.s.urgent,to:c.suited().map(a=>a.id),no:c.airports.filter(a=>c.against(a)).map(a=>a.id)}})
+   assert(d.to.length&&d.no.includes('riu')!==d.urgent,JSON.stringify(d))
    if(seen.has(d.say)){await p.evaluate(()=>{crossCountry.tools.divert.stage=9});await p.evaluate(()=>{const c=crossCountry.tools.divert;c.stage=4;c.field=crossCountry.tools.airports[0];c.plotter=true;crossCountry.open('divert')});await press('[data-entry="0"]');await press('#xcAgain');continue}
    seen.add(d.say)
-   if(seen.size===1){await press('[data-to=cedar]');assert.match(await text('#xcSay'),/only 2,300 feet/)}
+   if(d.no.includes('riu')){await press('[data-to=riu]');assert.match(await text('#xcSay'),/only to practice emergency landings|has no tower/)}
    await press('[data-to='+d.to[0]+']')
    assert.match(await text('#xcSay'),/The nearest airport that suits/)
    // Leaving and coming back must not block the page or count anything twice.
    await press('#xcSteps a[href$="/plan"]');await press('#xcSteps a[href$="/divert"]');await press('[data-to='+d.to[0]+']')
    await press('#xcNext')
    const s=await value(()=>{const c=crossCountry.tools,d=c.divert;return c.sums(d.p,d.field,d.wind)})
-   await p.fill('#xcF0',String(Math.round(s.mc)));await p.fill('#xcF1',String(Math.round(s.d)));await p.selectOption('#xcF2',s.mc<180?'5500':'4500')
+   await p.fill('#xcF0',String(Math.round(s.mc)));await p.fill('#xcF1',String(Math.round(s.d)));await p.selectOption('#xcF2',s.mc<180?'5500':await value(()=>{const c=crossCountry.tools,d=c.divert;return c.highest(d.p,d.field).top>3500})?'6500':'4500')
    await press('.xcAsk .btn');assert.equal(await p.locator('.xcAsk .good').count(),3,await text('#xcPart'))
    await press('#xcNext')
    await press('[data-act="0"]');await press('#xcSteps a[href$="/plan"]');await press('#xcSteps a[href$="/divert"]')
@@ -598,7 +627,9 @@ const parts={
    const score=+(await text('#xcSay')).match(/(\d) of 8/)[1];assert(score>=6,'score '+score)
    await press('#xcAgain')
   }
-  assert.equal(seen.size,4)
+  assert.equal(seen.size,all)
+  // Short runways are not in use: at Rio Vista always 07 or 25.
+  assert.deepEqual(await value(()=>{const c=crossCountry.tools,out=new Set;for(let from=0;from<360;from+=30){c.newDivert();Object.assign(c.divert,{stage:4,field:c.airports.find(a=>a.id==='o88'),low:{from,kt:10}});crossCountry.open('divert');out.add(document.getElementById('xcPart').textContent.match(/Runway in use(\d+)/)[1])}c.newDivert();return [...out].sort()}),['07','25'])
   // The school's checks lead to the exercises, and the exercises name the check.
   assert.match(await text('#xcCheck'),/Stage 2 check.*VI\.C/)
   assert.equal(await p.getAttribute('[data-page=flight]','aria-current'),'page')

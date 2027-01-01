@@ -521,23 +521,27 @@ iframe{width:100%;height:100%;border:0}
 #xcMap[data-step=lost]{cursor:crosshair}
 #xcMap path,#xcMap circle,#xcMap rect{vector-effect:non-scaling-stroke}
 #xcMap .paper{fill:#e3e6cd}#xcMap .grid{fill:none;stroke:#7d8a7a;stroke-width:.7;opacity:.5}
-.hill{stroke:none}#xcMap .h0{fill:#e2cf9d}#xcMap .h1{fill:#cfae74}
-#xcMap .river,#xcMap .stream{fill:none;stroke:#5d9fc4;stroke-width:3;stroke-linecap:round}#xcMap .stream{stroke-width:1.3}
-#xcMap .lake{fill:#a5cfe6;stroke:#5d9fc4;stroke-width:1.2}
-#xcMap .town{fill:#f4de5a;stroke:#b39b1e;stroke-width:.8}
-#xcMap .road,#xcMap .highway,#xcMap .rail,#xcMap .ties,#xcMap .power,#xcMap .dam{fill:none;stroke:#5f6468}
-#xcMap .road{stroke-width:1}#xcMap .highway{stroke-width:3.4}#xcMap .highway.mid{stroke:#e9e9dc;stroke-width:1.3}
-#xcMap .rail{stroke:#33383c;stroke-width:1.3}#xcMap .ties{stroke:#33383c;stroke-width:5;stroke-dasharray:1.2 9}
-#xcMap .power{stroke:#6d6f72;stroke-width:1;stroke-dasharray:9 3 2 3}#xcMap .dam{stroke:#222;stroke-width:4}
-.mast,.oval{fill:none;stroke:#222b36;stroke-width:1.6}.dot{fill:#3a2c12}
+#xcMap .tick{opacity:.85}#xcMap .scale{fill:none;stroke:#2a2f2a;stroke-width:1.6}
+.hill,.city,.h500{stroke:none}#xcMap .h500{fill:#eadfb4}#xcMap .h1000{fill:#dcc48d}#xcMap .h2000{fill:#cba768}#xcMap .city{fill:#f2df78}
+#xcMap :is(.river,.stream,.canal){fill:none;stroke:#5d9fc4;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#xcMap .stream{stroke-width:1}#xcMap .canal{stroke:#2f7fae;stroke-width:1.7}
+#xcMap .lake{fill:#a5cfe6;stroke:#5d9fc4;stroke-width:1}
+#xcMap .town{fill:#f2df78;stroke:#b39b1e;stroke-width:.7}
+#xcMap :is(.road,.street,.highway,.rail,.ties){fill:none;stroke:#5f6468;stroke-linejoin:round}#xcMap .street{stroke-width:.6;opacity:.45}
+#xcMap .road{stroke-width:1}#xcMap .highway{stroke-width:3}#xcMap .highway.mid{stroke:#e9e9dc;stroke-width:1.1}
+#xcMap .rail{stroke:#33383c;stroke-width:1}#xcMap .ties{stroke:#33383c;stroke-width:4;stroke-dasharray:1 9}
+.mast{fill:none;stroke:#222b36;stroke-width:1.6}.dam{stroke:#222;stroke-width:4}.dot{fill:#3a2c12}#xcMap .mast{fill:#e9ebd6}
 #xcMap .rose{fill:none;stroke:#2b5aa8;stroke-width:.8;opacity:.75}#xcMap .vor{fill:#e3e6cd;stroke:#1f4f9f;stroke-width:1.5}#xcMap .dot.blue{fill:#1f4f9f}
-#xcMap .classD{fill:#2b5aa80f;stroke:#1f4f9f;stroke-width:1.5;stroke-dasharray:6 4}
+#xcMap .space{fill:none;stroke-width:1.5;pointer-events:none}#xcMap .D{fill:#2b5aa80d;stroke:#1f4f9f;stroke-dasharray:6 4}#xcMap .C{stroke:#a3166f;stroke-width:2}#xcMap .A{stroke:#a3166f;stroke-width:1.2;stroke-dasharray:2 4}
+#xcMap .practice{fill:#0b5d3b12;stroke:#0b5d3b;stroke-width:1.6;stroke-dasharray:10 6;pointer-events:none}
 #xcMap .field .hit,#xcMap .grip .hit{fill:transparent;stroke:none}
-#xcMap .field .disc{fill:#a3166f}#xcMap .field.tower .disc{fill:#1f4f9f}#xcMap .field .strip{fill:none;stroke:#f3f4e6;stroke-width:2.4}
+#xcMap .field .disc{fill:#a3166f}#xcMap .field.tower .disc{fill:#1f4f9f}#xcMap .field .strip{fill:none;stroke:#f3f4e6;stroke-width:2.2}#xcMap .field.other .strip{stroke-width:1.5}#xcMap .field.other{opacity:.75}
+#xcMap .size{transform:scale(calc(.62*var(--u)))}
 #xcMap[data-step=divert] .field{cursor:pointer}#xcMap[data-step=divert] .field:hover .disc{stroke:#111;stroke-width:3}
 #xcMap text{fill:#2a2f2a;font-size:calc(11.5px*var(--u));font-weight:560;text-anchor:middle;paint-order:stroke;stroke:#e9ebd6;stroke-width:calc(2.6px*var(--u));stroke-linejoin:round;pointer-events:none}
-#xcMap text.small{font-size:calc(10px*var(--u));font-weight:520}
-#xcMap text.pink{fill:#8d0f5f}#xcMap text.blue{fill:#174590}#xcMap text.water{fill:#2a6c92;font-style:italic;font-weight:500}
+#xcMap text.small{font-size:calc(10px*var(--u));font-weight:520}#xcMap text.town{fill:#4b4f48;font-weight:500}#xcMap text.area{fill:#0b5d3b}
+#xcMap text.pink{fill:#8d0f5f}#xcMap text.blue{fill:#174590}#xcMap text.water{fill:#2a6c92;font-size:calc(10.5px*var(--u));font-style:italic;font-weight:500}
+#xcMap text.shield{font-size:calc(9px*var(--u));font-weight:650;fill:#3a3f42}
+#xcMap .start{text-anchor:start}#xcMap .end{text-anchor:end}#xcMap:not([data-step=fly]) .close{display:none}#xcMap .up{transform:translateY(calc(-12px*var(--u)))}#xcMap .down{transform:translateY(calc(18px*var(--u)))}
 #xcMap .name{font-size:calc(13px*var(--u));font-weight:680}
 #xcMap :is(.ruler,.track,.aid,.ring,.guess path,.guess circle){fill:none}
 #xcMap .ruler{stroke:#c2185b;stroke-width:2.6}#xcMap .ruler.halo{stroke:#fffbe9;stroke-width:6}#xcMap .ruler.thin{stroke-width:1.6}#xcMap .ruler.faint{stroke-width:1.6;stroke-dasharray:6 5;opacity:.7}
@@ -551,15 +555,15 @@ iframe{width:100%;height:100%;border:0}
 #xcMap .wind circle{fill:#fffbe9dd;stroke:#5f6468;stroke-width:1}#xcMap .wind path{fill:none;stroke:#174590;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#xcMap .wind{pointer-events:none}
 /* The view outside has the colours of the land. */
 #xcOut{display:block;width:100%;height:auto;max-width:260px;margin:auto}
-#xcOut .h0{fill:#8c7a52}#xcOut .h1{fill:#75603f}#xcOut .hill{opacity:.82}
-#xcOut :is(.river,.stream,.road,.highway,.rail,.ties,.power,.dam,.strip){fill:none}
-#xcOut .river{stroke:#3a6f8f;stroke-width:10;stroke-linecap:round}#xcOut .stream{stroke:#3a6f8f;stroke-width:3}#xcOut .lake{fill:#3a6f8f;stroke:#c8bfa0;stroke-width:1.5}
-#xcOut .town{fill:#a7a39b;stroke:#7d7a72;stroke-width:3;stroke-dasharray:5 3}
+#xcOut .h500{fill:#8a7d54}#xcOut .h1000{fill:#7f6c48}#xcOut .h2000{fill:#6f5c3c}#xcOut .hill{opacity:.72}
+#xcOut :is(.river,.stream,.canal,.road,.street,.highway,.rail,.ties,.strip){fill:none;stroke-linejoin:round}
+#xcOut .river{stroke:#3a6f8f;stroke-width:7;stroke-linecap:round}#xcOut .stream{stroke:#3a6f8f;stroke-width:2.4}#xcOut .canal{stroke:#4d8fb3;stroke-width:3.4}#xcOut .lake{fill:#3a6f8f;stroke:#c8bfa0;stroke-width:1.5}
+#xcOut :is(.town,.city){fill:url(#xcBlocks)}#xcOut .street{stroke:#c4bfb2;stroke-width:1.6}
 #xcOut .road{stroke:#c9c2ae;stroke-width:2}#xcOut .highway{stroke:#d9d6cc;stroke-width:6.5}#xcOut .highway.mid{stroke:#5c5f60;stroke-width:1.2}
 #xcOut .rail{stroke:#3d3732;stroke-width:3}#xcOut .ties{stroke:#3d3732;stroke-width:6;stroke-dasharray:1.2 4}
-#xcOut .power{stroke:#e9e9e9;stroke-width:1;opacity:.55}#xcOut .dam{stroke:#e6e2d6;stroke-width:6}
-#xcOut .strip{stroke:#42464a;stroke-width:5}#xcOut .strip.edge{stroke:#dfe3e6;stroke-width:7}
-#xcOut .mast,#xcOut .oval{stroke:#f4f2ea;stroke-width:2.4}
+#xcOut .dam{stroke:#e6e2d6;stroke-width:7}
+#xcOut .strip{stroke:#42464a;stroke-width:3}#xcOut .strip.edge{stroke:#dfe3e6;stroke-width:5}
+#xcOut .mast{stroke:#f4f2ea;stroke-width:3}
 #xcOut .plane path{fill:#fff;stroke:#1a2530;stroke-width:1.4}#xcOut .rim{fill:none;stroke:#40566b;stroke-width:2}
 #xcPanel>p:first-child{margin-top:0}
 #xcPanel p{font-size:.95rem;line-height:1.5}
@@ -567,6 +571,7 @@ iframe{width:100%;height:100%;border:0}
 .xcLook{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:center;margin-bottom:12px}
 .xcLook p{margin:0}
 .xcPair{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin:12px 0}
+.xcPair.one{grid-template-columns:1fr}
 .xcPair label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;color:var(--secondary);font-size:.88rem}
 .xcPair output{color:var(--text);font-variant-numeric:tabular-nums}
 #xcPanel .xcPair :is(select,input){flex:1 1 100%;width:100%}
@@ -607,7 +612,10 @@ iframe{width:100%;height:100%;border:0}
 .xcActions{gap:8px}.xcActions .btn{padding-inline:13px}
 #xcSteps a{display:flex;align-items:center;justify-content:center;min-height:40px;white-space:normal}
 #xcGrid:is([data-step=fly],[data-step=lost]) #xcChart{position:sticky;top:max(6px,env(safe-area-inset-top));z-index:4;margin-inline:-6px}
-#xcMap text{font-size:calc(9px*var(--u))}#xcMap text.small{font-size:calc(7.6px*var(--u))}#xcMap .name{font-size:calc(10px*var(--u))}
+#xcMap text{font-size:calc(8.6px*var(--u))}#xcMap :is(text.small,text.water){font-size:calc(7.6px*var(--u))}#xcMap .name{font-size:calc(9.6px*var(--u))}#xcMap .up{transform:translateY(calc(-9px*var(--u)))}#xcMap .down{transform:translateY(calc(14px*var(--u)))}#xcMap .size{transform:scale(calc(.46*var(--u)))}#xcMap .plane .size{transform:scale(calc(.8*var(--u)))}
+#xcMap:not([data-step=fly]) :is(text.water,text.space,text.shield,.name),#xcMap:is([data-step=plan],[data-step=divert]) :is(text.town,text.vhf,text.mark),#xcMap:is([data-step=plan],[data-step=lost]) text.data{display:none}
+#xcMap:not([data-step=fly]) .code{font-size:calc(10.5px*var(--u));font-weight:680}
+#xcMap .river{stroke-width:1.7}#xcMap .highway{stroke-width:2.2}#xcMap .highway.mid{stroke-width:.8}#xcMap :is(.road,.rail){stroke-width:.8}#xcMap .ties{stroke-width:3}#xcMap .street{display:none}
 .xcLook{grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:12px}.xcFive{grid-template-columns:repeat(3,1fr)}
 .xcEntry{width:118px}
 }
