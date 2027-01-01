@@ -214,6 +214,15 @@ function livery(g, m, s) {
 const DUCT = [1560, 1738] // stations of the cabin air inlet
 const SEAM = 19 * rad // hinge line of the rear door
 const LAP = 0.5 * rad // neighbouring patches of the skin overlap a little, so that no gap opens between them
+const arc = 520 // mm of skin per radian
+const middle = (u) => (125.5 - 6 * u) * rad
+export const forwardFace = (s, u, v, d) => skin(lerp(...DUCT, u), s * (middle(u) - v / arc), -d)
+// Follow the fixed frame between the canopy and the rear door. Use the
+// same section and seams as the glazing, including the swept sides.
+export function archPoint(s, degrees, depth) {
+  const a = degrees * rad
+  return skin((trailing(a) + doorFront(a)) / 2, s * a, -depth).toArray()
+}
 function hull(make, m, s, flags) {
   const shell = make('Composite_shell', 'body')
   const side = s < 0 ? 'L' : 'R'
@@ -237,9 +246,7 @@ function hull(make, m, s, flags) {
   const plain = make('Composite_shell', 'body')
   flags.push([inlet, 'vents', true], [plain, 'vents', false])
   // The splitter runs fore and aft, between the two curved recesses. The recess climbs slightly.
-  const arc = 520 // mm of skin per radian
-  const middle = (u) => (125.5 - 6 * u) * rad
-  const face = (u, v, d) => skin(lerp(...DUCT, u), s * (middle(u) - v / arc), -d)
+  const face = (u, v, d) => forwardFace(s, u, v, d)
   const w = duct(inlet, m, face, 52, 41, true)
   const from = (u) => (middle(u) - upperEdge(lerp(...DUCT, u))) * arc,
     to = (u) => (middle(u) - pi) * arc
@@ -758,7 +765,8 @@ function alternateAir(make, m) {
   rod(g, m.metal, [x - 27, 1046, z - 20], [-64, 1046, z - 20], 3.4)
   rod(g, m.dark, [x, 1046, z - 20], [x, 1040, 2000], 2.2)
 }
-function instruments(make, m) {
+export const panelVent = (s) => [s * 432, py(385), PANEL[1] + 2]
+function instruments(make, m, liveVents) {
   const Z = PANEL[1],
     picture = print()
   let map = null
@@ -848,11 +856,10 @@ function instruments(make, m) {
   for (const u of [803, 853]) block(g, m.dark, u, 553, 5, 46, 14, 1.5)
   // The dark space behind the foot of the panel.
   box(g, m.dark, 0, 1015, 2004, 190, 96, 4)
-  // Ball vents at both ends.
+  // The explorer installs movable nozzles here. Keep the static pair in other labs.
+  if (liveVents) return
   for (const s of [-1, 1]) {
-    const u = 516 + (s * 432) / UNIT,
-      x = px(u),
-      y = py(385)
+    const [x, y] = panelVent(s)
     ring(g, m.black, x, y, Z + 2, 37, 6, 'z')
     const ball = mesh(g, new T.SphereGeometry(33, 28, 18, 0, tau, 0, 1.25), m.black, x, y, Z - 9)
     ball.rotation.x = pi / 2
@@ -1433,6 +1440,10 @@ function tuck(body) {
       }
     })
 }
+const start = 0.022,
+  end = 0.178,
+  center = -819
+export const stubFace = (u, v, d) => foil(center + v, lerp(start, end, u), -1, d)
 function stub(make, body, m) {
   const parent = 'Lower_wing_L'
   const wing = body.getObjectByName(parent)
@@ -1451,10 +1462,7 @@ function stub(make, body, m) {
   lower.side = T.DoubleSide
   const g = make(parent, 'wingL')
   const intake = make(parent, 'stub')
-  const start = 0.022,
-    end = 0.178,
-    center = -819
-  const face = (u, v, d) => foil(center + v, lerp(start, end, u), -1, d)
+  const face = stubFace
   const w = duct(intake, m, face, 61, 36, false)
   const f = (a, b, v) => lerp(a, b, (1 - cos(pi * v)) / 2)
   for (const [a, b, n] of [
@@ -1886,7 +1894,7 @@ const fittings = {
   bumper: 'Ventral fin',
 }
 // lamps: false leaves out the two lamps behind the wing window for a page that draws them itself.
-export function exterior(body, anchors, soft = false, lamps = true) {
+export function exterior(body, anchors, soft = false, lamps = true, liveVents = false) {
   const m = finishes(soft),
     options = [],
     built = []
@@ -1925,7 +1933,7 @@ export function exterior(body, anchors, soft = false, lamps = true) {
   catchHandle(make('Forward_canopy', 'handle'), m, 2342)
   catchHandle(make('Left_rear_door', 'rearHandle'), m, 3202)
   glareshield(make, m)
-  instruments(make, m)
+  instruments(make, m, liveVents)
   centerConsole(make, m)
   alternateAir(make, m)
   antennas(make, m, body)

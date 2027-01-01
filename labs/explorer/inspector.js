@@ -1,5 +1,6 @@
 import { views, parts, labs, tasks, installed } from './atlas.js'
 import { flapStops, percent, readout, start, pinLocked, exposed } from './simulation.js'
+import { outlets, airState } from './airpaths.js'
 import { icon } from './icons.js'
 import { colors } from './labels.js'
 const linkBase = location.protocol === 'file:' ? 'https://mechanic-animation-da40-180.vercel.app/' : './'
@@ -10,6 +11,7 @@ const block = (name, body) => '<div class="block"><h4>' + name + '</h4>' + body 
 const tags = {
   walk: 'Steps, windows & air inlets',
   engine: 'Cowling, drive & ignition',
+  ventilation: 'Intakes, vents & cabin heat',
   cabin: 'Doors, seats & displays',
   controls: 'Linkages & surfaces',
   fuel: 'Tanks to injection ports',
@@ -24,6 +26,7 @@ const ticked = new Set()
 const lengths = { canopy: 'Opening', door: 'Opening', caster: 'Angle' }
 const bipolar = { roll: ['Left', 'Right'], pitch: ['Fwd', 'Aft'], yaw: ['Left', 'Right'], trim: ['Down', 'Up'] }
 const displays = (k, n) => {
+  if (k.endsWith('Aim') || k.endsWith('Turn')) return Math.round(n * 24) + '°'
   if (k === 'caster') return n + '°'
   if (k === 'mix' && !n) return 'Cutoff'
   if (bipolar[k]) return n === 0 ? 'Neutral' : bipolar[k][n > 0 ? 1 : 0] + ' ' + percent(Math.abs(n))
@@ -99,7 +102,37 @@ export function inspector(root, actions) {
   }
   const battery = () => sw('bat', 'Battery master')
   const mixture = () => slide('mix', 'Mixture')
+  function airInputs() {
+    const valves = outlets.filter((o) => o.station === id)
+    const toggle = !id || id === 'extraAir' ? sw('vents', 'Forward NACA pair · optional') : ''
+    const main = (!s.flight ? sw('ramDemo', 'Ram-air demo') : '') + sw('airTrace', 'Flow arrows')
+    const adjust = valves
+      .map(
+        ({ key, name }) =>
+          slide(key, name + ' opening') +
+          slide(key + 'Aim', name + ' tilt', -1) +
+          slide(key + 'Turn', name + ' swivel', -1),
+      )
+      .join('')
+    const heat = id === 'heatAir' ? slide('cabinHeat', 'Cabin heat') + slide('defrost', 'Floor → defrost') : ''
+    if (id === 'extraAir')
+      sync.push(() => {
+        for (const el of root.querySelectorAll('[data-adjust^="extraAir"]')) el.disabled = !flags.vents
+      })
+    return (
+      (id === 'extraAir' ? toggle : '') +
+      main +
+      adjust +
+      heat +
+      (!id
+        ? toggle +
+          '<button class="secondary" data-air="close">Close all fresh vents</button>' +
+          '<button class="secondary" data-air="open">Open all fresh vents</button>'
+        : '')
+    )
+  }
   function inputs() {
+    if (view === 'ventilation') return airInputs()
     if (view === 'walk') {
       if (!id)
         return (
@@ -293,6 +326,22 @@ export function inspector(root, actions) {
           ? '<button class="primary" data-part="' + after.id + '">' + (p ? 'Next: ' : 'Start: ') + after.name + icon('arrow') + '</button>'
           : '<button class="primary" data-view="round">Finish' + icon('arrow') + '</button>'
       }
+      if (view === 'cabin' || id === 'stub' || id?.startsWith('naca') || id === 'exhaust')
+        html += '<button class="secondary" data-view="ventilation">Explore cabin airflow ' + icon('arrow') + '</button>'
+      if (view === 'ventilation' && !id)
+        html +=
+          '<div class="airShortcuts">' +
+          [
+            ['panelAir', 'Panel'],
+            ['postAir', 'Sides'],
+            ['roofAir', 'Overhead'],
+            ['footAir', 'Floor'],
+            ['heatAir', 'Heat'],
+            ['tailAir', 'Tail path'],
+          ]
+            .map(([key, name]) => '<button data-part="' + key + '">' + name + '</button>')
+            .join('') +
+          '</div>'
       const access = view === 'walk' && !id
       const fields = inputs()
       if (fields)
@@ -308,6 +357,15 @@ export function inspector(root, actions) {
             slide('door', 'Left rear door') +
             '<div id="accessNote" class="info"></div>',
         )
+      if (view === 'ventilation' && id) {
+        const next = candidates[(j + 1) % count].id
+        html += '<button class="secondary" data-part="' + next + '">' + parts[next].name + icon('next') + '</button>'
+        if (id === 'collector' || id === 'extraAir')
+          html +=
+            '<button class="secondary" data-part="' +
+            (id === 'collector' ? 'stub' : 'nacaL') +
+            '">Inspect exterior inlet</button>'
+      }
       const nextStation =
         view === 'walk' &&
         {
@@ -484,6 +542,10 @@ export function inspector(root, actions) {
     const b = e.target.closest('button')
     if (!b) return
     const q = b.dataset
+    if (q.air) {
+      for (const { key } of outlets) s[key] = q.air === 'open' ? 1 : 0
+      actions.changed()
+    }
     if (q.key) {
       s[q.key] = q.key === 'flapTarget' ? +q.value : q.value
       actions.changed()
@@ -520,6 +582,30 @@ export function inspector(root, actions) {
           : s.filter
             ? 'The filter is blocked. Pull the handle before the engine stops.'
             : 'Pushed in: CLOSED, as for start and take-off.'
+      if (view === 'ventilation') {
+        const a = airState(s, info.i, flags.vents)
+        note =
+          id === 'extraAir' && !flags.vents
+            ? 'Option removed. Both forward inlets, hoses and lower nozzles are absent.'
+            : (s.ramDemo
+                ? 'Ram-air preview · simulated outside flow.'
+                : a.ram
+                  ? 'In flight · outside air available.'
+                  : 'No ram air. ' +
+                    (s.flight ? 'Select In flight to restore airflow.' : 'Turn on Ram-air demo to trace the ducts.')) +
+              (id === 'heatAir'
+                ? ' ' +
+                  (a.hot ? 'Muffler hot.' : 'No combustion heat.') +
+                  ' ' +
+                  percent(s.cabinHeat) +
+                  ' admitted · ' +
+                  percent(1 - s.cabinHeat) +
+                  ' overboard.'
+                : a.ram && !a.wing
+                  ? ' All wing-fed outlets closed.'
+                  : '') +
+              (paused ? ' Paused.' : '')
+      }
       if (view === 'walk') {
         if (!installed(id || '', flags))
           note = 'Option removed. The marker is hidden so you can compare the unmodified surface.'

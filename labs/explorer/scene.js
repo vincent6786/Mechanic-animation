@@ -15,6 +15,7 @@ import { group, V, materials } from '../constant-speed/workshop.js'
 import { fixture, plumbing, thermal, exhaust, pack } from '../compartment/installation.js'
 import { glass, SCREEN } from '../integrated/glass.js'
 import { exterior, screens } from './exterior.js'
+import { ventilation, heaterRoutes } from './ventilation.js'
 import { equipment } from './hardware.js'
 import { views, parts, palette } from './atlas.js'
 
@@ -263,7 +264,11 @@ export async function makeScene(canvas, refresh, pick) {
     node.userData.id = aliases[id] || id
     return (cases[id] = node)
   }
-  for (const create of [fixture, plumbing, thermal, exhaust]) create(M, add, hw.trace, act)
+  for (const create of [fixture, plumbing, thermal]) create(M, add, hw.trace, act)
+  // The oil cooler also uses 'ram'. Capture only the heater installation.
+  const engineRuns = heaterRoutes(bay.position)
+  exhaust(M, add, engineRuns.trace)
+  const vents = ventilation(world, engineRuns.paths)
   for (const [id, node] of Object.entries(cases)) if (!['valveBody', 'cables'].includes(id)) pack(node)
   // The bulkhead follows the lower roof line ahead of the windshield.
   cases.wall.scale.y = 0.8
@@ -294,7 +299,7 @@ export async function makeScene(canvas, refresh, pick) {
       anchors[id] = o
     if (n === 13 || /^Lower_wing|^Split_engine_cowl/.test(o.name)) layers.set(o, o.position.clone())
   })
-  const updateExterior = exterior(body, anchors, soft, false)
+  const updateExterior = exterior(body, anchors, soft, false, true)
   // The alternate air handle comes 24 mm toward the pilot when it is pulled.
   const handle = body.getObjectByName('Exterior_altair'),
     closed = handle.position.clone()
@@ -368,7 +373,8 @@ export async function makeScene(canvas, refresh, pick) {
     const normal = mesh.material
     mesh.castShadow = !normal.transparent
     mesh.receiveShadow = true
-    meshes.push({ mesh, owner, id, n, normal })
+    const inletDetail = ['stub', 'nacaL', 'nacaR'].includes(id) && orig.name !== 'Porcelain'
+    meshes.push({ mesh, owner, id, n, normal, inletDetail })
   })
   gear.pose({ load: [0.55, 0.55, 0.55], angle: [0, 0, 0], caster: 0, pressure: [0, 0] }, 'overview', 0, true)
   world.updateMatrixWorld(true)
@@ -459,6 +465,8 @@ export async function makeScene(canvas, refresh, pick) {
       fuel = v === 'fuel',
       air = v === 'air',
       av = v === 'avionics'
+    const ventilationView = v === 'ventilation'
+    const panelView = ventilationView && ['panelAir', 'extraAir'].includes(k)
     const detail = inside && !split && !wide
     const engineView =
       v === 'engine' || k === 'alternator' || k === 'battery' || ['mech', 'divider', 'servo'].includes(k)
@@ -502,15 +510,27 @@ export async function makeScene(canvas, refresh, pick) {
       if (detail && v === 'cabin' && k === 'console' && n === 18 && id === 'pfd') show = false
       if (detail && controls && k === 'actuator' && n === 18) show = false
       if (open && v === 'structure' && n === 21) show = true
+      if (ventilationView && inside) {
+        if (n === 17) show = !panelView && !['roofAir', 'footAir', 'postAir'].includes(k)
+        if (n === 18) show = !['roofAir', 'postAir', 'outflow'].includes(k)
+        if (n === 19 || n === 20 || n === 21) show = false
+        if (n === 16) show = ghost && id === 'rudder'
+        if (n === 14 && !id.startsWith('wing')) show = false
+        if (k === 'tailAir' && (n === 13 || n === 14)) show = false
+        if (k === 'collector' && (n === 17 || n === 18)) show = false
+      }
       o.visible = show
     }
     separate(o.amount)
-    for (const { mesh, id, n, normal, owner } of meshes) {
+    for (const { mesh, id, n, normal, owner, inletDetail } of meshes) {
       const skin =
         n === 10 || (n === 11 && !antennas.has(id)) || n === 12 || n === 13 || (n === 14 && /^wing/.test(id)) || n === 15
       let look = ghost && skin ? 'ghost' : null
       if (ghost && (av || power) && n === 16) look = 'ghost'
       if (ghost && av && n === 14) look = 'ghost'
+      if (ventilationView && inside && (n === 17 || n === 16 || (n === 18 && !panelView))) look = 'ghost'
+      if (ventilationView && ghost && antennas.has(id)) look = 'ghost'
+      if (ventilationView && ghost && inletDetail) look = null
       if (controls && [16, 20].includes(n)) {
         const name = owner.userData.channel || (id === 'trim' ? 'trim' : id === 'rudder' ? 'yaw' : '')
         if (palette[name]) look = palette[name]
@@ -519,6 +539,7 @@ export async function makeScene(canvas, refresh, pick) {
       if (detail && controls && n === 21) look = 'dim'
       if (
         id === k &&
+        !ventilationView &&
         v !== 'walk' &&
         look !== 'ghost' &&
         look !== 'dim' &&
@@ -534,10 +555,15 @@ export async function makeScene(canvas, refresh, pick) {
       mesh.userData.through = look === 'ghost'
     }
     const bayOn = inside && (wide || engineView || fuel || power)
-    engine.visible = bay.visible = bayOn
+    engine.visible = bayOn
+    bay.visible = bayOn || (ventilationView && inside && (!k || k === 'heatAir'))
     rotor.visible = !detail || (engineView && (!k || ['prop', 'cowl'].includes(k))) || (power && !k)
     gear.root.visible = !detail || v === 'gear'
     for (const [key, node] of Object.entries(cases)) {
+      if (ventilationView && inside) {
+        node.visible = ['scat', 'muffler', 'heater'].includes(key)
+        continue
+      }
       node.visible = !(detail && fuel && !['meter', 'supply', 'inlet', 'alternate', 'valveBody'].includes(key))
       if (detail && power && !k) node.visible = ['wall', 'power'].includes(key)
       if (
@@ -565,7 +591,9 @@ export async function makeScene(canvas, refresh, pick) {
           : inside && (wide || system === v || (av && id === 'adc') || (v === 'engine' && id === 'battery' && !k))
     }
     for (const { display } of displays)
-      display.visible = (av && !focused) || body.getObjectByName('Instrument_panel').visible
+      display.visible =
+        (av && !focused) ||
+        (body.getObjectByName('Instrument_panel').visible && (!ventilationView || !inside || panelView))
     renderer.shadowMap.needsUpdate = true
     refresh()
   }
@@ -616,15 +644,26 @@ export async function makeScene(canvas, refresh, pick) {
     if (opts.id === 'canopy') center.set(0, 1.66, 2.25)
     if (opts.id === 'door') center.set(-0.56, 1.76, 3.45)
     if (!p && opts.view === 'cabin') center.set(0, 1.39, 2.62)
+    if (['panelAir', 'extraAir', 'footAir'].includes(opts.id)) center.x = 0
+    if (opts.id === 'rollAir') center.y = 1.35
+    if (opts.id === 'heatAir') center.z = 1.915
+    if (opts.id === 'tailAir') center.z = 5.94
     if (opts.id === 'wingL' || opts.id === 'wingR') center.x = Math.sign(center.x) * 3.11
     const aspect = w / h
     let width = p?.span || v.w,
       height = p ? p.span * (p.id === 'prop' ? 1.07 : 0.91) : v.h
+    if (p?.id === 'tailAir') height = 2.75
+    if (p?.id === 'heatAir') height = 2.36
     if (p?.id === 'pfd') height = 0.92
     if (p?.id === 'tail' || p?.id === 'elevator') center.x = 0
     if (p?.id === 'pfd' && opts.layer === 0) {
       center.set(0, 1.1, 2.72)
       width = height = 2.5
+    }
+    if (!p && opts.view === 'ventilation' && dir === 'auto' && aspect < 1.15) {
+      eye.set(-0.27, 0.9, 0.5).normalize()
+      width = 3.08
+      height = 5.75
     }
     if (!p && opts.view === 'walk' && dir === 'top') {
       width = 5.72
@@ -746,6 +785,7 @@ export async function makeScene(canvas, refresh, pick) {
     motion.apply()
     updateExterior(flags)
     handle.position.copy(closed).addScaledVector(open, +s.alternate)
+    vents.draw(s, i, opts, flags)
     const delta = ((s.angle - last + 1080) % 720) - 360
     if (i.rot) altAngle = (altAngle - ((delta * Math.PI) / 180) * 3.2) % (Math.PI * 2)
     last = s.angle
