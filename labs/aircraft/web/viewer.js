@@ -16,6 +16,7 @@ import { rig, controlTime, timeOf, SECONDS } from './motion.js';
 import { dress } from './dress.js';
 import { placed, reshape } from './proportions.js';
 import { exterior } from '../../explorer/exterior.js';
+import { forwardPair } from '../../explorer/airpaths.js';
 import { lessonAir } from './lesson-air.js';
 let fitExterior;
 import {
@@ -882,6 +883,7 @@ function zoomTo(list) {
 // Everything the lesson pages need, under readable names.
 const runtime = () => ({
   setIcon,
+  forwardPair,
   cabinFactory: __THERMAL__ ? lessonAir : undefined,
   fitExterior,
   icon,

@@ -6,7 +6,8 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Box3, Vector3, Raycaster, Group, MeshBasicMaterial } from 'three'
 import { exterior, stubFace, forwardFace } from './exterior.js'
-import { airState, outlets } from './airpaths.js'
+import { brightness } from './air-streams.js'
+import { airState, outlets, forwardPair } from './airpaths.js'
 import { ventilation, heaterRoutes } from './ventilation.js'
 import { exhaust } from '../compartment/installation.js'
 import { airframe } from './airframe.mjs'
@@ -359,10 +360,9 @@ function cabinInstallation() {
   return ventilation(new Group(), routes.paths)
 }
 test('Cabin nozzles and internal ducts stay inside the shell. Only the collector extends into the left wing', () => {
-  const { root, markers } = cabinInstallation()
+  const { root } = cabinInstallation()
   root.updateMatrixWorld(true)
   for (const group of root.children) {
-    if (group === markers) continue
     for (const node of group.children) {
       if (node.userData.id === 'collector') {
         const box = new Box3().setFromObject(node)
@@ -372,11 +372,16 @@ test('Cabin nozzles and internal ducts stay inside the shell. Only the collector
   }
 })
 test('Aircraft intake and heater stations join the visible ducts. Animated jets follow the nozzles', () => {
-  const { draw, branches, markers, nozzles } = cabinInstallation()
+  const { draw, branches, nozzles } = cabinInstallation()
   const s = fresh('park'),
     opts = { view: 'ventilation', layer: 1, id: null },
-    flags = { vents: true }
-  const render = () => draw(s, sample(s, 0).i, opts, flags)
+    flags = { vents: forwardPair }
+  assert.equal(flags.vents, true)
+  let streams
+  const render = () => {
+    streams = []
+    draw(s, sample(s, 0).i, opts, flags, (path, kind, rate, key) => streams.push({ path, kind, rate, key }))
+  }
   const paths = (k) => branches.filter((b) => b.key === k).map((b) => b.curve.points)
   for (const b of branches) {
     assert(Number.isFinite(b.length) && b.length > 0)
@@ -401,25 +406,41 @@ test('Aircraft intake and heater stations join the visible ducts. Animated jets 
   close(cowl[3].at(-1), paths('admit')[0][0])
   close(cowl[3].at(-1), paths('dump')[0][0])
   render()
-  assert.equal(markers.count, 0)
+  assert.equal(streams.length, 0)
   s.ramDemo = true
   render()
-  assert(markers.count > 0 && markers.count <= markers.instanceMatrix.count)
-  assert(markers.instanceMatrix.array.every(Number.isFinite))
+  assert.equal(streams.filter(({ path }) => path.jet).length, 10)
+  for (const { path, kind, rate } of streams) {
+    assert(path.points.length >= 2 && rate > 0 && kind !== 'heat')
+    assert(Number.isFinite(path.step + path.offset))
+    for (const [n, p] of path.points.entries()) {
+      assert(Number.isFinite(p.length()))
+      if (n) assert(p.distanceTo(path.points[n - 1]) < 17)
+    }
+  }
+  for (const key of ['extraAirL', 'extraAirR']) {
+    const paths = streams.filter((b) => b.key === key && !b.path.jet).map((b) => b.path)
+    close(paths[0].points.at(-1), paths[1].points[0])
+    assert(Math.abs(paths[1].offset - paths[0].step * (paths[0].points.length - 1)) < 1e-6)
+  }
   flags.vents = false
   render()
   assert(nozzles.filter((n) => n.station === 'extraAir').every((n) => !n.host.visible))
   assert(branches.filter((b) => b.kind === 'extra').every((b) => !b.node.visible))
+  assert(!streams.some((b) => b.kind === 'extra'))
+  assert.equal(streams.filter(({ path }) => path.jet).length, 8)
   opts.id = 'roofAir'
   s.roofAirR = 0
   render()
-  const jet = () => markers.instanceMatrix.array.slice(0, 16)
-  const before = jet()
+  const jet = () => streams.find(({ path }) => path.jet).path
+  const start = jet().points[0].clone()
+  const before = brightness(jet().offset, s.time)
   render()
-  assert.deepEqual(before, jet())
+  assert.equal(before, brightness(jet().offset, s.time))
   sample(s, 0.05)
   render()
-  assert.notDeepEqual(before, jet())
+  close(jet().points[0], start)
+  assert.notEqual(before, brightness(jet().offset, s.time))
   s.roofAirLAim = 1
   s.roofAirLTurn = -1
   render()
@@ -427,12 +448,19 @@ test('Aircraft intake and heater stations join the visible ducts. Animated jets 
   const dir = new Vector3(0, 0, 1)
     .applyQuaternion(nozzle.pivot.quaternion)
     .applyQuaternion(nozzle.pivot.parent.quaternion)
-  close(dir, new Vector3().fromArray(jet(), 8).normalize())
+  close(dir, jet().points.at(-1).clone().sub(jet().points[0]).normalize())
   s.roofAirL = 0
   render()
-  assert.equal(markers.count, 0)
+  assert.equal(streams.length, 0)
   s.roofAirL = 1
   s.airTrace = false
   render()
-  assert(!markers.visible)
+  assert.equal(streams.length, 0)
+})
+
+test('Light travels downstream with no jump at the lesson loop', () => {
+  for (let d = 0; d < 600; d += 7) {
+    assert(Math.abs(brightness(d, 0) - brightness(d + 75, 0.2)) < 1e-10)
+    assert(Math.abs(brightness(d, 0) - brightness(d, 8)) < 1e-10)
+  }
 })

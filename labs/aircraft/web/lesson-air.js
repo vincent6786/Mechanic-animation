@@ -2,7 +2,8 @@
 // owns the moving joints, branch logic and millimetre-space stream samples.
 import { Vector3, MeshStandardMaterial } from 'three';
 import { cabinInstallation } from '../../explorer/cabin-install.js';
-import { outlets, airControls } from '../../explorer/airpaths.js';
+import { outlets, airControls, forwardPair } from '../../explorer/airpaths.js';
+import { streamline, streamPainter } from '../../explorer/air-streams.js';
 import { parts } from '../../explorer/atlas.js';
 import { box, ring } from '../../constant-speed/workshop.js';
 
@@ -13,7 +14,12 @@ export function lessonAir(scene, targets, fitExterior) {
     if (p.view !== 'ventilation') continue;
     stations[id] = { title:p.short, info:p.text, section:id === 'heatAir' ? 'valve' : 'vent', point:p.point };
   }
-  const point = new Vector3(), tangent = new Vector3();
+  const exhaust = gas.map((curve, i) => {
+    const path = streamline(curve);
+    // Draw the shared tailpipe just once.
+    if (i) path.points = path.points.filter(p => p.z <= 1320);
+    return path;
+  });
   const route = key => model.branches.find(b => b.key === key).curve;
   const valve = route('admit');
   for (const [id, title, info, pos, section] of [
@@ -60,7 +66,7 @@ export function lessonAir(scene, targets, fitExterior) {
   tag(groups.muffler,'jacketAir');
   tag(groups.pipes,'gasAir');
   scene.add(assembly);
-  const state = airControls(), flight = { wind:true }, flags = { vents:true, rightWindow:true };
+  const state = airControls(), flight = { wind:true }, flags = { vents:forwardPair, rightWindow:true };
   const opts = { view:'ventilation', layer:1 };
   function sync(s, enabled, mode, camera, section, selected) {
     assembly.visible = enabled;
@@ -105,15 +111,7 @@ export function lessonAir(scene, targets, fitExterior) {
     model.draw(state, flight, opts, flags, draw);
     model.root.visible = shown;
     if (!flight.live || opts.freshOnly || opts.id === 'heatAir') return;
-    for (const [i,path] of gas.entries()) {
-      const length = path.getLength(), count = Math.ceil(length / 145);
-      for (let j=0; j<count; j++) {
-        const at = (time*375/length+j/count)%1;
-        path.getPointAt(at,point);
-        if (i && point.z > 1320) continue; // The four pipes share a tailpipe.
-        draw(point,path.getTangentAt(at,tangent),'gas',1,'gas');
-      }
-    }
+    for (const path of exhaust) if (path.points.length > 1) draw(path,'gas',1,'gas');
   }
-  return { sync, trace, stations, outlets, model, assembly };
+  return { sync, trace, streamPainter, stations, outlets, model, assembly };
 }

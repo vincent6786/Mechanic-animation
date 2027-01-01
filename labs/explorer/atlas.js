@@ -326,7 +326,7 @@ cabinPart(
   [-0.262, 1.06, 4.115],
   [-0.42, 0.25, -1],
   1.36,
-  'Air leaves through openings in the baggage frame, crosses the rear fuselage and exits at the rudder gap. Select Tail path to see the whole route. The arrows indicate open space inside the fuselage.',
+  'Air leaves through openings in the baggage frame, crosses the rear fuselage and exits at the rudder gap. Select Tail path to see the whole route. The green stream follows the open space inside the fuselage.',
 )
 cabinPart(
   'tailAir',

@@ -2,6 +2,9 @@
 // §7.4. Coordinates and bend radii are illustration stations, in mm.
 // Each nozzle owns a physical socket, a pivot and an independent opening.
 import { archPoint, panelVent } from './exterior.js'
+// EVA FTA N876BR shows the recesses on both sides (photo links in the
+// explorer guide). AMM 21-00-00 p. 3 describes the additional pair.
+export const forwardPair = true
 export const outlets = []
 for (const s of [-1, 1]) {
   const side = s < 0 ? 'L' : 'R'

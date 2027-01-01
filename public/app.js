@@ -157,7 +157,7 @@ const map=[
   text:'The two main legs are springs and the nose fork casters freely. Each pair of toe pedals works the brake on its own side.',
   link:{'Toe pedals':'brakes/master','Parking valve':'brakes/park','Disc brake':'brakes/disc','Main leg':'landing/main','Nose gear':'landing/nose'}},
  {id:'cabin',name:'Cabin air',color:'#67d5ff',labs:['cabin'],
-  text:'Follow fresh air from the left wing root to the floor, panel and roll bar. A separate heater supplies the footwells and canopy.',
+  text:'N876BR has a forward inlet on each side. Follow their purple paths to the lower panel vents, or trace the blue supply from the left wing root.',
   stations:{'Heat valve':'heatAir','Wing inlet':'collector','Panel vents':'panelAir','Overhead vents':'roofAir','Cabin exit':'outflow'}}
 ]
 // Positions on the aircraft picture in percent, written by labs/portal/build.mjs --site.
@@ -204,7 +204,7 @@ const viewName=(s,t)=>views[s.id]?.[t?.split('/')[0]]
 
 // ------------------------------------------------------------------ system map
 let system=null,tourTimer=0,touring=false,routed=''
-const airPaths={fresh:'Wing supply',extra:'Optional inlets',heat:'Cabin heat',exit:'Air exit'}
+const airPaths={fresh:'Wing supply',extra:'Forward NACA pair',heat:'Cabin heat',exit:'Air exit'}
 const airLegend=tracks=>'<div class="airLegend" role="group" aria-label="Highlight an airflow path">'+
  Object.entries(airPaths).map(([key,label])=>'<button type="button" aria-pressed="false" style="--flow:'+tracks[key]+'" data-flow="'+key+'">'+label+'</button>').join('')+'</div>'
 $('about').addEventListener('click',e=>{
@@ -241,7 +241,12 @@ function openSystem(id,manual=true){
   (p.tracks?airLegend(p.tracks):'')+'<ul>'+explorer+m.labs.map(byId).map(s=>'<li><a href="#lab/'+s.id+'"><span>'+s.name+'</span>'+icon('arrow')+'</a></li>').join('')+'</ul><button class="link" id="whole">'+icon('prev')+'Whole aircraft</button>'
  $('about').classList.toggle('many',m.labs.length>4)
  $('whole').onclick=()=>{openSystem(null);$('rail').querySelector('button').focus({preventScroll:true})}
- $('runs').innerHTML=p.lines.map(([c,d,tag])=>'<path d="'+d+'" stroke="'+c+'"'+(tag?' data-circuit="'+tag+'"':'')+'/>').join('')
+ $('runs').innerHTML=p.lines.map(([c,d,tag])=>{
+  const path='<path d="'+d+'" stroke="'+c+'"'
+  if(!tag)return path+'/>'
+  const air=path+' data-circuit="'+tag+'"'
+  return air+' class="strand"/>'+air+'/>'
+ }).join('')
  $('notes').innerHTML=p.labels.map(([t,a,b])=>{
   const href=m.stations?'explorer.html#'+m.stations[t]:'#lab/'+(m.link[t]??m.labs[0])
   return '<a class="note" style="left:'+a+'%;top:'+b+'%" href="'+href+'"><i></i><span>'+t+'</span></a>'

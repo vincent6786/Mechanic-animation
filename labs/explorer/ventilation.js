@@ -1,9 +1,10 @@
 // Cabin air installation. Aircraft axes +X right, +Y up, +Z aft.
-// The rendered tubes and the direction markers share the same centre lines.
+// The rendered tubes and the moving streams share the same centre lines.
 import * as T from 'three'
 import { group, V, box, mesh, ball, ring, cyl, sleeve, tau } from '../constant-speed/workshop.js'
 import { pack } from '../compartment/installation.js'
 import { forwardFace, stubFace, archPoint } from './exterior.js'
+import { streamline } from './air-streams.js'
 import { outlets, airState, tracks } from './airpaths.js'
 
 // Open isolates a station. Include the connected branches, not the
@@ -59,7 +60,7 @@ function gasper(node, { point, axis }, m) {
 }
 
 // Exhaust geometry lives in the scaled engine bay. Translate its hose
-// stations once, in mm, so the markers follow the actual installed hoses.
+// stations once, in mm, so the streams follow the actual installed hoses.
 export function heaterRoutes(position) {
   const paths = []
   const offset = position.clone().multiplyScalar(1000)
@@ -104,6 +105,8 @@ export function ventilation(world, engineRuns) {
     return node
   }
   const tubes = {}
+  // Match the light phase at each junction, including valve splits.
+  const distance = new Map()
   for (const [k, color] of Object.entries(tracks))
     tubes[k] = new T.MeshBasicMaterial({
       color,
@@ -129,7 +132,21 @@ export function ventilation(world, engineRuns) {
         cuff.quaternion.setFromUnitVectors(Z, curve.getTangentAt(t))
       }
     }
-    branches.push({ key, curve, kind, node, length: curve.getLength() })
+    const length = curve.getLength()
+    const offset = distance.get(points[0].join()) ?? 0
+    distance.set(points.at(-1).join(), offset + length)
+    const path = streamline(curve, offset)
+    const streams = [{ path, kind }]
+    if (kind === 'exchanger') {
+      // Air stays cold until it reaches the front wall of the shroud.
+      const at = path.points.findIndex((p) => p.z >= 1210)
+      streams[0] = { path: { ...path, points: path.points.slice(0, at + 1) }, kind: 'fresh' }
+      streams.push({
+        path: { ...path, points: path.points.slice(at), offset: offset + at * path.step },
+        kind: 'heat',
+      })
+    }
+    branches.push({ key, curve, kind, node, length, streams })
   }
   const collector = unit(ducts, 'collector')
   const throat = stubFace(1, 0, 18).toArray()
@@ -319,42 +336,23 @@ export function ventilation(world, engineRuns) {
     }
   }
   pack(grille)
-  // Batch the animated arrowheads into one draw call. X-ray markers stay
-  // legible even inside opaque fittings. They cannot intercept pointer picks.
-  const count = branches.reduce((n, b) => n + Math.ceil(b.length / 135), 0) + nozzles.length * 4
-  const markers = new T.InstancedMesh(
-    new T.ConeGeometry(10, 30, 9).rotateX(Math.PI / 2),
-    new T.MeshBasicMaterial({ toneMapped: false, depthTest: false, depthWrite: false, transparent: true }),
-    count,
-  )
-  markers.renderOrder = 12
-  markers.frustumCulled = false
-  markers.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  root.add(markers)
-  const pose = new T.Object3D(),
-    point = V(),
-    tangent = V(),
-    color = new T.Color()
-  const white = new T.Color(0xffffff)
-  let scale = 1
-  const arrow = (p, d, kind, rate) => {
-    pose.position.copy(p)
-    pose.quaternion.setFromUnitVectors(Z, d)
-    pose.scale.setScalar(scale * (0.58 + 0.42 * rate))
-    pose.updateMatrix()
-    markers.setMatrixAt(markers.count, pose.matrix)
-    markers.setColorAt(markers.count++, color.set(tracks[kind]).lerp(white, 0.18))
+  const tangent = V()
+  for (const nozzle of nozzles) {
+    nozzle.jet = {
+      points: Array.from({ length: 25 }, () => V()),
+      offset: (distance.get(nozzle.point.join()) ?? 0) + 36,
+      step: 15,
+      jet: true,
+    }
   }
-  // The offline thermal lesson projects these same samples on its canvas.
-  // Keep one set of curves, nozzle directions and branch-opening rules.
-  function draw(s, i, opts, flags, emit = arrow) {
+  // A renderer supplies emit only when it needs the visible streamlines.
+  function draw(s, i, opts, flags, emit) {
     const focus = opts.view === 'ventilation'
     const trace = focus && opts.layer !== 0
     root.visible = focus || ['overview', 'cabin', 'walk', 'round', 'structure'].includes(opts.view)
     if (!root.visible) return
     ducts.visible = trace || (opts.view === 'overview' && (opts.layer === 1 || opts.layer === 2))
     const nearbyIds = trace && nearby[opts.id]
-    scale = !opts.id || opts.id === 'tailAir' ? 1.55 : opts.id === 'roofAir' ? 0.62 : 0.92
     for (const g of stations) {
       const id = g.userData.id
       g.visible = (id !== 'extraAir' || flags.vents) && !(opts.freshOnly && id === 'heatAir')
@@ -370,11 +368,8 @@ export function ventilation(world, engineRuns) {
     shut.rotation.x = -1.4 * s.cabinHeat
     divert.rotation.x = -1.4 * s.defrost
     const a = airState(s, i, flags.vents)
-    const active = trace && s.airTrace
-    markers.visible = active && emit === arrow
-    markers.count = 0
-    const time = s.time * 375
-    for (const { pivot, grip, plug, key, station, host, point: p } of nozzles) {
+    const active = trace && s.airTrace && emit
+    for (const { pivot, grip, plug, key, station, host, point: p, jet } of nozzles) {
       pivot.rotation.set((s[key + 'Aim'] * Math.PI * 2) / 15, (s[key + 'Turn'] * Math.PI * 2) / 15, 0)
       grip.rotation.z = s[key] * Math.PI * 1.5
       plug.position.z = 31 - 4 * s[key]
@@ -387,32 +382,15 @@ export function ventilation(world, engineRuns) {
       )
         continue
       tangent.copy(Z).applyQuaternion(pivot.quaternion).applyQuaternion(pivot.parent.quaternion)
-      for (let n = 0; n < 4; n++)
-        emit(
-          point.fromArray(p).addScaledVector(tangent, 40 + ((time + 88 * n) % 352)),
-          tangent,
-          key.startsWith('extraAir') ? 'extra' : 'fresh',
-          a[key], key,
-        )
+      for (let n = 0; n < jet.points.length; n++)
+        jet.points[n].fromArray(p).addScaledVector(tangent, 36 + n * jet.step)
+      emit(jet, station === 'extraAir' ? 'extra' : 'fresh', a[key], key)
     }
     if (!active) return
-    for (const { key, kind, curve, length, node } of branches) {
-      if (!node.visible) continue
-      if (opts.id === 'roofAir' && key === 'roof') continue
-      const rate = a[key]
-      if (!rate) continue
-      const n = Math.ceil(length / 135)
-      for (let j = 0; j < n; j++) {
-        const t = (time / length + j / n) % 1
-        curve.getPointAt(t, point)
-        curve.getTangentAt(t, tangent)
-        // Air stays cold from the Y to the front wall of the muffler shroud.
-        const route = kind === 'exchanger' ? (point.z < 1210 ? 'fresh' : 'heat') : kind
-        emit(point, tangent, route === 'heat' && !a.hot ? 'fresh' : route, rate, key)
-      }
+    for (const { key, streams, node } of branches) {
+      if (!node.visible || !a[key] || (opts.id === 'roofAir' && key === 'roof')) continue
+      for (const { path, kind } of streams) emit(path, kind === 'heat' && !a.hot ? 'fresh' : kind, a[key], key)
     }
-    markers.instanceMatrix.needsUpdate = true
-    if (markers.instanceColor) markers.instanceColor.needsUpdate = true
   }
-  return { draw, branches, nozzles, markers, root, housings, levers: [shut, divert] }
+  return { draw, branches, nozzles, root, housings, levers: [shut, divert] }
 }

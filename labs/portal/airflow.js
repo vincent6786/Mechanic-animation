@@ -2,7 +2,7 @@
 // front ducts, and project its centre lines onto the Hangar camera.
 import { Vector3 } from 'three';
 import { cabinInstallation } from '../explorer/cabin-install.js';
-import { airControls, airState, tracks } from '../explorer/airpaths.js';
+import { airControls, airState, tracks, forwardPair } from '../explorer/airpaths.js';
 import { parts } from '../explorer/atlas.js';
 
 export const station = (id) => new Vector3(...parts[id].point);
@@ -13,8 +13,8 @@ export function cabinPreview() {
   // running WebGL. The explorer has the individual controls.
   const state = { ...airControls(), cabinHeat: 1, defrost: 0.5, time: 0, airTrace: false };
   const flight = { live: true, wind: true };
-  const active = airState(state, flight, true);
-  model.draw(state, flight, { view: 'ventilation', layer: 1 }, { vents: true });
+  const active = airState(state, flight, forwardPair);
+  model.draw(state, flight, { view: 'ventilation', layer: 1 }, { vents: forwardPair });
   const lines = [];
   function add(kind, points, circuit = kind) {
     if (points.length > 1) lines.push([parseInt(tracks[kind].slice(1), 16), points, circuit]);

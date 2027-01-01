@@ -15,6 +15,8 @@ import { group, V, materials } from '../constant-speed/workshop.js'
 import { fixture, plumbing, thermal, exhaust, pack } from '../compartment/installation.js'
 import { glass, SCREEN } from '../integrated/glass.js'
 import { exterior, screens } from './exterior.js'
+import { tracks } from './airpaths.js'
+import { streamPainter } from './air-streams.js'
 import { ventilation, heaterRoutes } from './ventilation.js'
 import { equipment } from './hardware.js'
 import { views, parts, palette } from './atlas.js'
@@ -269,6 +271,12 @@ export async function makeScene(canvas, refresh, pick) {
   const engineRuns = heaterRoutes(bay.position)
   exhaust(M, add, engineRuns.trace)
   const vents = ventilation(world, engineRuns.paths)
+  const airflow = document.createElement('canvas')
+  airflow.id = 'airflow'
+  airflow.style.pointerEvents = 'none'
+  airflow.setAttribute('aria-hidden', 'true')
+  canvas.after(airflow)
+  const ink = airflow.getContext('2d')
   for (const [id, node] of Object.entries(cases)) if (!['valveBody', 'cables'].includes(id)) pack(node)
   // The bulkhead follows the lower roof line ahead of the windshield.
   cases.wall.scale.y = 0.8
@@ -785,7 +793,21 @@ export async function makeScene(canvas, refresh, pick) {
     motion.apply()
     updateExterior(flags)
     handle.position.copy(closed).addScaledVector(open, +s.alternate)
-    vents.draw(s, i, opts, flags)
+    const showAir = opts.view === 'ventilation' && opts.layer !== 0 && s.airTrace
+    airflow.hidden = !showAir
+    let emit
+    if (showAir) {
+      if (airflow.width !== canvas.width || airflow.height !== canvas.height) {
+        airflow.width = canvas.width
+        airflow.height = canvas.height
+      }
+      ink.setTransform(airflow.width / w, 0, 0, airflow.height / h, 0, 0)
+      ink.clearRect(0, 0, w, h)
+      camera.updateMatrixWorld()
+      const size = Math.min(1.3, Math.max(0.65, Math.min(w, h) / 520))
+      emit = streamPainter(ink, camera, w, h, s.time, tracks, size)
+    }
+    vents.draw(s, i, opts, flags, emit)
     const delta = ((s.angle - last + 1080) % 720) - 360
     if (i.rot) altAngle = (altAngle - ((delta * Math.PI) / 180) * 3.2) % (Math.PI * 2)
     last = s.angle

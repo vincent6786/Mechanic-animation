@@ -1,3 +1,4 @@
+import { forwardPair } from './airpaths.js'
 import { makeScene } from './scene.js'
 import { fresh, sample, awake } from './simulation.js'
 import { views, parts, labs, tasks, installed } from './atlas.js'
@@ -23,7 +24,7 @@ let sim = fresh('park'),
   reading = sample(sim, 0),
   test = null
 let state = { view: 'overview', id: null, layer: 0, dir: 'auto', amount: 0.74 }
-let flags = { fair: false, vents: true, rightWindow: true, spinner: true, routes: true, labels: true, moving: false }
+let flags = { fair: false, vents: forwardPair, rightWindow: true, spinner: true, routes: true, labels: true, moving: false }
 const set = (id, value) => {
   if ($(id).textContent !== value) $(id).textContent = value
 }

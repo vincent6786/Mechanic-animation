@@ -50,6 +50,18 @@ const parts={
   await p.locator('#side [data-toggle=vents]').check()
   assert.equal(await optional.count(),1)
   await p.locator('#side [data-toggle=ramDemo]').check()
+  // The separate flow layer must draw while paused and leave pointer input
+  // to the 3D canvas. Removing the option hides only its two purple streams.
+  await p.waitForFunction(()=>{
+   const air=document.querySelector('#airflow')
+   if(!air||air.hidden||getComputedStyle(air).pointerEvents!=='none')return false
+   const data=air.getContext('2d').getImageData(0,0,air.width,air.height).data
+   return data.some((v,i)=>i%4===3&&v>60)
+  })
+  await p.uncheck('#side [data-toggle=airTrace]')
+  await p.waitForSelector('#airflow',{state:'hidden'})
+  await p.check('#side [data-toggle=airTrace]')
+  await p.waitForSelector('#airflow',{state:'visible'})
   await p.click('#side [data-air=close]')
   assert.match(await p.textContent('#explain'),/All wing-fed outlets closed/)
   await p.click('#side .airShortcuts [data-part=panelAir]')
@@ -172,6 +184,7 @@ const parts={
   await p.waitForFunction(()=>location.hash==='#lab/cabin/vents')
   const select=frame.locator('#nozzle')
   assert.equal(await select.locator('option').count(),10)
+  assert.equal(await frame.locator('#additional').getAttribute('aria-pressed'),'true')
   await select.selectOption('roofAirR')
   assert.equal(await frame.locator('#camera').inputValue(),'overheadVents')
   await frame.locator('#outletOpen').press('Home')

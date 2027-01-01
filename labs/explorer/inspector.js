@@ -104,8 +104,8 @@ export function inspector(root, actions) {
   const mixture = () => slide('mix', 'Mixture')
   function airInputs() {
     const valves = outlets.filter((o) => o.station === id)
-    const toggle = !id || id === 'extraAir' ? sw('vents', 'Forward NACA pair · optional') : ''
-    const main = (!s.flight ? sw('ramDemo', 'Ram-air demo') : '') + sw('airTrace', 'Flow arrows')
+    const toggle = !id || id === 'extraAir' ? sw('vents', 'Forward NACA pair · N876BR') : ''
+    const main = (!s.flight ? sw('ramDemo', 'Ram-air demo') : '') + sw('airTrace', 'Show airflow')
     const adjust = valves
       .map(
         ({ key, name }) =>

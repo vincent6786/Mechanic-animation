@@ -82,7 +82,7 @@
 </section>
 <section id="factsCabin">
 <h3>Inspect a vent</h3>
-<p>Select <b>Vents</b> and choose an outlet. Set its opening and aim, then choose <b>Full path</b> to see its supply. <b>Set all vents</b> changes every opening together. Remove the optional forward inlets to compare the standard installation.</p>
+<p>Select <b>Vents</b> and choose an outlet. Set its opening and aim, then choose <b>Full path</b> to see its supply. <b>Set all vents</b> changes every opening together. The default matches the two forward NACA inlets visible on EVA FTA’s N876BR. Switch them off to compare the standard installation.</p>
 <p>The illustration follows Diamond DA 40 AMM 6.02.01 Rev. 7, 21-00-00 pp. 1–4, figures 1 and 2, and DA 40 AFM §7.4. OÄM 40-099 adds two independent forward inlets and hoses. The concealed panel branches and nozzle travel are illustrative. Check the equipment installed on the individual aircraft.</p>
 <p>The muffler crack is a demonstration of one possible contamination path. Follow the approved aircraft checklist for suspected carbon monoxide.</p>
 </section>
@@ -94,7 +94,7 @@
 <script>
 const $=s=>document.getElementById(s),blue='#64ceff',warm='#ffc168',gas='#ff7950',co='#ff557f',green='#76e1c4',gray='#849db4'
 let cabin=START_PHASE,pause=matchMedia('(prefers-reduced-motion: reduce)').matches
-const initial={stopped:false,extra:true,heat:72,dist:24,vent:65,leak:false,power:65,speed:112,amb:18,baffle:false,block:false,rightBlock:false}
+const initial={stopped:false,extra:runtime?.forwardPair ?? true,heat:72,dist:24,vent:65,leak:false,power:65,speed:112,amb:18,baffle:false,block:false,rightBlock:false}
 let s={...initial},head=50,history=[]
 function calc(a){
  // Normalized demonstration coefficients, not measured flow fractions.
@@ -261,8 +261,8 @@ const airViews={
  vent:['Fresh air',[-1,.42,-.61],[0,1.04,2.78],3.42,2.14],
  valves:['Heating circuit',[-1,.38,-.31],[0,1.04,1.87],2.97,1.76],
  firewall:['Firewall valves',[-1,.34,.30],[-.118,.89,1.69],.68,.54],
- panel:['Panel outlets',[0,.03,1],[0,1.19,1.97],1.26,.68],
- lower:['Lower outlets',[0,-.26,1],[0,1.03,1.98],1.22,.65],
+ panel:['Panel outlets',[.29,.13,1],[0,1.19,1.97],1.36,.71],
+ lower:['Lower outlets',[.38,-.25,1],[0,1.03,1.98],1.46,.73],
  foot:['Floor outlets',[0,.72,.89],[0,.83,2.23],1.27,.88],
  posts:['Side outlets',[-.45,.11,-1],[0,1.40,2.92],1.55,.90],
  overheadVents:['Overhead pair',[.54,-1,.38],[0,1.61,2.97],.68,.58],
@@ -680,29 +680,12 @@ function setupStreams(){
 // Project the explorer's samples on the existing trace layer in both WebGL
 // and software mode. A fault changes only air downstream of the muffler.
 function cabinStreams(q,w,h){
- const a=new Vector(),b=new Vector()
  const color={fresh:blue,extra:optionColor,heat:q.exhaust?co:warm,exit:q.risk&&mode!=='vent'?co:green,gas}
  const close=['firewall','panel','lower','foot','posts','overheadVents'].includes(cameraKey)
  const size=Math.min(1.1,Math.max(.58,Math.min(w,h)/550))*(close?1.23:1)
- const occupied=new Set()
- ink.lineCap='round'
- installation.trace(clock,(p,dir,kind,rate,key)=>{
-   a.copy(p).multiplyScalar(.001).project(camera)
-   if(!Number.isFinite(a.x)||Math.abs(a.z)>1||Math.abs(a.x)>1.04||Math.abs(a.y)>1.04)return
-   b.copy(p).addScaledVector(dir,10).multiplyScalar(.001).project(camera)
-   const x=(1+a.x)*w/2,y=(1-a.y)*h/2,dx=(b.x-a.x)*w,dy=(a.y-b.y)*h
-   const cell=Math.round(x/(size*12))+':'+Math.round(y/(size*12))
-   if(occupied.has(cell))return
-   occupied.add(cell)
-   const strength=rate*(['cowl','admit','dump','floor','screen'].includes(key)?q.heaterSupply:1)
-   const length=size*(5+6*strength),k=length/(Math.hypot(dx,dy)||1)
-   const u=dx*k,v=dy*k
-   for(const [stroke,width] of [['#081520aa',4.1],[color[kind],2.1]]){
-     ink.strokeStyle=stroke;ink.lineWidth=width*size*(.69+.31*strength);ink.beginPath()
-     ink.moveTo(x-u*.5,y-v*.5);ink.lineTo(x+u*.5,y+v*.5)
-     ink.lineTo(x+u*.07-v*.25,y+v*.07+u*.25)
-     ink.moveTo(x+u*.5,y+v*.5);ink.lineTo(x+u*.07+v*.25,y+v*.07-u*.25);ink.stroke()
-   }
+ const stroke=installation.streamPainter(ink,camera,w,h,clock,color,size,q.heaterSupply)
+ installation.trace(clock,(path,kind,rate,key)=>{
+   stroke(path,kind,rate,key)
    traceCount++
  })
 }
@@ -909,7 +892,7 @@ function buildTray(){
        if(!tracers){tracers=true;playback()}update()}
    }
    if(cabin&&['model','vent','plan'].includes(mode)){
-     const option=btn(tray,'Optional forward inlets',()=>{
+     const option=btn(tray,'Forward NACA pair',()=>{
        s.extra=!s.extra
        if(!s.extra&&nozzle.startsWith('extra'))nozzle='panelAirL'
        if(mode==='vent'){
@@ -918,6 +901,7 @@ function buildTray(){
        }
        identify(null);buildTray()
      },'additional')
+     option.title='N876BR reference · OÄM 40-099 adds both lower panel vents'
      option.className='switch';option.append(document.createElement('i'));pressed(option,s.extra)
    }
    if(cabin&&mode==='vent')outletControls(tray)
@@ -984,7 +968,7 @@ function update(){
    body='Paired expansion joints accommodate thermal movement. All four downpipes feed a single muffler. Follow the outlet below the rear right of the engine bay.'
  }else if(mode==='vent'){
    title='Independent fresh air'
-   body='The left wing feeds the floor, panel and four roll bar vents. '+(s.extra?'Two optional fuselage inlets feed the lower panel.':'The optional lower outlets are removed.')+' Select a vent to adjust it.'
+   body='The left wing feeds the floor, panel and four roll bar vents. '+(s.extra?'The forward NACA pair on N876BR feeds the lower panel.':'The forward pair and lower outlets are off.')+' Select a vent to adjust it.'
  }else if(cabin&&mode==='valves'&&cameraKey==='firewall'){
    title='Heat and distribution valves'
    body='Choose Section to see both flaps. Move Cabin heat to change the overboard path. Move the distributor to split the cabin flow between the floor and canopy.'
