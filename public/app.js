@@ -19,6 +19,7 @@ const icons={
  full:'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5',
  close:'M5 5l14 14M19 5 5 19',play:'M6 4v16l13-8Z',
  prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',arrow:'M5 12h14m-6-6 6 6-6 6',check:'m5 12.5 4.5 4.5L19 7.5',pause:'M8 5v14m8-14v14',
+ phone:'M8 2.500h8a1.500 1.500 0 0 1 1.500 1.500v16a1.500 1.500 0 0 1-1.500 1.500H8A1.500 1.500 0 0 1 6.500 20V4A1.500 1.500 0 0 1 8 2.500Zm2.700 16h2.600',
  clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5V12l3.2 2',
  engine:'M7 3h10v6.5H7zM7 6h10M12 9.5v4.2m0 0a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z',
  propeller:'M12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Zm0 0c-2.2-2.3-2.2-6 0-8.2 2.2 2.2 2.2 5.9 0 8.200Zm1.6 2.700c3.1-.8 6.3 1.1 7.1 4.1-3.1.8-6.3-1-7.1-4.100Zm-3.2 0c-.8 3.1-4 4.9-7.1 4.1.8-3 4-4.9 7.1-4.100Z',
@@ -429,7 +430,7 @@ $('list').onclick=()=>layout('list')
 // Shows the open page again, for example after a change of the search field.
 const refresh=()=>page==='numbers'?allNumbers():page==='oral'?oralPage():library()
 $('search').oninput=()=>{
- if(['flight','resources'].includes(page)){category=0;location.hash='hangar'}
+ if(['flight','resources','app'].includes(page)){category=0;location.hash='hangar'}
  else if(page==='oral'&&$('oralHome').hidden)location.hash='oral'
  else {refresh();window.scrollTo(0,0)}
 }
@@ -995,11 +996,11 @@ function route(){
  const s=hash.startsWith('lab/')&&byId(path)
  if(s){show(s,validTopic(s,topic)?topic:'');return}
  const numbers=window.sheets&&hash.match(/^numbers(?:\/(\w+))?$/)
- const dest=flight?'flight':oral?'oral':numbers?'numbers':['saved','resources'].includes(hash)?hash:'hangar'
+ const dest=flight?'flight':oral?'oral':numbers?'numbers':['saved','resources','app'].includes(hash)?hash:'hangar'
  const left=current,restore=left&&dest===returnPage,stay=!left&&page===dest
  if(!restore){
   category=0
-  if(!(['flight','resources'].includes(page)&&dest==='hangar'||page==='oral'&&dest==='oral'))$('search').value=''
+  if(!(['flight','resources','app'].includes(page)&&dest==='hangar'||page==='oral'&&dest==='oral'))$('search').value=''
   part=numberParts.some(([id])=>id===numbers?.[1])?numbers[1]:'all'
  }
  if(document.fullscreenElement===$('viewer'))document.exitFullscreen().catch(()=>{})
@@ -1009,8 +1010,10 @@ function route(){
  $('stage').replaceChildren()
  $('viewer').hidden=true
  $('home').hidden=false
- $('catalog').hidden=['flight','oral','numbers','resources'].includes(page)
+ $('catalog').hidden=['flight','oral','numbers','resources','app'].includes(page)
  for(const id of ['flight','oral','numbers','resources'])$(id).hidden=page!==id
+ $('phone').hidden=page!=='app'
+ $('asApp').hidden=page!=='hangar'||installed||!!read('noHint',0)
  document.title=page[0].toUpperCase()+page.slice(1)+' · DA40 Systems Lab'
  hint()
  document.querySelectorAll('[data-page]').forEach(a=>{
@@ -1019,6 +1022,7 @@ function route(){
  })
  library()
  if(page==='numbers')allNumbers()
+ if(page==='app')appPage()
  if(page==='flight'){
   // Back from a step, the page shows that step. A phase in the address scrolls to the phase.
   flightPage()
@@ -1155,6 +1159,106 @@ $('movie').onclose=()=>{const v=$('movie').querySelector('video');v.pause();v.re
 const dl=(href,label,name)=>'<a href="'+href+'" download aria-label="Download '+name+' '+label+'">'+icon('download')+label+'</a>'
 $('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(html(s),'HTML',s.name)+(s.model?dl('models/'+s.model+'.zip','propeller'===s.id?'Blender + GLB':'Model ZIP',s.name):'')+'</div>').join('')
 
+// ------------------------------------------------------------------ app on the phone
+// sw.js answers from the copies on the device when there is no connection. This part fills that store: the pages
+// themselves after the first visit, the labs when they are opened or when the reader saves all of them.
+const BOX='da40',ROOM=120
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
+// Where the browser forbids storage, for example in a sandboxed frame, even the question raises an error.
+const canKeep=(()=>{try{return location.protocol.startsWith('http')&&!!navigator.serviceWorker&&!!window.caches}catch{return false}})()
+const films=['controls','electrical','ignition','propeller'].map(id=>'films/'+byId(id).file+'.mp4')
+const shell=['index.html','app.js','site.css','numbers.js','oral.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
+ 'images/map/aircraft.webp',...map.map(m=>'images/map/'+m.id+'.webp'),...new Set(systems.map(s=>'images/'+s.img)),
+ ...['icon-180.png','icon-192.png','icon-512.png','code.svg'].map(f=>'images/app/'+f)]
+const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]]),['Video walkthroughs',films]]
+const address=file=>new URL(file,location.href.split('#')[0]).href
+const onDevice=async()=>new Set((await(await caches.open(BOX)).keys()).map(r=>r.url))
+document.documentElement.classList.toggle('installed',installed)
+// Asks the server for a file and stores it. An unchanged file is not sent again.
+async function keep(file){
+ const box=await caches.open(BOX),key=address(file),have=await box.match(key,{ignoreVary:true})
+ const res=await fetch(key,{headers:{'if-none-match':have?.headers.get('etag')||'"none"'}})
+ if(res.status===304)return
+ if(res.status!==200)throw new Error(file+': '+res.status)
+ await box.put(key,res)
+}
+// Three files at a time. The first failure ends the run, the files stored so far stay.
+async function keepFiles(files,step=()=>{}){
+ const left=[...files]
+ await Promise.all([1,2,3].map(async()=>{
+  while(left.length)try{await keep(left.shift());await step()}catch(e){left.length=0;throw e}
+ }))
+}
+let saving=false,keepError=''
+async function appPage(){
+ if(!canKeep){
+  $('keptText').textContent='This browser cannot store the labs. Use the page over https in a current browser.'
+  $('keep').hidden=true
+  return
+ }
+ const have=await onDevice(),done=packs.filter(([,files])=>files.every(f=>have.has(address(f)))),all=done.length===packs.length
+ if(page!=='app')return
+ $('keptText').textContent=keepError||(saving?'Saving '+done.length+' of '+packs.length+'. Leave the app open and connected.':
+  all?'Everything is on this device. Changes to the site arrive by themselves when you are connected.':
+  'Hangar, Flight, Oral and Numbers always work. A lab works after you have opened it once, or save them all now. They take about '+ROOM+' MB of space, so use Wi-Fi.')
+ $('keepAll').hidden=saving||all
+ $('keepAll').textContent=done.length?'Save the other '+(packs.length-done.length):'Save all labs'
+ $('keepNone').hidden=saving||!done.length
+ $('keepBar').hidden=!saving
+ $('keepBar').firstChild.style.width=100*done.length/packs.length+'%'
+ $('kept').innerHTML=packs.map(p=>{const on=done.includes(p);return '<li'+(on?' class="on"':'')+'>'+icon(on?'check':'download')+p[0]+'<span class="unseen">'+(on?', saved':', not saved')+'</span></li>'}).join('')
+}
+$('keepAll').onclick=async()=>{
+ if(saving)return
+ saving=true
+ keepError=''
+ const have=await onDevice()
+ let lock
+ try{lock=await navigator.wakeLock?.request('screen')}catch{}
+ // Without this, the browser may clear the store when the device runs out of room.
+ navigator.storage?.persist?.().catch(()=>{})
+ try{await keepFiles([...shell,...packs.flatMap(p=>p[1])].filter(f=>!have.has(address(f))),appPage)}
+ catch(e){keepError=e.name==='QuotaExceededError'?'There is not enough room on this device. The labs saved so far stay.':'The connection was lost. The labs saved so far stay. Select the button to go on.'}
+ lock?.release().catch(()=>{})
+ saving=false
+ await appPage()
+}
+$('keepNone').onclick=async()=>{
+ const box=await caches.open(BOX)
+ await Promise.all(packs.flatMap(p=>p[1]).map(f=>box.delete(address(f),{ignoreVary:true})))
+ keepError=''
+ appPage()
+}
+// After the first visit the pages are stored. Once a day everything on the device is compared with the site.
+async function freshen(){
+ if(navigator.onLine===false||saving)return
+ const have=await onDevice(),old=Date.now()-read('checked',0)>864e5
+ const list=shell.filter(f=>old||!have.has(address(f)))
+ if(old&&!navigator.connection?.saveData)list.push(...packs.flatMap(p=>p[1]).filter(f=>have.has(address(f))))
+ try{await keepFiles(list);if(old)store('checked',Date.now())}catch{}
+}
+if(canKeep){
+ navigator.serviceWorker.register('sw.js').catch(()=>{})
+ navigator.serviceWorker.ready.then(()=>setTimeout(freshen,3000))
+}
+// Chrome offers to install the app. The offer waits for the button on this page.
+let offer
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e;$('installNow').hidden=false})
+window.addEventListener('appinstalled',()=>{$('installNow').hidden=true;$('asApp').hidden=true;say('Installed. Look for DA40 Lab on your home screen.')})
+$('installNow').onclick=async()=>{
+ offer?.prompt()
+ const choice=await offer?.userChoice
+ if(choice?.outcome==='accepted')$('installNow').hidden=true
+}
+$('install').hidden=installed
+{
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1,android=/Android/.test(navigator.userAgent)
+ $('onIphone').hidden=android
+ $('onAndroid').hidden=apple
+ $('onDesk').hidden=apple||android
+}
+$('asApp').querySelector('button').onclick=()=>{store('noHint',1);$('asApp').hidden=true}
+
 // ------------------------------------------------------------------ share
 let clearNotice
 function say(message){
@@ -1168,11 +1272,13 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current||['flight','oral','numbers'].includes(page)?location.hash:page==='resources'?page:'hangar'
+ u.hash=current||['flight','oral','numbers'].includes(page)?location.hash:['resources','app'].includes(page)?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
+ // A phone has a share menu of its own.
+ if(navigator.share&&matchMedia('(pointer: coarse)').matches){navigator.share({title:document.title,url:u.href}).catch(()=>{});return}
  try{
   await navigator.clipboard.writeText(u.href)
-  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',oral:'Oral',resources:'Resources',numbers:'Numbers'}[page]??'Hangar')+' link copied')
+  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',oral:'Oral',resources:'Resources',numbers:'Numbers',app:'App'}[page]??'Hangar')+' link copied')
  }catch{
   $('manualLink').value=u.href
   $('linkDialog').showModal()

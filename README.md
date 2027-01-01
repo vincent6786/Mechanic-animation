@@ -61,6 +61,19 @@ NODE_PATH=$(npm root -g) node portal/build.mjs --site
 
 `NODE_PATH=$(npm root -g) node test-portal.cjs` operates the map, library, lab frame, links, phone layout and reduced motion in a real browser. Name a part to run only that part, for example `node test-portal.cjs links names`. It needs Playwright with Chromium.
 
+## App on the phone
+
+The site installs from the browser as an app (`#app` shows how). There is no store version and no build step. It needs four things in `public/`:
+
+- `app.webmanifest`: name, colours, icons and the shortcuts behind a long press on the icon.
+- `images/app/`: the icons and the QR code with the address of the live site. Make a new QR code if the address changes.
+- `sw.js`: answers from the copy on the device when there is no connection. With a connection it asks the server for each file whether it has changed. **There is no version number to raise and no list of files in it.** An edit in the GitHub web editor reaches the phones with the next start.
+- `app.js`, part "app on the phone": `shell` lists the files of the pages (stored after the first visit), `packs` the labs and films (stored when opened, or all with **Save all labs**), `ROOM` the space they need in MB. Once a day everything on the device is compared with the site. Model ZIPs are never stored.
+
+After adding a picture, a page or a lab, run `NODE_PATH=$(npm root -g) node test-portal.cjs app`. It fails when a file is missing in the lists or `ROOM` is off by more than 8 MB. It also starts the site without a connection, saves all labs, plays a film offline, takes over a changed file and starts on a connection that hardly answers.
+
+On a phone the pages stand in a bar at the bottom. `env(safe-area-inset-…)` keeps content clear of the notch and of the line at the bottom: in `site.css` for the pages and labs, in `labs/explorer/style.css` and `labs/integrated/style.css` for the two pages that open on their own. Labs opened inside the site need nothing. An iPhone has no full-screen mode for web pages, so the button for it is hidden there.
+
 ## Resources
 
 The [Resources tab](https://mechanic-animation-da40-180.vercel.app/#resources) links to manufacturer catalogs. In Diamond Technical Publications, choose **Aircraft Publications → DA40-180**, then the AFM or AMM. Check the basic manual, temporary revisions and applicable supplements for the aircraft. Match Garmin guides to installed software. Keep classroom videos and downloads separate from these references. Do not package copies of manuals or superseded review sheets in the site.

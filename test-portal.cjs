@@ -1,13 +1,26 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, explorer, library, numbers, landing, flight, oral, frame, links, names, phone, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, explorer, library, numbers, landing, flight, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
-const server=http.createServer((q,r)=>{
- const f=path.join(__dirname,'public',decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\/$/,'/index.html'))
- fs.readFile(f,(e,d)=>e?r.writeHead(404).end():r.writeHead(200,{'content-type':types[path.extname(f)]??'application/octet-stream'}).end(d))
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
+const open=path.join(__dirname,'public')
+// Answers like the live site: with a tag for each file, and "not modified" for a file the browser has.
+// net can cut the connection, slow it down, or replace a file by newer text.
+const serve=(net={})=>http.createServer(async(q,r)=>{
+ const name=decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\/$/,'/index.html').slice(1),f=path.join(open,name)
+ if(net.down)return q.socket.destroy()
+ if(net.wait)await new Promise(ok=>setTimeout(ok,net.wait))
+ fs.readFile(f,(e,d)=>{
+  if(e)return r.writeHead(404).end()
+  if(net.newer?.[name])d=Buffer.from(net.newer[name])
+  const etag='"'+d.length+'-'+fs.statSync(f).mtimeMs+'"',head={'content-type':types[path.extname(f)]??'application/octet-stream',etag,'cache-control':'public, max-age=0, must-revalidate'}
+  if(q.headers['if-none-match']===etag){net.same=(net.same??0)+1;return r.writeHead(304,head).end()}
+  net.sent?.push(name)
+  r.writeHead(200,head).end(d)
+ })
 })
+const server=serve(),servers=[server]
 const hash=p=>p.evaluate(()=>location.hash)
 const lab=async(p,name)=>{
  await p.waitForFunction(n=>document.title.startsWith(n)&&document.querySelector('#loading').hidden,name,{timeout:45000})
@@ -826,6 +839,86 @@ const parts={
   await p.waitForFunction(()=>location.hash==='#lab/architecture')
  },
  // Reduced motion: no tour by itself, nothing slides, everything still opens.
+ // The app on the phone: starts without a connection, saves all labs, takes over changes, survives a weak connection.
+ async app({context}){
+  const net={sent:[]},own=serve(net)
+  servers.push(own)
+  await new Promise(r=>own.listen(0,r))
+  const at='http://127.0.0.1:'+own.address().port+'/',p=await context.newPage()
+  p.setDefaultTimeout(30000)
+  const stored=()=>p.evaluate(async()=>[...await onDevice()].map(u=>new URL(u).pathname.slice(1)).sort())
+  await p.goto(at)
+  assert(await p.isVisible('#asApp'))
+  for(let n=0;!await p.evaluate(async()=>{const have=await onDevice();return shell.every(f=>have.has(address(f)))});n++){
+   assert(n<60,'the pages are not stored')
+   await p.waitForTimeout(500)
+  }
+  // Every file of the pages is in the list. A new picture must be added to it.
+  const files=fs.readdirSync(open,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>path.relative(open,path.join(f.parentPath,f.name)))
+  const {pages,labs,room}=await p.evaluate(()=>({pages:shell,labs:packs.flatMap(p=>p[1]),room:ROOM}))
+  const listed=new Set([...pages,...labs]),apart=['sw.js','systems/DA40-Propeller.html','images/DA40-Propeller.webp','images/DA40-Propeller-Study.webp']
+  assert.deepEqual(files.filter(f=>!/^models\/|\.txt$/.test(f)&&!apart.includes(f)&&!listed.has(f)),[],'missing in shell or packs of app.js')
+  assert.deepEqual([...listed].filter(f=>!files.includes(f)),[],'listed in app.js, but no such file')
+  const size=[...pages,...labs].reduce((n,f)=>n+fs.statSync(path.join(open,f)).size,0)/1e6
+  assert(Math.abs(size-room)<8,'app.js says '+room+' MB, the files have '+size.toFixed(0))
+  // No connection: the pages work, a lab that is not on the device says so.
+  net.down=true
+  await p.goto(at+'#oral')
+  await p.reload()
+  await p.waitForSelector('#oralAll a')
+  await p.tap('nav [data-page=hangar]')
+  await p.locator('#cards').scrollIntoViewIfNeeded()
+  await p.waitForFunction(()=>[...document.querySelectorAll('#frame .plane,#cards img')].slice(0,6).every(i=>i.complete&&i.naturalWidth>0))
+  await p.evaluate(()=>location.hash='lab/oil')
+  await p.frameLocator('#stage iframe').getByText('Not on this device yet').waitFor()
+  await p.frameLocator('#stage iframe').getByText('See the saved labs').tap()
+  await p.waitForSelector('#kept li')
+  assert.equal(await p.locator('#kept .on').count(),0)
+  await p.tap('#keepAll')
+  await p.waitForFunction(()=>/connection was lost/.test(document.querySelector('#keptText').textContent))
+  net.down=false
+  await p.tap('#keepAll')
+  await p.waitForFunction(()=>/^Everything/.test(document.querySelector('#keptText').textContent),null,{timeout:90000})
+  assert.equal(await p.isVisible('#keepAll'),false)
+  assert.deepEqual(await stored(),[...pages,...labs].sort())
+  // Without a connection again, the labs open and a film plays.
+  net.down=true
+  for(const [id,name] of [['oil','Oil System'],['nav','Instrument']]){
+   await p.evaluate(id=>location.hash='lab/'+id,id)
+   await lab(p,name)
+   assert(await p.frameLocator('#stage iframe').locator('button').count()>3,id)
+  }
+  await p.evaluate(()=>location.hash='resources')
+  await p.locator('#movies button').first().tap()
+  await p.waitForFunction(()=>document.querySelector('#movie video').currentTime>.2)
+  await p.locator('#movie [data-dismiss]').tap()
+  // A change on the server arrives with the next start. Everything else is not sent again.
+  net.down=false
+  net.sent.length=net.same=0
+  net.newer={'oral.js':fs.readFileSync(path.join(open,'oral.js'),'utf8')+'\nwindow.newer=1'}
+  await p.goto(at)
+  await p.waitForFunction(()=>window.newer===1)
+  assert(net.same>4)
+  assert.deepEqual(net.sent.filter(f=>f!=='sw.js'),['oral.js'])
+  // A connection that hardly answers does not hold up the start.
+  net.wait=20000
+  const start=Date.now()
+  await p.reload({waitUntil:'commit'})
+  await p.waitForSelector('#rail button')
+  assert(Date.now()-start<8000,'start took '+(Date.now()-start))
+  net.wait=0
+  await p.evaluate(()=>location.hash='app')
+  await p.waitForSelector('#kept .on')
+  await p.tap('#keepNone')
+  await p.waitForSelector('#keepAll:visible')
+  assert.deepEqual(await stored(),[...pages].sort())
+  // The hint stays away once it is closed.
+  await p.evaluate(()=>location.hash='hangar')
+  await p.tap('#asApp button')
+  await p.reload()
+  await p.waitForSelector('#rail button')
+  assert.equal(await p.isVisible('#asApp'),false)
+ },
  async calm({p}){
   await p.waitForTimeout(3400)
   assert(await p.isVisible('#lead'))
@@ -840,19 +933,20 @@ const parts={
  await new Promise(r=>server.listen(0,r))
  const base='http://127.0.0.1:'+server.address().port+'/',browser=await chromium.launch()
  const results=await Promise.allSettled(names.map(async n=>{
-  const context=await browser.newContext(n==='phone'?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1440,height:900},reducedMotion:n==='calm'?'reduce':'no-preference'})
+  const context=await browser.newContext(['phone','app'].includes(n)?{viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:n==='app'?'allow':'block'}:{serviceWorkers:'block',viewport:{width:1440,height:900},reducedMotion:n==='calm'?'reduce':'no-preference'})
   const p=await context.newPage(),errors=[]
   p.setDefaultTimeout(20000)
-  p.on('pageerror',e=>errors.push(e.message))
+  // The block of service workers is a script of Playwright. In a sandboxed frame it raises this error, on any page.
+  p.on('pageerror',e=>n==='sandbox'&&/^Failed to read the 'serviceWorker' property/.test(e.message)||errors.push(e.message))
   p.on('response',r=>{if(r.status()>399&&!r.url().includes('favicon'))errors.push(r.status()+' '+r.url())})
   if(n!=='calm')await context.addInitScript(()=>{if(parent===window&&!localStorage.getItem('da40:toured'))localStorage.setItem('da40:toured','1')})
   await p.goto(base)
-  await parts[n]({p,base})
+  await parts[n]({p,base,context})
   assert.deepEqual(errors,[])
   await context.close()
  }))
  await browser.close()
- server.close()
+ for(const s of servers){s.closeAllConnections();s.close()}
  results.forEach((r,i)=>console.log(names[i],r.status==='fulfilled'?'passed':'FAILED '+(r.reason.stack??r.reason).split('\n').slice(0,6).join('\n  ')))
  process.exitCode=results.some(r=>r.status==='rejected')?1:0
 })()

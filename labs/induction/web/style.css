@@ -1914,3 +1914,17 @@ body:not(.tour) #play {
     z-index: 2;
   }
 }
+/* A phone held sideways: a low row of text leaves more height for the model. */
+@media (max-height: 400px) {
+  :root {
+    --legend: 58px;
+  }
+  #status {
+    padding: 3px 12px;
+    gap: 2px;
+  }
+  .explain h2 {
+    font-size: 13px;
+    margin: 1px 0;
+  }
+}

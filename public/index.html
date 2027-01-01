@@ -10,6 +10,12 @@
 <meta property="og:description" content="Explore 18 aircraft systems in interactive labs and practice G1000 failure scenarios.">
 <title>DA40 Systems Lab</title>
 <link rel="icon" href="mark.svg">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="images/app/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="DA40 Lab">
 <link rel="stylesheet" href="site.css">
 <script src="numbers.js" defer></script>
 <script src="oral.js" defer></script>
@@ -30,10 +36,12 @@
 <div class="tools">
 <label class="search"><i data-icon="search"></i><input type="search" aria-label="Search systems" placeholder="Search systems" autocomplete="off" id="search"><kbd>/</kbd></label>
 <button class="icon share" aria-label="Copy page link" title="Copy page link"><i data-icon="share"></i></button>
+<a class="icon" id="toApp" href="#app" aria-label="The lab on your phone" title="The lab on your phone"><i data-icon="phone"></i></a>
 <button class="icon" id="help" aria-label="Lab guide" title="Lab guide"><i data-icon="help"></i></button>
 </div>
 </div></header>
 <main>
+<aside class="wrap" id="asApp" aria-label="Install the app" hidden><i data-icon="phone"></i><p><strong>Use the lab as an app</strong> Full screen, and it works without a connection.</p><a class="btn" href="#app">Show me how</a><button class="icon" aria-label="Hide this hint" title="Hide this hint"><i data-icon="close"></i></button></aside>
 <section id="hero" aria-label="Aircraft system map">
 <div id="map">
 <div id="frame">
@@ -100,6 +108,24 @@
 <p id="partText" hidden>The steps above the dashed line are done from memory, before you read the checklist. The lists stand in the order of the school’s index.</p>
 <div id="all"></div>
 </section>
+<section class="wrap" id="phone" hidden>
+<div class="eyebrow">DA40-180 · App</div>
+<h2 id="appTitle" tabindex="-1">The lab on your phone</h2>
+<div id="install">
+<p>Put the lab on your home screen. It opens full screen like an app, starts without a connection and brings every update by itself. No store and no account.</p>
+<div class="tasks"><button class="primary btn" id="installNow" hidden><i data-icon="download"></i>Install the app</button></div>
+<div class="ways">
+<article id="onIphone"><h3>iPhone and iPad</h3><ol><li>Open this page in Safari.</li><li>Select Share, the square with an arrow. If you do not see it, select <b>···</b> first.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>. If there is a switch <b>Open as Web App</b>, leave it on.</li></ol><p>The app keeps its own bookmarks and results, apart from Safari.</p></article>
+<article id="onAndroid"><h3>Android</h3><ol><li>Open this page in Chrome.</li><li>Open the menu <b>⋮</b> at the top.</li><li>Choose <b>Add to home screen</b> or <b>Install app</b>, then <b>Install</b>.</li></ol></article>
+<article id="onDesk"><h3>From a computer to the phone</h3><img src="images/app/code.svg" width="148" height="148" loading="lazy" alt="QR code with the address of this page"><p>Point the camera of your phone at the code.</p></article>
+</div>
+</div>
+<h3 class="sub">Without a connection</h3>
+<p id="keptText" role="status"></p>
+<div class="tasks" id="keep"><button class="primary btn" id="keepAll"></button><button class="link" id="keepNone">Remove the saved labs</button></div>
+<div id="keepBar" hidden><i></i></div>
+<ul id="kept"></ul>
+</section>
 <section class="wrap" id="resources" hidden>
 <div class="eyebrow">DA40-180 · Diamond Star</div>
 <h2>Official references</h2>
@@ -138,10 +164,13 @@
 <div class="eyebrow classroom">Independent classroom materials</div>
 <h3 class="sub">Video walkthroughs</h3>
 <div id="movies"></div>
+<div id="offline">
+<p class="lead">To use everything without a connection, <a href="#app">save the labs on your device</a>.</p>
 <h3 class="sub">Offline files</h3>
 <p>Download any simulator as a standalone HTML file. Each model ZIP includes the Blender project and a GLB export. Engine starting shares its model with the starter drive.</p>
 <a class="btn" style="width:max-content;margin:0 0 16px" href="explorer.html" download="DA40-Explorer.html"><i data-icon="download"></i>Aircraft explorer · HTML</a>
 <div id="files"></div>
+</div>
 </section>
 </main>
 <footer class="wrap">Independent, unofficial study aid. Simulated indications and illustrative models. Use approved aircraft documents and current checklists for flight.</footer>
@@ -191,6 +220,7 @@
 <h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
 <h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems. The engine has five chapters: their names stand there instead.</p>
+<h3>Use it on your phone</h3><p><a class="link" href="#app">The lab on your phone</a> shows how to put it on the home screen and how to save all labs for use without a connection.</p>
 <h3>Share with your class</h3><p>The link icon copies the lab and the view on screen. Bookmarks, history and quiz answers stay in your browser. <button class="link" id="forget">Clear my history</button></p>
 <h3>Practice instrument navigation</h3><p>Choose Instrument &amp; Navigation Lab. Drag your aircraft on the map, set a course and run the clock. Select Practice for scenario questions or Guide for source notes.</p>
 <h3>Compare flight forces</h3><p>Open Aerodynamics Lab, select a lesson and change one input. The link icon shares the selected lesson with its default settings.</p>
