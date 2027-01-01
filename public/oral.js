@@ -21,7 +21,7 @@
 // Order of trust: the school's procedures, the flight manual and its supplements, the maintenance manual, FAA books.
 // Call the school only "the school". Never name an examiner or a student.
 {
-const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',FLIGHT='Flight manual Rev. 10',MAINT='Maintenance manual',LYCOMING='Lycoming 60297-36',HANDBOOK='FAA pilot handbook',AIM='FAA information manual (AIM)',FLYING='FAA airplane flying handbook',RULE='14 CFR'
+const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',FLIGHT='Flight manual Rev. 10',MAINT='Maintenance manual',LYCOMING='Lycoming 60297-36',HANDBOOK='FAA pilot handbook',AIM='FAA information manual (AIM)',FLYING='FAA airplane flying handbook',RULE='14 CFR',ACS='FAA test standards, private pilot (ACS-6C)'
 window.oral=[
 // ------------------------------------------------------------------ scenarios: engine
 {id:'engine-out-takeoff',kind:'scenario',about:'engine',often:true,title:'Engine failure after take-off',parts:[
@@ -392,6 +392,28 @@ window.oral=[
   ask:'Do you continue the flight?',
   points:['No. Land soon: the blood needs hours to recover','Tell ATC early, because your judgment may fail','The CO detector stays on after TEST/RESET: that confirms it','The aircraft must not fly before maintenance has found the leak'],
   from:[HANDBOOK,'p.17-12, for the danger of carbon monoxide']}]},
+{id:'night-in-the-hills',kind:'scenario',about:'aircraft',title:'A night in the hills',parts:[
+ {now:'A flight over lonely hills. The engine has failed, and you glide toward a clearing. There is time for one more thing.',
+  ask:'How do you make sure that somebody finds you?',
+  points:['Tell ATC your position while you are still high, or call on 121.5','Squawk 7700','Emergency transmitter, the ELT: switch ON','Somebody on the ground knows your route: a flight plan, or a person who waits for you'],
+  why:'An ELT in the position ARM starts by itself after a hard impact. Switched ON in the air, it sends even if the landing is soft.',
+  care:'First fly the aircraft, then talk.',
+  see:['aircraft/cutaway','Show the labels with the tag symbol, then select ELT behind the cabin.'],
+  from:['ELT supplement','p.9-S4-11, for the switch. AIM 6-2-1 to 6-2-6, for the rest']},
+ {now:'You are down. The aircraft lies on its back, and the canopy does not open.',
+  ask:'How do you get out?',
+  points:['Through the rear door','Release the front hinge of the rear door. A placard beside it shows how','Away from the aircraft if fuel runs out'],
+  why:'The canopy now carries the weight of the aircraft. The rear door can come off at its front hinge.',
+  see:['aircraft/exterior','Open the rear door with its ringed marker and look where the hinges sit.'],
+  from:[SCHOOL,'p.42']},
+ {now:'Everybody is well. It gets dark, and nobody has answered on the radio.',
+  ask:'What do you need now, and for how long?',
+  points:['Water, clothing and shelter','Plan for 48 to 72 hours','Hot country: more water and shade. Cold country: warm clothing and protection from the wind','Mountains: both, because the nights are cold','Over water: life vests, and a raft far from the coast','Something that shows where you are: light, mirror, telephone, a locator beacon'],
+  why:'Help can take days. The chances of uninjured survivors fall quickly after the third day.',
+  from:[ACS,'p.53 to 54. AIM 6-2-6, for the time']},
+ {ask:'How do you know that the ELT works?',
+  points:['The signs that the maker describes: read the ELT supplement','A radio on 121.5 MHz, if the battery still has power','It sends for at least 48 hours','Leave it on. Do not switch it off to save the battery'],
+  from:[AIM,'6-2-4']}]},
 {id:'position-light',kind:'scenario',about:'aircraft',often:true,title:'A position light does not work',parts:[
  {now:'Walk-around at 14:00 for a local flight. The left position light stays dark.',
   ask:'Can you go?',
@@ -603,6 +625,27 @@ window.oral=[
   points:['COM 1, NAV 1 and GPS 1: they are part of GIA 1 on the essential bus','The transponder too. After an alternator failure you pull its breaker to save the battery','Lost with GIA 2: COM 2, NAV 2 and GPS 2','The audio panel has no power either. COM 1 goes straight to the headset of the pilot'],
   see:['electrical/loads','Choose *ESS only* and find GIA 1 and GIA 2.'],
   from:[SCHOOL,'p.28 to 29 and 37']}]},
+{id:'emergency-equipment',kind:'explain',about:'aircraft',title:'Emergency equipment and the passenger briefing',parts:[
+ {ask:'Brief me as your passenger. Which six points do you go through?',
+  points:['S: seat belts and shoulder harness, seat locked','A: air vents, and say it if you feel unwell','F: fire extinguisher, where it is and how it works','E: exits, how they open, where we go, and where the survival kit is','T: traffic that you see, and no talking during taxi, take-off and landing','Y: your questions'],
+  why:'The first letters make the word SAFETY. The passenger must be able to help, and to get out without you.',
+  see:['aircraft/exterior','Open the canopy and the rear door with their ringed markers. Then explain both as if I had never seen them.'],
+  from:[HANDBOOK,'p.2-25']},
+ {ask:'The fire extinguisher: how do you use it, and what are its limits?',
+  points:['Pin out, aim at the base of the fire, squeeze','Know where it is before you need it. In the school’s aircraft it is behind the right seat: check it on the walk-around','It is small and empty after a few seconds','First the switches and the heat: stop what feeds the fire','Open the vents after you have used it, not before','Turn toward a landing place at once, while you fight the fire. Land even if it looks dead: it can come back'],
+  care:'Ask your instructor for the type of extinguisher and read its label: pressure, date and what it may be used on.',
+  from:[FLYING,'p.18-10, for the order. The rest is general training knowledge']},
+ {ask:'What do you know about the ELT?',
+  points:['A transmitter with its own battery that helps rescuers to find the aircraft','ARM in flight: a hard impact switches it on','406 MHz goes to satellites and names the aircraft. 121.5 MHz leads the searchers over the last distance','Inspection every 12 calendar months','New or charged battery after one hour of use in total, or when half of its useful life is over'],
+  see:['aircraft/cutaway','Show the labels with the tag symbol, then select ELT behind the cabin.'],
+  from:[RULE,'91.207, and AIM 6-2-4']},
+ {ask:'How and when may you test it?',
+  points:['As the maker of the unit says','An analog unit on 121.5 MHz: in the first 5 minutes of an hour, three sweeps at most','Never in the air','After a hard landing, listen on 121.5: it may have started'],
+  why:'A false alarm starts a search and covers a real signal.',
+  from:[AIM,'6-2-4. The school’s procedures, p.97, for listening after the flight']},
+ {ask:'Which gear do you take for a flight over mountains, desert or water?',
+  points:['Choose it for the place, the season and the people on board','Water, clothing and shelter for 48 to 72 hours','Cold and mountains: warm layers, a blanket, something to make fire','Heat: more water, shade, cover for the head','Water: life vests within reach, before you leave gliding distance of the shore','Pack it where you can reach it, and tell your passengers where it is'],
+  from:[ACS,'p.53 to 54, for the time. The lists are general training knowledge']}]},
 {id:'altimeter',kind:'explain',about:'pitot',title:'The standby altimeter',parts:[
  {ask:'How does it work without any power?',
   points:['Sealed metal capsules sit in a closed case','The static line brings the outside pressure into the case','As you climb, the pressure falls and the capsules expand','Levers and gears turn this small movement into the pointer'],
