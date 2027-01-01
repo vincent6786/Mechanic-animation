@@ -395,12 +395,22 @@ function zoom(f,p=now.view){
 const shift=(dx,dy)=>{moved();show(now.view.x-dx/now.view.s,now.view.y+dy/now.view.s,now.view.s)}
 // A ring around a point of the chart, with a number if there is one.
 const ring=(p,cls,r,n='')=>place(p,'<g class="size"><circle class="halo" r="'+r+'"/><circle r="'+r+'"/>'+(n?'<text x="'+(r+7)+'" y="'+(3-r)+'">'+n+'</text>':'')+'</g>','ring '+cls)
+// A ring around the symbol of an airport. It grows with the chart, so that the symbol stays free.
+const AROUND=.85
+const around=(p,cls,n='',more='')=>place(p,(more?'<g class="size"><circle class="hit" r="24"/></g>':'')+'<circle class="halo" r="'+AROUND*K+'"/><circle r="'+AROUND*K+'"/>','ring '+cls,more)+(n?place(go(p,40,AROUND),'<g class="size"><text x="4" y="1">'+n+'</text></g>','ring'):'')
 // Straight wings and a T-tail, seen from above.
 const SHAPE='M0 -14C1.7 -14 2.3 -10 2.3 -6L18 -5.4V-1.8L2.3 .6L1.1 10L6 10.8V13.6L0 14L-6 13.6V10.8L-1.1 10L-2.3 .6L-18 -1.8V-5.4L-2.3 -6C-2.3 -10 -1.7 -14 0 -14Z'
 const plane=(p,heading)=>place(p,'<g class="size"><path transform="rotate('+heading.toFixed(1)+')" d="'+SHAPE+'"/></g>','plane')
 // The strip of 3 NM on each side of the planned line.
 const strip=(a,b,w=3)=>{const d=bearing(a,b);return '<path class="strip3" d="M'+[go(a,d+90,w),go(b,d+90,w),go(b,d-90,w),go(a,d-90,w)].map(p=>at([p.x,p.y])).join('L')+'Z"/>'}
 const ruler=(a,b,cls='ruler')=>'<path class="'+cls+'" d="M'+at([a.x,a.y])+'L'+at([b.x,b.y])+'"/>'
+// The course line with its ticks. It ends at the rings around both places. first: how much stays free at the start.
+const course=(a,b,first=AROUND)=>{
+ const d=bearing(a,b),n=dist(a,b)
+ if(n<=first+AROUND)return ''
+ const p=go(a,d,first),q=go(b,d,-AROUND)
+ return ruler(p,q,'ruler halo')+ruler(p,q)+ticks(a,b)
+}
 function ticks(a,b,each=5){
  const d=bearing(a,b);let s=''
  for(let n=each;n<dist(a,b);n+=each){const p=go(a,d,n),q=go(p,d+90,n%10?.5:.9),r=go(p,d-90,n%10?.5:.9);s+='M'+at([q.x,q.y])+'L'+at([r.x,r.y])}
@@ -491,7 +501,7 @@ function planPage(){
  }
  const draw=()=>{
   const s=sums(leg.a,leg.b,leg.wind)
-  $('xcLive').innerHTML=ruler(leg.a,leg.b,'ruler halo')+ruler(leg.a,leg.b)+ticks(leg.a,leg.b)+['a','b'].map(k=>place(leg[k],'<g class="size"><circle class="hit" r="24"/><circle class="halo" r="9"/><circle r="9"/></g>','ring grip',' data-grip="'+k+'"')).join('')
+  $('xcLive').innerHTML=course(leg.a,leg.b)+['a','b'].map(k=>around(leg[k],'grip','',' data-grip="'+k+'"')).join('')
   windArrow(leg.wind)
   sync()
   const short=s.d<1
@@ -626,7 +636,7 @@ function paintFlight(){
  const f=flight,r=f.route
  if(!$('xcNow'))return
  const {right}=offLine(f.p)
- $('xcLive').innerHTML=strip(r[0],f.end)+ruler(r[0],f.end,'ruler halo')+ruler(r[0],f.end)+ticks(r[0],f.end)+r.map((c,i)=>i?ring(c,i===f.next?'next':'',i===r.length-1?17:i===f.next?11:8,i):'').join('')
+ $('xcLive').innerHTML=strip(r[0],f.end)+course(r[0],f.end)+r.map((c,i)=>!i?'':i===r.length-1?around(c,i===f.next?'next':'',i):ring(c,i===f.next?'next':'',i===f.next?11:8,i)).join('')
   +(f.show||f.over?'<path class="track" d="M'+[...f.track,f.p].map(p=>at([p.x,p.y])).join('L')+'"/>'+plane(f.p,f.heading+VAR):'')
  look(f.p,f.heading+VAR)
  $('xcNow').innerHTML=row('Time',clock(f.t))+row('Heading',deg(f.heading))+row('Altitude',ft(f.alt)+' ft')+row('Airspeed',TAS+' kt')+row('Next',f.over?'–':r[f.next].short+' '+clock(f.eta[f.next]))+(f.show?row('Groundspeed',Math.round(dist({x:0,y:0},drift({x:0,y:0},f.heading+VAR,TAS,f.wind,60)))+' kt')+row('Off the line',Math.abs(right).toFixed(1)+' NM '+(right>0?'right':'left')):'')
@@ -849,7 +859,7 @@ function divertPage(){
 function paintDivert(){
  const d=divert,a=d.field,way=routes[0].points
  $('xcMap').classList.toggle('area',!d.north&&!d.from)
- $('xcLive').innerHTML=(d.stage<2&&d.north?ruler(way[0],way.at(-1),'ruler faint'):'')+(a?(d.plotter||d.stage>1?ruler(d.p,a,'ruler halo')+ruler(d.p,a)+ticks(d.p,a):'')+ring(a,'next',20):'')+plane(d.stage===4?d.now:d.p,d.stage===4?bearing(d.now,a):d.heading)
+ $('xcLive').innerHTML=(d.stage<2&&d.north?ruler(way[0],way.at(-1),'ruler faint'):'')+(a?(d.plotter||d.stage>1?course(d.p,a,0):'')+around(a,'next'):'')+plane(d.stage===4?d.now:d.p,d.stage===4?bearing(d.now,a):d.heading)
 }
 // The pattern from above: true north is up. t: landing direction, comes: where the aircraft comes from.
 function entryPicture(t,left,comes,direct){
