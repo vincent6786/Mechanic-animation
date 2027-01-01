@@ -1,6 +1,6 @@
 'use strict'
 // Numbers and checks for every lab. The portal shows them beside an open lab and on the page #numbers.
-// At the end of the file: window.trip, the steps of one flight for the page #flight.
+// At the end of the file: window.trip, the steps of one flight for the page #flight. path names a maneuver of maneuvers.js.
 //
 // To correct a value, edit it here and commit. Nothing has to be rebuilt.
 //
@@ -309,7 +309,7 @@ window.trip={doc:SCHOOL,phases:[
   ['RPM lever back and forward, three times','The RPM may fall by 500 at most. Each cycle moves warm oil through the hub and shows that the governor answers.','propeller/system','Choose Run-up. Pull the RPM lever back and return it to HIGH for each cycle.','p.86'],
   ['Throttle IDLE: 600 to 800 RPM','At idle, the air is too slow for a good measurement in the venturi. A valve linked to the throttle sets the idle fuel.','fuel/servo','Drag the throttle plate closed and watch the idle valve move with it.','p.86'],
   ['Set both altimeters','The G1000 and the standby altimeter use the same static pressure, but each has its own pressure setting.','g1000/dials','Choose Practice: new pressure and set both.','p.86']]},
- {id:'takeoff',name:'Take-off and climb',pages:'p.87 to 89',level:.52,steps:[
+ {id:'takeoff',name:'Take-off and climb',pages:'p.87 to 89',level:.52,path:'pattern',steps:[
   ['Full throttle, not abruptly: 2,680 ± 20 RPM','More power wants to turn the propeller faster. The governor makes the blades coarser and holds the RPM. If the engine does not reach it, abort the take-off.','propeller/system','Set the RPM lever to 2,700, then move Engine power up.','p.87'],
   ['Keep straight with the pedals','At full power and low speed, four effects pull the nose to the left. The right pedal holds against them.','aero/prop','Choose P-factor, Torque, Slipstream and Gyro one by one, then All.','p.88'],
   ['Nose wheel up at 59 knots, then 67','Near the ground the wing has less drag. The aircraft can lift off before it can climb well, so let it gain speed. 67 knots is for 2,646 lb. Below 2,205 lb it is 60.','aero/ground','Go from Near surface to Clear and watch the induced drag grow.','p.88'],
@@ -322,7 +322,7 @@ window.trip={doc:SCHOOL,phases:[
   ['Watch cylinder heads and oil','Good for a long engine life: 150 to 400 °F at the heads and 165 to 220 °F in the oil. Air from the front inlets carries the heat away.','cooling/whole','Set Power demand high and Airspeed low. Then open Monitor and watch the CHT.','p.90 to 91'],
   ['Lean the mixture','Best economy, up to 75 % power: lean until the engine runs rough, then enrich until it is smooth. The EGT is now at its peak. Best power: enrich until it is 100 °F lower.','g1000/multi','Scroll down to the Engine tab and choose Run sweep. The EGT rises to its peak and falls.','p.92'],
   ['Change tanks with the pump ON','The pump keeps the pressure up while the selector passes from one tank to the other. Keep the difference within 10 gallons.','fuel/aircraft','Switch the electric pump on, then change from Left to Right.','p.91']]},
- {id:'approach',name:'Descent and approach',pages:'p.93 to 95',level:.52,steps:[
+ {id:'approach',name:'Descent and approach',pages:'p.93 to 95',level:.52,path:'pattern',steps:[
   ['Reduce power in small steps','The cylinder heads may cool by 50 °F per minute at most. A hot engine, a closed throttle and a fast descent together can cool them too quickly.','cooling/inlets','Set Airspeed high and pull Power demand down. Open Monitor and watch the CHT.','p.93'],
   ['Set the avionics and brief the approach','With the wrong source selected, the needle shows a different course. Check whether the HSI follows GPS or the localizer.','nav/ils','Keep the localizer needle in the centre with small heading changes.','p.94'],
   ['Flaps T/O below 108 knots, LDG below 91','The air load on a flap grows with the square of the speed. The limits protect the flaps and their drive.','controls/surface','Choose Flaps UP, T/O and LDG and watch the hinge line.','p.94'],

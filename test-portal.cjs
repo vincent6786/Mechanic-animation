@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, explorer, library, numbers, landing, flight, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, explorer, library, numbers, landing, flight, maneuvers, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
@@ -494,6 +494,104 @@ const parts={
   await lab(p,'Fuel & Injection')
   assert.equal(await p.isVisible('#leg'),false)
   assert.equal(await p.isVisible('#next'),true)
+ },
+ // Maneuvers: every path reaches its targets, the page plays them, and mass, wind and camera change the drawing.
+ async maneuvers({p,base}){
+  await p.goto(base+'#maneuvers')
+  const bad=await p.evaluate(()=>maneuvers.flatMap(m=>{
+   const out=[],say=t=>out.push(m.id+': '+t),peak=(all,k)=>Math.max(...all.map(s=>Math.abs(s[k])))
+   if(new Set(maneuvers.map(x=>x.id)).size!==maneuvers.length||!/^[a-z-]+$/.test(m.id))say('id')
+   for(const t of [m.name,m.lead,m.group,...m.steps.flatMap(s=>s.slice(0,2)),...m.errors])if(!t||t.length<4)say('short text '+t)
+   if(m.errors.length<4)say('errors')
+   for(const [at] of m.see){const s=byId(at.split('/')[0]);if(!s||!validTopic(s,at.split('/')[1]))say('lab view '+at)}
+   if(!Array.isArray(m.from)||!/^p\.\d+( (to|and) \d+)?$/.test(m.from[1]))say('source')
+   if(!m.mass&&/\{(climb|cruise|approach)\}/.test(JSON.stringify(m)))say('speeds without mass')
+   if(m.path.some(([i],k)=>i<(m.path[k-1]?.[0]??0))||new Set(m.path.map(x=>x[0])).size!==m.steps.length)say('steps of the path')
+   for(const i of m.mass?[0,1,2,3]:[3])for(const kt of m.wind?[0,m.wind.kt,m.wind.max]:[0]){
+    const run=fly(m,speedsFor(i),kt),a=run.all,e=a.at(-1),end='mass '+i+' wind '+kt+' '
+    if(a.some(s=>Object.values(s).some(v=>!Number.isFinite(v))))say(end+'no number')
+    if(a.some((s,k)=>k&&s.t<a[k-1].t))say(end+'time')
+    if(Math.min(...a.map(s=>s.alt))<(m.floor??0)-1)say(end+'too low')
+    if(m.ground?.runway&&Math.abs(e.x)>3)say(end+'not on the centreline: '+e.x)
+    if(m.ground?.runway&&e.alt<1&&e.y>m.ground.runway)say(end+'behind the runway')
+    if(!['steep','rectangle','s-turns'].includes(m.id)&&peak(a,'bank')>30)say(end+'bank '+peak(a,'bank'))
+    if(['pattern','short-landing','soft-landing'].includes(m.id)&&a.some(s=>s.alt>60&&s.alt<300&&s.flaps===2&&(()=>{const q=a.find(x=>x.t>=s.t+8);return q&&q.alt>40&&(s.alt-q.alt)/(q.t-s.t)*60>530})()))say(end+'sinks too fast on final')
+   }
+   return out
+  }))
+  assert.deepEqual(bad,[])
+  const values=await p.evaluate(()=>{
+   const run=id=>fly(maneuvers.find(m=>m.id===id),speedsFor(3)),mid=(r,i)=>momentAt(r,(r.steps[i]+(r.steps[i+1]??r.time))/2),steep=mid(run('steep'),2),around=run('around'),base=run('pattern')
+   return {bank:steep.bank,circle:360/Math.abs((momentAt(run('steep'),20).hdg-momentAt(run('steep'),18).hdg)*180/Math.PI/2),down:mid(around,0).gs/KNOT,up:momentAt(around,(around.steps[2]+around.steps[3])/2).gs/KNOT,
+    first:Math.max(...around.all.filter(s=>s.step===1).map(s=>Math.abs(s.bank))),least:Math.min(...around.all.filter(s=>s.step===2).map(s=>Math.abs(s.bank))),high:Math.max(...base.all.map(s=>s.alt)),off:Math.min(...base.all.map(s=>s.x))/6076}
+  })
+  assert(Math.abs(values.bank+45)<1.5&&Math.abs(values.circle-33)<1.5,JSON.stringify(values))
+  assert(Math.abs(values.down-115)<1&&values.up<86&&values.first>values.least*1.7,JSON.stringify(values))
+  assert(Math.abs(values.high-1000)<5&&values.off<-.75&&values.off>-1.2,JSON.stringify(values))
+  // The list, then one maneuver. Flight is marked in the navigation.
+  assert.equal(await p.locator('#mvAll .paths a').count(),await p.evaluate(()=>window.maneuvers.length))
+  assert.equal(await p.getAttribute('[data-page=flight]','aria-current'),'page')
+  await p.click('#mvAll a[href="#maneuvers/pattern"]')
+  await p.waitForSelector('#mvSky')
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'mvName')
+  assert.match(await p.title(),/^Traffic pattern/)
+  const picture=()=>p.evaluate(()=>document.getElementById('mvSky').toDataURL().length+document.getElementById('mvSky').toDataURL().slice(-4000)),first=await picture()
+  // A step flies only itself and stops before the next one.
+  await p.evaluate(()=>{mv.rate=60})
+  await p.click('#mvSteps [data-step="6"]')
+  assert.match(await p.textContent('#mvNow'),/^7Abeam the threshold/)
+  await p.waitForFunction(()=>!mv.playing&&mv.t>mv.run.steps[6]+20)
+  assert.match(await p.textContent('#mvNow'),/^7Abeam/)
+  const live=()=>p.$$eval('#mvLive div',a=>Object.fromEntries(a.map(d=>[d.firstChild.textContent,d.lastChild.textContent])))
+  assert.deepEqual([(await live()).KIAS,(await live()).Flaps,(await live()).MAP,(await live())['Height ft']],['80','T/O','13.0','800'])
+  assert.notEqual(await picture(),first)
+  // Play goes on to the end and then offers to start again.
+  await p.click('#mvPlay')
+  await p.waitForFunction(()=>!mv.playing&&mv.t===mv.run.time)
+  assert.match(await p.textContent('#mvPlay'),/Again/)
+  await p.click('#mvBar [data-go="-1"]')
+  assert.match(await p.textContent('#mvNow'),/^11|^10/)
+  // The mass changes the speeds in text, table and flight. The wind shows groundspeed and crab.
+  await p.selectOption('#mvMass','1')
+  assert.match(await p.textContent('#mvSteps'),/60 knots with flaps T\/O/)
+  assert.match(await p.textContent('#mvFacts'),/Final−2\.5°2,70016LDG63/)
+  await p.fill('#mvWind','12')
+  assert.equal(await p.textContent('#mvKnots'),'12 kt')
+  assert('Crab' in await live())
+  await p.evaluate(()=>mvStep(5,false))
+  assert(Math.abs(parseInt((await live()).Crab))>=3)
+  for(const cam of ['above','follow','path']){const old=await picture();await p.click('[data-cam='+cam+']');assert.notEqual(await picture(),old)}
+  const old=await picture(),box=await p.locator('#mvSky').boundingBox()
+  await p.mouse.move(box.x+box.width/2,box.y+box.height*.8);await p.mouse.down();await p.mouse.move(box.x+box.width/2+120,box.y+box.height*.8+20,{steps:4});await p.mouse.up()
+  assert.notEqual(await picture(),old)
+  // Test yourself covers steps, table and live values. A cover opens by itself.
+  await p.click('#mvQuiz')
+  assert(await p.locator('#mvSteps .cover').count()>=11)
+  assert.equal((await live()).KIAS,'?')
+  await p.locator('#mvSteps .cover').first().click()
+  assert.match(await p.textContent('#mvSteps li'),/Throttle MAX/)
+  await p.click('#mvQuiz')
+  assert.equal(await p.locator('#mvOne .cover').count(),0)
+  // A lab from this page and back: the maneuver is still at the same moment.
+  const t=await p.evaluate(()=>mv.t)
+  await p.click('#mvOne .asks a')
+  await lab(p,'G1000')
+  await p.click('#return')
+  await p.waitForSelector('#mvSky')
+  assert.equal(await hash(p),'#maneuvers/pattern')
+  assert.equal(await p.evaluate(()=>mv.t),t)
+  // Keys, the next maneuver, an unknown one, and the search.
+  await p.keyboard.press(']')
+  assert.match(await p.textContent('#mvNow'),/^7/)
+  await p.click('#mvOn')
+  await p.waitForFunction(()=>document.title.startsWith('Go-around'))
+  await p.goto(base+'#maneuvers/nothing')
+  await p.waitForSelector('#mvAll .paths')
+  await p.fill('#search','stall')
+  await p.waitForSelector('#cards .paths a[href="#maneuvers/power-off"]')
+  await p.goto(base+'#flight')
+  await p.click('#phase-approach a[href="#maneuvers/pattern"]')
+  await p.waitForSelector('#mvSky')
  },
  // Oral practice: the questions are complete, one unfolds part by part, the lab answers it, the mock oral ends with a result.
  async oral({p,base}){

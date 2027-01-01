@@ -222,7 +222,7 @@ iframe{width:100%;height:100%;border:0}
 @keyframes rise{from{opacity:0;translate:0 26px}}
 .top{display:flex;align-items:center;justify-content:space-between;padding:11px 10px 9px 18px}
 .top h2{font-size:1.1rem}
-#sheet h2:focus,#numbers h2:focus,#flight h2:focus,#oral h2:focus{outline:0}
+#sheet h2:focus,#numbers h2:focus,#flight h2:focus,#maneuvers h2:focus,#oral h2:focus{outline:0}
 #sheet .body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 18px 24px;scrollbar-width:thin;scrollbar-color:#34495d transparent}
 #sheet .quiz{display:flex;align-items:center;gap:8px;height:36px;padding:0 13px;border:1px solid #2c4054;border-radius:8px;font-size:.88rem;font-weight:540;color:#c8d8e6}
 .quiz svg{width:17px;height:17px}
@@ -324,6 +324,112 @@ iframe{width:100%;height:100%;border:0}
 #leg .task b{display:inline;margin-right:8px}
 #leg .source{margin-top:6px}
 }
+/* Pattern and maneuvers: the cards, then one maneuver with drawing, values and steps. */
+.switch{display:flex;gap:3px;width:max-content;max-width:100%;margin-bottom:26px;padding:3px;border:1px solid var(--border);border-radius:10px;background:#0d1621}
+.switch a{padding:9px 16px;border-radius:7px;font-size:.92rem;font-weight:560;line-height:1.1;color:var(--secondary)}
+.switch a:hover{color:white}
+.switch a[aria-current]{background:#15354a;color:#81deff}
+#maneuvers #mvHome>p{max-width:66ch;color:var(--secondary);font-size:.92rem}
+#mvAll .group{margin:34px 0 14px}
+.paths{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.paths a{display:block;padding:12px 16px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);scroll-margin:120px}
+.paths a:hover{border-color:var(--cyan)}
+.paths svg{width:100%;height:auto;margin-bottom:8px}
+.paths path{fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.paths .veil{fill:#67d5ff1f;stroke:none}
+.paths strong{display:block;font-weight:600;letter-spacing:-.012em}
+.paths span{display:block;margin-top:4px;color:var(--secondary);font-size:.88rem;line-height:1.45}
+#cards>.paths{grid-column:1/-1}
+.phase .link{margin-top:10px;font-size:.88rem}
+#mvOne{margin-top:-17px}
+#mvOne .way{display:flex;align-items:center;gap:14px;margin-bottom:0;font-size:.9rem}
+#mvOne .way span{color:var(--muted)}
+#mvOne .way a{display:inline-flex;align-items:center;gap:5px}
+#mvOne .way svg{width:16px;height:16px}
+#maneuvers #mvOne h2{margin:9px 0 5px}
+#mvOne>.lead{max-width:80ch;margin-bottom:18px;color:var(--secondary)}
+#mvGrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,29vw,440px);gap:22px;align-items:start}
+#mvStage{position:sticky;top:84px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#0c1724}
+#mvBox{position:relative;height:clamp(280px,calc(100dvh - 392px),640px);background:radial-gradient(ellipse at 50% 35%,#17304a,#0b1623 75%)}
+#mvSky{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;outline-offset:-3px}
+#mvSky:active{cursor:grabbing}
+#mvSky:focus-visible{outline:2px solid var(--cyan)}
+.cams{position:absolute;left:12px;top:12px;display:flex;gap:2px;padding:3px;border-radius:8px;background:#0a1420d9}
+.cams button{padding:7px 11px;border-radius:6px;font-size:.82rem;font-weight:540;color:#b8cadb}
+.cams button:hover{color:white}
+.cams button[aria-pressed=true]{background:#1b4460;color:#a6ecff}
+#mvAttitude{position:absolute;right:12px;bottom:12px;width:clamp(84px,9vw,118px);height:auto;border-radius:11px;box-shadow:0 0 0 2px #0a1420,0 8px 22px #0008}
+#mvAttitude text{font:500 7px var(--mono);fill:white}
+#mvHorn{position:absolute;left:50%;top:14px;translate:-50% 0;padding:6px 14px;border-radius:7px;background:#e5483f;color:white;font-weight:640;font-size:.88rem;animation:horn .5s steps(2) infinite}
+@keyframes horn{50%{background:#8f2a25}}
+#mvNow{display:flex;align-items:center;gap:11px;min-height:46px;padding:7px 15px;border-top:1px solid var(--border);font-weight:600;line-height:1.3}
+#mvNow b{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--cyan);color:#07131f;font:500 .8rem var(--mono)}
+#maneuvers q{quotes:"“" "”";color:#ffd98e;font-weight:540}
+#mvNow q{margin-left:8px;font-size:.92rem}
+#mvLive{display:flex;margin:0;border-block:1px solid var(--border);background:var(--border);gap:1px}
+#mvLive div{flex:1 1 0;min-width:0;padding:8px 6px 9px;text-align:center;background:#0e1a28}
+#mvLive dt{overflow:hidden;color:#93a6ba;font-size:.7rem;white-space:nowrap;text-overflow:ellipsis}
+#mvLive dd{margin:1px 0 0;font:500 1.02rem var(--mono);white-space:nowrap}
+#mvBar{display:flex;align-items:center;gap:8px;padding:10px 12px}
+#mvPlay{min-width:104px;height:40px;padding:0 14px;justify-content:center}
+#mvPlay svg{width:17px;height:17px}
+#mvRate{min-width:50px;height:36px;padding:0;justify-content:center;font:500 .86rem var(--mono)}
+#mvClock{font:500 .78rem var(--mono);color:var(--secondary);white-space:nowrap}
+#maneuvers input[type=range]{--at:50%;flex:1;min-width:60px;height:26px;margin:0;appearance:none;background:none;cursor:pointer}
+#maneuvers input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--cyan) var(--at),#2a3e51 0)}
+#maneuvers input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--cyan) var(--at),#2a3e51 0)}
+#maneuvers input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-6.5px;border:0;border-radius:50%;background:#dff5ff}
+#maneuvers input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#dff5ff}
+#maneuvers input[type=range]:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+#maneuvers .wind input[type=range]::-webkit-slider-runnable-track{background:#2a3e51}
+#maneuvers .wind input[type=range]::-moz-range-track{background:#2a3e51}
+#mvSide .tasks{gap:10px 16px;margin-bottom:12px}
+#mvSide label{display:flex;align-items:center;gap:9px;font-size:.9rem;color:var(--secondary)}
+#mvSide select{height:38px;padding:0 9px;border:1px solid #2c4054;border-radius:8px;background:#122131;color:var(--text);font:inherit}
+#mvSide .wind{flex:1 1 190px}
+#mvSide output{min-width:3.2em;color:var(--text);font-weight:560;white-space:nowrap}
+#mvQuiz{height:38px;padding:0 13px;font-size:.88rem}
+#maneuvers .note{position:static;margin-bottom:12px;transform:none;opacity:1;color:#a6dcef;font-size:.86rem;line-height:1.45}
+#maneuvers .note:before{display:none}
+#mvSteps{display:grid;gap:3px;max-height:calc(100dvh - 300px);min-height:300px;margin:0;padding:0;overflow:auto;overscroll-behavior:contain;list-style:none;scrollbar-width:thin;scrollbar-color:#34495d transparent}
+#mvSteps li{padding:9px 13px 11px;border:1px solid transparent;border-radius:11px}
+#mvSteps button{display:flex;align-items:center;gap:11px;width:100%;text-align:left}
+#mvSteps i{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;border:1px solid #31506a;font:500 .76rem var(--mono);color:var(--cyan)}
+#mvSteps strong{font-weight:600;letter-spacing:-.012em}
+#mvSteps button:hover strong{color:var(--cyan)}
+#mvSteps p{margin:3px 0 0 35px;color:var(--secondary);font-size:.9rem;line-height:1.5}
+#mvSteps .now{border-color:#2f4f69;background:#122435}
+#mvSteps .now i{background:var(--cyan);border-color:transparent;color:#07131f}
+#mvSteps .now p{color:#d3e0ec}
+#mvSteps .done i{background:#143447;border-color:transparent}
+#mvOne>.hint{max-width:76ch;margin:16px 0 26px;color:var(--muted);font-size:.84rem;line-height:1.5}
+#mvFacts ul{margin:0;padding:0;list-style:none;font-size:.9rem;line-height:1.42}
+#mvFacts ul li{position:relative;min-height:0;padding:5px 0 5px 17px;border-top:1px solid #1b2937}
+#mvFacts ul li:before{content:'';position:absolute;left:1px;top:.95em;width:6px;height:6px;border:0;border-radius:50%;background:#ff9d8f}
+#mvOn{width:max-content;max-width:100%;margin:28px 0 20px}
+#mvOn svg{width:18px;height:18px}
+/* Without room for two columns the drawing stays at the top while the steps scroll below it. */
+@media(max-width:920px){
+#mvGrid{grid-template-columns:minmax(0,1fr);gap:16px}
+#mvStage{top:66px;z-index:4}
+#mvBox{height:min(44dvh,420px)}
+#mvSteps{max-height:none;min-height:0;overflow:visible}
+#mvSteps li{scroll-margin-top:70dvh}
+}
+@media(max-width:710px){
+.switch{width:auto;margin-bottom:20px}.switch a{flex:1 1 auto;text-align:center;padding-inline:8px;font-size:.86rem;white-space:nowrap}
+#mvStage{top:56px;margin-inline:calc(var(--pad)*-1);border-width:1px 0;border-radius:0}
+.installed #mvStage{top:calc(56px + env(safe-area-inset-top))}
+#mvBox{height:min(31dvh,330px)}
+.cams{left:8px;top:8px}.cams button{padding:7px 9px;font-size:.78rem}
+#mvAttitude{right:8px;bottom:8px;width:74px}
+#mvNow{min-height:38px;padding:5px 12px;font-size:.92rem}
+#mvLive dt{font-size:.6rem}#mvLive dd{font-size:.86rem}#mvLive div{padding:5px 2px 6px}
+#mvBar{gap:5px;padding:6px 8px}#mvPlay{min-width:44px;width:44px;padding:0}#mvPlay span{display:none}#mvRate{min-width:42px}
+#mvClock{display:none}
+}
+@media(max-width:710px) and (max-height:700px) and (orientation:portrait){#mvBox{height:27dvh}#mvAttitude{width:60px}#mvNow{min-height:32px;padding-block:3px}#mvBar{padding-block:3px}}
+@media(max-height:500px) and (orientation:landscape){#mvStage{position:static}#mvBox{height:72dvh}}
 /* Oral practice: the page with all questions, one question, and the question beside a lab. */
 #oral>div{padding-bottom:20px}
 #oral #oralHome>p{max-width:62ch;margin-bottom:18px}
@@ -473,8 +579,8 @@ dialog p{font-size:1rem}
 #choices>a:hover,#choices>a[aria-current]{color:var(--cyan);border-color:#4e8caf}
 #choices>a>span{padding-block:8px;line-height:1.25}
 #choices small{display:block;color:var(--secondary);font-size:.8rem;margin-top:3px}
-#resources,#numbers,#flight,#oral,#phone{padding-top:45px;scroll-margin-top:140px}
-#resources h2,#numbers h2,#flight h2,#oral h2{font-size:clamp(1.75rem,3vw,2.2rem);margin:13px 0 10px}
+#resources,#numbers,#flight,#maneuvers,#oral,#phone{padding-top:45px;scroll-margin-top:140px}
+#resources h2,#numbers h2,#flight h2,#maneuvers h2,#oral h2{font-size:clamp(1.75rem,3vw,2.2rem);margin:13px 0 10px}
 .manuals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0 38px}
 .manuals article{display:flex;flex-direction:column;padding:clamp(17px,1.6vw,25px);border:1px solid #2a4258;border-radius:12px;background:linear-gradient(140deg,#122537,#101a26)}
 .manuals h3,.manuals a{display:flex;align-items:center;gap:10px}
@@ -555,7 +661,7 @@ h2{font-size:1.25rem}#cards{gap:11px}.card{border-radius:10px}.art{aspect-ratio:
 .list .art{width:28%;aspect-ratio:1.45}.list .save{right:10px}.list .card>a{padding-right:36px}.list .desc p{display:none}
 .bar{gap:6px;padding:0 8px;height:48px}.flat{padding-inline:6px;gap:6px}.right{gap:0}.bar .icon{width:36px}
 #return span{display:none}.title span{font-size:.87rem}#choices{grid-template-columns:1fr}
-dialog{padding:20px}#resources,#numbers,#flight,#oral,#phone{padding-top:26px}
+dialog{padding:20px}#resources,#numbers,#flight,#maneuvers,#oral,#phone{padding-top:26px}
 #question .now{padding:11px 14px 12px;font-size:1rem}#question h3{font-size:1.18rem}.way{margin-bottom:12px}.see{grid-template-columns:84px minmax(0,1fr) auto;gap:12px;padding-right:12px}#question article{scroll-margin-top:14px}#question .result .btn{flex:1 1 auto;justify-content:center}
 #profile{height:112px;margin:24px 0 26px}#profile svg{height:calc(100% - 12px)}#profile span{display:none}#profile a:before{top:calc((100% - 12px)*var(--y));bottom:12px}#profile i{top:calc((100% - 12px)*var(--y));width:28px;height:28px;margin:-14px;font-size:.78rem}
 #phases article{grid-template-columns:minmax(0,1fr);gap:14px;padding:22px 0;scroll-margin-top:0}.phase{position:static}.phase h3{font-size:1.16rem}.phase h3 small{display:inline;margin-right:10px}.phase p{margin-top:4px}

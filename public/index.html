@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="site.css">
 <script src="numbers.js" defer></script>
 <script src="oral.js" defer></script>
+<script src="maneuvers.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -80,12 +81,23 @@
 <div id="cards"></div>
 </section>
 <section class="wrap" id="flight" hidden>
+<div class="switch" role="navigation" aria-label="Flight pages"><a href="#flight" aria-current="page">One flight</a><a href="#maneuvers">Pattern and maneuvers</a></div>
 <div class="eyebrow">DA40-180 · G1000</div>
 <h2 id="flightTitle" tabindex="-1">One flight, step by step</h2>
 <p>From the walk-around to shutdown, in the order of the school’s procedures. Each step opens the lab view that shows what happens inside the aircraft. This is a selection for study. In the aircraft, use the school’s checklists.</p>
 <div class="tasks"><a class="primary btn" id="fly"></a><span id="flown"></span></div>
 <div id="profile"></div>
 <div id="phases"></div>
+</section>
+<section class="wrap" id="maneuvers" hidden>
+<div id="mvHome">
+<div class="switch" role="navigation" aria-label="Flight pages"><a href="#flight">One flight</a><a href="#maneuvers" aria-current="page">Pattern and maneuvers</a></div>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="mvTitle" tabindex="-1">Pattern and maneuvers</h2>
+<p>The traffic pattern, the air work and the special take-offs and landings: steps, target numbers and the path that the aircraft flies. Play it, stop at a step, turn the view or change the wind. Study aid: your instructor and the current manuals decide.</p>
+<div id="mvAll"></div>
+</div>
+<div id="mvOne" hidden></div>
 </section>
 <section class="wrap" id="oral" hidden>
 <div id="oralHome">
@@ -213,6 +225,7 @@
 <h3>Explore in 3D</h3><p>Open the aircraft explorer to remove covers, separate the wing shells and follow system connections. Use Find the part to practice identifying components.</p>
 <h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
 <h3>Fly one flight</h3><p>The page Flight goes from the walk-around to shutdown, in the order of the school’s procedures. Each step opens a lab view and says what to try there. Next step or the key <kbd>]</kbd> goes on, <kbd>[</kbd> goes back.</p>
+<h3>Fly the maneuvers</h3><p><a class="link" href="#maneuvers">Pattern and maneuvers</a> on the page Flight shows each maneuver as a path in the air. Play flies all of it, a step flies only that step. Drag the picture to turn it, or choose From above or Follow. Mass changes the speeds, Wind changes the crab angle, the bank and the groundspeed. Test yourself covers steps and numbers.</p>
 <h3>Practice the oral</h3><p>The page Oral asks questions as in a stage check. In a scenario, a situation unfolds step by step. Say your answer aloud, select Show the points and tick what you said. See it in the lab opens the view that explains the answer. A mock oral asks eight questions from different systems and shows your result at the end. Questions with few points come back under To review.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
 <h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
