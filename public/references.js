@@ -169,7 +169,7 @@ labs:[
 notes:{
  'FAA pilot handbook':'Pilot’s Handbook of Aeronautical Knowledge, FAA-H-8083-25C. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them. Some entries add an explanation that the page does not have.',
  'FAA airplane flying handbook':'FAA-H-8083-3C. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them.',
- 'FAA test standards, private pilot (ACS-6C)':'FAA-S-ACS-6C. The limits were compared with the text by computer on 1 January 2027. A person still has to confirm them. The commercial check has its own limits.',
+ 'FAA test standards, private pilot (ACS-6C)':'FAA-S-ACS-6C. The limits and what the examiner looks for were written from the text by computer on 1 January 2027, in shorter words. A person still has to confirm them. The commercial check has its own limits.',
  'FAA information manual (AIM)':'Edition of 24 December 2026. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them. Some entries add an explanation that the page does not have.',
  'FAA instrument flying handbook':'FAA-H-8083-15B. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them.',
  'School procedures Rev. 5':'The entries were compared with the text of Rev. 5 by computer on 1 January 2027, and the differences are corrected. A person still has to confirm them. Some entries add an explanation that the page does not have.',

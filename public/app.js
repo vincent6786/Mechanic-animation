@@ -405,7 +405,7 @@ function library(){
  $('filters').innerHTML=categories.map((name,i)=>'<button data-filter="'+i+'" aria-pressed="'+(category===i)+'">'+name+'</button>').join('')
  const matches=entries.filter(s=>(page!=='saved'||saved.has(s.id))&&(!category||s.category===categories[category])&&hasAll(textOf(s),list))
  // The search finds maneuvers as well.
- const flights=page==='hangar'&&term&&!category?maneuvers.filter(m=>hasAll((m.name+' '+m.group+' '+m.lead).toLowerCase(),list)):[]
+ const flights=page==='hangar'&&term&&!category?maneuvers.filter(m=>hasAll([m.name,m.group,m.lead,'acs',...m.check.tasks.flat()].join(' ').toLowerCase(),list)):[]
  $('count').textContent=matches.length+flights.length
  const told=matches.length+(matches.length===1?' system':' systems')+(flights.length?', '+flights.length+(flights.length===1?' maneuver':' maneuvers'):'')
  if($('told').textContent!==told)$('told').textContent=told
@@ -1152,7 +1152,7 @@ function paint(ctx,w,h,m,run,cam,s,wind){
   text('Wind '+wind+' kt',[w-12,y+37],'#a6ecff','right')
  }
  if(!v.follow){
-  const words=(m.floor?'Plane: '+m.floor.toLocaleString('en-US')+' ft above the ground, the lowest height. ':'')+'One square: '+({500:'500 ft',1000:'1,000 ft',2000:'2,000 ft',3038:'½ NM',6076:'1 NM'}[gap])+(v.tall>1?'. Heights '+v.tall+'× larger':'')
+  const words=(m.floor?'Plane: '+m.floor.toLocaleString('en-US')+' ft above the ground, '+(m.floorIs??'the lowest height')+'. ':'')+'One square: '+({500:'500 ft',1000:'1,000 ft',2000:'2,000 ft',3038:'½ NM',6076:'1 NM'}[gap])+(v.tall>1?'. Heights '+v.tall+'× larger':'')
   ctx.font='500 11px Inter,Arial,sans-serif'
   const room=w-24
   if(ctx.measureText(words).width>room&&m.floor){text(words.split('. ')[0]+'.',[12,h-26],'#93abc0','left',11);text(words.split('. ').slice(1).join('. '),[12,h-10],'#93abc0','left',11)}
@@ -1241,6 +1241,9 @@ const RATES=[1,2,4,8],errorsTitle='Common errors'
 function mvText(){
  const {m}=mv
  $('mvSteps').innerHTML=m.steps.map(([title,text,call],i)=>'<li><button data-step="'+i+'"><i>'+(i+1)+'</i><strong>'+title+'</strong></button><p>'+cover(text,'step '+(i+1))+(call?' <q>'+(covered?cover(call,'the words'):call.replace(/[“”]/g,'').replace(/\. (?=\S)/g,'.</q> <q>'))+'</q>':'')+'</p></li>').join('')
+ const c=m.check,source=[window.airTasksFrom,c.page]
+ $('mvCheck').innerHTML='<section class="facts"><h3>In the check</h3><p class="codes">'+c.tasks.map(([code,name])=>'<b>'+code+'</b><span>'+name+'</span>').join('')+'</p><div><div><h4>What the examiner looks for</h4><ul>'+c.looks.map(l=>'<li>'+l+'</li>').join('')+'</ul></div><div><h4>Limits</h4><dl>'
+  +c.limits.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+cover(value,name)+'</dd></div>').join('')+'</dl></div></div>'+(c.note?'<p class="note">'+c.note+'</p>':'')+'<p class="source">'+cite(source,checkTitle(c),checkText(c))+'</p></section>'
  $('mvFacts').innerHTML=m.facts.map((b,i)=>block('limits',b,mv.raw.facts[i])).join('')+'<section class="facts fails"><h4>Common errors</h4><ul>'+m.errors.map(e=>'<li>'+e+'</li>').join('')+'</ul><p class="source">'+cite(m.errorsFrom??'General training knowledge',errorsTitle,factText(mv.raw.errors))+'. Ask your instructor which ones they see most.</p></section>'
  mv.step=-1
 }
@@ -1264,7 +1267,7 @@ function openManeuver(raw,focus){
   +(m.wind?'<label class="wind">Wind <output id="mvKnots">'+mv.wind+' kt</output><input type="range" id="mvWind" min="0" max="'+m.wind.max+'" step="1" value="'+mv.wind+'"></label>':'')
   +'<button class="btn quiz" id="mvQuiz" aria-pressed="'+covered+'">'+icon('help')+'Test yourself</button></div>'+(m.wind?.note?'<p class="note" id="mvNote">'+m.wind.note+'</p>':'')+'<ol id="mvSteps"></ol><p class="source">'+cite(m.from,mv.raw.name,mv.raw.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '))+'</p></div></div>'
   +'<p class="hint">Select a step to fly only that step. The path and the values between the target numbers are an example for study, not performance data.'+(m.mass?'':' Speeds for 2,646 lb.')+'</p>'
-  +'<div class="blocks" id="mvFacts"></div>'
+  +'<div id="mvCheck"></div><div class="blocks" id="mvFacts"></div>'
   +'<h3 class="sub">See why in the labs</h3><div class="asks">'+m.see.map(([at,why])=>{const s=byId(pageOf(at));return '<a href="#lab/'+at+'" style="--c:'+(map.find(x=>x.labs.includes(whole(s).id))?.color??'#67d5ff')+'"><i>'+icon(map.find(x=>x.labs.includes(whole(s).id))?.id??'cube')+'</i><strong>'+nameOf(at)+' · '+viewName(s,at.split('/')[1])+'</strong><span>'+why+'</span></a>'}).join('')+'</div>'
   +'<a class="btn" id="mvOn" href="#maneuvers/'+next.id+'">Next: '+next.name+icon('arrow')+'</a>'
  mvText()
@@ -1339,10 +1342,22 @@ function thumb(m){
  const run=fly(m,speedsFor(3)),v=lens(m,run,CAMERAS.path,200,104,null,.07),p=run.all.filter((_,i)=>i%3===0||i===run.all.length-1).map(s=>v.at(s.x,s.y,s.alt).slice(0,2).map(n=>n.toFixed(1)).join(' ')),q=run.all.filter((_,i)=>i%3===0).reverse().map(s=>v.at(s.x,s.y,m.floor??0).slice(0,2).map(n=>n.toFixed(1)).join(' '))
  return '<svg viewBox="0 0 200 104" aria-hidden="true"><path class="veil" d="M'+p.join('L')+'L'+q.join('L')+'Z"/><path d="M'+p.join('L')+'"/></svg>'
 }
-const paths=list=>'<div class="paths">'+list.map(m=>'<a href="#maneuvers/'+m.id+'">'+thumb(m)+'<strong>'+m.name+'</strong><span>'+m.lead+'</span></a>').join('')+'</div>'
+const checkTitle=c=>c.tasks.map(([code])=>code).join(', ')+' in the check'
+const checkText=c=>'Looks for: '+c.looks.join('; ')+'. Limits: '+factText(c.limits)
+const taskCodes=m=>m.check.tasks.map(([code])=>'<b>'+code+'</b>').join('')
+const paths=list=>'<div class="paths">'+list.map(m=>'<a href="#maneuvers/'+m.id+'">'+thumb(m)+'<strong>'+m.name+'</strong><span>'+m.lead+'</span><small class="codes" title="Task of the FAA test standards">'+taskCodes(m)+'</small></a>').join('')+'</div>'
+// Every task of the private pilot check that is flown or asked in the air, and where the site has it.
+function taskTable(){
+ const rows=new Map
+ for(const m of maneuvers)for(const [code,name] of m.check.tasks)(rows.get(code)??rows.set(code,{name,links:[]}).get(code)).links.push(['maneuvers/'+m.id,m.name])
+ for(const [code,name,,at,words] of window.airTasks??[])rows.set(code,{name,links:at?[[at,words]]:[]})
+ const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'],place=c=>roman.indexOf(c.split('.')[0])*100+c.charCodeAt(c.length-1)
+ return '<ul class="tasklist">'+[...rows].sort((a,b)=>place(a[0])-place(b[0])).map(([code,r])=>'<li'+(r.links.length?'':' class="open"')+'><b>'+code+'</b><span>'+r.name+'</span><span>'+(r.links.map(([at,words])=>'<a class="link" href="#'+at+'">'+words+'</a>').join('')||'Not on this site. Practise it with your instructor')+'</span></li>').join('')+'</ul>'
+}
 function maneuverPage(){
  if($('mvAll').firstChild)return
  $('mvAll').innerHTML=[...new Set(maneuvers.map(m=>m.group))].map(g=>'<h3 class="group">'+g+'</h3>'+paths(maneuvers.filter(m=>m.group===g))).join('')
+  +'<h3 class="group" id="mvTasks">Tasks of the private pilot check<span>What the FAA test standards ask of you in the air</span></h3>'+taskTable()+'<p class="source">'+cite([window.airTasksFrom,'p.15 to 53'])+'</p><p class="hint">For a single-engine landplane. The check for the commercial license has its own tasks and limits.</p>'
 }
 
 // ------------------------------------------------------------------ references
@@ -1370,6 +1385,7 @@ const sources=(()=>{
  for(const q of asks)q.parts.forEach(p=>add(p.from,p.ask,stepsText(p.points),'oral/'+q.id,'Oral, '+q.title))
  for(const m of maneuvers){
   add(m.from,m.name,m.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '),'maneuvers/'+m.id,'Maneuvers')
+  add([window.airTasksFrom,m.check.page],checkTitle(m.check),checkText(m.check),'maneuvers/'+m.id,'Maneuvers, '+m.name)
   for(const b of m.facts)add(b[1],b[0],factText(b[2]),'maneuvers/'+m.id,'Maneuvers, '+m.name)
   add(m.errorsFrom,errorsTitle,factText(m.errors),'maneuvers/'+m.id,'Maneuvers, '+m.name)
  }

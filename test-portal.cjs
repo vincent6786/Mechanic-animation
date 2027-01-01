@@ -504,7 +504,9 @@ const parts={
    for(const t of [m.name,m.lead,m.group,...m.steps.flatMap(s=>s.slice(0,2)),...m.errors])if(!t||t.length<4)say('short text '+t)
    if(m.errors.length<4)say('errors')
    for(const [at] of m.see){const s=byId(at.split('/')[0]);if(!s||!validTopic(s,at.split('/')[1]))say('lab view '+at)}
-   if(!Array.isArray(m.from)||!/^p\.\d+( (to|and) \d+)?$/.test(m.from[1]))say('source')
+   if(!Array.isArray(m.from)||!/^p\.[\d-]+( (to|and) [\d-]+)?$/.test(m.from[1]))say('source')
+   const c=m.check
+   if(!c?.tasks.length||c.tasks.some(([code,name])=>!/^(III|IV|V|VII|VIII|IX)\.[A-N]$/.test(code)||!name)||!/^p\.\d+( to \d+)?$/.test(c.page)||c.looks.length<3||!c.limits.length)say('check')
    if(!m.mass&&/\{(climb|cruise|approach)\}/.test(JSON.stringify(m)))say('speeds without mass')
    if(m.path.some(([i],k)=>i<(m.path[k-1]?.[0]??0))||new Set(m.path.map(x=>x[0])).size!==m.steps.length)say('steps of the path')
    for(const i of m.mass?[0,1,2,3]:[3])for(const kt of m.wind?[0,m.wind.kt,m.wind.max]:[0]){
@@ -514,7 +516,7 @@ const parts={
     if(Math.min(...a.map(s=>s.alt))<(m.floor??0)-1)say(end+'too low')
     if(m.ground?.runway&&Math.abs(e.x)>3)say(end+'not on the centreline: '+e.x)
     if(m.ground?.runway&&e.alt<1&&e.y>m.ground.runway)say(end+'behind the runway')
-    if(!['steep','rectangle','s-turns'].includes(m.id)&&peak(a,'bank')>30)say(end+'bank '+peak(a,'bank'))
+    if(!['steep','rectangle','s-turns','emergency-descent','unusual-attitudes'].includes(m.id)&&peak(a,'bank')>30)say(end+'bank '+peak(a,'bank'))
     if(['pattern','short-landing','soft-landing'].includes(m.id)&&a.some(s=>s.alt>60&&s.alt<300&&s.flaps===2&&(()=>{const q=a.find(x=>x.t>=s.t+8);return q&&q.alt>40&&(s.alt-q.alt)/(q.t-s.t)*60>530})()))say(end+'sinks too fast on final')
    }
    return out
@@ -531,8 +533,13 @@ const parts={
   // The list, then one maneuver. Flight is marked in the navigation.
   assert.equal(await p.locator('#mvAll .paths a').count(),await p.evaluate(()=>window.maneuvers.length))
   assert.equal(await p.getAttribute('[data-page=flight]','aria-current'),'page')
-  await p.click('#mvAll a[href="#maneuvers/pattern"]')
+  // Every task of the private pilot check stands in the table once, in the order of the standards.
+  const codes=await p.$$eval('.tasklist b',a=>a.map(x=>x.textContent))
+  assert.deepEqual(codes,'III.A III.B IV.A IV.B IV.C IV.D IV.E IV.F IV.M IV.N V.A V.B VI.A VI.B VI.C VI.D VII.A VII.B VII.C VII.D VIII.A VIII.B VIII.C VIII.D VIII.E VIII.F IX.A IX.B IX.C IX.D'.split(' '))
+  assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.tasklist a')].map(a=>a.hash.slice(1)).filter(h=>{const [kind,id,view]=h.split('/');return !(kind==='maneuvers'?maneuvers.some(m=>m.id===id):kind==='oral'?!id||asks.some(q=>q.id===id):byId(id)&&validTopic(byId(id),view))})),[])
+  await p.click('#mvAll .paths a[href="#maneuvers/pattern"]')
   await p.waitForSelector('#mvSky')
+  assert.match(await p.textContent('#mvCheck'),/In the checkIII\.BTraffic patterns.*What the examiner looks for.*±100 ft.*UNVERIFIED — check p\.16 to 20/)
   assert.equal(await p.evaluate(()=>document.activeElement.id),'mvName')
   assert.match(await p.title(),/^Traffic pattern/)
   const picture=()=>p.evaluate(()=>document.getElementById('mvSky').toDataURL().length+document.getElementById('mvSky').toDataURL().slice(-4000)),first=await picture()

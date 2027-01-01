@@ -440,10 +440,30 @@ iframe{width:100%;height:100%;border:0}
 #mvSteps .now i{background:var(--cyan);border-color:transparent;color:#07131f}
 #mvSteps .now p{color:#d3e0ec}
 #mvSteps .done i{background:#143447;border-color:transparent}
-#mvOne>.hint{max-width:76ch;margin:16px 0 26px;color:var(--muted);font-size:.84rem;line-height:1.5}
-#mvFacts ul{margin:0;padding:0;list-style:none;font-size:.9rem;line-height:1.42}
-#mvFacts ul li{position:relative;min-height:0;padding:5px 0 5px 17px;border-top:1px solid #1b2937}
-#mvFacts ul li:before{content:'';position:absolute;left:1px;top:.95em;width:6px;height:6px;border:0;border-radius:50%;background:#ff9d8f}
+#mvOne>.hint,#mvAll>.hint{max-width:76ch;margin:16px 0 26px;color:var(--muted);font-size:.84rem;line-height:1.5}
+#mvFacts ul,#mvCheck ul{margin:0;padding:0;list-style:none;font-size:.9rem;line-height:1.42}
+#mvFacts ul li,#mvCheck li{position:relative;min-height:0;padding:5px 0 5px 17px;border-top:1px solid #1b2937}
+#mvFacts ul li:before,#mvCheck li:before{content:'';position:absolute;left:1px;top:.95em;width:6px;height:6px;border:0;border-radius:50%;background:#ff9d8f}
+/* What the FAA test standards ask: the codes of the tasks, the card of one maneuver and the table of all tasks. */
+.codes b,.tasklist b{display:inline-block;padding:1px 7px;border-radius:5px;background:#1b3a36;color:#9fe6cf;font:500 .74rem/1.5 var(--mono);white-space:nowrap}
+.paths .codes{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+#mvCheck{margin:0 0 30px}
+#mvCheck section{padding:18px 22px 16px;border:1px solid #2c5a4f;border-radius:14px;background:#0f2224}
+#mvCheck h3{margin:0;font-size:1.16rem}
+#mvCheck p.codes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:7px 0 15px;color:var(--secondary);font-size:.92rem}
+#mvCheck p.codes span{margin-right:10px}
+#mvCheck section>div{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px 36px}
+#mvCheck li,#mvCheck dl>div{border-color:#23403f}
+#mvCheck li:before{background:#5fd6b4}
+#maneuvers #mvCheck .note{margin:14px 0 0;color:#ffd98e}
+#mvCheck .source{margin-top:12px}
+.tasklist+.source{margin:14px 0 0}
+#mvAll>.hint{margin-top:4px}
+.tasklist{margin:0;padding:0;list-style:none}
+.tasklist li{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1.2fr);gap:4px 14px;align-items:baseline;padding:10px 2px;border-top:1px solid #1b2937;line-height:1.4}
+.tasklist b{justify-self:start}
+.tasklist li>span:last-child{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.92rem}
+.tasklist .open>span:last-child{color:var(--muted)}
 #mvOn{width:max-content;max-width:100%;margin:28px 0 20px}
 #mvOn svg{width:18px;height:18px}
 /* Without room for two columns the drawing stays at the top while the steps scroll below it. */
@@ -455,6 +475,8 @@ iframe{width:100%;height:100%;border:0}
 #mvSteps li{scroll-margin-top:70dvh}
 }
 @media(max-width:710px){
+#mvCheck section{padding:15px 16px 13px}#mvCheck section>div{grid-template-columns:minmax(0,1fr)}
+.tasklist li{grid-template-columns:58px minmax(0,1fr)}.tasklist li>span:last-child{grid-column:2}
 .switch{width:auto;margin-bottom:20px}.switch a{flex:1 1 auto;text-align:center;padding-inline:8px;font-size:.86rem;white-space:nowrap}
 #mvStage{top:56px;margin-inline:calc(var(--pad)*-1);border-width:1px 0;border-radius:0}
 .installed #mvStage{top:calc(56px + env(safe-area-inset-top))}
