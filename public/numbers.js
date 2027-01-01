@@ -39,7 +39,7 @@ const speeds=['Speed tape of the G1000',[G1000,'p.2-1 to 2-7'],[
  ['Red and yellow at the bottom','close to the stall'],['Flaps T/O','108 KIAS'],['Flaps LDG','91 KIAS, end of the white band'],['Rough air','129 KIAS'],['Never exceed','178 KIAS']]]
 const standbySpeeds=['Standby airspeed indicator',[FLIGHT,'p.2-4'],[
  ['Indicated airspeed','up to 178 KIAS',[40,'',49,'white',52,'both',91,'green',129,'yellow',178,'red',200]]]]
-const byMass=['Speeds in KIAS for your mass',[SCHOOL,'p.8, 30, 69'],{
+const byMass=['Speeds in KIAS for your mass',[SCHOOL,'p.5, 8, 30, 69'],{
  head:['Mass in lb','1,874','2,205','2,535','2,646'],
  rows:[
   ['Climb, flaps T/O',54,60,66,67],
@@ -83,6 +83,10 @@ const headHot=['Cylinder head in the yellow or above',[SCHOOL,'p.13'],['Check th
 const oilHot=['High oil temperature',[SCHOOL,'p.12'],['Compare cylinder head and exhaust gas temperature','Both normal: probably the indication. A steady 26 °F or 317 °F means a failed sensor','One is high too: check the oil pressure. Low: go to the low oil pressure steps','Oil pressure green: enrich the mixture if necessary, less power','No improvement: nearest suitable airfield']]
 const rpmHigh=['RPM too high',[SCHOOL,'p.14'],['Check the friction of the levers','Check the oil pressure. Low: the propeller goes to high RPM. Set RPM with the throttle','Oil pressure normal: pull the RPM lever back and listen','You hear RPM fall, but the display does not change: the indication is wrong','You hear no change: the governor has failed. Set RPM with the throttle']]
 const rpmLow=['RPM too low',[SCHOOL,'p.15'],['Electric fuel pump ON, check the tank','Friction of the levers tight enough','RPM lever HIGH RPM, and listen','You hear RPM rise, but the display does not change: the indication is wrong','You hear no rise: the governor has failed. Set RPM with the throttle, nearest suitable airfield']]
+// When fuel, weather or nightfall make it dangerous to fly on, and the engine still runs.
+const fieldLanding=['Precautionary landing',[SCHOOL,'p.48 to 49'],['Fuel, weather or nightfall make it dangerous to fly on: decide early','Choose a field. No level one: land uphill','Mind the wind','Fly over the field at a safe height if you can. Look for obstacles','60 to 76 KIAS for your mass','Tell ATC','Final: flaps LDG, harnesses tight','Touch down as slowly as possible','A collision is likely and you have time: fuel selector OFF, ignition OFF, master switch OFF']]
+// A message of the G1000 is missing or seems wrong.
+const message=['A message and the gauges disagree',[SCHOOL,'p.46'],['A message appears: act as if it is true','A gauge looks wrong, but no message shows: compare it with the other engine and fuel values','You cannot rule it out: act as if it is true']]
 const cables=['A lever cable breaks',[SCHOOL,'p.19 to 20'],[['Mixture','keep your altitude to the nearest airfield. In the descent, test more power. A go-around may be impossible'],['Throttle','set the power with the RPM lever. Land with the engine shut down'],['RPM lever','set the power with the throttle. Land normally']]]
 const vapour=['Vapour lock on the ground',[SCHOOL,'p.84 to 85'],['Signs: idle RPM and fuel flow wander, the engine answers slowly or stops at idle','1,800 to 2,000 RPM for 1 to 2 minutes','Throttle IDLE: it must run smoothly','1,200 RPM, lean for the highest RPM','Just before take-off: take-off mixture, full throttle for 10 s']]
 const breakers=['A circuit breaker is out',[SCHOOL,'p.iv'],['In flight: leave it out','Only if safety needs that system: wait at least 2 minutes, then reset it once','On the ground: reset it only after maintenance']]
@@ -121,7 +125,8 @@ window.sheets={
   limits:[starter],
   checks:[
    ['Cold engine',[SCHOOL,'p.78 to 79'],['Strobe light ON','Electric fuel pump ON. Listen for it','Throttle 3 cm open','Mixture RICH for 3 to 5 s, then LEAN','Throttle back to 1 cm','Electric fuel pump OFF','Ignition START','Engine fires: mixture rapidly RICH, 1,000 RPM','Oil pressure green within 15 s, then lean as needed','ALT switch ON, check the ammeter']],
-   ['Warm engine',[SCHOOL,'p.80 to 81'],['As above, but mixture RICH for only 1 to 3 s','Throttle stays at 3 cm']]],
+   ['Warm engine',[SCHOOL,'p.80 to 81'],['As above, but mixture RICH for only 1 to 3 s','Throttle stays at 3 cm']],
+   ['Start with external power',[SCHOOL,'p.57 to 58'],['Best below 0 °C (32 °F). With an empty battery: no IFR flight, charge the battery first','A trained person works the power unit, clear of the propeller','Avionics master OFF, ESS BUS OFF','External power connected, then BAT switch ON','Test the annunciators. Fullest tank','Normal start','External power off, close its panel','Check the ammeter. ALT switch OFF: it falls. ALT switch ON']]],
   fails:[
    ['Flooded engine',[SCHOOL,'p.81 to 82'],['Strobe light ON, electric fuel pump OFF','Mixture fully LEAN, throttle half open','Ignition START','Engine fires: throttle toward IDLE, mixture rapidly RICH, 1,000 RPM','Oil pressure green within 15 s','ALT switch ON, check the ammeter']],
    ['Starter does not disengage',[SCHOOL,'p.39'],['Sign: the starter message stays on after the start','Throttle IDLE','Mixture LEAN','Ignition OFF','Master switch OFF. End the flight preparation']],
@@ -137,6 +142,7 @@ window.sheets={
    ['Supply to the engine',[G1000,'p.2-1 to 2-7'],[FUEL_PRESSURE,['Fuel flow','1 to 20 US gal/h']]]],
   checks:[
    ['Walk-around',[SCHOOL,'p.70 to 75'],['Gauge shows 17 US gal: measure the tank, or plan with 17','Drain a little at both tanks and at the gascolator. Look for water and dirt','Tank vents and the pipes below the fuselage are open']],
+   ['Refuelling',[SCHOOL,'p.99'],['First connect the aircraft to electrical ground','Ground points: the bare metal latches on the left and right step']],
    ['Electric fuel pump',[SCHOOL,'p.78 to 95'],[['Priming','ON, then OFF before START'],['Run-up, take-off','ON until 1,000 ft above the ground'],['From 5,000 ft density altitude','ON, against vapour bubbles'],['Tank change','ON, turn the selector, OFF'],['Landing','ON']]],
    ['Fuel selector',[SCHOOL,'p.76 to 94'],[['Before the start','fullest tank'],['Before taxiing','change it. At least 1 minute at 1,500 RPM on the other tank'],['Take-off, approach','fullest tank'],['Fire, landing without engine','OFF, p.22 to 31']]]],
   fails:[
@@ -190,11 +196,11 @@ window.sheets={
   limits:[engineBands,power,
    ['Alerts',[OLDER,'p.12 to 14'],[['OIL PRES LO','below 25 PSI'],['FUEL PRES LO','below 14 PSI'],['FUEL PRES HI','above 35 PSI'],['L or R FUEL LOW','below 3 US gal'],['LOW VOLTS','below 24 V'],['RPM flashes','above 2,780']]]],
   checks:[['At the end of the run-up',[SCHOOL,'p.86 to 87'],['Set both altimeters, G1000 and standby','Check the altitude and heading selection','Radios set, transponder code set, ADS-B on, flight ID set','Standby attitude indicator upright, no flag']]],
-  fails:[...displays,hot]},
+  fails:[...displays,message,hot]},
  architecture:{
   limits:[['Who gets power from where',['G1000 power diagram','the diagram'],[['Essential bus','PFD, GIA 1, AHRS, ADC, engine unit, transponder'],['Main bus','MFD'],['Avionics bus','GIA 2, audio panel']]]],
   checks:[],
-  fails:[...displays,hot]},
+  fails:[...displays,message,hot]},
  pitot:{
   limits:[['Probe heat',[FLIGHT,'p.7-47'],[['PITOT OFF','the heat is switched off'],['PITOT FAIL','the heat has failed'],['Standby airspeed and altimeter','need no electrical power']]]],
   checks:[
@@ -207,8 +213,10 @@ window.sheets={
    ['Size',[TYPE,'the page on dimensions'],[['Span','11.94 m'],['Length','8.01 m'],['Tyres','nose 5.00-5, main 6.00-6 or 15×6.0-6']]]],
   checks:[
    ['Walk-around, the numbers',[SCHOOL,'p.70 to 75'],[['Tyres','main 36 PSI, nose 29 PSI'],['Oil','at least 4 qt VFR, 6 qt IFR'],['Propeller blades','shake 3 mm, angular play 2° at most'],['Fuel drains','both tanks and the gascolator'],['Stall warning','suck on the opening'],['Gauge shows 17 US gal','measure the tank']]],
-   landing],
-  fails:[emergencyLanding,
+   landing,
+   ['Flight in rain',[SCHOOL,'p.99'],[['Take-off distance','longer'],['Top speed','lower'],['Very heavy rain','avoid it: you see too little']]]],
+  fails:[emergencyLanding,fieldLanding,
+   ['The aircraft lies on its back',[SCHOOL,'p.42'],['Leave through the rear door','Release the front hinge of this door. A placard beside it shows how']],
    ['DOOR OPEN in flight',[SCHOOL,'p.41'],['Slow down at once, below 140 KIAS','Look at the canopy and the rear door','Never try to lock the rear door in flight','Next suitable airfield']],
    ['Emergency transmitter',['ELT supplement','p.9-S4-11'],[['In flight','ARM'],['Before a forced landing','ON'],['Monthly test','first 5 minutes of the hour, 3 sweeps at most']]]]},
  controls:{
@@ -228,6 +236,7 @@ window.sheets={
    ['Tire inspection',[MAINT,'12-10-00 p.11'],['Look at the tread and sidewalls','Compare the slip marks on the tire and rim']],
    ['Trace the load paths',[MAINT,'32-10-00 p.1 and 32-20-00 p.1'],['Main axle to steel spring and the two mounts','Nose fork to swinging tube, elastomer pack and engine mount']]],
   fails:[
+   ['Landing above the maximum landing weight',[SCHOOL,'p.56'],[['Approach at 2,646 lb','73 KIAS'],['Approach at 2,535 lb','71 KIAS'],['Touchdown','softly. A hard landing can damage the gear']]],
    ['Shimmy',[MAINT,'32-20-00 p.101'],['Low swivel friction is one possible cause. The fork can oscillate while rolling.']],
    ['Loss of one brake',[MAINT,'32-40-00 p.6'],['Between the master cylinders, the copilot can lose braking on that side while the pilot retains it.','Downstream of the pilot master, a leak can affect both seats on that side.']]]},
  brakes:{

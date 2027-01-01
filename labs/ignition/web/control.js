@@ -36,6 +36,12 @@ export function live(state, side) {
   const { key } = state;
   return key === 'BOTH' || key === 'START' || key === side || (side === 'R' && state.fault === 'open');
 }
+// The late contact of the left magneto opens this much later, as a part of one turn of the crank: 25 degrees, an example.
+// The SlickSTART box connects it during the start, and only then. Each opening gives several sparks.
+export const LAG = 25 / 360;
+export const boosted = (state, side) => state.key === 'START' && side === 'L';
+// The time since the last spark of this side was due, 0 to 0.5 of the clock.
+export const since = (state, side, clock) => ((((clock - (boosted(state, side) ? LAG : 0)) % 0.5) + 0.5) % 0.5);
 // Grounding is a property of the circuit. A broken right P-lead cannot ground R.
 export const grounded = (s) => !live(s, 'L') && !live(s, 'R');
 export function drive(s, spin, stopped, dt) {
@@ -71,8 +77,13 @@ export function motion(root) {
     if (o.userData.drive) drivers.push(o);
   });
   return function apply(st, t, soft = (k, v) => v) {
-    const age = t % 2,
-      idx = Math.floor(age * 2);
+    // Which cylinder is next, and how long ago its spark came. Both depend on the side during a start.
+    const turn = (side) => (((t - (boosted(st, side) ? LAG : 0)) % 2) + 2) % 2;
+    const due = (side, index) => order[Math.floor(turn(side) * 2)] === index;
+    const spark = (side, from, to) => {
+      const age = since(st, side, t);
+      return boosted(st, side) ? age < 0.11 && age % 0.042 < 0.022 : age >= from && age < to;
+    };
     for (const o of drivers) {
       const { drive, bank, index } = o.userData;
       const active = live(st, bank);
@@ -87,6 +98,9 @@ export function motion(root) {
         case 'points':
           o.rotation.set(0, 0, 0.086 * Math.max(0, Math.sin(4 * Math.PI * t)));
           continue;
+        case 'late':
+          o.rotation.set(0, 0, -0.086 * Math.max(0, Math.sin(4 * Math.PI * (t - LAG))));
+          continue;
         case 'key':
           o.rotation.set(0, 0, ((2 - soft('key', st.turn ?? keys.indexOf(st.key))) * Math.PI) / 4);
           continue;
@@ -100,13 +114,13 @@ export function motion(root) {
           show = !active;
           break;
         case 'post':
-          show = !st.still && live(st, st.inspect || 'L') && order[idx] === index && age % 0.5 < 0.12;
+          show = !st.still && live(st, st.inspect || 'L') && due(st.inspect || 'L', index) && spark(st.inspect || 'L', 0, 0.12);
           break;
         case 'flash':
-          show = !st.still && active && order[idx] === index && age % 0.5 >= 0.08 && age % 0.5 < 0.18;
+          show = !st.still && active && due(bank, index) && spark(bank, 0.08, 0.18);
           break;
         case 'arc':
-          show = !st.still && active && age < 0.18;
+          show = !st.still && active && turn(bank) < 0.5 && spark(bank, 0, 0.18);
           break;
         default:
           throw Error('Unknown motion ' + drive);

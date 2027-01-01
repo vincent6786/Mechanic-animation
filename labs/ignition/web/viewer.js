@@ -5,8 +5,9 @@ import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { attach, finish, isSoftware, studio } from '../../kit/index.js';
 import binary from '../assets/DA40-Ignition.glb';
 import program from '../assets/motion.json';
-import { motion, sample, rpm, live, grounded, drive, clamp, phase, order, keys, front, cases, assess, limits, egt } from './control.js';
+import { motion, sample, rpm, live, grounded, drive, boosted, since, LAG, clamp, phase, order, keys, front, cases, assess, limits, egt } from './control.js';
 import { Arc, Pulse, Flame } from './fire.js';
+import { retardContact } from './retard.js';
 import { parts, anchors, layout, views, links, small } from './parts.js';
 const $ = (id) => document.getElementById(id),
   all = (q) => [...document.querySelectorAll(q)];
@@ -39,7 +40,7 @@ let stopped = false,
   held = false;
 // Click order of the key. After BOTH comes OFF, or START when the engine has stopped.
 const keyStops = [0, 1, 2, 3, 0, 4];
-let flame;
+let flame, retard;
 const arcs = [],
   pulses = [];
 const coloured = [];
@@ -125,17 +126,19 @@ function ignite(still) {
   const beat = Math.floor(clock * 36);
   for (const { arc, n, points } of arcs) {
     arc.strike(beat + n);
-    if (points) points.visible = view === 'mag' && !still && live(state, inspect) && clock % 0.5 < 0.05;
+    if (points) points.visible = view === 'mag' && !still && live(state, inspect) && !boosted(state, inspect) && clock % 0.5 < 0.05;
   }
-  const firing = order[Math.floor(clock * 2) % 4];
   for (const { pulse, side, num } of pulses) {
-    pulse.at(!still && num === firing && live(state, side) ? (clock % 0.5) / 0.1 : -1);
+    const late = boosted(state, side) ? LAG : 0,
+      firing = clock >= late && order[Math.floor((clock - late) * 2) % 4];
+    pulse.at(!still && num === firing && live(state, side) ? since(state, side, clock) / 0.1 : -1);
     pulse.visible &&= view === 'engine';
   }
-  const r = still ? -1 : front(clock),
+  const reach = (side) =>
+      still || !live(state, side) ? -1 : front(Math.max(0, clock - (boosted(state, side) ? LAG : 0))),
     age = clock % 2;
   flame.draw({
-    reach: [live(state, 'L') ? r : -1, live(state, 'R') ? r : -1, -1],
+    reach: [reach('L'), reach('R'), -1],
     fade: 1 - T.MathUtils.smoothstep(age, 1.25, 1.75),
     time: clock,
   });
@@ -170,7 +173,7 @@ function resize() {
 }
 function visible(o) {
   const layer = parseInt(o.userData.layer);
-  return views[view][5].includes(layer);
+  return views[view][5].includes(layer) && (!o.userData.only || o.userData.only === inspect);
 }
 function choose(role) {
   if (role && !parts[role]) return;
@@ -202,6 +205,7 @@ function buildLabels() {
   marks.length = 0;
   for (const [key, side, py] of layout[view]) {
     const [title, name, pos] = anchors[key];
+    if (inspect === 'R' && (key === 'late' || key === 'boost')) continue;
     const button = document.createElement('button');
     button.className = 'tag';
     button.textContent = title;
@@ -275,6 +279,16 @@ function setView(id) {
 }
 function lesson() {
   const { key, fault } = state;
+  if (key === 'START' && view === 'mag')
+    return inspect === 'L'
+      ? [
+          'The late contact decides',
+          'The SlickSTART box connects the contact below the cam. The main contact opens first, but the coil stays grounded. The late contact opens near the top of the stroke: several strong sparks.',
+        ]
+      : [
+          'The right magneto has no late contact',
+          'Its spark comes 25° before the top, too early for a slow engine. The maker of SlickSTART wants it grounded in START. The maintenance manual calls both magnetos live.',
+        ];
   if (key === 'START')
     return [
       'START turns the starter',
@@ -305,7 +319,8 @@ function lesson() {
     if (!demo)
       return [
         'How the magneto fires',
-        'The rotating magnet builds current in the closed primary circuit. As the points open, the coil sends a high-voltage pulse to the distributor.',
+        'The rotating magnet builds current in the closed primary circuit. As the points open, the coil sends a high-voltage pulse to the distributor.' +
+          (inspect === 'L' ? ' The contact below the cam opens later. Only the start uses it: hold START.' : ' This one has no second contact.'),
       ];
     if (t < 5)
       return [
@@ -642,6 +657,7 @@ function step(now) {
       const still = !demo && spin === 0;
       apply({ ...state, inspect, still }, clock, kit.ease);
       ignite(still);
+      if (!selected) retard.light(boosted(state, 'L'));
       for (const { mesh, owner, base } of coloured) {
         const side = owner.userData.bank;
         const active = live(state, side);
@@ -677,6 +693,8 @@ async function start() {
     .parseAsync(binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength), '');
   root = g.scene;
   scene.add(root);
+  retard = retardContact();
+  root.getObjectByName('Mag_section').add(...retard.parts);
   apply = motion(root, program);
   root.traverse((o) => {
     if (o.userData.layer) objects.push(o);
