@@ -513,6 +513,7 @@ window.oral=[
  {ask:'The box is dead. What do you notice on the ground, and what in flight?',
   points:['The starter turns the engine as always, but the spark is weak and comes too early. The engine may not start, or it may kick back','Keep the starter limits: 10 seconds, then 20 seconds of pause. Then call maintenance','In flight nothing changes: the box has no power then, and both magnetos turn fast enough'],
   care:'A weak spark is one cause of several. Fuel, mixture and battery come first.',
+  see:['starting/slickstart','Choose *Fuse open*, then turn the crank to the spark.'],
   from:['SlickSTART manual L-1492E','p.3-1. School procedures p.78, for the limits']},
  {now:'In the magneto check the RPM falls by about 500 on L.',
   ask:'What can the booster have to do with it?',

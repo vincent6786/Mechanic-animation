@@ -72,7 +72,7 @@ const systems=[
 const views={
  compartment:{bay:'Installation',cowl:'Cowling',core:'Cylinders',fuel:'Fuel & air',ignition:'Ignition',oil:'Oil',cooling:'Cooling',exhaust:'Exhaust',drive:'Drive'},
  engine:{assembled:'Assembled',cutaway:'Cutaway',mechanism:'Mechanism'},
- starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',boost:'Spark booster',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
+ starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',boost:'Spark booster',slickstart:'SlickSTART in detail',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
  induction:{system:'Intake',valve:'Alternate air',servo:'Throttle',engine:'Engine',port:'Cylinder'},
  fuel:{aircraft:'Tanks',supply:'Pumps',servo:'Servo',lines:'Divider',port:'Intake'},
  ignition:{engine:'Engine',mag:'Magneto',switch:'P-leads',bore:'Combustion'},

@@ -13,7 +13,7 @@ links=re.findall(r'<a\s+href="([^"]+)"',references)
 assert all(urlsplit(url).scheme=='https' for url in links)
 assert {urlsplit(url).hostname for url in links}==publishers
 # Review new publishers explicitly before adding links inside offline simulators.
-sources=publishers | {'static.garmin.com','www.faa.gov','www.easa.europa.eu','www1.grc.nasa.gov','precisionairmotive.com'}
+sources=publishers | {'static.garmin.com','www.faa.gov','www.easa.europa.eu','www1.grc.nasa.gov','precisionairmotive.com','www.championaerospace.com'}
 for page in (root/'systems').glob('*.html'):
  for url in re.findall(r'''href=["'](https?://[^"']+)["']''',page.read_text()):
   assert urlsplit(url).hostname in sources,(page,url)
