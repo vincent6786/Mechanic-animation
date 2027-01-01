@@ -37,7 +37,7 @@ const airports=[
  {id:'o88',code:'O88',name:'Rio Vista',at:[38.1934,-121.7036],elev:23,tpa:1023,radio:'122.725',weather:'127.075',runways:[['07','25',86,4199,'LR'],['15','33',160,2199,'LR']],note:'Runway 15/33 has only 2,199 feet: too short for the school.'},
  {id:'jaq',code:'KJAQ',name:'Westover Amador',at:[38.3768,-120.7939],elev:1693,tpa:2700,radio:'123.075',weather:'121.125',runways:[['01','19',22,3401,'LL']],note:'The field lies in the hills at 1,693 feet. Runway 19 is preferred because of the noise.'},
  {id:'riu',code:'KRIU',name:'Rancho Murieta',at:[38.4868,-121.1028],elev:144,tpa:944,radio:'122.8',weather:'',runways:[['04','22',53,3798,'RL']],note:'Power poles stand beside the runway.',drill:true},
- {id:'sac',code:'KSAC',name:'Executive',at:[38.5129,-121.4933],elev:23,tpa:1023,tower:true,radio:'119.5',weather:'118.075',runways:[['02','20',33,5503,'LL'],['12','30',133,3837,'LL']],note:'The Class D airspace of Mather begins just east of it, and Class C lies above it in the north.'},
+ {id:'sac',code:'KSAC',name:'Executive',at:[38.5129,-121.4933],elev:23,tpa:1023,tower:true,radio:'119.5',weather:'118.075',runways:[['02','20',33,5503,'LL'],['12','30',133,3837,'LL']],note:'It has its own Class D airspace, which meets that of Mather in the east. Class C begins north of it.'},
  {id:'dwa',code:'KDWA',name:'Yolo County',at:[38.5794,-121.8569],elev:100,tpa:1100,radio:'123.0',weather:'125.775',runways:[['16','34',180,6000,'RL']],note:'Parachutes come down east of the field.'}
 ].map(a=>({...a,...geo(...a.at),len:Math.max(...a.runways.map(r=>r[3]))}))
 // Other airports on the chart. They are landmarks, not part of the exercise: [name, latitude, longitude, true headings].
@@ -60,19 +60,19 @@ const PRACTICE={...geo(38.3455,-121.1225),r:6}
 const routes=[
  {id:'lhm',name:'Mather to Lincoln',points:[
   {name:'Mather',short:'Mather',...geo(38.5553,-121.2972)},
-  {name:'American River and US 50',short:'River',x:27.98,y:34.85,look:'The river makes wide bends through the houses. A railway and a wide highway run side by side just south of it.'},
+  {name:'American River',short:'River',x:27.98,y:34.85,look:'The river makes wide bends through the houses. Before it, you cross US 50 and a railway, which run side by side.'},
   {name:'Interstate 80 and the rail yard',short:'Rail yard',x:27.3,y:40.6,look:'A very wide rail yard lies beside the interstate. The long runway of McClellan is about 4 miles to the left.'},
-  {name:'Landfill and hotel tower',short:'Landfill',x:26.35,y:48.4,look:'The houses end. A landfill rises like a flat hill, and the hotel tower of a casino stands alone, one mile to the right.'},
+  {name:'Landfill and hotel tower',short:'Landfill',x:26.35,y:48.4,look:'The houses end. A landfill rises like a flat hill, and the hotel tower of a casino stands alone, about one and a half miles to the right.'},
   {name:'Lincoln airport',short:'Lincoln',...geo(38.9092,-121.3513),look:'Highway 65 makes a curve around the field. The town lies to the east.'}]},
  {id:'o88',name:'Practice area to Rio Vista',points:[
   {name:'the cooling towers',short:'Towers',...geo(38.3455,-121.1225)},
   {name:'Highway 99 north of Galt',short:'Highway 99',x:27.5,y:15.87,look:'A highway with four lanes and a railway run side by side. The town of Galt lies 2 to 3 miles to the left.'},
-  {name:'Interstate 5 and the two rivers',short:'I-5',x:21.2,y:13.77,look:'The interstate and a railway run side by side, and two rivers meet just to the left. Two to three miles ahead stand the TV masts, more than 2,000 feet high.'},
+  {name:'Interstate 5 and the two rivers',short:'I-5',x:21.2,y:13.77,look:'The interstate and a railway run side by side, and two rivers meet just to the left. Look ahead: your line runs between the TV masts, which are more than 2,000 feet high. Stay well above them.'},
   {name:'Sacramento River',short:'River',x:16.1,y:12.07,look:'The large river turns from west to south. It has a road on its bank.'},
   {name:'Rio Vista airport',short:'Rio Vista',...geo(38.1934,-121.7036),look:'A wide ship channel passes just before the field and joins the river farther south, beside the town. Wind turbines stand in the hills behind.'}]},
  {id:'f72',name:'Practice area to Franklin',points:[
   {name:'the cooling towers',short:'Towers',...geo(38.3455,-121.1225)},
-  {name:'Folsom South Canal',short:'Canal',x:33.5,y:18.37,look:'A canal with smooth curves, made by people: it looks different from the winding creeks. Highway and railway are close.'},
+  {name:'Folsom South Canal',short:'Canal',x:33.5,y:18.37,look:'A canal with smooth curves, made by people: it looks different from the winding creeks. A road and a railway are close.'},
   {name:'Highway 99 and the railway',short:'Highway 99',x:27.1,y:17.27,look:'A highway with four lanes, and the railway just behind it.'},
   {name:'Cosumnes River',short:'River',x:24.7,y:16.86,look:'A river in many small bends, with trees on both sides.'},
   {name:'Franklin Field',short:'Franklin',...geo(38.304,-121.4293),look:'Two short runways in different directions. A railway and Interstate 5 pass just behind the field.'}]},
@@ -100,7 +100,7 @@ const land={
   ['Lake Amador','M952 791l6-4 0-6 2-1 1 3 1-2 2 0 1-8 2 6-3 4 2 3 1 0 0-4 1-2 1 1 3-1-2 1-1 3 4-1 6 2 0 2-4-2-3 0-4 4 0 3 2 1-1 0-4-3-2 0 3 5-3 0 0 3 4 3-3-1-1 2 0-3-2 0 0-3-2-4-1 0 0 2-2-1 0 2-1-1-1 2 0-3z'],
   ['Stone Lake','M369 730l4 20 2 0 0-7 2-1 2-8 6-8 2-9 1 3 4-1 2 2-3-1-3 1-2 6-5 7-1 7 5 3-7 2 0 15-4 0 2 8 4 2-3 1-2-1z'],
   ['North Fork Lake','M824 33l5-6 7-1 4-4 6 1 5-7 6-1 2-4 7-4 3 2-4-1-4 3-3 5-6 1-5 8-7-2-3 4-5 1-7 6z'],
-  ['','M216 782l0-2 2-1-3-1 2-3 2 5 0 19-2 6 3 7-1 3 2 1 0 7-6 14 0 14-8 13-2 2-1 2-4-4 3 0-2-1 0-13-4-4 1-6-4-17 2-7 0-24 6 4-4 2 3 2 1 0-2 2 3 1 1-1-2-4 3-1-2-1 3-3-1-2 3-2-2-1-1-3 1-6 2 0 1-2 0-4 2 7-2 1 2 2-1 3 1 2-1 0 1 5 0 12 0-8 0-5 1 1 2-2 1-5-4-3zM233 752l3-5-11 61-4 4-1-9 0-26 3-1 1-4 1 4 1-5 2 0-2-5 2-5 1 9 2-7-1-7-5-2 4 0 1-1 3-6zM217 864l6-11 5 0-1 10-2 1 0-2-2-1-3 4 0 6-1-1-1 2-1 0zM799 591l5 1-3 2-7 1 2 2-3 1-1 2 3 2-5 0-1 6-2-6 1-3 3-2-2-5 1 1z'],
+  ['','M216 782l0-2 2-1-3-1 2-3 2 5 0 19-2 6 3 7-1 3 2 1 0 7-6 14 0 14-8 13-2 2-1 2-4-4 3 0-2-1 0-13-4-4 1-6-4-17 2-7 0-24 6 4-4 2 3 2 1 0-2 2 3 1 1-1-2-4 3-1-2-1 3-3-1-2 3-2-2-1-1-3 1-6 2 0 1-2 0-4 2 7-2 1 2 2-1 3 1 2-1 0 1 5 0 12 0-8 0-5 1 1 2-2 1-5-4-3zM233 752l3-5-11 61-4 4-1-9 0-26 3-1 1-4 1 4 1-5 2 0-2-5 2-5 1 9 2-7-1-7-5-2 4 0 1-1 3-6zM217 864l6-11 5 0-1 10-2 1 0-2-2-1-3 4 0 6-1-1-1 2-1 0zM799 591l5 1-3 2-7 1 2 2-3 1-1 2 3 2-5 0-1 6-2-6 1-3 3-2-2-5 1 1zM758 754l-2 2 2 1 0 2-2-1-4-5 0-2 2-1 0 1 3-2 1-3 1 2 4-4 4 1-4 2-3 5 4 2-2 0 0 3zM198 851l2 8-2 3-4 1-1-3 1-11z'],
   ['wide rivers','M1028 808l3-2 5 4 4 1 3-2 2 2-7 4-2-1-2-2-6-1zM1009 831l7-10-1-3 2-4 4 0 1-3 3 3 4 0-3 6-4-1-1-2-2 3-1 7-6 3-1 2zM385 1118l0-4 2-1 4 2-2 3 6 1 1 4-4 2zM1 1095l6-3 12-4 10-7 3-4 2-7 16-5 6 4 4 1 3-1 7 4 5 0 14 7 7-1 15-8 2-3 38-24 25-23 8-11 6-10 8-30 11-18 16-21 2 1 0 5-4 6 2 2-8 5-3 12-6 6-7 22-1 11-13 26-5 7-2 0-1-3-24 23 7 3 11-3 1 3-11 2-7-1-5-3-17 12-7 3-9 7-10 6-5 5-4 1-3 3-17-4-5-3-15-5-1 1 4 7 1 17 3 6 4 2 0 5 3 4 6 5 5 1 7-2 27-4 8-3 15 1 13-4 17-12 17-6 12-14 6-12-5-18 9-11 9-5 6 0 7 2 7 3 3 3 6 2 2-3 1-6 3-5 11-3 4-4 3 1 4-2 5 3 6 0 3 3 12 1 8 5 2 3-3 4 2 3 0 5 3 1-2 6 15 12 1 4-3 7 19-10 4 2 1 3-1 10 16 2 2 2 11-1 3 5-2 3-3 0 3 3-1 3-5-2-1-6-5-5-11 1 1 2-2 3 2 1-3 6 2 4-1 3 4 5-2 6-1 1-5-12 2-4-9-7-1-11-7-3-9 1-4-2-3-3-2-8-7-4-6 2 0 7-3 4 1 18-2 3 0 9-3 4 3 0 0 2-2 1-1-1-11 5-7 7-3 0-6-10-8-8-1-4-3-1-2-3-4-1-2-4 4-2-1-3 3-3 2 2-2 3 5-1-2-4 5-8 7 3 8-4 0-2 3-2 2 1 5-2 7 3 4-4-1-2 3-6 6-3-4-6-2-16-2-2-22-8-11 2-2-2-2 3-3 0 0 10-3 3-9 3-9 1-13-11-9 1-3 2-4 5 0 7 2 14-2 10 4 1 0 2-8 2-7 6-5 11-9 9-5 2-10 1-5 9 16 6 3-5 7-3 5 2 1 3 4 3-40 0-1-1 0 1-85 0-5-5-7 1-3-3-1 1-6-1-9-5-4 1-6-2 1-2 11-2 7 7 6-2-7-11-2-13-6-11 3-2-5 0 1 6-2 3-4 0 2 4-3 5-4 0-6 4-4 0-4 4 4 3 0 3-6-2-3-6-12 1-3-1-2 2-7-1-1-2 0-10zM232 1097l-3-4 2-2 6-1-1-2 2-1 4 1-1 3 3 1 3 1 1-3 2 1 0 3-1 1 2 3-2 2-7-2-4 3zM221 901l8 4 2 8 0 11-3 4-2-1 1-7-1-8-7-10zM210 878l-6-4 1-2 3 1 3 3 1-3 2 0 1 4-2 5-2 0zM177 1056l-2-2 3-7 1-11 2-1 1 2 0 11-3 7zM168 812l4-1 1 3 5 4 1 5-2 0-5-7-4-2z']],
  rivers:[
   ['Sacramento River','M253 217l5-2 4 0 17 7 7 10 4 13-2 9-8 19-4 24-24 25-2 9 4 13 20 19 14 21 7 2 10-8 7 3 4 7 4 35 10 15 6 1 8-7 15 0 7 4 5 13 0 5-4 10-10 13 5 11 4 16-6 9-10 5-2 3 0 2 5 7 1 3-5 3-9 0-13 5-4 8-2 10 16 26 9 3 18 0 6 2 2 3 3 20-1 14-3 4-8 3-14 1-3 4 17 33 0 19-9 10-1 3 4 11-1 8-14 15-20 6-2 2-14 18-2 15 2 7 10 16 12 14 35 33 3 5 1 6-7 9-14 1-18-4-5 3-2 4 3 12-2 30-2 5-4 4-16 8-16 23-6 4-11 1-9-3-9-8-16-1-14-5-17 26-7 29-9 16-32 31-58 38-7 1-29-6'],
@@ -353,10 +353,10 @@ function chartPicture(){
   +space.map(s=>path('space '+s.kind,s.d)).join('')+'<circle class="practice" cx="'+X(PRACTICE.x)+'" cy="'+Y(PRACTICE.y)+'" r="'+PRACTICE.r*K+'"/>'
   +land.marks.map(m=>place(m,'<g class="size">'+symbol[m.kind]+'</g>')).join('')+stations.map(rose).join('')+big
   +airports.map(a=>'<g class="field'+(a.tower?' tower':'')+'" data-field="'+a.id+'" transform="translate('+X(a.x)+' '+Y(a.y)+')"><g class="size"><circle class="hit" r="24"/><circle class="disc" r="12"/><path class="strip" d="'+runways(a.runways.map(r=>r[2]))+'"/></g></g>').join('')
-  +'<g class="names">'+LABELS.map(l=>label(l[1],l[2],l[0],l[3])).join('')
+  +'<g id="xcLive"></g><g class="names">'+LABELS.map(l=>label(l[1],l[2],l[0],l[3])).join('')
   +airports.map(a=>{const [x,cls]=a.x<5?[.4,' start ']:a.x>48?[W-.4,' end ']:[a.x,' '],c=cls+(a.tower?'blue':'pink');return label(x,a.y,'<tspan class="name">'+a.name+'</tspan> <tspan class="code">'+a.code+'</tspan>','up'+c)+label(x,a.y,ft(a.elev)+' ft · '+ft(a.len)+' ft','down small data'+c)}).join('')+'</g>'
   +'<g id="xcScale"></g>'
-  +'<g id="xcLive"></g></svg>'
+  +'<g id="xcTop"></g></svg>'
 }
 // Show only a part of the chart. points: what has to be in it, margin in NM. Without points: the whole chart.
 function frame(points,margin){
@@ -374,6 +374,8 @@ function frame(points,margin){
  units()
 }
 const units=()=>{const px=$('xcMap').getBoundingClientRect(),b=now.box;if(px.width)$('xcMap').style.setProperty('--u',Math.max(b.w*K/px.width,b.h*K/px.height).toFixed(3))}
+// Lines lie below the words on the chart, the aircraft and the own mark lie above them.
+const lift=()=>$('xcTop').replaceChildren(...$('xcLive').querySelectorAll('.plane,.guess,.wind'))
 // A ring that keeps its size on the screen.
 const ring=(p,cls,r)=>'<circle class="ring '+cls+'" cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="'+(r*now.box.w/W).toFixed(1)+'"/>'
 // Straight wings and a T-tail, seen from above.
@@ -473,6 +475,7 @@ function planPage(){
   const s=sums(leg.a,leg.b,leg.wind)
   $('xcLive').innerHTML=ruler(leg.a,leg.b,'ruler halo')+ruler(leg.a,leg.b)+ticks(leg.a,leg.b)+['a','b'].map(k=>'<g class="grip" data-grip="'+k+'" transform="translate('+X(leg[k].x)+' '+Y(leg[k].y)+')"><g class="size"><circle class="hit" r="26"/><circle class="ring" r="10"/></g></g>').join('')
    +windArrow(leg.wind)
+  lift()
   sync()
   const short=s.d<1
   if(short){$('xcLog').innerHTML='<p class="hint">Pull the two ends apart.</p>';return}
@@ -510,7 +513,7 @@ function planPage(){
 const windArrow=w=>{
  if(!w.kt)return ''
  const b=now.box,z=b.w/W
- return '<g class="wind" transform="translate('+(X(b.x+b.w)-58*z)+' '+(Y(b.y)-62*z)+')"><g transform="scale('+z.toFixed(3)+')"><circle r="42"/><g transform="rotate('+(w.from+180)+')"><path d="M0 26V-26M0 -26L-9 -12M0 -26L9 -12"/></g></g><text y="'+(58*z).toFixed(1)+'" class="small">'+deg(w.from)+' '+w.kt+' kt</text></g>'
+ return '<g class="wind" transform="translate('+(X(b.x+b.w)-58*z)+' '+(Y(b.y)-62*z)+')"><g transform="scale('+z.toFixed(3)+')"><circle r="42"/><g transform="rotate('+(w.from+180)+')"><path d="M0 26V-26M0 -26L-9 -12M0 -26L9 -12"/></g></g><text x="'+(42*z).toFixed(1)+'" y="'+(58*z).toFixed(1)+'" class="small end">'+deg(w.from)+' '+w.kt+' kt</text></g>'
 }
 
 // ------------------------------------------------------------------ fly: landmarks and time
@@ -518,10 +521,10 @@ let flight=null
 // The checkpoint counts while the aircraft is beside it. After LATE miles it is missed.
 const BESIDE=1.6,LATE=2,BOARD=.2
 function newLegFlight(way=flight?.way??routes[0]){
- const route=way.points,end=route.at(-1),forecast={from:300,kt:15},plan=sums(route[0],end,forecast)
+ const route=way.points,end=route.at(-1),forecast={from:300,kt:15},plan=sums(route[0],end,forecast),high=highest(route[0],end)
  let t=0
  const eta=route.map((c,i)=>i?t+=dist(route[i-1],c)/plan.gs*60:0)
- flight={way,route,end,plan,forecast,wind:pick([{from:340,kt:26},{from:270,kt:26},{from:20,kt:22},{from:310,kt:30},{from:250,kt:22}]),t:0,p:{x:route[0].x,y:route[0].y},heading:Math.round(plan.mh),next:1,log:[],eta:[...eta],first:[...eta],last:{t:0,p:{x:route[0].x,y:route[0].y}},worst:0,track:[{x:route[0].x,y:route[0].y}],playing:false,show:false,over:false}
+ flight={way,route,end,plan,high,alt:levels(plan.mc,high.top)[0],forecast,wind:pick([{from:340,kt:26},{from:270,kt:26},{from:20,kt:22},{from:310,kt:30},{from:250,kt:22}]),t:0,p:{x:route[0].x,y:route[0].y},heading:Math.round(plan.mh),next:1,log:[],eta:[...eta],first:[...eta],last:{t:0,p:{x:route[0].x,y:route[0].y}},worst:0,track:[{x:route[0].x,y:route[0].y}],playing:false,show:false,over:false}
 }
 const offLine=p=>{const [s,e]=[flight.route[0],flight.end],d=bearing(s,e),v=dist(s,p),a=(bearing(s,p)-d)*rad;return {right:v*Math.sin(a),along:v*Math.cos(a)}}
 function flyPage(){
@@ -540,7 +543,7 @@ function flyPage(){
  $('xcMark').onclick=mark
  $('xcAgain').onclick=()=>{playFlight(false);newLegFlight();flyPage();$('xcPlay').focus({preventScroll:true})}
  for(const b of $('xcPanel').querySelectorAll('[data-turn]'))b.onclick=()=>{flight.heading=norm(flight.heading+ +b.dataset.turn);paintFlight()}
- if(!f.log.length&&!f.t)say('You are over '+f.route[0].name+' at 10:00, on the heading from your log: '+deg(f.heading)+'. The forecast wind was '+deg(f.forecast.from)+' at '+f.forecast.kt+' knots, but the real wind is different. Fly, look outside, and compare with the chart. First checkpoint: '+c.name+'. '+c.look)
+ if(!f.log.length&&!f.t)say('You are over '+f.route[0].name+' at 10:00, on the heading from your log: '+deg(f.heading)+', at '+ft(f.alt)+' feet. The highest point near the line is '+(f.high.what==='the ground'?'ground of ':f.high.what+', ')+ft(f.high.top)+' feet. The forecast wind was '+deg(f.forecast.from)+' at '+f.forecast.kt+' knots, but the real wind is different. Fly, look outside, and compare with the chart. First checkpoint: '+c.name+'. '+c.look)
  else if(f.over)finish()
  else say('Next checkpoint: '+c.name+'. '+c.look)
  paintFlight()
@@ -584,8 +587,8 @@ function mark(){
  paintFlight()
 }
 function finish(before=''){
- const f=flight,all=f.route.length-1,hits=f.log.filter(l=>!l.missed),near=f.worst<=3,time=hits.length===all&&hits.every(l=>Math.abs(l.off)<=5)
- say(before+'<strong>'+(near&&time?'Within the limits.':'Not yet within the limits.')+'</strong> Farthest from the line: '+f.worst.toFixed(1)+' NM, the limit is 3. Checkpoints noted: '+hits.length+' of '+all+', '+(hits.length?'largest error '+Math.round(Math.max(...hits.map(l=>Math.abs(l.off))))+' minutes, the limit is 5. ':'')+'The real wind was '+deg(f.wind.from)+' at '+f.wind.kt+' knots.')
+ const f=flight,all=f.route.length-1,hits=f.log.filter(l=>!l.missed),near=f.worst<=3,time=hits.length===all&&hits.every(l=>Math.abs(l.off)<=5),most=Math.round(Math.max(0,...hits.map(l=>Math.abs(l.off))))
+ say(before+'<strong>'+(near&&time?'Within the limits.':'Not yet within the limits.')+'</strong> Farthest from the line: '+f.worst.toFixed(1)+' NM, the limit is 3. Checkpoints noted: '+hits.length+' of '+all+', '+(hits.length?'largest error '+most+(most===1?' minute':' minutes')+', the limit is 5. ':'')+'The real wind was '+deg(f.wind.from)+' at '+f.wind.kt+' knots.')
  paintFlight()
 }
 function playFlight(on){
@@ -610,8 +613,9 @@ function paintFlight(){
  const {right}=offLine(f.p)
  $('xcLive').innerHTML=strip(r[0],f.end)+ruler(r[0],f.end,'ruler halo')+ruler(r[0],f.end)+ticks(r[0],f.end)+r.map((c,i)=>i&&i<r.length-1?ring(c,i===f.next?'next':'',17):'').join('')
   +(f.show||f.over?'<path class="track" d="M'+[...f.track,f.p].map(p=>at([p.x,p.y])).join('L')+'"/>'+plane(f.p,f.heading+VAR):'')
+ lift()
  look(f.p,f.heading+VAR)
- $('xcNow').innerHTML=row('Time',clock(f.t))+row('Heading',deg(f.heading))+row('Airspeed',TAS+' kt')+row('Next',f.over?'–':r[f.next].short+' '+clock(f.eta[f.next]))+(f.show?row('Groundspeed',Math.round(dist({x:0,y:0},drift({x:0,y:0},f.heading+VAR,TAS,f.wind,60)))+' kt')+row('Off the line',Math.abs(right).toFixed(1)+' NM '+(right>0?'right':'left')):'')
+ $('xcNow').innerHTML=row('Time',clock(f.t))+row('Heading',deg(f.heading))+row('Altitude',ft(f.alt)+' ft')+row('Airspeed',TAS+' kt')+row('Next',f.over?'–':r[f.next].short+' '+clock(f.eta[f.next]))+(f.show?row('Groundspeed',Math.round(dist({x:0,y:0},drift({x:0,y:0},f.heading+VAR,TAS,f.wind,60)))+' kt')+row('Off the line',Math.abs(right).toFixed(1)+' NM '+(right>0?'right':'left')):'')
  $('xcTable').innerHTML='<table><thead><tr><th>Checkpoint</th><th>Plan</th><th>Actual</th><th>Error</th></tr></thead><tbody>'+r.slice(1).map((c,i)=>{const l=f.log[i];return '<tr'+(i+1===f.next&&!f.over?' class="now"':'')+'><td>'+c.short+'</td><td>'+clock(f.first[i+1])+(Math.round(f.eta[i+1])!==Math.round(f.first[i+1])?' → '+clock(f.eta[i+1]):'')+'</td><td>'+(l?l.missed?'missed':clock(l.time):'')+'</td><td>'+(l&&!l.missed?(Math.round(l.off)>0?'+':Math.round(l.off)<0?'−':'')+Math.abs(Math.round(l.off))+' min':'')+'</td></tr>'}).join('')+'</tbody></table>'
  playButton()
 }
@@ -688,6 +692,7 @@ function paintLost(){
   +stations.filter(s=>l.aids.includes(s.id)).map(s=>ruler(s,go(s,bearing(s,l.p),80),'aid blue')).join('')
   +(l.over?ruler(l.guess,l.p,'aid')+plane(l.p,l.heading+VAR):'')
   +(l.guess?'<g class="guess" transform="translate('+X(l.guess.x)+' '+Y(l.guess.y)+')"><g class="size"><path d="M-15 0H-5M5 0H15M0 -15V-5M0 5V15"/><circle r="8"/></g></g>':'')
+ lift()
  look(l.p,l.heading+VAR+l.spin,l.did.includes(1)?FAR:R)
  for(const b of $('xcPanel').querySelectorAll('[data-five]'))b.setAttribute('aria-pressed',String(l.did.includes(+b.dataset.five)))
  for(const b of $('xcPanel').querySelectorAll('[data-aid]'))b.setAttribute('aria-pressed',String(l.aids.includes(b.dataset.aid)))
@@ -775,7 +780,7 @@ function divertPage(){
     const rule='Magnetic course '+deg(s.mc)+': '+(s.mc<180?'odd':'even')+' thousands + 500 when you are more than 3,000 feet above the ground.'
     const good=heights.filter(h=>h>=need&&(h-low<=3000||fit(h)))
     d.alt=good.includes(v)?v:good.find(fit)??good[0]
-    const peak=high.what==='the ground'?'the ground within 1 NM of the line reaches '+ft(top)+' feet.':high.what+' near the line reach '+ft(top)+' feet.'
+    const peak=high.what==='the ground'?'the ground within 1 NM of the line reaches '+ft(top)+' feet.':high.what+' reach '+ft(top)+' feet, close to the line.'
     if(v<need)return [false,'Too low: '+peak+' '+ft(d.alt)+' works.']
     if(!(v>=need))return [false,'Note that '+peak+' '+ft(d.alt)+' works.']
     if(v-low<=3000)return [true,'Less than 3,000 feet above the ground, so the rule for cruising altitudes does not apply yet. Check clouds and airspace.']
@@ -805,11 +810,11 @@ function divertPage(){
  }
  if(d.stage===4){
   // The runway with the best headwind, if it is long enough.
-  const low=d.low,end=a.runways.filter(r=>r[3]>=3000).flatMap(([p,q,t,,turns])=>[{no:p,t,turns:turns[0]},{no:q,t:norm(t+180),turns:turns[1]}]).map(e=>({...e,head:Math.cos((e.t-low.from)*rad)})).sort((p,q)=>q.head-p.head)[0],left=end.turns==='L',t=end.t
+  const low=d.low,ends=a.runways.flatMap(([p,q,t,len,turns])=>[{no:p,t,len,turns:turns[0]},{no:q,t:norm(t+180),len,turns:turns[1]}]).map(e=>({...e,head:Math.cos((e.t-low.from)*rad)})).sort((p,q)=>q.head-p.head),end=ends.find(e=>e.len>=3000),left=end.turns==='L',t=end.t
   const comes=bearing(a,d.p),angle=turnOf(t,comes),same=left?angle<0:angle>0,along=Math.abs(Math.sin(angle*rad))<.3
   d.now=go(a,comes,Math.min(8,dist(a,d.p)*.6));if(!d.done)paintDivert()
   part.innerHTML='<p><strong>4 A:</strong> weather, altimeters, avionics, approach briefing. <strong>F S L C:</strong> fuel selector to the fuller tank, safety harnesses, landing light, checklist.</p>'
-   +rows([['Weather',a.weather||'no report on the radio: look at the windsock'],[a.tower?'Tower':'Common frequency',a.radio],['Wind at '+a.name,deg(low.from-VAR)+' at '+low.kt+' kt'],['Runway in use',end.no+', '+(left?'left':'right')+' traffic'],['You come from the',toward(comes)]])
+   +rows([['Weather',a.weather||'no report on the radio: look at the windsock'],[a.tower?'Tower':'Common frequency',a.radio],['Wind at '+a.name,deg(low.from-VAR)+' at '+low.kt+' kt'],['Runway in use',end.no+', '+(left?'left':'right')+' traffic'+(ends[0]===end||ends[0].head-end.head<.15?'':'<br><small>'+ends[0].no+' faces the wind better, but it has only '+ft(ends[0].len)+' feet</small>')],['You come from the',toward(comes)]])
    +(a.tower?'<p>'+a.name+' has a tower. When do you call?</p>':'<p>No tower. You have the airport in sight and have called on its frequency about 10 miles out. How do you enter the pattern?</p>')+'<p class="xcAids stack">'
    +(a.tower?['Before the Class D airspace, about 10 miles out','On downwind, when I see the runway']:['45° to the downwind at midfield','Cross over the field 1,000 ft above the pattern, then 45°','Straight in, because it is shorter']).map((x,i)=>'<button data-entry="'+i+'">'+x+'</button>').join('')+'</p>'
   const end2=i=>{
@@ -830,6 +835,7 @@ function divertPage(){
 function paintDivert(){
  const d=divert,a=d.field,way=routes[0].points
  $('xcLive').innerHTML=(d.stage<2&&d.north?ruler(way[0],way.at(-1),'ruler faint'):'')+(a?(d.plotter||d.stage>1?ruler(d.p,a,'ruler halo')+ruler(d.p,a)+ticks(d.p,a):'')+ring(a,'next',26):'')+(d.stage?windArrow(d.wind):'')+plane(d.stage===4?d.now:d.p,d.stage===4?bearing(d.now,a):d.heading)
+ lift()
 }
 // The pattern from above: true north is up. t: landing direction, comes: where the aircraft comes from.
 function entryPicture(t,left,comes,direct){

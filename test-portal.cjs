@@ -529,6 +529,7 @@ const parts={
    if(c.through(field('mhr'),field('mcc')).map(s=>s.id+s.kind).sort().join()!=='mhrD,smfC')out.push('airspace to McClellan')
    // A bearing counts from the station's own north, 17 degrees. Linden to the towers: about radial 324, 17 NM.
    const lin=c.stations.find(s=>s.id==='LIN');near(c.norm(c.bearing(lin,towers)-lin.var),324,2,'radial of Linden');near(c.dist(lin,towers),17,.5,'distance to Linden')
+   if(!c.land.lakes.some(l=>c.trace(l[1]).some(q=>q.some(p=>c.dist(p,towers)<1.8))))out.push('no lake at the cooling towers')
    if(c.land.ground.length!==56||c.land.ground.some(r=>r.length!==57))out.push('ground')
    for(const [id,k] of Object.entries(crossCountry.check))if(!/^p\.\d+( to \d+)?$/.test(k.page)||k.looks.length<3||!k.limits.length||!/^VI\.[ACD]$/.test(k.tasks[0][0]))out.push('check '+id)
    for(const [id,l] of Object.entries(crossCountry.facts))if(!l.length||l.some(f=>f.length<3))out.push('facts '+id)
@@ -552,7 +553,8 @@ const parts={
   await p.click('#xcMark');assert.match(await text('#xcSay'),/This is not/)
   for(const [id,n] of [['lhm',4],['o88',4],['f72',4],['jaq',2]]){
    await p.selectOption('#xcWay',id)
-   assert.match(await text('#xcSay'),/10:00.*First checkpoint/)
+   assert.match(await text('#xcSay'),id==='o88'?/10:00.*at 4,500 feet.*TV masts.*2,050 feet.*First checkpoint/:/10:00.*First checkpoint/)
+   assert(await value(()=>{const f=crossCountry.tools.flight;return f.alt>=f.high.top+1000}),id)
    await value(()=>{
     const c=crossCountry.tools,f=c.flight,box=document.getElementById('xcSay')
     while(!f.over){
