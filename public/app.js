@@ -404,8 +404,10 @@ function library(){
  $('hero').hidden=page!=='hangar'||!!term
  $('filters').innerHTML=categories.map((name,i)=>'<button data-filter="'+i+'" aria-pressed="'+(category===i)+'">'+name+'</button>').join('')
  const matches=entries.filter(s=>(page!=='saved'||saved.has(s.id))&&(!category||s.category===categories[category])&&hasAll(textOf(s),list))
- $('count').textContent=matches.length
- const told=matches.length+(matches.length===1?' system':' systems')
+ // The search finds maneuvers as well.
+ const flights=page==='hangar'&&term&&!category?maneuvers.filter(m=>hasAll((m.name+' '+m.group+' '+m.lead).toLowerCase(),list)):[]
+ $('count').textContent=matches.length+flights.length
+ const told=matches.length+(matches.length===1?' system':' systems')+(flights.length?', '+flights.length+(flights.length===1?' maneuver':' maneuvers'):'')
  if($('told').textContent!==told)$('told').textContent=told
  $('cards').innerHTML=''
  const grouped=page==='hangar'&&!term&&!category
@@ -413,7 +415,8 @@ function library(){
   if(name)$('cards').insertAdjacentHTML('beforeend','<h3 class="group">'+name+'<span>'+note+'</span></h3>')
   for(const id of ids)$('cards').append(card(byId(id),list))
  }
- if(!matches.length){
+ if(flights.length)$('cards').insertAdjacentHTML('beforeend','<h3 class="group">Maneuvers<span>Steps, numbers and the path in the air</span></h3>'+paths(flights))
+ if(!matches.length&&!flights.length){
   const empty=page==='saved'&&saved.size===0
   $('cards').innerHTML='<div class="empty"><h3>'+(empty?'No saved systems yet':'No matching systems')+'</h3>'+(empty?'Use the bookmark on any system to keep it here.<a class="btn" href="#hangar">Browse systems</a>':'Try a different search or category.<button class="btn" id="clear">Clear filters</button>')+'</div>'
   if($('clear'))$('clear').onclick=()=>{category=0;$('search').value='';library()}
@@ -428,19 +431,19 @@ $('filters').onclick=e=>{
 $('grid').onclick=()=>layout('grid')
 $('list').onclick=()=>layout('list')
 // Shows the open page again, for example after a change of the search field.
-const refresh=()=>page==='numbers'?allNumbers():page==='oral'?oralPage():library()
+const refresh=()=>page==='numbers'?allNumbers():page==='references'?referencePage():page==='oral'?oralPage():library()
 $('search').oninput=()=>{
- if(['flight','resources','app'].includes(page)){category=0;location.hash='hangar'}
+ if(['flight','maneuvers','resources','app'].includes(page)){category=0;location.hash='hangar'}
  else if(page==='oral'&&$('oralHome').hidden)location.hash='oral'
  else {refresh();window.scrollTo(0,0)}
 }
 // The field gets narrow on small screens.
-const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':'Search '+({numbers:'numbers',oral:'questions'}[page]??'systems')}
+const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':'Search '+({numbers:'numbers',oral:'questions',references:'references'}[page]??'systems')}
 small.onchange=hint
 hint()
 $('search').onkeydown=e=>{
- if(e.key!=='Enter'||page==='numbers')return
- if(page!=='oral')$('cards').querySelector('.main')?.click()
+ if(e.key!=='Enter'||['numbers','references'].includes(page))return
+ if(page!=='oral')$('cards').querySelector('.main,.paths a')?.click()
  else if(!$('oralHome').hidden)$('oralAll').querySelector('a')?.click()
 }
 $('help').onclick=()=>$('guide').showModal()
@@ -488,19 +491,26 @@ function scale(s){
  }
  return '<div class="scale" role="img" aria-label="'+said.join(', ')+'"><p>'+cells+'</p>'+marks+'</div>'
 }
+// Every source on screen: the document and the page, with the tag that nobody has compared it with the book yet.
+// The tag goes when a person has done so on the page #references. A plain text, for a calculated value, needs none.
+const cite=(from,title,text)=>{
+ if(typeof from==='string')return from
+ const id=title&&refId(...from,title,text),own=id&&compared[id]?.[0]
+ return from[0]+(own==='ok'?', '+from[1]+' <span class="sure">'+icon('check')+'compared by you</span>':own==='no'?', '+from[1]+' <span class="unsure">differs from your book</span>':id&&bookSure.has(id)?', '+from[1]:' [UNVERIFIED — check '+from[1]+']')
+}
 // While a student tests themselves, the text keeps its place under a cover.
 const cover=(text,what)=>covered?'<button class="cover" aria-label="Show '+what+'"><span>'+text+'</span></button>':text
 const list=(steps,from=0)=>'<ol style="--from:'+from+'">'+steps.map((step,i)=>'<li>'+cover(step,'step '+(from+i+1))+'</li>').join('')+'</ol>'
 const table=({head:[corner,...columns],rows})=>'<table><thead><tr><td>'+corner+'</td>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'
  +rows.map(([name,...values])=>'<tr><th scope="row">'+name+'</th>'+values.map((v,i)=>'<td>'+cover(v,name+', '+columns[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 // As in the school's procedures, a dashed line ends the memory items. The other steps are read from the checklist.
-const block=(kind,[title,[doc,where],items,memory])=>'<section class="facts '+kind+'"><h4>'+title+(memory?' <small>Memory items</small>':'')+'</h4>'+(items.rows
+const block=(kind,[title,from,items,memory],raw=[title,from,items])=>'<section class="facts '+kind+'"><h4>'+title+(memory?' <small>Memory items</small>':'')+'</h4>'+(items.rows
  ?table(items)
  :Array.isArray(items[0])
  ?'<dl>'+items.map(([name,value,s])=>'<div><dt>'+name+'</dt><dd>'+cover(value,name)+'</dd>'+(s?scale(s):'')+'</div>').join('')+'</dl>'
  :memory?list(items.slice(0,memory))+'<hr>'+(items.length>memory?list(items.slice(memory),memory):'')
  :list(items))
- +'<p class="source">'+doc+' [UNVERIFIED — check '+where+']</p></section>'
+ +'<p class="source">'+cite(from,raw[0],factText(raw[2]))+'</p></section>'
 function sheet(open){
  const f=current&&facts[current.id]
  open=!!(open&&f)
@@ -542,6 +552,7 @@ function test(on){
  for(const b of document.querySelectorAll('.quiz'))b.setAttribute('aria-pressed',String(on))
  if(current)sheet(!$('sheet').hidden)
  else if(page==='numbers')allNumbers()
+ else if(mv&&page==='maneuvers'){mvText();mvDraw()}
 }
 document.querySelectorAll('.quiz').forEach(b=>b.onclick=()=>test(!covered))
 $('parts').onclick=e=>{
@@ -571,7 +582,7 @@ const legs=trip.flatMap(p=>p.steps.map(([title,why,at,task,where],i)=>{
  return {p,n:i+1,key:p.id+'/'+(i+1),title,why,s:byId(id),view,task,where}
 })).filter(l=>l.s&&validTopic(l.s,l.view))
 const legHash=l=>'flight/'+l.key
-const legSource=where=>'<p class="source">'+window.trip.doc+' [UNVERIFIED — check '+where+']</p>'
+const legFrom=where=>Array.isArray(where)?where:[window.trip.doc,where],legSource=(where,l)=>'<p class="source">'+cite(legFrom(where),l?.title,l?.why)+'</p>'
 const flightLog=read('flight',{})
 // leg: the open step. held: the view in which the tour of the lab stops. shown: the view that the lab reported last.
 let leg=null,held='',shown='',brief=read('brief',innerHeight<740)
@@ -593,7 +604,7 @@ function flightPage(){
   }).join('')
  $('phases').innerHTML=trip.map((p,i)=>{
   const own=legs.filter(l=>l.p===p),n=own.filter(l=>flown.has(l.key)).length
-  return '<article id="phase-'+p.id+'"><div class="phase"><h3 tabindex="-1"><small>'+(i+1)+'</small>'+p.name+'</h3><p>'+(n?n+' of ':'')+own.length+' steps'+(n?' seen':'')+'</p>'+legSource(p.pages)+'</div><ol>'
+  return '<article id="phase-'+p.id+'"><div class="phase"><h3 tabindex="-1"><small>'+(i+1)+'</small>'+p.name+'</h3><p>'+(n?n+' of ':'')+own.length+' steps'+(n?' seen':'')+'</p>'+legSource(p.pages)+(maneuvers.some(m=>m.id===p.path)?'<a class="link" href="#maneuvers/'+p.path+'">Fly it: '+maneuvers.find(m=>m.id===p.path).name+icon('arrow')+'</a>':'')+'</div><ol>'
    +own.map(l=>'<li><a href="#'+legHash(l)+'"'+(flown.has(l.key)?' class="done"':'')+'>'+badge(l)+'<strong>'+l.title+'</strong><span>'+l.why+'</span><small>'+l.s.name+' · '+viewName(l.s,l.view)+icon('arrow')+'</small></a></li>').join('')+'</ol></article>'
  }).join('')
 }
@@ -613,7 +624,7 @@ function legPanel(){
  signs()
  box.setAttribute('aria-label',leg?.q?'Oral question':'Step of the flight')
  const to=leg?.q?'oral':leg?'flight':returnPage
- $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',oral:'oral',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
+ $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',maneuvers:'flight',references:'clip',oral:'oral',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
  $('return').title=leg?.q?'Back to the question':leg?'Back to all steps':to==='hangar'?'Back to the library':'Back to the page '+to[0].toUpperCase()+to.slice(1)
  $('return').setAttribute('aria-label',$('return').title)
  document.title=(leg?.q?leg.q.title+' · ':leg?leg.p.name+' '+leg.n+' · ':'')+current.name+' · DA40 Systems Lab'
@@ -623,7 +634,7 @@ function legPanel(){
  const i=legs.indexOf(leg),own=legs.filter(l=>l.p===leg.p),back=legs[i-1],on=legs[i+1],next=!on?'Finish':on.p===leg.p?'Next step':'Next: '+on.p.name
  box.innerHTML='<div class="where"><strong>'+leg.p.name+'</strong><span>'+leg.n+' of '+own.length+'</span><button id="legMore">Why?'+icon('chevron')+'</button></div><ol>'
   +own.map(l=>'<li'+(l===leg?' class="now"':flown.has(l.key)?' class="done"':'')+'><a href="#'+legHash(l)+'"'+(l===leg?' aria-current="step"':'')+'>'+badge(l)+'<span>'+l.title+'</span></a>'
-   +(l===leg?'<div class="text"><p class="why">'+l.why+'</p><p class="task"><b>Try it</b>'+l.task+'</p>'+legSource(l.where)+'</div>':'')+'</li>').join('')+'</ol><div class="go">'
+   +(l===leg?'<div class="text"><p class="why">'+l.why+'</p><p class="task"><b>Try it</b>'+l.task+'</p>'+legSource(l.where,l)+'</div>':'')+'</li>').join('')+'</ol><div class="go">'
   +(back?'<a class="btn" id="legBack" href="#'+legHash(back)+'" title="Previous step ( [ )" aria-label="Previous step">'+icon('prev')+'<span>Back</span></a>':'')
   +'<a class="btn primary" id="legNext" href="#'+(on?legHash(on):'flight')+'" title="'+next+' ( ] )" aria-label="'+next+'"><span>'+next+'</span><span class="short">'+(on?'Next':next)+'</span>'+icon('next')+'</a></div>'
  $('legSaid').textContent=leg.p.name+', step '+leg.n+' of '+own.length+': '+leg.title
@@ -679,7 +690,7 @@ const inMock=q=>!!mock&&mock.list[mock.i]===q.id
 // Fewer than three quarters of the points: worth another try.
 const weak=m=>m[0]<m[1]*.75
 const markOf=m=>!m?'':'<em'+(weak(m)?'':' class="good"')+' title="You said '+m[0]+' of '+m[1]+' points">'+(weak(m)?'':icon('check'))+m[0]+'/'+m[1]+'</em>'
-const oralSource=([doc,where])=>'<p class="source">'+doc+' [UNVERIFIED — check '+where+']</p>'
+const oralSource=p=>'<p class="source">'+cite(p.from,p.ask,stepsText(p.points))+'</p>'
 // The examiner speaks. Without a voice in the browser there is no button.
 const voice=window.SpeechSynthesisUtterance?window.speechSynthesis:null
 function speak(text){
@@ -766,7 +777,7 @@ function askPart(q,i,said){
   +(said?'<fieldset><legend>Which of these did you say?</legend>'+p.points.map((text,n)=>'<label><input type="checkbox" data-n="'+n+'"'+(said.includes(n)?' checked':'')+'><span>'+text+'</span></label>').join('')+'<button class="link" data-act="all">I said all of it</button></fieldset>'
    +(p.why?'<p class="why"><b>Why</b>'+p.why+'</p>':'')+(p.care?'<p class="care"><b>Careful</b>'+p.care+'</p>':'')
    +(at?'<a class="see" href="#oral/'+q.id+'/'+(i+1)+'">'+art(p.s)+'<span><b>See it in the lab</b><strong>'+p.s.name+' · '+viewName(p.s,p.view)+'</strong><small>'+p.task+'</small></span>'+icon('arrow')+'</a>':'')
-   +oralSource(p.from)
+   +oralSource(p)
   :'<div class="tasks"><button class="btn primary" data-act="show">Show the points</button>'+(voice?'<button class="btn" data-act="speak">'+icon('speak')+'Read aloud</button>':'')+'<span>Say your answer aloud first.</span></div>')+'</article>'
 }
 function questionPage(){
@@ -865,13 +876,580 @@ function askPanel({q,i}){
  const p=q.parts[i],said=asked?.id===q.id&&asked.parts[i]
  $('legSaid').textContent='Oral question: '+p.ask
  return '<div class="where"><strong>'+q.title+'</strong><span>'+(q.parts.length>1?i+1+' of '+q.parts.length:'')+'</span><button id="legMore">Points'+icon('chevron')+'</button></div><ol><li class="now"><a href="#oral/'+q.id+'"><span>'+p.ask+'</span></a><div class="text">'
-  +'<p class="task"><b>Try it</b>'+p.task+'</p>'+(said?'<ul class="why">'+p.points.map((text,n)=>'<li'+(said.includes(n)?' class="said"':'')+'>'+text+'</li>').join('')+'</ul>':'')+oralSource(p.from)
+  +'<p class="task"><b>Try it</b>'+p.task+'</p>'+(said?'<ul class="why">'+p.points.map((text,n)=>'<li'+(said.includes(n)?' class="said"':'')+'>'+text+'</li>').join('')+'</ul>':'')+oralSource(p)
   +'</div></li></ol><div class="go"><a class="btn primary back" id="legNext" href="#oral/'+q.id+'" title="Back to the question ( [ )">'+icon('prev')+'<span>Back to the question</span><span class="short">Question</span></a></div>'
 }
 // Beside a lab, the panel Numbers ends with the questions about it.
 function oralLinks(s){
  const own=asks.filter(q=>q.about===s.id||q.parts.some(p=>p.s===s)).sort((a,b)=>(b.about===s.id)-(a.about===s.id)).slice(0,6)
  return own.length?'<h3>Oral questions</h3><ul class="oral">'+own.map(q=>'<li><a href="#oral/'+q.id+'"><span>'+q.title+'</span>'+markOf(marks[q.id])+icon('arrow')+'</a></li>').join('')+'</ul>':''
+}
+
+// ------------------------------------------------------------------ maneuvers
+// maneuvers.js holds the steps, the numbers and the path of each maneuver. fly() turns a path into one list of moments:
+// turn radius from bank and speed, crab angle and groundspeed from the wind, bank from how fast the heading changes.
+const maneuvers=(window.maneuvers??[]).filter(m=>m.steps?.length&&m.path?.length)
+const KNOT=1.68781,GRAVITY=32.174,RAD=Math.PI/180
+const masses=Object.values(facts).flatMap(f=>f.limits).find(b=>b[0]==='Speeds in KIAS for your mass')?.[2]
+const massRow=(name,i)=>masses?.rows.find(r=>r[0]===name)?.[i+1]
+let mass=read('mass',3)
+if(!Number.isInteger(mass)||!masses?.head[mass+1])mass=3
+const speedsFor=i=>({climb:massRow('Climb, flaps T/O',i)??67,cruise:massRow('Climb, flaps UP',i)??76,approach:massRow('Approach, flaps LDG',i)??73})
+const withSpeeds=(x,v)=>JSON.parse(JSON.stringify(x).replace(/\{(climb|cruise|approach)\}/g,(_,k)=>v[k]))
+const QUICK={pitch:3,map:2.5,rpm:3,flaps:3.5,lean:3,yaw:3,align:5}
+function fly(m,speed,kt=m.wind?.kt??0){
+ const val=(k,v)=>k==='kias'&&typeof v==='string'?speed[v]:v,all=[]
+ let now={alt:0,kias:0,map:0,rpm:0,flaps:0,pitch:0,lean:0,yaw:0,align:0,horn:0},x=m.start.x,y=m.start.y,dir=(m.start.dir??0)*RAD,t=0,hdg
+ for(const k in now)if(k in m.start)now[k]=val(k,m.start[k])
+ const wind=[-Math.sin((m.wind?.from??0)*RAD)*kt*KNOT,-Math.cos((m.wind?.from??0)*RAD)*kt*KNOT]
+ const after=(s,to)=>Object.fromEntries(Object.keys(s).map(k=>[k,k in to?val(k,to[k]):s[k]]))
+ const radius=(move,a,b)=>move.r??((a.kias+b.kias)/2*KNOT)**2/(GRAVITY*Math.tan(move.bank*RAD))
+ const moment=s=>{
+  // The track is given by the path. The wind sets how far the nose points beside it, and the speed over the ground.
+  const air=Math.max(s.kias,8)*KNOT,flying=s.alt>1,cross=flying?wind[0]*Math.cos(dir)-wind[1]*Math.sin(dir):0,along=flying?wind[0]*Math.sin(dir)+wind[1]*Math.cos(dir):0
+  const crab=Math.asin(Math.max(-.7,Math.min(.7,-cross/air)))*(1-s.align)
+  return {...s,t,x,y,track:dir,crab,hdg:dir+crab+s.yaw*RAD,gs:air*Math.cos(crab)+along}
+ }
+ m.path.forEach(([step,move,to],i)=>{
+  const end=after(now,to),begin=now,mean=(begin.kias+end.kias)/2*KNOT,next=m.path[i+1]
+  const push=(u,sec)=>{
+   const s={step}
+   for(const k in begin){
+    const quick=QUICK[k]&&!(k==='pitch'&&to.slow)?Math.min(1,sec/QUICK[k]):u
+    s[k]=k==='horn'?end.horn:k==='kias'?Math.sqrt(begin.kias**2+(end.kias**2-begin.kias**2)*u):begin[k]+(end[k]-begin[k])*(QUICK[k]?quick*quick*(3-2*quick):u)
+   }
+   all.push(moment(s))
+   return all.at(-1)
+  }
+  if(!all.length)push(0,0)
+  const t0=t
+  if(move.wait){for(let n=1;n<=move.wait*4;n++){t+=.25;push(n/move.wait/4,t-t0)}now=end;return}
+  const turn=(move.turn??0)*RAD,r=turn&&radius(move,begin,end),ahead=[Math.sin(dir),Math.cos(dir)]
+  let length=typeof move==='number'?move*mean:move.ft??Math.abs(turn)*r
+  if(move.to||move.reach){
+   const [axis,goal]=move.to??move.reach,i=axis==='x'?0:1
+   length=(goal-[x,y][i])/ahead[i]
+   if(move.reach)length-=radius(next[1],end,after(end,next[2]))*Math.abs(Math.sin(next[1].turn*RAD))
+  }
+  length=Math.max(length,1)
+  const n=Math.max(4,Math.ceil(length/45)),ds=length/n
+  for(let k=1;k<=n;k++){
+   if(turn)dir+=turn/n/2
+   x+=Math.sin(dir)*ds
+   y+=Math.cos(dir)*ds
+   if(turn)dir+=turn/n/2
+   t+=ds/Math.max(all.at(-1).gs,12)
+   push(k/n,t-t0)
+  }
+  now=end
+ })
+ // Bank from the change of heading, then everything a little smoother, as with a real aircraft.
+ const smooth=(key,span)=>{
+  const old=all.map(s=>s[key])
+  let a=0,b=0,sum=0
+  all.forEach((s,i)=>{
+   while(b<all.length&&all[b].t<=s.t+span)sum+=old[b++]
+   while(all[a].t<s.t-span)sum-=old[a++]
+   s[key]=sum/(b-a)
+  })
+ }
+ smooth('hdg',.8)
+ all.forEach((s,i)=>{
+  const a=all[Math.max(0,i-1)],b=all[Math.min(all.length-1,i+1)],rate=(b.hdg-b.yaw*RAD-a.hdg+a.yaw*RAD)/Math.max(b.t-a.t,.01)
+  s.bank=s.alt<2?0:Math.atan(Math.max(s.kias,8)*KNOT*rate/GRAVITY)/RAD
+ })
+ smooth('bank',1.7)
+ smooth('alt',1.2)
+ smooth('pitch',.6)
+ all.forEach(s=>{s.bank+=s.lean})
+ const steps=m.steps.map((_,i)=>all.find(s=>s.step===i)?.t??0)
+ return {all,steps,time:all.at(-1).t,reach:['x','y','alt'].map(k=>[Math.min(...all.map(s=>s[k])),Math.max(...all.map(s=>s[k]))])}
+}
+// The moment at the time t, between two entries of the list.
+function momentAt({all},t){
+ let a=0,b=all.length-1
+ while(b-a>1){const i=a+b>>1;if(all[i].t<=t)a=i;else b=i}
+ const p=all[a],q=all[b],u=Math.max(0,Math.min(1,(t-p.t)/Math.max(q.t-p.t,1e-6))),s={}
+ for(const k in p)s[k]=p[k]+(q[k]-p[k])*u
+ s.step=u>=1?q.step:p.step
+ s.horn=p.horn
+ return s
+}
+// The aircraft in the drawing, in metres: x to the right wing, y to the nose, z up. Faces with four or more corners.
+const plane=(()=>{
+ const points=[],faces=[],add=(list,color,part='')=>{faces.push([list.map(p=>points.push(p)-1),color,part])}
+ const ring=([y,w,top,low])=>[[0,top],[.72,.72*top+.28*low],[1,(top+low)/2],[.72,.24*top+.76*low],[0,low],[-.72,.24*top+.76*low],[-1,(top+low)/2],[-.72,.72*top+.28*low]].map(([x,z])=>[x*w,y,z])
+ const body=[[2.3,.05,.03,-.07],[2.05,.17,.15,-.18],[1.85,.43,.25,-.38],[1,.53,.4,-.52],[.45,.57,.47,-.56],[-.35,.58,1,-.58],[-1.2,.5,.93,-.52],[-2.2,.29,.52,-.27],[-3.6,.13,.31,-.02],[-5,.06,.24,.1]].map(ring)
+ body.slice(1).forEach((r,i)=>r.forEach((p,k)=>{
+  const n=(k+1)%8,upper=k===0||k===7
+  add([body[i][k],body[i][n],r[n],p],i<1?[150,163,176]:upper&&i>=4&&i<=6||(k===1||k===6)&&i===5?[38,62,84]:[236,241,246])
+ }))
+ for(const s of [1,-1]){
+  const at=(x,y,z)=>[s*x,y,z+(x-.4)*.09]
+  const lead=x=>.34-.05*x,chord=x=>1.42-.093*x
+  const strip=(a,b,part)=>{
+   const end=part?.72:1,ridge=.3,p=(x,c,z)=>at(x,lead(x)-chord(x)*c,-.42+z)
+   add([p(a,0,0),p(b,0,0),p(b,ridge,.1),p(a,ridge,.1)],[240,244,248])
+   add([p(a,ridge,.1),p(b,ridge,.1),p(b,end,part?.045:0),p(a,end,part?.045:0)],[228,234,241])
+   add([p(a,0,0),p(b,0,0),p(b,end,0),p(a,end,0)],[196,206,217])
+   if(part)add([p(a,.72,.045),p(b,.72,.045),p(b,1,0),p(a,1,0)],[203,214,226],'flap')
+  }
+  strip(.4,3.1,'flap')
+  strip(3.1,5.5)
+  add([at(5.5,.07,-.42),at(5.5,-.84,-.42),[s*5.95,-.86,.52],[s*5.9,-.5,.52]],[103,213,255])
+  add([[0,-4.72,1.36],[s*1.64,-4.86,1.36],[s*1.64,-5.42,1.36],[0,-5.56,1.36]],[233,239,245])
+  add([[s*.3,-.3,-.5],[s*.3,-.48,-.5],[s*1.45,-.45,-1.2],[s*1.45,-.33,-1.2]],[170,182,194])
+  const wheel=(x,y,z,r)=>{for(const o of [-.07,.07])add([0,1,2,3,4,5,6,7].map(i=>[x+o,y+r*Math.cos(i*Math.PI/4),z+r*Math.sin(i*Math.PI/4)]),[44,54,64])}
+  wheel(s*1.5,-.39,-1.22,.23)
+  if(s>0){add([[-.05,1.35,-.45],[.05,1.35,-.45],[.05,1.72,-1.1],[-.05,1.72,-1.1]],[170,182,194]);wheel(0,1.72,-1.24,.2)}
+ }
+ add([[0,-3.9,.27],[0,-4.72,1.36],[0,-5.56,1.36],[0,-5.05,.1]],[222,230,238])
+ add([[0,-5.05,.1],[0,-5.56,1.36],[0,-5.28,1.36],[0,-4.8,.1]],[103,213,255])
+ add([...Array(12)].map((_,i)=>[.9*Math.cos(i*Math.PI/6),2.12,.9*Math.sin(i*Math.PI/6)-.01]),[190,214,232],'disc')
+ return {points,faces}
+})()
+// Camera: turn and tilt around the middle of the path, or around the aircraft.
+const CAMERAS={path:{name:'Path',turn:-32,tilt:30},above:{name:'From above',turn:0,tilt:89},follow:{name:'Follow',turn:-38,tilt:6}}
+const cameraFor=m=>({...CAMERAS[m.view??'path'],id:m.view??'path'})
+// Heights are drawn larger when the path is flat. The note below the drawing says how much.
+const stretchOf=(m,run)=>{
+ const [[x0,x1],[y0,y1],[,z1]]=run.reach,wide=Math.hypot(x1-x0,y1-y0),high=Math.max(z1-(m.floor??0),150)
+ return Math.max(1,Math.min(6,Math.round(wide*.19/high)))
+}
+function lens(m,run,cam,w,h,s,pad=.1){
+ const floor=m.floor??0,follow=cam.id==='follow',tall=follow?1:stretchOf(m,run),turn=cam.turn*RAD+(follow?s.hdg:0),tilt=cam.tilt*RAD
+ const [cs,sn,ct,st]=[Math.cos(turn),Math.sin(turn),Math.cos(tilt),Math.sin(tilt)]
+ const c=follow?[s.x,s.y,s.alt+4]:run.reach.map(([a,b],i)=>i===2?(floor+b)/2:(a+b)/2),size=follow?50:Math.hypot(run.reach[0][1]-run.reach[0][0],run.reach[1][1]-run.reach[1][0])
+ const far=follow?160:size*2.4
+ let k=follow?Math.min(w/78,h/50):1,ox=w/2,oy=follow?h*.56:h/2
+ // e: a part of the aircraft beside its position, in feet and not stretched.
+ const at=(x,y,z,e)=>{
+  const dx=x-c[0]+(e?e[0]:0),dy=y-c[1]+(e?e[1]:0),dz=(z-c[2])*tall+(e?e[2]:0),b=dx*sn+dy*cs,depth=b*ct-dz*st,f=far/Math.max(far+depth,far*.02)
+  return [ox+(dx*cs-dy*sn)*k*f,oy-(b*st+dz*ct)*k*f,depth,depth>-far*.97]
+ }
+ if(!follow){
+  const box=[1e9,-1e9,1e9,-1e9],see=p=>{box[0]=Math.min(box[0],p[0]);box[1]=Math.max(box[1],p[0]);box[2]=Math.min(box[2],p[1]);box[3]=Math.max(box[3],p[1])}
+  ox=oy=0
+  for(let i=0;i<run.all.length;i+=3){const s=run.all[i];see(at(s.x,s.y,s.alt));see(at(s.x,s.y,floor))}
+  k=Math.min(w*(1-2*pad)/(box[1]-box[0]),h*(1-2.4*pad)/(box[3]-box[2]))
+  ox=w/2-(box[0]+box[1])/2*k
+  oy=h*.5-(box[2]+box[3])/2*k
+ }
+ return {at,k:()=>k,tall,far,horizon:oy-far*Math.tan(tilt)*k,follow,floor}
+}
+function paint(ctx,w,h,m,run,cam,s,wind){
+ const v=lens(m,run,cam,w,h,s),{at,floor}=v,path=p=>{ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))}
+ const line=(a,b,color,wide=1,dash=[])=>{
+  // A line that runs behind the camera is cut where it passes the camera.
+  let p=at(...a),q=at(...b)
+  if(!p[3]&&!q[3])return
+  if(!p[3]||!q[3]){let lo=p[3]?a:b,hi=p[3]?b:a;for(let n=0;n<14;n++){const mid=lo.map((x,i)=>(x+hi[i])/2);if(at(...mid)[3])lo=mid;else hi=mid}if(p[3])q=at(...lo);else p=at(...lo)}
+  ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=wide;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([])
+ }
+ const area=(list,color)=>{const p=list.map(q=>at(...q));if(p.some(q=>!q[3]))return;path(p);ctx.fillStyle=color;ctx.fill()}
+ const text=(words,p,color,align='center',size=12)=>{ctx.font='560 '+size+'px Inter,Arial,sans-serif';ctx.textAlign=align;ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.strokeStyle='#0a1420d0';ctx.strokeText(words,p[0],p[1]);ctx.fillStyle=color;ctx.fillText(words,p[0],p[1])}
+ ctx.clearRect(0,0,w,h)
+ if(v.follow){
+  const sky=ctx.createLinearGradient(0,0,0,Math.max(v.horizon,1))
+  sky.addColorStop(0,'#12324f');sky.addColorStop(1,'#3f7ca3')
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
+  const soil=ctx.createLinearGradient(0,v.horizon,0,h)
+  soil.addColorStop(0,'#3c5a5c');soil.addColorStop(.25,'#25403f');soil.addColorStop(1,'#172b2c')
+  ctx.fillStyle=soil;ctx.fillRect(0,v.horizon,w,Math.max(h,h-v.horizon))
+ }
+ // The plane below the path: the ground, or the lowest height of the school.
+ const [[x0,x1],[y0,y1]]=run.reach,size=Math.max(x1-x0,y1-y0),near=v.follow&&!m.floor&&s.alt<1200,gap=v.follow?(near?400:3000):[500,1000,2000,3038,6076].find(g=>size/g<9)??6076
+ const edge=v.follow?gap*7:gap*.9,cx=v.follow?s.x:0,cy=v.follow?s.y:0,lo=(a,c)=>Math.floor(((v.follow?c:a)-edge)/gap)*gap,hi=(a,c)=>Math.ceil(((v.follow?c:a)+edge)/gap)*gap
+ const X=[lo(x0,cx),hi(x1,cx)],Y=[lo(y0,cy),hi(y1,cy)],base=v.follow?0:floor
+ if(!v.follow)area([[X[0],Y[0],base],[X[1],Y[0],base],[X[1],Y[1],base],[X[0],Y[1],base]],m.floor?'#1b2f4466':'#14302d99')
+ const grid=v.follow?'#a7d3c81c':m.floor?'#6d9fc62e':'#7fc4ac26'
+ for(let x=X[0];x<=X[1];x+=gap)line([x,Y[0],base],[x,Y[1],base],grid)
+ for(let y=Y[0];y<=Y[1];y+=gap)line([X[0],y,base],[X[1],y,base],grid)
+ const g=m.ground??{}
+ if(g.runway){
+  const half=v.follow?37:Math.max(37,3.4/v.k()),green=g.grass
+  for(let a=0;a<g.runway;a+=g.runway/12)area([[-half,a,0],[half,a,0],[half,a+g.runway/12,0],[-half,a+g.runway/12,0]],green?'#3f6b45':'#46535f')
+  for(const x of [-half,half])line([x,0,0],[x,g.runway,0],green?'#9fc79b':'#c9d6e2',v.follow?1.6:1)
+  if(!green)for(let a=200;a<g.runway-150;a+=v.follow?200:g.runway/12)line([0,a,0],[0,a+(v.follow?120:g.runway/24),0],'#e9f1f8',v.follow?2:1)
+  line([-half,0,0],[half,0,0],'#e9f1f8',2.5)
+ }
+ if(g.field){const [fw,fh]=g.field.map(n=>n/2),q=[[-fw,-fh,0],[fw,-fh,0],[fw,fh,0],[-fw,fh,0]];area(q,'#4a7a3d66');q.forEach((p,i)=>line(p,q[(i+1)%4],'#a7d08a',1.4))}
+ if(g.road)for(const o of v.follow?[-25,25]:[0])line([X[0],o,0],[X[1],o,0],'#d9c9a0',v.follow?2:3.5)
+ if(g.mark){const p=at(g.mark[0],g.mark[1],0);if(p[3]){ctx.strokeStyle='#ffc257';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p[0],p[1],9,9*Math.max(.25,Math.sin(cam.tilt*RAD)),0,0,7);ctx.stroke()}}
+ if(g.trees)for(const x of [-210,-130,-50,50,130,210]){const wide=v.follow?30:Math.max(30,4/v.k());area([[x-wide,g.trees,0],[x+wide,g.trees,0],[x,g.trees,60]],'#57a06b')}
+ if(g.point){const p=at(...g.point,0);line([...g.point,0],[...g.point,90],'#ffc257',3);if(!v.follow)line([...g.point,0],[s.x,s.y,0],'#ffc25766',1.2,[4,5]);if(p[3]){ctx.fillStyle='#ffc257';ctx.beginPath();ctx.arc(p[0],p[1],4,0,7);ctx.fill()}}
+ // The curtain from the path down, then the path: behind the aircraft in colour.
+ const all=run.all,skip=v.follow?1:2,inSight=q=>!v.follow||Math.abs(q.t-s.t)<26
+ if(!v.follow||s.alt<700&&!m.floor){
+  ctx.fillStyle=v.follow?'#67d5ff12':'#67d5ff1c'
+  // One strip for each move in one direction. Strips that overlap look deeper, as thin cloth does.
+  let top=[],foot=[]
+  const close=()=>{if(top.length>1){path([...top,...[...foot].reverse()]);ctx.fill()}top=top.slice(-1);foot=foot.slice(-1)}
+  for(let i=0;i<all.length;i+=skip){
+   const q=all[i],p=at(q.x,q.y,q.alt),o=at(q.x,q.y,base),way=Math.sign(o[0]-(foot.at(-1)?.[0]??o[0]))
+   if(!inSight(q)||!p[3]||!o[3]){close();top=[];foot=[];continue}
+   if(foot.length>1&&way&&way!==Math.sign(foot.at(-1)[0]-foot.at(-2)[0]))close()
+   top.push(p);foot.push(o)
+  }
+  close()
+  ctx.strokeStyle='#7fb7d433';ctx.lineWidth=1
+  run.steps.forEach(t=>{const q=momentAt(run,t);if(inSight(q))line([q.x,q.y,q.alt],[q.x,q.y,base],'#8fc4de55')})
+ }
+ const trace=(list,color,wide)=>{
+  ctx.strokeStyle=color;ctx.lineWidth=wide;ctx.lineJoin=ctx.lineCap='round';ctx.beginPath()
+  let pen=false
+  for(const q of list){const p=at(q.x,q.y,q.alt);if(!p[3]||!inSight(q)){pen=false;continue}if(pen)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);pen=true}
+  ctx.stroke()
+ }
+ trace(all,v.follow?'#d6ecf788':'#58748c',v.follow?2:2.5)
+ trace([...all.filter(q=>q.t<s.t),s],'#67d5ff',v.follow?3:3.5)
+ // The numbers of the steps. Each keeps a distance to the one before it.
+ const marks=[]
+ run.steps.forEach((t,i)=>{
+  const q=momentAt(run,t),p=at(q.x,q.y,q.alt)
+  if(!p[3]||v.follow&&(!inSight(q)||i===s.step))return
+  let [x,y]=p
+  for(const o of marks)if(Math.hypot(x-o[0],y-o[1])<21)y=o[1]-21
+  marks.push([x,y,i])
+  const on=i===s.step
+  ctx.beginPath();ctx.arc(x,y,10.5,0,7);ctx.fillStyle=on?'#67d5ff':'#10202f';ctx.fill()
+  ctx.strokeStyle=on?'#dff5ff':'#5f8aa6';ctx.lineWidth=1.5;ctx.stroke()
+  ctx.font='600 11.500px Inter,Arial,sans-serif';ctx.textAlign='center';ctx.fillStyle=on?'#07131f':'#e2f1fb';ctx.fillText(i+1,x,y+4)
+ })
+ // Shadow and aircraft.
+ const scale=v.follow?3.281:Math.max(3.281,Math.min(62,Math.max(40,w*.075))/12/v.k()),[a,b,c]=[s.hdg,s.pitch*RAD,s.bank*RAD]
+ const fwd=[Math.sin(a)*Math.cos(b),Math.cos(a)*Math.cos(b),Math.sin(b)],r0=[Math.cos(a),-Math.sin(a),0],u0=[-Math.sin(a)*Math.sin(b),-Math.cos(a)*Math.sin(b),Math.cos(b)]
+ const right=r0.map((n,i)=>n*Math.cos(c)-u0[i]*Math.sin(c)),up=u0.map((n,i)=>n*Math.cos(c)+r0[i]*Math.sin(c)),lift=1.45*scale*(s.alt<60?1:0)
+ const turned=plane.points.map(p=>[0,1,2].map(i=>(p[0]*right[i]+p[1]*fwd[i]+p[2]*up[i])*scale+(i===2?lift:0)))
+ if(!v.follow||s.alt<500&&!m.floor){
+  ctx.globalAlpha=.34;ctx.fillStyle='#02080d'
+  for(const [list,,part] of plane.faces)if(part!=='disc'){const q=list.map(i=>at(s.x,s.y,base,[turned[i][0],turned[i][1],0]));if(q.every(p=>p[3])){path(q);ctx.fill()}}
+  ctx.globalAlpha=1
+ }
+ if(!v.follow)line([s.x,s.y,s.alt],[s.x,s.y,base],'#bfe9ff66',1,[3,4])
+ const drop=[0,20,42],bend=(drop[Math.floor(s.flaps)]+(drop[Math.ceil(s.flaps)]-drop[Math.floor(s.flaps)])*(s.flaps%1))*RAD,sun=[.35,-.4,.85]
+ plane.faces.map(([list,color,part])=>{
+  let q=list.map(i=>turned[i])
+  if(part==='flap'){
+   // The rear edge of the flap turns down around its front edge.
+   const [p0,p1,p2,p3]=q,turnDown=(rear,front)=>rear.map((n,i)=>front[i]+(n-front[i])*Math.cos(bend)-up[i]*Math.sin(bend)*Math.hypot(...rear.map((n,i)=>n-front[i])))
+   q=[p0,p1,turnDown(p2,p1),turnDown(p3,p0)]
+  }
+  const e=q[1].map((n,i)=>n-q[0][i]),f=q[2].map((n,i)=>n-q[0][i]),n=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],size=Math.hypot(...n)||1
+  const seen=q.map(o=>at(s.x,s.y,s.alt,o)),light=.62+.38*Math.abs((n[0]*sun[0]+n[1]*sun[1]+n[2]*sun[2])/size)
+  return {seen,part,depth:seen.reduce((n,p)=>n+p[2],0)/seen.length,color:'rgb('+color.map(c=>Math.round(c*light)).join()+')'}
+ }).sort((a,b)=>b.depth-a.depth).forEach(({seen,part,color})=>{
+  if(seen.some(p=>!p[3]))return
+  path(seen);ctx.closePath()
+  if(part==='disc'){ctx.fillStyle='#cfe6f526';ctx.fill();ctx.strokeStyle='#d8ecf855';ctx.lineWidth=1;ctx.stroke();return}
+  ctx.fillStyle=ctx.strokeStyle=color;ctx.lineWidth=.7;ctx.fill();ctx.stroke()
+ })
+ // Where the wind comes from, how high the plane below is, and how large one square is.
+ if(wind&&m.wind){
+  const angle=(m.wind.from+180-cam.turn)*RAD-(v.follow?s.hdg:0),x=w-44,y=54,flat=Math.max(.45,Math.sin(cam.tilt*RAD)),d=[Math.sin(angle)*17,-Math.cos(angle)*17*flat]
+  ctx.strokeStyle=ctx.fillStyle='#a6ecff';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-d[0],y-d[1]);ctx.lineTo(x+d[0],y+d[1]);ctx.stroke()
+  const head=Math.atan2(d[1],d[0]);ctx.beginPath();ctx.moveTo(x+d[0]*1.3,y+d[1]*1.3);for(const o of [2.5,-2.5])ctx.lineTo(x+d[0]*1.3+11*Math.cos(head+o),y+d[1]*1.3+11*Math.sin(head+o));ctx.fill()
+  text('Wind '+wind+' kt',[w-12,y+37],'#a6ecff','right')
+ }
+ if(!v.follow){
+  const words=(m.floor?'Plane: '+m.floor.toLocaleString('en-US')+' ft above the ground, the lowest height. ':'')+'One square: '+({500:'500 ft',1000:'1,000 ft',2000:'2,000 ft',3038:'½ NM',6076:'1 NM'}[gap])+(v.tall>1?'. Heights '+v.tall+'× larger':'')
+  ctx.font='500 11px Inter,Arial,sans-serif'
+  const room=w-24
+  if(ctx.measureText(words).width>room&&m.floor){text(words.split('. ')[0]+'.',[12,h-26],'#93abc0','left',11);text(words.split('. ').slice(1).join('. '),[12,h-10],'#93abc0','left',11)}
+  else text(words,[12,h-10],'#93abc0','left',11)
+ }
+ return marks
+}
+// The small attitude display.
+const attitude=s=>'<g clip-path="url(#mvGlass)"><g transform="rotate('+(-s.bank).toFixed(1)+' 50 50) translate(0 '+(s.pitch*1.7).toFixed(1)+')"><path fill="#2d7fc4" d="M-60-110h220V50H-60z"/><path fill="#7a5230" d="M-60 50h220v160H-60z"/><path stroke="#fff" stroke-width="1.300" d="M-60 50h220"/>'
+ +[-20,-10,10,20].map(p=>'<path stroke="#fff" d="M40 '+(50-p*1.7)+'h20"/><text x="66" y="'+(53-p*1.7)+'">'+Math.abs(p)+'</text>').join('')+[-5,5,-15,15].map(p=>'<path stroke="#fff" stroke-width=".8" d="M45 '+(50-p*1.7)+'h10"/>').join('')+'</g>'
+ +[-60,-45,-30,-20,-10,0,10,20,30,45,60].map(b=>'<path stroke="#fff" stroke-width="'+(b%30?1:1.7)+'" transform="rotate('+b+' 50 50)" d="M50 7v'+(b%30?4:6)+'"/>').join('')
+ +'<path fill="#ffd84d" transform="rotate('+(-s.bank).toFixed(1)+' 50 50)" d="M50 14l-4 6h8z"/><path fill="none" stroke="#ffd84d" stroke-width="3" stroke-linecap="round" d="M22 50h15l5 5M78 50H63l-5 5M50 50h.1"/></g>'
+
+// mv: the open maneuver with its flight, the time, the camera and what is playing. until: where a single step ends.
+let mv=null,mvFrame=0
+const mvWind=m=>m.wind?(read('wind',{})?.[m.id]??m.wind.kt):0
+function newFlight(){
+ const v=speedsFor(mv.raw.mass?mass:3)
+ mv.m=withSpeeds(mv.raw,v)
+ mv.run=fly(mv.m,v,mv.wind)
+}
+const clockOf=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+const stillThere=()=>mv?.run&&$('mvSky')&&page==='maneuvers'&&!current
+function mvDraw(){
+ if(!stillThere())return
+ const box=$('mvSky'),w=box.clientWidth,h=box.clientHeight,d=Math.min(devicePixelRatio||1,2.5),s=momentAt(mv.run,mv.t),{m}=mv
+ if(!w)return
+ if(box.width!==Math.round(w*d)||box.height!==Math.round(h*d)){box.width=Math.round(w*d);box.height=Math.round(h*d)}
+ const ctx=box.getContext('2d')
+ ctx.setTransform(d,0,0,d,0,0)
+ mv.marks=paint(ctx,w,h,m,mv.run,mv.cam,s,mv.wind)
+ $('mvAttitude').innerHTML='<clipPath id="mvGlass"><rect width="100" height="100" rx="9"/></clipPath>'+attitude(s)
+ const live=[['KIAS',Math.round(s.kias)],['Height ft',(Math.round(s.alt/10)*10).toLocaleString('en-US')],['MAP',s.map>27.5?'full':s.map<9.5?'idle':(Math.round(s.map*2)/2).toFixed(1)],['RPM',(Math.round(s.rpm/50)*50).toLocaleString('en-US')],['Flaps',['UP','T/O','LDG'][Math.round(s.flaps)]],['Pitch',(s.pitch>=.5?'+':s.pitch<=-.5?'−':'')+Math.abs(Math.round(s.pitch))+'°'],['Bank',Math.abs(Math.round(s.bank))+'°'+(Math.abs(s.bank)<1.5?'':s.bank<0?' L':' R')]]
+ if(mv.wind)live.push(['Groundspeed',Math.round(s.alt>1?s.gs/KNOT:s.kias)],['Crab',Math.abs(Math.round(s.crab/RAD))+'°'])
+ $('mvLive').innerHTML=live.map(([n,v])=>'<div><dt>'+n+'</dt><dd>'+(covered?'?':v)+'</dd></div>').join('')
+ $('mvHorn').hidden=!s.horn
+ if(document.activeElement!==$('mvTime')||mv.playing)$('mvTime').value=mv.t/mv.run.time*1000
+ $('mvTime').style.setProperty('--at',mv.t/mv.run.time*100+'%')
+ $('mvTime').setAttribute('aria-valuetext',clockOf(mv.t)+', step '+(s.step+1)+': '+m.steps[s.step][0])
+ $('mvClock').textContent=clockOf(mv.t)+' / '+clockOf(mv.run.time)
+ if(mv.step!==s.step){
+  mv.step=s.step
+  const [title,text,call]=m.steps[s.step]
+  $('mvNow').innerHTML='<b>'+(s.step+1)+'</b><span>'+title+(call?' <q>'+call.replace(/[“”]/g,'')+'</q>':'')+'</span>'
+  ;[...$('mvSteps').children].forEach((li,i)=>{
+   li.classList.toggle('now',i===s.step)
+   li.classList.toggle('done',i<s.step)
+   if(i===s.step)li.firstChild.setAttribute('aria-current','step')
+   else li.firstChild.removeAttribute('aria-current')
+  })
+  // Beside the drawing the list scrolls by itself, so the step stays in sight.
+  const list=$('mvSteps'),on=list.children[s.step]
+  if(list.scrollHeight>list.clientHeight+4)list.scrollTo({top:on.offsetTop-list.offsetTop-list.clientHeight/3,behavior:calm.matches?'auto':'smooth'})
+ }
+}
+function mvPlay(on,until){
+ cancelAnimationFrame(mvFrame)
+ if(!mv)return
+ mv.playing=on
+ mv.until=on?until??mv.run.time:null
+ $('mvPlay').innerHTML=icon(on?'pause':'play')+'<span>'+(on?'Pause':mv.t>=mv.run.time-.05?'Again':'Play')+'</span>'
+ $('mvPlay').setAttribute('aria-pressed',String(on))
+ if(!on)return
+ let last
+ const tick=now=>{
+  if(!stillThere()||!mv.playing)return
+  const dt=Math.min(now-(last??now),100)/1000
+  last=now
+  mv.t=Math.min(mv.until,mv.t+dt*mv.rate)
+  if(mv.t>=mv.until-1e-6)mvPlay(false)
+  mvDraw()
+  if(mv.playing)mvFrame=requestAnimationFrame(tick)
+ }
+ mvFrame=requestAnimationFrame(tick)
+}
+// One step from its first to its last moment. The next step begins where it stops.
+function mvStep(i,play=true){
+ const {steps,time}=mv.run
+ if(i<0||i>=steps.length)return
+ mv.t=steps[i]+.01
+ if(play&&!calm.matches)mvPlay(true,(steps[i+1]??time)-.02)
+ else mvPlay(false)
+ mvDraw()
+}
+const RATES=[1,2,4,8]
+function mvText(){
+ const {m}=mv
+ $('mvSteps').innerHTML=m.steps.map(([title,text,call],i)=>'<li><button data-step="'+i+'"><i>'+(i+1)+'</i><strong>'+title+'</strong></button><p>'+cover(text,'step '+(i+1))+(call?' <q>'+(covered?cover(call,'the words'):call.replace(/[“”]/g,'').replace(/\. (?=\S)/g,'.</q> <q>'))+'</q>':'')+'</p></li>').join('')
+ $('mvFacts').innerHTML=m.facts.map((b,i)=>block('limits',b,mv.raw.facts[i])).join('')+'<section class="facts fails"><h4>Common errors</h4><ul>'+m.errors.map(e=>'<li>'+e+'</li>').join('')+'</ul><p class="source">General training knowledge. Ask your instructor which ones they see most.</p></section>'
+ mv.step=-1
+}
+function openManeuver(raw,focus){
+ const at=maneuvers.indexOf(raw),next=maneuvers[(at+1)%maneuvers.length],same=mv?.raw===raw
+ if(!same){
+  cancelAnimationFrame(mvFrame)
+  mv={raw,t:0,cam:cameraFor(raw),wind:mvWind(raw),step:-1,playing:false}
+  newFlight()
+  mv.rate=RATES.findLast(r=>mv.run.time/r>45)??1
+ }
+ const {m}=mv
+ $('mvOne').innerHTML='<div class="way"><a href="#maneuvers">'+icon('prev')+'All maneuvers</a><span>'+m.group+'</span></div><h2 id="mvName" tabindex="-1">'+m.name+'</h2><p class="lead">'+m.lead+'</p>'
+  +'<div id="mvGrid"><div id="mvStage"><div id="mvBox"><canvas id="mvSky" tabindex="0" role="img" aria-label="The flight path in three dimensions. Drag to turn it."></canvas>'
+  +'<div class="cams" role="group" aria-label="Camera">'+Object.entries(CAMERAS).map(([id,c])=>'<button data-cam="'+id+'" aria-pressed="'+(mv.cam.id===id)+'">'+c.name+'</button>').join('')+'</div>'
+  +'<svg id="mvAttitude" viewBox="0 0 100 100" role="img" aria-label="Attitude display"></svg><div id="mvHorn" hidden>Stall warning</div></div>'
+  +'<div id="mvNow"></div><dl id="mvLive"></dl>'
+  +'<div id="mvBar"><button class="icon" data-go="-1" title="Previous step ( [ )" aria-label="Previous step">'+icon('prev')+'</button><button class="btn primary" id="mvPlay"></button><button class="icon" data-go="1" title="Next step ( ] )" aria-label="Next step">'+icon('next')+'</button>'
+  +'<input type="range" id="mvTime" min="0" max="1000" step="1" aria-label="Time"><span id="mvClock"></span><button class="btn" id="mvRate" title="Speed of the animation"></button></div></div>'
+  +'<div id="mvSide"><div class="tasks">'+(m.mass&&masses?'<label>Mass<select id="mvMass">'+masses.head.slice(1).map((n,i)=>'<option value="'+i+'"'+(i===mass?' selected':'')+'>'+n+' lb</option>').join('')+'</select></label>':'')
+  +(m.wind?'<label class="wind">Wind <output id="mvKnots">'+mv.wind+' kt</output><input type="range" id="mvWind" min="0" max="'+m.wind.max+'" step="1" value="'+mv.wind+'"></label>':'')
+  +'<button class="btn quiz" id="mvQuiz" aria-pressed="'+covered+'">'+icon('help')+'Test yourself</button></div>'+(m.wind?.note?'<p class="note" id="mvNote">'+m.wind.note+'</p>':'')+'<ol id="mvSteps"></ol><p class="source">'+cite(m.from,mv.raw.name,mv.raw.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '))+'</p></div></div>'
+  +'<p class="hint">Select a step to fly only that step. The path and the values between the target numbers are an example for study, not performance data.'+(m.mass?'':' Speeds for 2,646 lb.')+'</p>'
+  +'<div class="blocks" id="mvFacts"></div>'
+  +'<h3 class="sub">See why in the labs</h3><div class="asks">'+m.see.map(([at,why])=>{const s=byId(pageOf(at));return '<a href="#lab/'+at+'" style="--c:'+(map.find(x=>x.labs.includes(whole(s).id))?.color??'#67d5ff')+'"><i>'+icon(map.find(x=>x.labs.includes(whole(s).id))?.id??'cube')+'</i><strong>'+nameOf(at)+' · '+viewName(s,at.split('/')[1])+'</strong><span>'+why+'</span></a>'}).join('')+'</div>'
+  +'<a class="btn" id="mvOn" href="#maneuvers/'+next.id+'">Next: '+next.name+icon('arrow')+'</a>'
+ mvText()
+ const rate=()=>{$('mvRate').textContent=mv.rate+'×';$('mvRate').setAttribute('aria-label','Speed '+mv.rate+' times')}
+ rate()
+ mvPlay(false)
+ mvDraw()
+ const sky=$('mvSky'),box=$('mvOne')
+ box.onclick=e=>{
+  const b=e.target.closest('button,.cover')
+  if(!b)return
+  if(b.classList.contains('cover')){
+   const all=[...box.querySelectorAll('.cover')],next=all[all.indexOf(b)+1]
+   b.replaceWith(b.textContent)
+   next?.focus({preventScroll:true})
+  }else if(b.dataset.step)mvStep(+b.dataset.step)
+  else if(b.dataset.go)mvStep(Math.max(0,mv.step+ +b.dataset.go-(b.dataset.go<0&&mv.t-mv.run.steps[mv.step]>2?-1:0)))
+  else if(b.dataset.cam){
+   mv.cam={...CAMERAS[b.dataset.cam],id:b.dataset.cam}
+   for(const c of box.querySelectorAll('[data-cam]'))c.setAttribute('aria-pressed',String(c===b))
+   mvDraw()
+  }else if(b.id==='mvPlay'){
+   if(!mv.playing&&mv.t>=mv.run.time-.05)mv.t=0
+   mvPlay(!mv.playing)
+  }else if(b.id==='mvRate'){mv.rate=RATES[(RATES.indexOf(mv.rate)+1)%RATES.length];rate()}
+  else if(b.id==='mvQuiz')test(!covered)
+ }
+ $('mvTime').oninput=e=>{mvPlay(false);mv.t=e.target.value/1000*mv.run.time;mvDraw()}
+ // Another mass or wind gives another flight. The aircraft stays at the same place of the same step.
+ const again=()=>{
+  const i=Math.max(mv.step,0),end=j=>mv.run.steps[j+1]??mv.run.time,u=(mv.t-mv.run.steps[i])/(end(i)-mv.run.steps[i])
+  newFlight()
+  mv.t=mv.run.steps[i]+Math.max(.01,Math.min(.99,u)*(end(i)-mv.run.steps[i]))
+  mvText()
+  if(mv.playing)mvPlay(true)
+  mvDraw()
+ }
+ if($('mvMass'))$('mvMass').onchange=e=>{mass=+e.target.value;store('mass',mass);again()}
+ if($('mvWind'))$('mvWind').oninput=e=>{mv.wind=+e.target.value;$('mvKnots').textContent=mv.wind+' kt';store('wind',{...read('wind',{}),[m.id]:mv.wind});again()}
+ // Drag turns the view, a short press on a number opens that step. Up and down on a phone still scrolls the page.
+ let from=null
+ sky.onpointerdown=e=>{from=[e.clientX,e.clientY,mv.cam.turn,mv.cam.tilt,false];if(e.pointerType==='mouse')sky.setPointerCapture(e.pointerId)}
+ sky.onpointermove=e=>{
+  if(!from)return
+  const dx=e.clientX-from[0],dy=e.clientY-from[1]
+  if(Math.hypot(dx,dy)>5)from[4]=true
+  if(!from[4])return
+  mv.cam.turn=from[2]-dx*.4
+  mv.cam.tilt=Math.max(4,Math.min(89,from[3]+dy*.3))
+  if(!mv.playing)mvDraw()
+ }
+ sky.onpointerup=e=>{
+  const r=sky.getBoundingClientRect(),hit=from&&!from[4]&&mv.marks?.find(([x,y])=>Math.hypot(x-e.clientX+r.left,y-e.clientY+r.top)<18)
+  from=null
+  if(hit)mvStep(hit[2])
+ }
+ sky.onpointercancel=()=>{from=null}
+ sky.onkeydown=e=>{
+  const step={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key]
+  if(e.key===' '){e.preventDefault();$('mvPlay').click()}
+  if(!step)return
+  e.preventDefault()
+  mv.cam.turn+=step[0]
+  mv.cam.tilt=Math.max(4,Math.min(89,mv.cam.tilt+step[1]))
+  mvDraw()
+ }
+ if(focus)$('mvName').focus({preventScroll:true})
+}
+new ResizeObserver(()=>mvDraw()).observe($('maneuvers'))
+// The page with all maneuvers. Each card shows its own path.
+function thumb(m){
+ const run=fly(m,speedsFor(3)),v=lens(m,run,CAMERAS.path,200,104,null,.07),p=run.all.filter((_,i)=>i%3===0||i===run.all.length-1).map(s=>v.at(s.x,s.y,s.alt).slice(0,2).map(n=>n.toFixed(1)).join(' ')),q=run.all.filter((_,i)=>i%3===0).reverse().map(s=>v.at(s.x,s.y,m.floor??0).slice(0,2).map(n=>n.toFixed(1)).join(' '))
+ return '<svg viewBox="0 0 200 104" aria-hidden="true"><path class="veil" d="M'+p.join('L')+'L'+q.join('L')+'Z"/><path d="M'+p.join('L')+'"/></svg>'
+}
+const paths=list=>'<div class="paths">'+list.map(m=>'<a href="#maneuvers/'+m.id+'">'+thumb(m)+'<strong>'+m.name+'</strong><span>'+m.lead+'</span></a>').join('')+'</div>'
+function maneuverPage(){
+ if($('mvAll').firstChild)return
+ $('mvAll').innerHTML=[...new Set(maneuvers.map(m=>m.group))].map(g=>'<h3 class="group">'+g+'</h3>'+paths(maneuvers.filter(m=>m.group===g))).join('')
+}
+
+// ------------------------------------------------------------------ references
+// Every source of the site in one list, sorted as the books are. The reader compares an entry with the book and marks it.
+// The list builds itself from numbers.js, oral.js and maneuvers.js. references.js adds those that stand in the labs.
+const plainText=x=>(Array.isArray(x)?x.map(plainText).join(Array.isArray(x[0])?'; ':': '):x?.rows?x.rows.map(r=>r[0]+': '+r.slice(1).map((v,i)=>x.head[i+1]+' '+v).join(', ')).join('; '):String(x??'')).replace(/<[^>]+>/g,'').replace(/\{climb\}/g,'67').replace(/\{cruise\}/g,'76').replace(/\{approach\}/g,'73')
+const stepsText=items=>typeof items[0]==='string'?items.map((t,i)=>(i+1)+'. '+plainText(t)).join(' '):items.map(([name,value])=>name+': '+plainText(value)).join('; ')
+const factText=items=>items.rows?plainText(items):stepsText(items)
+// The mark belongs to this text on this page. When one of them changes, it has to be compared again.
+function refId(doc,page,title,text){
+ let a=2166136261
+ for(const c of [doc,page,title,text].join('|'))a=Math.imul(a^c.codePointAt(0),16777619)>>>0
+ return a.toString(36)
+}
+const book=window.references??{labs:[],notes:{},checked:[]},bookSure=new Set(book.checked)
+let compared=(c=>c&&typeof c==='object'&&!Array.isArray(c)?c:{})(read('compared',{}))
+const sources=(()=>{
+ const out=new Map,add=(from,title,text,at,where)=>{
+  if(!Array.isArray(from))return
+  const id=refId(...from,title,text)
+  if(!out.has(id))out.set(id,{id,doc:from[0],page:from[1],title,text,at,where})
+ }
+ for(const s of systems)for(const [kind] of kinds)for(const b of facts[s.id]?.[kind]??[])add(b[1],b[0],factText(b[2]),'lab/'+s.id,'Numbers, '+s.name)
+ for(const l of legs)add(legFrom(l.where),l.title,l.why,legHash(l),'Flight, '+l.p.name)
+ for(const q of asks)q.parts.forEach(p=>add(p.from,p.ask,stepsText(p.points),'oral/'+q.id,'Oral, '+q.title))
+ for(const m of maneuvers){
+  add(m.from,m.name,m.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '),'maneuvers/'+m.id,'Maneuvers')
+  for(const b of m.facts)add(b[1],b[0],factText(b[2]),'maneuvers/'+m.id,'Maneuvers, '+m.name)
+ }
+ for(const [doc,page,lab,text] of book.labs){
+  const flown=lab==='integrated'
+  if(flown||byId(lab))add([doc,page],flown?'Integrated aircraft simulator':nameOf(lab),text,flown?'integrated.html':'lab/'+lab,'Open the lab')
+ }
+ const order=new Intl.Collator('en',{numeric:true}).compare,count={}
+ const all=[...out.values()]
+ for(const r of all)count[r.doc]=(count[r.doc]??0)+1
+ return all.sort((a,b)=>count[b.doc]-count[a.doc]||order(a.doc,b.doc)||order(a.page,b.page)||order(a.title,b.title))
+})()
+const refParts=[['open','Still open'],['done','Compared'],['differs','Differs'],['all','All']]
+let refPart='open',openDocs=new Set
+const markOfRef=r=>compared[r.id]?.[0]
+const refRow=r=>{
+ const m=markOfRef(r)
+ return '<li data-ref="'+r.id+'"'+(m?' class="'+m+'"':'')+'><div><strong>'+r.title+'</strong><p>'+r.text+'</p><a class="link" href="'+(r.at.endsWith('.html')?'':'#')+r.at+'">'+r.where+icon('arrow')+'</a>'
+  +(m==='no'?'<label>What does the book say?<input type="text" maxlength="200" value="'+(compared[r.id][1]??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'"></label>':'')+'</div>'
+  +'<div class="marks" role="group" aria-label="'+r.title.replace(/"/g,'&quot;')+'"><button data-mark="ok" aria-pressed="'+(m==='ok')+'">'+icon('check')+'Matches</button><button data-mark="no" aria-pressed="'+(m==='no')+'">'+icon('close')+'Differs</button></div></li>'
+}
+function referencePage(){
+ const term=words($('search').value),done=sources.filter(markOfRef),no=done.filter(r=>markOfRef(r)==='no')
+ $('refDone').textContent=done.length+' of '+sources.length+' compared'+(no.length?', '+no.length+(no.length===1?' differs':' differ'):'')
+ $('refCopy').hidden=!done.length
+ $('refParts').innerHTML=refParts.map(([id,name])=>'<button data-part="'+id+'" aria-pressed="'+(refPart===id)+'">'+name+'</button>').join('')
+ const shown=sources.filter(r=>(refPart==='all'||(refPart==='open'?!markOfRef(r):refPart==='done'?markOfRef(r):markOfRef(r)==='no'))&&hasAll((r.doc+' '+r.page+' '+r.title+' '+r.text+' '+r.where).toLowerCase(),term))
+ const docs=[...new Set(shown.map(r=>r.doc))],few=shown.length<25||docs.length===1
+ $('refAll').innerHTML=docs.map(doc=>{
+  const own=shown.filter(r=>r.doc===doc),all=sources.filter(r=>r.doc===doc),pages=[...new Set(own.map(r=>r.page))],open=few||openDocs.has(doc)
+  return '<details data-doc="'+doc+'"'+(open?' open':'')+'><summary><strong>'+doc+'</strong><span>'+all.filter(markOfRef).length+' of '+all.length+'</span></summary>'+(book.notes[doc]?'<p class="note">'+book.notes[doc]+'</p>':'')
+   +(open?pages.map(page=>'<h4>'+page+'</h4><ul>'+own.filter(r=>r.page===page).map(refRow).join('')+'</ul>').join(''):'')+'</details>'
+ }).join('')||'<div class="empty"><h3>'+(term.length?'No matching entry':refPart==='open'?'All entries are compared':'Nothing here yet')+'</h3>'+(term.length?'Try a page, for example p.30, or a word.':refPart==='open'?'Copy the result and send it to the person who keeps the site.':'Mark an entry with Matches or Differs.')+'</div>'
+}
+$('refParts').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ refPart=b.dataset.part
+ referencePage()
+ $('refParts').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+}
+// A document fills when it opens. All of them together would be a very long page.
+$('refAll').addEventListener('toggle',e=>{
+ const d=e.target
+ if(!d.dataset.doc)return
+ const empty=!d.querySelector('ul')
+ openDocs[d.open?'add':'delete'](d.dataset.doc)
+ if(d.open&&empty){referencePage();[...$('refAll').children].find(x=>x.dataset.doc===d.dataset.doc)?.querySelector('summary').focus({preventScroll:true})}
+},true)
+$('refAll').onclick=e=>{
+ const b=e.target.closest('[data-mark]'),row=b?.closest('li')
+ if(!b)return
+ const id=row.dataset.ref,mark=b.dataset.mark,r=sources.find(r=>r.id===id)
+ if(compared[id]?.[0]===mark)delete compared[id]
+ else compared[id]=[mark,compared[id]?.[1]??'']
+ store('compared',compared)
+ // The row stays where it is, so that a wrong tap can be taken back. It leaves the list with the next change of the filter.
+ row.outerHTML=refRow(r)
+ const next=$('refAll').querySelector('[data-ref="'+id+'"]')
+ next.querySelector(mark==='no'&&compared[id]?'input':'[data-mark='+mark+']').focus({preventScroll:true})
+ const all=sources.filter(x=>x.doc===r.doc),done=sources.filter(markOfRef),no=done.filter(x=>markOfRef(x)==='no')
+ next.closest('details').querySelector('summary span').textContent=all.filter(markOfRef).length+' of '+all.length
+ $('refDone').textContent=done.length+' of '+sources.length+' compared'+(no.length?', '+no.length+(no.length===1?' differs':' differ'):'')
+ $('refCopy').hidden=!done.length
+}
+$('refAll').oninput=e=>{
+ const id=e.target.closest('li')?.dataset.ref
+ if(!compared[id])return
+ compared[id][1]=e.target.value
+ store('compared',compared)
+}
+// The result as text: one line for each entry, the differences first.
+const resultText=()=>{
+ const done=sources.filter(markOfRef),line=r=>r.doc+', '+r.page+' | '+r.title+' | '+(markOfRef(r)==='ok'?'matches':'DIFFERS: '+(compared[r.id][1]||'no note'))+' | '+r.id
+ return ['DA40 Systems Lab, references compared with the book: '+done.length+' of '+sources.length,...done.filter(r=>markOfRef(r)==='no').map(line),...done.filter(r=>markOfRef(r)==='ok').map(line)].join('\n')
+}
+$('refCopy').onclick=async()=>{
+ const text=resultText()
+ if(navigator.share&&matchMedia('(pointer: coarse)').matches){navigator.share({title:'References',text}).catch(()=>{});return}
+ try{await navigator.clipboard.writeText(text);say('Result copied. Paste it into a message.')}
+ catch{say('The browser does not allow copying here.')}
 }
 
 // ------------------------------------------------------------------ one lab
@@ -996,11 +1574,12 @@ function route(){
  const s=hash.startsWith('lab/')&&byId(path)
  if(s){show(s,validTopic(s,topic)?topic:'');return}
  const numbers=window.sheets&&hash.match(/^numbers(?:\/(\w+))?$/)
- const dest=flight?'flight':oral?'oral':numbers?'numbers':['saved','resources','app'].includes(hash)?hash:'hangar'
+ const way=maneuvers.length&&hash.match(/^maneuvers(?:\/([a-z-]+))?$/),one=way&&maneuvers.find(m=>m.id===way[1])
+ const dest=flight?'flight':way?'maneuvers':oral?'oral':numbers?'numbers':['references','saved','resources','app'].includes(hash)?hash:'hangar'
  const left=current,restore=left&&dest===returnPage,stay=!left&&page===dest
  if(!restore){
   category=0
-  if(!(['flight','resources','app'].includes(page)&&dest==='hangar'||page==='oral'&&dest==='oral'))$('search').value=''
+  if(!(['flight','maneuvers','resources','app'].includes(page)&&dest==='hangar'||page==='oral'&&dest==='oral'))$('search').value=''
   part=numberParts.some(([id])=>id===numbers?.[1])?numbers[1]:'all'
  }
  if(document.fullscreenElement===$('viewer'))document.exitFullscreen().catch(()=>{})
@@ -1010,18 +1589,19 @@ function route(){
  $('stage').replaceChildren()
  $('viewer').hidden=true
  $('home').hidden=false
- $('catalog').hidden=['flight','oral','numbers','resources','app'].includes(page)
- for(const id of ['flight','oral','numbers','resources'])$(id).hidden=page!==id
+ $('catalog').hidden=['flight','maneuvers','oral','numbers','references','resources','app'].includes(page)
+ for(const id of ['flight','maneuvers','oral','numbers','references','resources'])$(id).hidden=page!==id
  $('phone').hidden=page!=='app'
  $('asApp').hidden=page!=='hangar'||installed||!!read('noHint',0)
  document.title=page[0].toUpperCase()+page.slice(1)+' · DA40 Systems Lab'
  hint()
  document.querySelectorAll('[data-page]').forEach(a=>{
-  if(a.dataset.page===page)a.setAttribute('aria-current','page')
+  if(a.dataset.page===({maneuvers:'flight',references:'numbers'}[page]??page))a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
  })
  library()
  if(page==='numbers')allNumbers()
+ if(page==='references')referencePage()
  if(page==='app')appPage()
  if(page==='flight'){
   // Back from a step, the page shows that step. A phase in the address scrolls to the phase.
@@ -1031,6 +1611,25 @@ function route(){
   if(step&&flight[1])step.scrollIntoView({block:'center'})
   else phase?.scrollIntoView({behavior:stay&&!calm.matches?'smooth':'auto'})
   if(left||stay)(step||phase?.querySelector('h3')||$('flightTitle')).focus({preventScroll:true})
+  return
+ }
+ if(page==='maneuvers'){
+  const old=mv?.raw
+  $('mvHome').hidden=!!one
+  $('mvOne').hidden=!one
+  if(one){
+   openManeuver(one,left||stay)
+   document.title=one.name+' · Maneuvers · DA40 Systems Lab'
+   window.scrollTo(0,restore?previousScroll:0)
+  }else{
+   cancelAnimationFrame(mvFrame)
+   mv=null
+   maneuverPage()
+   window.scrollTo(0,0)
+   const card=old&&$('mvAll').querySelector('a[href="#maneuvers/'+old.id+'"]')
+   if(card){card.scrollIntoView({block:'center'});card.focus({preventScroll:true})}
+   else if(left||stay)$('mvTitle').focus({preventScroll:true})
+  }
   return
  }
  if(page==='oral'){openOral(q,was?.q,left||stay);return}
@@ -1092,7 +1691,7 @@ $('switcher').addEventListener('keydown',e=>{
  if(i+step<0)$('find').focus()
  else all[Math.min(all.length-1,i+step)].focus()
 })
-$('return').onclick=()=>{location.hash=leg?.q?'oral/'+leg.q.id:leg?'flight/'+leg.p.id:returnPage==='numbers'?partHash():returnPage}
+$('return').onclick=()=>{location.hash=leg?.q?'oral/'+leg.q.id:leg?'flight/'+leg.p.id:returnPage==='numbers'?partHash():returnPage==='maneuvers'&&mv?'maneuvers/'+mv.raw.id:returnPage}
 $('jump').onclick=openSwitcher
 // A new address closes the switcher in route(). Closing it here as well could close one that was opened again in between.
 $('choices').onclick=e=>{if(e.target.closest('a')?.hash===location.hash)$('switcher').close()}
@@ -1133,6 +1732,7 @@ function shortcut(e){
   if(k==='Escape'&&e.view===window&&!$('sheet').hidden)toggleSheet()
   return
  }
+ if(mv&&page==='maneuvers'&&(k==='['||k===']')&&!typing){mvStep(Math.max(0,mv.step+(k==='['?-1:1)));return}
  if(k==='/'&&e.target!==$('search')){e.preventDefault();$('search').focus();$('search').select()}
  if(k==='Escape'){
   if(e.target===$('search')){$('search').value='';$('search').blur();refresh()}
@@ -1142,20 +1742,6 @@ function shortcut(e){
 document.addEventListener('keydown',shortcut)
 
 // ------------------------------------------------------------------ resources
-for(const id of ['controls','electrical','ignition','propeller']){
- const s=byId(id)
- const btn=document.createElement('button')
- btn.innerHTML=art(s)+'<span>'+icon('play')+s.name+'</span>'
- btn.onclick=()=>{
-  const v=$('movie').querySelector('video')
-  v.src='films/'+s.file+'.mp4'
-  $('movie').querySelector('h2').textContent=s.name
-  $('movie').showModal()
-  v.play().catch(()=>{})
- }
- $('movies').append(btn)
-}
-$('movie').onclose=()=>{const v=$('movie').querySelector('video');v.pause();v.removeAttribute('src');v.load()}
 const dl=(href,label,name)=>'<a href="'+href+'" download aria-label="Download '+name+' '+label+'">'+icon('download')+label+'</a>'
 $('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(html(s),'HTML',s.name)+(s.model?dl('models/'+s.model+'.zip','propeller'===s.id?'Blender + GLB':'Model ZIP',s.name):'')+'</div>').join('')
 
@@ -1166,11 +1752,10 @@ const BOX='da40',ROOM=120
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
 // Where the browser forbids storage, for example in a sandboxed frame, even the question raises an error.
 const canKeep=(()=>{try{return location.protocol.startsWith('http')&&!!navigator.serviceWorker&&!!window.caches}catch{return false}})()
-const films=['controls','electrical','ignition','propeller'].map(id=>'films/'+byId(id).file+'.mp4')
-const shell=['index.html','app.js','site.css','numbers.js','oral.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
+const shell=['index.html','app.js','site.css','numbers.js','oral.js','maneuvers.js','references.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
  'images/map/aircraft.webp',...map.map(m=>'images/map/'+m.id+'.webp'),...new Set(systems.map(s=>'images/'+s.img)),
  ...['icon-180.png','icon-192.png','icon-512.png','code.svg'].map(f=>'images/app/'+f)]
-const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]]),['Video walkthroughs',films]]
+const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]])]
 const address=file=>new URL(file,location.href.split('#')[0]).href
 const onDevice=async()=>new Set((await(await caches.open(BOX)).keys()).map(r=>r.url))
 document.documentElement.classList.toggle('installed',installed)
@@ -1200,7 +1785,7 @@ async function appPage(){
  if(page!=='app')return
  $('keptText').textContent=keepError||(saving?'Saving '+done.length+' of '+packs.length+'. Leave the app open and connected.':
   all?'Everything is on this device. Changes to the site arrive by themselves when you are connected.':
-  'Hangar, Flight, Oral and Numbers always work. A lab works after you have opened it once, or save them all now. They take about '+ROOM+' MB of space, so use Wi-Fi.')
+  'Hangar, Flight, Maneuvers, Oral and Numbers always work. A lab works after you have opened it once, or save them all now. They take about '+ROOM+' MB of space, so use Wi-Fi.')
  $('keepAll').hidden=saving||all
  $('keepAll').textContent=done.length?'Save the other '+(packs.length-done.length):'Save all labs'
  $('keepNone').hidden=saving||!done.length
@@ -1235,7 +1820,14 @@ async function freshen(){
  const have=await onDevice(),old=Date.now()-read('checked',0)>864e5
  const list=shell.filter(f=>old||!have.has(address(f)))
  if(old&&!navigator.connection?.saveData)list.push(...packs.flatMap(p=>p[1]).filter(f=>have.has(address(f))))
- try{await keepFiles(list);if(old)store('checked',Date.now())}catch{}
+ try{
+  await keepFiles(list)
+  if(!old)return
+  // Files that the site no longer has leave the device too.
+  const box=await caches.open(BOX),used=new Set([...shell,...packs.flatMap(p=>p[1])].map(address))
+  await Promise.all([...have].filter(u=>!used.has(u)).map(u=>box.delete(u,{ignoreVary:true})))
+  store('checked',Date.now())
+ }catch{}
 }
 if(canKeep){
  navigator.serviceWorker.register('sw.js').catch(()=>{})
@@ -1272,13 +1864,13 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current||['flight','oral','numbers'].includes(page)?location.hash:['resources','app'].includes(page)?page:'hangar'
+ u.hash=current||['flight','maneuvers','oral','numbers'].includes(page)?location.hash:['resources','app','references'].includes(page)?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
  // A phone has a share menu of its own.
  if(navigator.share&&matchMedia('(pointer: coarse)').matches){navigator.share({title:document.title,url:u.href}).catch(()=>{});return}
  try{
   await navigator.clipboard.writeText(u.href)
-  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',oral:'Oral',resources:'Resources',numbers:'Numbers',app:'App'}[page]??'Hangar')+' link copied')
+  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',maneuvers:mv?.m.name??'Maneuvers',oral:'Oral',resources:'Resources',numbers:'Numbers',references:'References',app:'App'}[page]??'Hangar')+' link copied')
  }catch{
   $('manualLink').value=u.href
   $('linkDialog').showModal()

@@ -28,13 +28,10 @@ assert pages==canonical|{'DA40-Propeller'}
 assert 'location.replace("DA40-Propeller-Study.html"' in (root/'systems/DA40-Propeller.html').read_text()
 assert 'propeller' in [r[0] for r in rows] and 'governor' not in [r[0] for r in rows]
 assert len(list((root/'models').glob('*.zip')))==16
-assert len(list((root/'films').glob('*.mp4')))==4
 for id,cat,base,img in rows:
  name=base if base=='engine' else 'DA40-'+base
  assert (root/'systems'/(name+'.html')).is_file(),id
  assert (root/'images'/(img or name+'.webp')).is_file(),id
- if id in ['controls','electrical','ignition','propeller']:
-  assert (root/'films'/(name+'.mp4')).is_file()
  if id in ['compartment','nav','aero','architecture','g1000','starting']:continue
  if base=='engine':name='IO-360-M1A'
  with zipfile.ZipFile(root/'models'/(name+'.zip')) as z:
@@ -68,4 +65,4 @@ for id,cat,base,img in rows:
  if id=='nav':shown=set(re.findall(r"'(\w+)'",page.split('const topics=[')[1].split(']')[0]))
  assert shown<=names[id],(id,shown-names[id])
  if id in ['aero','nav']:assert shown==names[id],id
-print('Verified 18 systems with 21 pages and one legacy redirect, all thumbnails, 16 model sets and 4 film paths.')
+print('Verified 18 systems with 21 pages and one legacy redirect, all thumbnails and 16 model sets.')

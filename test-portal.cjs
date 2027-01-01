@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, explorer, library, numbers, landing, flight, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
@@ -201,10 +201,6 @@ const parts={
   assert.match(await p.textContent('#cards'),/No saved systems yet/)
   await p.click('nav [data-page=resources]')
   assert.equal(await p.locator('.file').count(),21)
-  assert.equal(await p.locator('#movies button').count(),4)
-  await p.click('#movies button')
-  assert(await p.isVisible('#movie video'))
-  await p.click('#movie [data-dismiss]')
   // Damaged stored data must not empty the page.
   for(const [saved,seen] of [['{}','{"oil":null}'],['5','{"oil":[1,5]}'],['"oil"','"x"'],['["oil","none"]','[]']]){
    await p.evaluate(([a,b])=>{localStorage.setItem('da40:saved',a);localStorage.setItem('da40:seen',b);location.hash=''},[saved,seen])
@@ -428,7 +424,7 @@ const parts={
   assert(steps>50)
   assert.equal(steps,await p.evaluate(()=>window.trip.phases.reduce((n,x)=>n+x.steps.length,0)))
   assert.equal(await p.locator('#phases li').count(),steps)
-  assert.deepEqual(await p.evaluate(()=>legs.filter(l=>[l.title,l.why,l.task].some(t=>!t||t.length<9)||!/^p\.\d+( (to|and) \d+)?$/.test(l.where)).map(l=>l.key)),[])
+  assert.deepEqual(await p.evaluate(()=>legs.filter(l=>[l.title,l.why,l.task].some(t=>!t||t.length<9)||!/^p\.\d+( (to|and) \d+)?$/.test([l.where].flat().at(-1))).map(l=>l.key)),[])
   await p.click('#profile a[href="#flight/cruise"]')
   await p.waitForFunction(()=>Math.abs(document.getElementById('phase-cruise').getBoundingClientRect().top)<innerHeight*.6)
   // A step opens its lab at its view. The panel shows the steps of the phase with the open one in full.
@@ -498,6 +494,157 @@ const parts={
   await lab(p,'Fuel & Injection')
   assert.equal(await p.isVisible('#leg'),false)
   assert.equal(await p.isVisible('#next'),true)
+ },
+ // Maneuvers: every path reaches its targets, the page plays them, and mass, wind and camera change the drawing.
+ async maneuvers({p,base}){
+  await p.goto(base+'#maneuvers')
+  const bad=await p.evaluate(()=>maneuvers.flatMap(m=>{
+   const out=[],say=t=>out.push(m.id+': '+t),peak=(all,k)=>Math.max(...all.map(s=>Math.abs(s[k])))
+   if(new Set(maneuvers.map(x=>x.id)).size!==maneuvers.length||!/^[a-z-]+$/.test(m.id))say('id')
+   for(const t of [m.name,m.lead,m.group,...m.steps.flatMap(s=>s.slice(0,2)),...m.errors])if(!t||t.length<4)say('short text '+t)
+   if(m.errors.length<4)say('errors')
+   for(const [at] of m.see){const s=byId(at.split('/')[0]);if(!s||!validTopic(s,at.split('/')[1]))say('lab view '+at)}
+   if(!Array.isArray(m.from)||!/^p\.\d+( (to|and) \d+)?$/.test(m.from[1]))say('source')
+   if(!m.mass&&/\{(climb|cruise|approach)\}/.test(JSON.stringify(m)))say('speeds without mass')
+   if(m.path.some(([i],k)=>i<(m.path[k-1]?.[0]??0))||new Set(m.path.map(x=>x[0])).size!==m.steps.length)say('steps of the path')
+   for(const i of m.mass?[0,1,2,3]:[3])for(const kt of m.wind?[0,m.wind.kt,m.wind.max]:[0]){
+    const run=fly(m,speedsFor(i),kt),a=run.all,e=a.at(-1),end='mass '+i+' wind '+kt+' '
+    if(a.some(s=>Object.values(s).some(v=>!Number.isFinite(v))))say(end+'no number')
+    if(a.some((s,k)=>k&&s.t<a[k-1].t))say(end+'time')
+    if(Math.min(...a.map(s=>s.alt))<(m.floor??0)-1)say(end+'too low')
+    if(m.ground?.runway&&Math.abs(e.x)>3)say(end+'not on the centreline: '+e.x)
+    if(m.ground?.runway&&e.alt<1&&e.y>m.ground.runway)say(end+'behind the runway')
+    if(!['steep','rectangle','s-turns'].includes(m.id)&&peak(a,'bank')>30)say(end+'bank '+peak(a,'bank'))
+    if(['pattern','short-landing','soft-landing'].includes(m.id)&&a.some(s=>s.alt>60&&s.alt<300&&s.flaps===2&&(()=>{const q=a.find(x=>x.t>=s.t+8);return q&&q.alt>40&&(s.alt-q.alt)/(q.t-s.t)*60>530})()))say(end+'sinks too fast on final')
+   }
+   return out
+  }))
+  assert.deepEqual(bad,[])
+  const values=await p.evaluate(()=>{
+   const run=id=>fly(maneuvers.find(m=>m.id===id),speedsFor(3)),mid=(r,i)=>momentAt(r,(r.steps[i]+(r.steps[i+1]??r.time))/2),steep=mid(run('steep'),2),around=run('around'),base=run('pattern')
+   return {bank:steep.bank,circle:360/Math.abs((momentAt(run('steep'),20).hdg-momentAt(run('steep'),18).hdg)*180/Math.PI/2),down:mid(around,0).gs/KNOT,up:momentAt(around,(around.steps[2]+around.steps[3])/2).gs/KNOT,
+    first:Math.max(...around.all.filter(s=>s.step===1).map(s=>Math.abs(s.bank))),least:Math.min(...around.all.filter(s=>s.step===2).map(s=>Math.abs(s.bank))),high:Math.max(...base.all.map(s=>s.alt)),off:Math.min(...base.all.map(s=>s.x))/6076}
+  })
+  assert(Math.abs(values.bank+45)<1.5&&Math.abs(values.circle-33)<1.5,JSON.stringify(values))
+  assert(Math.abs(values.down-115)<1&&values.up<86&&values.first>values.least*1.7,JSON.stringify(values))
+  assert(Math.abs(values.high-1000)<5&&values.off<-.75&&values.off>-1.2,JSON.stringify(values))
+  // The list, then one maneuver. Flight is marked in the navigation.
+  assert.equal(await p.locator('#mvAll .paths a').count(),await p.evaluate(()=>window.maneuvers.length))
+  assert.equal(await p.getAttribute('[data-page=flight]','aria-current'),'page')
+  await p.click('#mvAll a[href="#maneuvers/pattern"]')
+  await p.waitForSelector('#mvSky')
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'mvName')
+  assert.match(await p.title(),/^Traffic pattern/)
+  const picture=()=>p.evaluate(()=>document.getElementById('mvSky').toDataURL().length+document.getElementById('mvSky').toDataURL().slice(-4000)),first=await picture()
+  // A step flies only itself and stops before the next one.
+  await p.evaluate(()=>{mv.rate=60})
+  await p.click('#mvSteps [data-step="6"]')
+  assert.match(await p.textContent('#mvNow'),/^7Abeam the threshold/)
+  await p.waitForFunction(()=>!mv.playing&&mv.t>mv.run.steps[6]+20)
+  assert.match(await p.textContent('#mvNow'),/^7Abeam/)
+  const live=()=>p.$$eval('#mvLive div',a=>Object.fromEntries(a.map(d=>[d.firstChild.textContent,d.lastChild.textContent])))
+  assert.deepEqual([(await live()).KIAS,(await live()).Flaps,(await live()).MAP,(await live())['Height ft']],['80','T/O','13.0','800'])
+  assert.notEqual(await picture(),first)
+  // Play goes on to the end and then offers to start again.
+  await p.click('#mvPlay')
+  await p.waitForFunction(()=>!mv.playing&&mv.t===mv.run.time)
+  assert.match(await p.textContent('#mvPlay'),/Again/)
+  await p.click('#mvBar [data-go="-1"]')
+  assert.match(await p.textContent('#mvNow'),/^11|^10/)
+  // The mass changes the speeds in text, table and flight. The wind shows groundspeed and crab.
+  await p.selectOption('#mvMass','1')
+  assert.match(await p.textContent('#mvSteps'),/60 knots with flaps T\/O/)
+  assert.match(await p.textContent('#mvFacts'),/Final−2\.5°2,70016LDG63/)
+  await p.fill('#mvWind','12')
+  assert.equal(await p.textContent('#mvKnots'),'12 kt')
+  assert('Crab' in await live())
+  await p.evaluate(()=>mvStep(5,false))
+  assert(Math.abs(parseInt((await live()).Crab))>=3)
+  for(const cam of ['above','follow','path']){const old=await picture();await p.click('[data-cam='+cam+']');assert.notEqual(await picture(),old)}
+  const old=await picture(),box=await p.locator('#mvSky').boundingBox()
+  await p.mouse.move(box.x+box.width/2,box.y+box.height*.8);await p.mouse.down();await p.mouse.move(box.x+box.width/2+120,box.y+box.height*.8+20,{steps:4});await p.mouse.up()
+  assert.notEqual(await picture(),old)
+  // Test yourself covers steps, table and live values. A cover opens by itself.
+  await p.click('#mvQuiz')
+  assert(await p.locator('#mvSteps .cover').count()>=11)
+  assert.equal((await live()).KIAS,'?')
+  await p.locator('#mvSteps .cover').first().click()
+  assert.match(await p.textContent('#mvSteps li'),/Throttle MAX/)
+  await p.click('#mvQuiz')
+  assert.equal(await p.locator('#mvOne .cover').count(),0)
+  // A lab from this page and back: the maneuver is still at the same moment.
+  const t=await p.evaluate(()=>mv.t)
+  await p.click('#mvOne .asks a')
+  await lab(p,'G1000')
+  await p.click('#return')
+  await p.waitForSelector('#mvSky')
+  assert.equal(await hash(p),'#maneuvers/pattern')
+  assert.equal(await p.evaluate(()=>mv.t),t)
+  // Keys, the next maneuver, an unknown one, and the search.
+  await p.keyboard.press(']')
+  assert.match(await p.textContent('#mvNow'),/^7/)
+  await p.click('#mvOn')
+  await p.waitForFunction(()=>document.title.startsWith('Go-around'))
+  await p.goto(base+'#maneuvers/nothing')
+  await p.waitForSelector('#mvAll .paths')
+  await p.fill('#search','stall')
+  await p.waitForSelector('#cards .paths a[href="#maneuvers/power-off"]')
+  await p.goto(base+'#flight')
+  await p.click('#phase-approach a[href="#maneuvers/pattern"]')
+  await p.waitForSelector('#mvSky')
+ },
+ // References: every source is in the list once, a mark changes the tag on this device, and the result can be copied.
+ async references({p,base}){
+  await p.goto(base+'#numbers')
+  await p.click('#numbers .more a')
+  await p.waitForSelector('#refAll details')
+  assert.equal(await p.getAttribute('[data-page=numbers]','aria-current'),'page')
+  const count=await p.evaluate(()=>{
+   const pages=new Set(sources.map(r=>r.id)),blocks=new Set(Object.values(window.sheets).flatMap(f=>[...f.limits,...f.checks,...f.fails]))
+   return {all:sources.length,ids:pages.size,least:blocks.size+legs.length+window.oral.reduce((n,q)=>n+q.parts.length,0)+window.maneuvers.length,
+    labs:window.references.labs.filter(([,,lab])=>lab!=='integrated'&&!byId(lab)).length,bad:sources.filter(r=>!r.doc||!r.page||!r.title||r.text.length<8||/\{|undefined|object Object/.test(r.text+r.title)).map(r=>r.title+': '+r.text),
+    school:sources.filter(r=>/\bEVA\b/.test(r.doc+r.text)).length}
+  })
+  assert.equal(count.ids,count.all)
+  assert(count.all>=count.least*.97,JSON.stringify(count))
+  assert.deepEqual([count.labs,count.bad,count.school],[0,[],0])
+  // The documents are closed at first. An open one shows its entries in the order of the pages.
+  assert.equal(await p.locator('#refAll li').count(),0)
+  const school=p.locator('#refAll details[data-doc="School procedures Rev. 5"]')
+  await school.locator('summary').click()
+  await p.waitForFunction(()=>document.querySelectorAll('#refAll li').length>100)
+  const pages=(await school.locator('h4').allTextContents()).map(t=>+t.match(/\d+/)?.[0]).filter(Boolean)
+  assert.deepEqual(pages,[...pages].sort((a,b)=>a-b))
+  // One entry matches, one differs. The tag changes in the numbers, the rest keeps it.
+  await p.fill('#search','glide p.30')
+  const row=p.locator('#refAll li',{has:p.locator('strong',{hasText:/^Glide$/})}).first()
+  await row.locator('[data-mark=ok]').click()
+  assert.match(await p.textContent('#refDone'),/^1 of \d+ compared$/)
+  await p.fill('#search','')
+  await school.locator('li').first().locator('[data-mark=no]').click()
+  await p.fill('#refAll li input','Page 7 says "brakes" & more')
+  await p.keyboard.press('Tab')
+  assert.match(await p.textContent('#refDone'),/^2 of \d+ compared, 1 differs$/)
+  await p.context().grantPermissions(['clipboard-read','clipboard-write'])
+  await p.click('#refCopy')
+  await p.waitForSelector('#toast:not([hidden])')
+  const text=await p.evaluate(()=>navigator.clipboard.readText())
+  assert.match(text,/2 of \d+\n.*DIFFERS: Page 7 says "brakes" & more \| \w+\n.*Glide \| matches \| \w+$/)
+  await p.click('#refParts [data-part=differs]')
+  assert.equal(await p.locator('#refAll li').count(),1)
+  assert.equal(await p.inputValue('#refAll li input'),'Page 7 says "brakes" & more')
+  await p.reload()
+  await p.goto(base+'#numbers/fails')
+  await p.fill('#search','glide')
+  assert.match(await p.locator('#all .facts',{has:p.locator('h4',{hasText:/^Glide/})}).first().textContent(),/Rev\. 5, p\.30 compared by you/)
+  assert(await p.locator('#all .source',{hasText:'UNVERIFIED'}).count()>0)
+  // An id in references.js takes the tag away for everybody, as long as text and page stay the same.
+  const id=text.trim().split(' ').at(-1)
+  await p.evaluate(()=>localStorage.clear())
+  await p.route('**/references.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:(await res.text()).replace('checked:[',"checked:['"+id+"',")})})
+  await p.reload()
+  await p.fill('#search','glide')
+  assert.match(await p.locator('#all .facts',{has:p.locator('h4',{hasText:/^Glide/})}).first().locator('.source').textContent(),/Rev\. 5, p\.30$/)
  },
  // Oral practice: the questions are complete, one unfolds part by part, the lab answers it, the mock oral ends with a result.
  async oral({p,base}){
@@ -881,23 +1028,22 @@ const parts={
   await p.waitForFunction(()=>/^Everything/.test(document.querySelector('#keptText').textContent),null,{timeout:90000})
   assert.equal(await p.isVisible('#keepAll'),false)
   assert.deepEqual(await stored(),[...pages,...labs].sort())
-  // Without a connection again, the labs open and a film plays.
+  // Without a connection again, the labs open.
   net.down=true
   for(const [id,name] of [['oil','Oil System'],['nav','Instrument']]){
    await p.evaluate(id=>location.hash='lab/'+id,id)
    await lab(p,name)
    assert(await p.frameLocator('#stage iframe').locator('button').count()>3,id)
   }
-  await p.evaluate(()=>location.hash='resources')
-  await p.locator('#movies button').first().tap()
-  await p.waitForFunction(()=>document.querySelector('#movie video').currentTime>.2)
-  await p.locator('#movie [data-dismiss]').tap()
   // A change on the server arrives with the next start. Everything else is not sent again.
   net.down=false
   net.sent.length=net.same=0
+  // A file that the site no longer has leaves the device with the daily comparison.
+  await p.evaluate(async()=>{await(await caches.open(BOX)).put(address('films/old.mp4'),new Response('x'));localStorage.setItem('da40:checked','0')})
   net.newer={'oral.js':fs.readFileSync(path.join(open,'oral.js'),'utf8')+'\nwindow.newer=1'}
   await p.goto(at)
   await p.waitForFunction(()=>window.newer===1)
+  for(let n=0;(await stored()).includes('films/old.mp4');n++){assert(n<60,'an old file stays');await p.waitForTimeout(500)}
   assert(net.same>4)
   assert.deepEqual(net.sent.filter(f=>f!=='sw.js'),['oral.js'])
   // A connection that hardly answers does not hold up the start.

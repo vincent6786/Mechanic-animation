@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="site.css">
 <script src="numbers.js" defer></script>
 <script src="oral.js" defer></script>
+<script src="maneuvers.js" defer></script>
+<script src="references.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -80,12 +82,23 @@
 <div id="cards"></div>
 </section>
 <section class="wrap" id="flight" hidden>
+<div class="switch" role="navigation" aria-label="Flight pages"><a href="#flight" aria-current="page">One flight</a><a href="#maneuvers">Pattern and maneuvers</a></div>
 <div class="eyebrow">DA40-180 · G1000</div>
 <h2 id="flightTitle" tabindex="-1">One flight, step by step</h2>
 <p>From the walk-around to shutdown, in the order of the school’s procedures. Each step opens the lab view that shows what happens inside the aircraft. This is a selection for study. In the aircraft, use the school’s checklists.</p>
 <div class="tasks"><a class="primary btn" id="fly"></a><span id="flown"></span></div>
 <div id="profile"></div>
 <div id="phases"></div>
+</section>
+<section class="wrap" id="maneuvers" hidden>
+<div id="mvHome">
+<div class="switch" role="navigation" aria-label="Flight pages"><a href="#flight">One flight</a><a href="#maneuvers" aria-current="page">Pattern and maneuvers</a></div>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="mvTitle" tabindex="-1">Pattern and maneuvers</h2>
+<p>The traffic pattern, the air work and the special take-offs and landings: steps, target numbers and the path that the aircraft flies. Play it, stop at a step, turn the view or change the wind. Study aid: your instructor and the current manuals decide.</p>
+<div id="mvAll"></div>
+</div>
+<div id="mvOne" hidden></div>
 </section>
 <section class="wrap" id="oral" hidden>
 <div id="oralHome">
@@ -107,6 +120,14 @@
 <div class="tasks"><button class="btn quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button><div class="filters" id="parts" aria-label="What to show"></div></div>
 <p id="partText" hidden>The steps above the dashed line are done from memory, before you read the checklist. The lists stand in the order of the school’s index.</p>
 <div id="all"></div>
+<p class="more">Each number names its source. <a class="link" href="#references">Compare the references with your books</a></p>
+</section>
+<section class="wrap" id="references" hidden>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="refTitle" tabindex="-1">Compare the references</h2>
+<p>Every source of this site by document and page. Compare an entry with the book and mark it. The marks stay on this device. Copy the result and send it to the person who keeps the site: then the tag [UNVERIFIED] goes away for everybody.</p>
+<div class="tasks"><button class="btn primary" id="refCopy" hidden>Copy the result</button><span id="refDone" role="status"></span><div class="filters" id="refParts" aria-label="What to show"></div></div>
+<div id="refAll"></div>
 </section>
 <section class="wrap" id="phone" hidden>
 <div class="eyebrow">DA40-180 · App</div>
@@ -161,10 +182,8 @@
     </div>
   </article>
 </div>
-<div class="eyebrow classroom">Independent classroom materials</div>
-<h3 class="sub">Video walkthroughs</h3>
-<div id="movies"></div>
 <div id="offline">
+<div class="eyebrow classroom">Independent classroom materials</div>
 <p class="lead">To use everything without a connection, <a href="#app">save the labs on your device</a>.</p>
 <h3 class="sub">Offline files</h3>
 <p>Download any simulator as a standalone HTML file. Each model ZIP includes the Blender project and a GLB export. Engine starting shares its model with the starter drive.</p>
@@ -215,9 +234,11 @@
 <h3>Explore in 3D</h3><p>Open the aircraft explorer to remove covers, separate the wing shells and follow system connections. Use Find the part to practice identifying components.</p>
 <h3>Start from the aircraft</h3><p>Select a system below the aircraft or a marker on it. The view moves inside and shows the real parts. Select a label or a lab name to open it.</p>
 <h3>Fly one flight</h3><p>The page Flight goes from the walk-around to shutdown, in the order of the school’s procedures. Each step opens a lab view and says what to try there. Next step or the key <kbd>]</kbd> goes on, <kbd>[</kbd> goes back.</p>
+<h3>Fly the maneuvers</h3><p><a class="link" href="#maneuvers">Pattern and maneuvers</a> on the page Flight shows each maneuver as a path in the air. Play flies all of it, a step flies only that step. Drag the picture to turn it, or choose From above or Follow. Mass changes the speeds, Wind changes the crab angle, the bank and the groundspeed. Test yourself covers steps and numbers.</p>
 <h3>Practice the oral</h3><p>The page Oral asks questions as in a stage check. In a scenario, a situation unfolds step by step. Say your answer aloud, select Show the points and tick what you said. See it in the lab opens the view that explains the answer. A mock oral asks eight questions from different systems and shows your result at the end. Questions with few points come back under To review.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
 <h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
+<h3>Check the sources</h3><p>The tag [UNVERIFIED] means that nobody has compared that page with the book yet. <a class="link" href="#references">Compare the references</a> lists all of them by document and page. Mark an entry with Matches or Differs.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
 <h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems. The engine has five chapters: their names stand there instead.</p>
 <h3>Use it on your phone</h3><p><a class="link" href="#app">The lab on your phone</a> shows how to put it on the home screen and how to save all labs for use without a connection.</p>
@@ -225,10 +246,9 @@
 <h3>Practice instrument navigation</h3><p>Choose Instrument &amp; Navigation Lab. Drag your aircraft on the map, set a course and run the clock. Select Practice for scenario questions or Guide for source notes.</p>
 <h3>Compare flight forces</h3><p>Open Aerodynamics Lab, select a lesson and change one input. The link icon shares the selected lesson with its default settings.</p>
 <h3>Try a display failure</h3><p>Open G1000 and choose Oil pressure loss. Pause near 16 seconds, set Fail MFD and select ENGINE, then SYSTEM on the PFD. Compare the indications with Oil pressure sensor bias. These scripted examples cannot diagnose a real fault.</p>
-<h3>System requirements</h3><p>Use a current browser with WebGL 2 for 3D. Resources links to manufacturer manuals and includes classroom videos and offline simulators.</p>
+<h3>System requirements</h3><p>Use a current browser with WebGL 2 for 3D. Resources links to manufacturer manuals and includes offline simulators.</p>
 </dialog>
 <dialog id="switcher"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2>Switch system</h2><a id="locate" class="btn" style="margin:0 0 14px;color:#7de4d3" href="explorer.html"><i data-icon="cube"></i>Locate in 3D explorer</a><label class="search"><i data-icon="search"></i><input type="search" id="find" aria-label="Find a system or view" placeholder="Find a system, view or part" autocomplete="off"></label><div id="choices"></div></dialog>
-<dialog id="movie"><button aria-label="Close" class="icon close" data-dismiss><i data-icon="close"></i></button><h2></h2><video controls playsinline></video></dialog>
 <noscript>Enable JavaScript to explore the DA40 systems.</noscript>
 </body>
 </html>
