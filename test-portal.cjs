@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, explorer, library, numbers, landing, flight, maneuvers, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, app, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
@@ -424,7 +424,7 @@ const parts={
   assert(steps>50)
   assert.equal(steps,await p.evaluate(()=>window.trip.phases.reduce((n,x)=>n+x.steps.length,0)))
   assert.equal(await p.locator('#phases li').count(),steps)
-  assert.deepEqual(await p.evaluate(()=>legs.filter(l=>[l.title,l.why,l.task].some(t=>!t||t.length<9)||!/^p\.\d+( (to|and) \d+)?$/.test(l.where)).map(l=>l.key)),[])
+  assert.deepEqual(await p.evaluate(()=>legs.filter(l=>[l.title,l.why,l.task].some(t=>!t||t.length<9)||!/^p\.\d+( (to|and) \d+)?$/.test([l.where].flat().at(-1))).map(l=>l.key)),[])
   await p.click('#profile a[href="#flight/cruise"]')
   await p.waitForFunction(()=>Math.abs(document.getElementById('phase-cruise').getBoundingClientRect().top)<innerHeight*.6)
   // A step opens its lab at its view. The panel shows the steps of the phase with the open one in full.
@@ -592,6 +592,59 @@ const parts={
   await p.goto(base+'#flight')
   await p.click('#phase-approach a[href="#maneuvers/pattern"]')
   await p.waitForSelector('#mvSky')
+ },
+ // References: every source is in the list once, a mark changes the tag on this device, and the result can be copied.
+ async references({p,base}){
+  await p.goto(base+'#numbers')
+  await p.click('#numbers .more a')
+  await p.waitForSelector('#refAll details')
+  assert.equal(await p.getAttribute('[data-page=numbers]','aria-current'),'page')
+  const count=await p.evaluate(()=>{
+   const pages=new Set(sources.map(r=>r.id)),blocks=new Set(Object.values(window.sheets).flatMap(f=>[...f.limits,...f.checks,...f.fails]))
+   return {all:sources.length,ids:pages.size,least:blocks.size+legs.length+window.oral.reduce((n,q)=>n+q.parts.length,0)+window.maneuvers.length,
+    labs:window.references.labs.filter(([,,lab])=>lab!=='integrated'&&!byId(lab)).length,bad:sources.filter(r=>!r.doc||!r.page||!r.title||r.text.length<8||/\{|undefined|object Object/.test(r.text+r.title)).map(r=>r.title+': '+r.text),
+    school:sources.filter(r=>/\bEVA\b/.test(r.doc+r.text)).length}
+  })
+  assert.equal(count.ids,count.all)
+  assert(count.all>=count.least*.97,JSON.stringify(count))
+  assert.deepEqual([count.labs,count.bad,count.school],[0,[],0])
+  // The documents are closed at first. An open one shows its entries in the order of the pages.
+  assert.equal(await p.locator('#refAll li').count(),0)
+  const school=p.locator('#refAll details[data-doc="School procedures Rev. 5"]')
+  await school.locator('summary').click()
+  await p.waitForFunction(()=>document.querySelectorAll('#refAll li').length>100)
+  const pages=(await school.locator('h4').allTextContents()).map(t=>+t.match(/\d+/)?.[0]).filter(Boolean)
+  assert.deepEqual(pages,[...pages].sort((a,b)=>a-b))
+  // One entry matches, one differs. The tag changes in the numbers, the rest keeps it.
+  await p.fill('#search','glide p.30')
+  const row=p.locator('#refAll li',{has:p.locator('strong',{hasText:/^Glide$/})}).first()
+  await row.locator('[data-mark=ok]').click()
+  assert.match(await p.textContent('#refDone'),/^1 of \d+ compared$/)
+  await p.fill('#search','')
+  await school.locator('li').first().locator('[data-mark=no]').click()
+  await p.fill('#refAll li input','Page 7 says "brakes" & more')
+  await p.keyboard.press('Tab')
+  assert.match(await p.textContent('#refDone'),/^2 of \d+ compared, 1 differs$/)
+  await p.context().grantPermissions(['clipboard-read','clipboard-write'])
+  await p.click('#refCopy')
+  await p.waitForSelector('#toast:not([hidden])')
+  const text=await p.evaluate(()=>navigator.clipboard.readText())
+  assert.match(text,/2 of \d+\n.*DIFFERS: Page 7 says "brakes" & more \| \w+\n.*Glide \| matches \| \w+$/)
+  await p.click('#refParts [data-part=differs]')
+  assert.equal(await p.locator('#refAll li').count(),1)
+  assert.equal(await p.inputValue('#refAll li input'),'Page 7 says "brakes" & more')
+  await p.reload()
+  await p.goto(base+'#numbers/fails')
+  await p.fill('#search','glide')
+  assert.match(await p.locator('#all .facts',{has:p.locator('h4',{hasText:/^Glide/})}).first().textContent(),/Rev\. 5, p\.30 compared by you/)
+  assert(await p.locator('#all .source',{hasText:'UNVERIFIED'}).count()>0)
+  // An id in references.js takes the tag away for everybody, as long as text and page stay the same.
+  const id=text.trim().split(' ').at(-1)
+  await p.evaluate(()=>localStorage.clear())
+  await p.route('**/references.js',async r=>{const res=await r.fetch();await r.fulfill({response:res,body:(await res.text()).replace('checked:[',"checked:['"+id+"',")})})
+  await p.reload()
+  await p.fill('#search','glide')
+  assert.match(await p.locator('#all .facts',{has:p.locator('h4',{hasText:/^Glide/})}).first().locator('.source').textContent(),/Rev\. 5, p\.30$/)
  },
  // Oral practice: the questions are complete, one unfolds part by part, the lab answers it, the mock oral ends with a result.
  async oral({p,base}){

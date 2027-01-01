@@ -431,18 +431,18 @@ $('filters').onclick=e=>{
 $('grid').onclick=()=>layout('grid')
 $('list').onclick=()=>layout('list')
 // Shows the open page again, for example after a change of the search field.
-const refresh=()=>page==='numbers'?allNumbers():page==='oral'?oralPage():library()
+const refresh=()=>page==='numbers'?allNumbers():page==='references'?referencePage():page==='oral'?oralPage():library()
 $('search').oninput=()=>{
  if(['flight','maneuvers','resources','app'].includes(page)){category=0;location.hash='hangar'}
  else if(page==='oral'&&$('oralHome').hidden)location.hash='oral'
  else {refresh();window.scrollTo(0,0)}
 }
 // The field gets narrow on small screens.
-const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':'Search '+({numbers:'numbers',oral:'questions'}[page]??'systems')}
+const small=matchMedia('(max-width: 990px)'),hint=()=>{$('search').placeholder=small.matches?'Search':'Search '+({numbers:'numbers',oral:'questions',references:'references'}[page]??'systems')}
 small.onchange=hint
 hint()
 $('search').onkeydown=e=>{
- if(e.key!=='Enter'||page==='numbers')return
+ if(e.key!=='Enter'||['numbers','references'].includes(page))return
  if(page!=='oral')$('cards').querySelector('.main,.paths a')?.click()
  else if(!$('oralHome').hidden)$('oralAll').querySelector('a')?.click()
 }
@@ -492,21 +492,25 @@ function scale(s){
  return '<div class="scale" role="img" aria-label="'+said.join(', ')+'"><p>'+cells+'</p>'+marks+'</div>'
 }
 // Every source on screen: the document and the page, with the tag that nobody has compared it with the book yet.
-// A plain text, for example for a calculated value, needs no tag.
-const cite=from=>typeof from==='string'?from:from[0]+' [UNVERIFIED — check '+from[1]+']'
+// The tag goes when a person has done so on the page #references. A plain text, for a calculated value, needs none.
+const cite=(from,title,text)=>{
+ if(typeof from==='string')return from
+ const id=title&&refId(...from,title,text),own=id&&compared[id]?.[0]
+ return from[0]+(own==='ok'?', '+from[1]+' <span class="sure">'+icon('check')+'compared by you</span>':own==='no'?', '+from[1]+' <span class="unsure">differs from your book</span>':id&&bookSure.has(id)?', '+from[1]:' [UNVERIFIED — check '+from[1]+']')
+}
 // While a student tests themselves, the text keeps its place under a cover.
 const cover=(text,what)=>covered?'<button class="cover" aria-label="Show '+what+'"><span>'+text+'</span></button>':text
 const list=(steps,from=0)=>'<ol style="--from:'+from+'">'+steps.map((step,i)=>'<li>'+cover(step,'step '+(from+i+1))+'</li>').join('')+'</ol>'
 const table=({head:[corner,...columns],rows})=>'<table><thead><tr><td>'+corner+'</td>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'
  +rows.map(([name,...values])=>'<tr><th scope="row">'+name+'</th>'+values.map((v,i)=>'<td>'+cover(v,name+', '+columns[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 // As in the school's procedures, a dashed line ends the memory items. The other steps are read from the checklist.
-const block=(kind,[title,from,items,memory])=>'<section class="facts '+kind+'"><h4>'+title+(memory?' <small>Memory items</small>':'')+'</h4>'+(items.rows
+const block=(kind,[title,from,items,memory],raw=[title,from,items])=>'<section class="facts '+kind+'"><h4>'+title+(memory?' <small>Memory items</small>':'')+'</h4>'+(items.rows
  ?table(items)
  :Array.isArray(items[0])
  ?'<dl>'+items.map(([name,value,s])=>'<div><dt>'+name+'</dt><dd>'+cover(value,name)+'</dd>'+(s?scale(s):'')+'</div>').join('')+'</dl>'
  :memory?list(items.slice(0,memory))+'<hr>'+(items.length>memory?list(items.slice(memory),memory):'')
  :list(items))
- +'<p class="source">'+cite(from)+'</p></section>'
+ +'<p class="source">'+cite(from,raw[0],factText(raw[2]))+'</p></section>'
 function sheet(open){
  const f=current&&facts[current.id]
  open=!!(open&&f)
@@ -578,7 +582,7 @@ const legs=trip.flatMap(p=>p.steps.map(([title,why,at,task,where],i)=>{
  return {p,n:i+1,key:p.id+'/'+(i+1),title,why,s:byId(id),view,task,where}
 })).filter(l=>l.s&&validTopic(l.s,l.view))
 const legHash=l=>'flight/'+l.key
-const legSource=where=>'<p class="source">'+cite([window.trip.doc,where])+'</p>'
+const legFrom=where=>Array.isArray(where)?where:[window.trip.doc,where],legSource=(where,l)=>'<p class="source">'+cite(legFrom(where),l?.title,l?.why)+'</p>'
 const flightLog=read('flight',{})
 // leg: the open step. held: the view in which the tour of the lab stops. shown: the view that the lab reported last.
 let leg=null,held='',shown='',brief=read('brief',innerHeight<740)
@@ -620,7 +624,7 @@ function legPanel(){
  signs()
  box.setAttribute('aria-label',leg?.q?'Oral question':'Step of the flight')
  const to=leg?.q?'oral':leg?'flight':returnPage
- $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',maneuvers:'flight',oral:'oral',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
+ $('return').innerHTML=icon({hangar:'hangar',saved:'save',flight:'flight',maneuvers:'flight',references:'clip',oral:'oral',numbers:'clip',resources:'book'}[to])+'<span>'+to[0].toUpperCase()+to.slice(1)+'</span>'
  $('return').title=leg?.q?'Back to the question':leg?'Back to all steps':to==='hangar'?'Back to the library':'Back to the page '+to[0].toUpperCase()+to.slice(1)
  $('return').setAttribute('aria-label',$('return').title)
  document.title=(leg?.q?leg.q.title+' · ':leg?leg.p.name+' '+leg.n+' · ':'')+current.name+' · DA40 Systems Lab'
@@ -630,7 +634,7 @@ function legPanel(){
  const i=legs.indexOf(leg),own=legs.filter(l=>l.p===leg.p),back=legs[i-1],on=legs[i+1],next=!on?'Finish':on.p===leg.p?'Next step':'Next: '+on.p.name
  box.innerHTML='<div class="where"><strong>'+leg.p.name+'</strong><span>'+leg.n+' of '+own.length+'</span><button id="legMore">Why?'+icon('chevron')+'</button></div><ol>'
   +own.map(l=>'<li'+(l===leg?' class="now"':flown.has(l.key)?' class="done"':'')+'><a href="#'+legHash(l)+'"'+(l===leg?' aria-current="step"':'')+'>'+badge(l)+'<span>'+l.title+'</span></a>'
-   +(l===leg?'<div class="text"><p class="why">'+l.why+'</p><p class="task"><b>Try it</b>'+l.task+'</p>'+legSource(l.where)+'</div>':'')+'</li>').join('')+'</ol><div class="go">'
+   +(l===leg?'<div class="text"><p class="why">'+l.why+'</p><p class="task"><b>Try it</b>'+l.task+'</p>'+legSource(l.where,l)+'</div>':'')+'</li>').join('')+'</ol><div class="go">'
   +(back?'<a class="btn" id="legBack" href="#'+legHash(back)+'" title="Previous step ( [ )" aria-label="Previous step">'+icon('prev')+'<span>Back</span></a>':'')
   +'<a class="btn primary" id="legNext" href="#'+(on?legHash(on):'flight')+'" title="'+next+' ( ] )" aria-label="'+next+'"><span>'+next+'</span><span class="short">'+(on?'Next':next)+'</span>'+icon('next')+'</a></div>'
  $('legSaid').textContent=leg.p.name+', step '+leg.n+' of '+own.length+': '+leg.title
@@ -686,7 +690,7 @@ const inMock=q=>!!mock&&mock.list[mock.i]===q.id
 // Fewer than three quarters of the points: worth another try.
 const weak=m=>m[0]<m[1]*.75
 const markOf=m=>!m?'':'<em'+(weak(m)?'':' class="good"')+' title="You said '+m[0]+' of '+m[1]+' points">'+(weak(m)?'':icon('check'))+m[0]+'/'+m[1]+'</em>'
-const oralSource=from=>'<p class="source">'+cite(from)+'</p>'
+const oralSource=p=>'<p class="source">'+cite(p.from,p.ask,stepsText(p.points))+'</p>'
 // The examiner speaks. Without a voice in the browser there is no button.
 const voice=window.SpeechSynthesisUtterance?window.speechSynthesis:null
 function speak(text){
@@ -773,7 +777,7 @@ function askPart(q,i,said){
   +(said?'<fieldset><legend>Which of these did you say?</legend>'+p.points.map((text,n)=>'<label><input type="checkbox" data-n="'+n+'"'+(said.includes(n)?' checked':'')+'><span>'+text+'</span></label>').join('')+'<button class="link" data-act="all">I said all of it</button></fieldset>'
    +(p.why?'<p class="why"><b>Why</b>'+p.why+'</p>':'')+(p.care?'<p class="care"><b>Careful</b>'+p.care+'</p>':'')
    +(at?'<a class="see" href="#oral/'+q.id+'/'+(i+1)+'">'+art(p.s)+'<span><b>See it in the lab</b><strong>'+p.s.name+' · '+viewName(p.s,p.view)+'</strong><small>'+p.task+'</small></span>'+icon('arrow')+'</a>':'')
-   +oralSource(p.from)
+   +oralSource(p)
   :'<div class="tasks"><button class="btn primary" data-act="show">Show the points</button>'+(voice?'<button class="btn" data-act="speak">'+icon('speak')+'Read aloud</button>':'')+'<span>Say your answer aloud first.</span></div>')+'</article>'
 }
 function questionPage(){
@@ -872,7 +876,7 @@ function askPanel({q,i}){
  const p=q.parts[i],said=asked?.id===q.id&&asked.parts[i]
  $('legSaid').textContent='Oral question: '+p.ask
  return '<div class="where"><strong>'+q.title+'</strong><span>'+(q.parts.length>1?i+1+' of '+q.parts.length:'')+'</span><button id="legMore">Points'+icon('chevron')+'</button></div><ol><li class="now"><a href="#oral/'+q.id+'"><span>'+p.ask+'</span></a><div class="text">'
-  +'<p class="task"><b>Try it</b>'+p.task+'</p>'+(said?'<ul class="why">'+p.points.map((text,n)=>'<li'+(said.includes(n)?' class="said"':'')+'>'+text+'</li>').join('')+'</ul>':'')+oralSource(p.from)
+  +'<p class="task"><b>Try it</b>'+p.task+'</p>'+(said?'<ul class="why">'+p.points.map((text,n)=>'<li'+(said.includes(n)?' class="said"':'')+'>'+text+'</li>').join('')+'</ul>':'')+oralSource(p)
   +'</div></li></ol><div class="go"><a class="btn primary back" id="legNext" href="#oral/'+q.id+'" title="Back to the question ( [ )">'+icon('prev')+'<span>Back to the question</span><span class="short">Question</span></a></div>'
 }
 // Beside a lab, the panel Numbers ends with the questions about it.
@@ -1237,7 +1241,7 @@ const RATES=[1,2,4,8]
 function mvText(){
  const {m}=mv
  $('mvSteps').innerHTML=m.steps.map(([title,text,call],i)=>'<li><button data-step="'+i+'"><i>'+(i+1)+'</i><strong>'+title+'</strong></button><p>'+cover(text,'step '+(i+1))+(call?' <q>'+(covered?cover(call,'the words'):call.replace(/[“”]/g,'').replace(/\. (?=\S)/g,'.</q> <q>'))+'</q>':'')+'</p></li>').join('')
- $('mvFacts').innerHTML=m.facts.map(b=>block('limits',b)).join('')+'<section class="facts fails"><h4>Common errors</h4><ul>'+m.errors.map(e=>'<li>'+e+'</li>').join('')+'</ul><p class="source">General training knowledge. Ask your instructor which ones they see most.</p></section>'
+ $('mvFacts').innerHTML=m.facts.map((b,i)=>block('limits',b,mv.raw.facts[i])).join('')+'<section class="facts fails"><h4>Common errors</h4><ul>'+m.errors.map(e=>'<li>'+e+'</li>').join('')+'</ul><p class="source">General training knowledge. Ask your instructor which ones they see most.</p></section>'
  mv.step=-1
 }
 function openManeuver(raw,focus){
@@ -1258,7 +1262,7 @@ function openManeuver(raw,focus){
   +'<input type="range" id="mvTime" min="0" max="1000" step="1" aria-label="Time"><span id="mvClock"></span><button class="btn" id="mvRate" title="Speed of the animation"></button></div></div>'
   +'<div id="mvSide"><div class="tasks">'+(m.mass&&masses?'<label>Mass<select id="mvMass">'+masses.head.slice(1).map((n,i)=>'<option value="'+i+'"'+(i===mass?' selected':'')+'>'+n+' lb</option>').join('')+'</select></label>':'')
   +(m.wind?'<label class="wind">Wind <output id="mvKnots">'+mv.wind+' kt</output><input type="range" id="mvWind" min="0" max="'+m.wind.max+'" step="1" value="'+mv.wind+'"></label>':'')
-  +'<button class="btn quiz" id="mvQuiz" aria-pressed="'+covered+'">'+icon('help')+'Test yourself</button></div>'+(m.wind?.note?'<p class="note" id="mvNote">'+m.wind.note+'</p>':'')+'<ol id="mvSteps"></ol><p class="source">'+cite(m.from)+'</p></div></div>'
+  +'<button class="btn quiz" id="mvQuiz" aria-pressed="'+covered+'">'+icon('help')+'Test yourself</button></div>'+(m.wind?.note?'<p class="note" id="mvNote">'+m.wind.note+'</p>':'')+'<ol id="mvSteps"></ol><p class="source">'+cite(m.from,mv.raw.name,mv.raw.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '))+'</p></div></div>'
   +'<p class="hint">Select a step to fly only that step. The path and the values between the target numbers are an example for study, not performance data.'+(m.mass?'':' Speeds for 2,646 lb.')+'</p>'
   +'<div class="blocks" id="mvFacts"></div>'
   +'<h3 class="sub">See why in the labs</h3><div class="asks">'+m.see.map(([at,why])=>{const s=byId(pageOf(at));return '<a href="#lab/'+at+'" style="--c:'+(map.find(x=>x.labs.includes(whole(s).id))?.color??'#67d5ff')+'"><i>'+icon(map.find(x=>x.labs.includes(whole(s).id))?.id??'cube')+'</i><strong>'+nameOf(at)+' · '+viewName(s,at.split('/')[1])+'</strong><span>'+why+'</span></a>'}).join('')+'</div>'
@@ -1339,6 +1343,113 @@ const paths=list=>'<div class="paths">'+list.map(m=>'<a href="#maneuvers/'+m.id+
 function maneuverPage(){
  if($('mvAll').firstChild)return
  $('mvAll').innerHTML=[...new Set(maneuvers.map(m=>m.group))].map(g=>'<h3 class="group">'+g+'</h3>'+paths(maneuvers.filter(m=>m.group===g))).join('')
+}
+
+// ------------------------------------------------------------------ references
+// Every source of the site in one list, sorted as the books are. The reader compares an entry with the book and marks it.
+// The list builds itself from numbers.js, oral.js and maneuvers.js. references.js adds those that stand in the labs.
+const plainText=x=>(Array.isArray(x)?x.map(plainText).join(Array.isArray(x[0])?'; ':': '):x?.rows?x.rows.map(r=>r[0]+': '+r.slice(1).map((v,i)=>x.head[i+1]+' '+v).join(', ')).join('; '):String(x??'')).replace(/<[^>]+>/g,'').replace(/\{climb\}/g,'67').replace(/\{cruise\}/g,'76').replace(/\{approach\}/g,'73')
+const stepsText=items=>typeof items[0]==='string'?items.map((t,i)=>(i+1)+'. '+plainText(t)).join(' '):items.map(([name,value])=>name+': '+plainText(value)).join('; ')
+const factText=items=>items.rows?plainText(items):stepsText(items)
+// The mark belongs to this text on this page. When one of them changes, it has to be compared again.
+function refId(doc,page,title,text){
+ let a=2166136261
+ for(const c of [doc,page,title,text].join('|'))a=Math.imul(a^c.codePointAt(0),16777619)>>>0
+ return a.toString(36)
+}
+const book=window.references??{labs:[],notes:{},checked:[]},bookSure=new Set(book.checked)
+let compared=(c=>c&&typeof c==='object'&&!Array.isArray(c)?c:{})(read('compared',{}))
+const sources=(()=>{
+ const out=new Map,add=(from,title,text,at,where)=>{
+  if(!Array.isArray(from))return
+  const id=refId(...from,title,text)
+  if(!out.has(id))out.set(id,{id,doc:from[0],page:from[1],title,text,at,where})
+ }
+ for(const s of systems)for(const [kind] of kinds)for(const b of facts[s.id]?.[kind]??[])add(b[1],b[0],factText(b[2]),'lab/'+s.id,'Numbers, '+s.name)
+ for(const l of legs)add(legFrom(l.where),l.title,l.why,legHash(l),'Flight, '+l.p.name)
+ for(const q of asks)q.parts.forEach(p=>add(p.from,p.ask,stepsText(p.points),'oral/'+q.id,'Oral, '+q.title))
+ for(const m of maneuvers){
+  add(m.from,m.name,m.steps.map((s,i)=>(i+1)+'. '+s[0]+'. '+plainText(s[1])).join(' '),'maneuvers/'+m.id,'Maneuvers')
+  for(const b of m.facts)add(b[1],b[0],factText(b[2]),'maneuvers/'+m.id,'Maneuvers, '+m.name)
+ }
+ for(const [doc,page,lab,text] of book.labs){
+  const flown=lab==='integrated'
+  if(flown||byId(lab))add([doc,page],flown?'Integrated aircraft simulator':nameOf(lab),text,flown?'integrated.html':'lab/'+lab,'Open the lab')
+ }
+ const order=new Intl.Collator('en',{numeric:true}).compare,count={}
+ const all=[...out.values()]
+ for(const r of all)count[r.doc]=(count[r.doc]??0)+1
+ return all.sort((a,b)=>count[b.doc]-count[a.doc]||order(a.doc,b.doc)||order(a.page,b.page)||order(a.title,b.title))
+})()
+const refParts=[['open','Still open'],['done','Compared'],['differs','Differs'],['all','All']]
+let refPart='open',openDocs=new Set
+const markOfRef=r=>compared[r.id]?.[0]
+const refRow=r=>{
+ const m=markOfRef(r)
+ return '<li data-ref="'+r.id+'"'+(m?' class="'+m+'"':'')+'><div><strong>'+r.title+'</strong><p>'+r.text+'</p><a class="link" href="'+(r.at.endsWith('.html')?'':'#')+r.at+'">'+r.where+icon('arrow')+'</a>'
+  +(m==='no'?'<label>What does the book say?<input type="text" maxlength="200" value="'+(compared[r.id][1]??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'"></label>':'')+'</div>'
+  +'<div class="marks" role="group" aria-label="'+r.title.replace(/"/g,'&quot;')+'"><button data-mark="ok" aria-pressed="'+(m==='ok')+'">'+icon('check')+'Matches</button><button data-mark="no" aria-pressed="'+(m==='no')+'">'+icon('close')+'Differs</button></div></li>'
+}
+function referencePage(){
+ const term=words($('search').value),done=sources.filter(markOfRef),no=done.filter(r=>markOfRef(r)==='no')
+ $('refDone').textContent=done.length+' of '+sources.length+' compared'+(no.length?', '+no.length+(no.length===1?' differs':' differ'):'')
+ $('refCopy').hidden=!done.length
+ $('refParts').innerHTML=refParts.map(([id,name])=>'<button data-part="'+id+'" aria-pressed="'+(refPart===id)+'">'+name+'</button>').join('')
+ const shown=sources.filter(r=>(refPart==='all'||(refPart==='open'?!markOfRef(r):refPart==='done'?markOfRef(r):markOfRef(r)==='no'))&&hasAll((r.doc+' '+r.page+' '+r.title+' '+r.text+' '+r.where).toLowerCase(),term))
+ const docs=[...new Set(shown.map(r=>r.doc))],few=shown.length<25||docs.length===1
+ $('refAll').innerHTML=docs.map(doc=>{
+  const own=shown.filter(r=>r.doc===doc),all=sources.filter(r=>r.doc===doc),pages=[...new Set(own.map(r=>r.page))],open=few||openDocs.has(doc)
+  return '<details data-doc="'+doc+'"'+(open?' open':'')+'><summary><strong>'+doc+'</strong><span>'+all.filter(markOfRef).length+' of '+all.length+'</span></summary>'+(book.notes[doc]?'<p class="note">'+book.notes[doc]+'</p>':'')
+   +(open?pages.map(page=>'<h4>'+page+'</h4><ul>'+own.filter(r=>r.page===page).map(refRow).join('')+'</ul>').join(''):'')+'</details>'
+ }).join('')||'<div class="empty"><h3>'+(term.length?'No matching entry':refPart==='open'?'All entries are compared':'Nothing here yet')+'</h3>'+(term.length?'Try a page, for example p.30, or a word.':refPart==='open'?'Copy the result and send it to the person who keeps the site.':'Mark an entry with Matches or Differs.')+'</div>'
+}
+$('refParts').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ refPart=b.dataset.part
+ referencePage()
+ $('refParts').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+}
+// A document fills when it opens. All of them together would be a very long page.
+$('refAll').addEventListener('toggle',e=>{
+ const d=e.target
+ if(!d.dataset.doc)return
+ const empty=!d.querySelector('ul')
+ openDocs[d.open?'add':'delete'](d.dataset.doc)
+ if(d.open&&empty){referencePage();[...$('refAll').children].find(x=>x.dataset.doc===d.dataset.doc)?.querySelector('summary').focus({preventScroll:true})}
+},true)
+$('refAll').onclick=e=>{
+ const b=e.target.closest('[data-mark]'),row=b?.closest('li')
+ if(!b)return
+ const id=row.dataset.ref,mark=b.dataset.mark,r=sources.find(r=>r.id===id)
+ if(compared[id]?.[0]===mark)delete compared[id]
+ else compared[id]=[mark,compared[id]?.[1]??'']
+ store('compared',compared)
+ // The row stays where it is, so that a wrong tap can be taken back. It leaves the list with the next change of the filter.
+ row.outerHTML=refRow(r)
+ const next=$('refAll').querySelector('[data-ref="'+id+'"]')
+ next.querySelector(mark==='no'&&compared[id]?'input':'[data-mark='+mark+']').focus({preventScroll:true})
+ const all=sources.filter(x=>x.doc===r.doc),done=sources.filter(markOfRef),no=done.filter(x=>markOfRef(x)==='no')
+ next.closest('details').querySelector('summary span').textContent=all.filter(markOfRef).length+' of '+all.length
+ $('refDone').textContent=done.length+' of '+sources.length+' compared'+(no.length?', '+no.length+(no.length===1?' differs':' differ'):'')
+ $('refCopy').hidden=!done.length
+}
+$('refAll').oninput=e=>{
+ const id=e.target.closest('li')?.dataset.ref
+ if(!compared[id])return
+ compared[id][1]=e.target.value
+ store('compared',compared)
+}
+// The result as text: one line for each entry, the differences first.
+const resultText=()=>{
+ const done=sources.filter(markOfRef),line=r=>r.doc+', '+r.page+' | '+r.title+' | '+(markOfRef(r)==='ok'?'matches':'DIFFERS: '+(compared[r.id][1]||'no note'))+' | '+r.id
+ return ['DA40 Systems Lab, references compared with the book: '+done.length+' of '+sources.length,...done.filter(r=>markOfRef(r)==='no').map(line),...done.filter(r=>markOfRef(r)==='ok').map(line)].join('\n')
+}
+$('refCopy').onclick=async()=>{
+ const text=resultText()
+ if(navigator.share&&matchMedia('(pointer: coarse)').matches){navigator.share({title:'References',text}).catch(()=>{});return}
+ try{await navigator.clipboard.writeText(text);say('Result copied. Paste it into a message.')}
+ catch{say('The browser does not allow copying here.')}
 }
 
 // ------------------------------------------------------------------ one lab
@@ -1464,7 +1575,7 @@ function route(){
  if(s){show(s,validTopic(s,topic)?topic:'');return}
  const numbers=window.sheets&&hash.match(/^numbers(?:\/(\w+))?$/)
  const way=maneuvers.length&&hash.match(/^maneuvers(?:\/([a-z-]+))?$/),one=way&&maneuvers.find(m=>m.id===way[1])
- const dest=flight?'flight':way?'maneuvers':oral?'oral':numbers?'numbers':['saved','resources','app'].includes(hash)?hash:'hangar'
+ const dest=flight?'flight':way?'maneuvers':oral?'oral':numbers?'numbers':['references','saved','resources','app'].includes(hash)?hash:'hangar'
  const left=current,restore=left&&dest===returnPage,stay=!left&&page===dest
  if(!restore){
   category=0
@@ -1478,18 +1589,19 @@ function route(){
  $('stage').replaceChildren()
  $('viewer').hidden=true
  $('home').hidden=false
- $('catalog').hidden=['flight','maneuvers','oral','numbers','resources','app'].includes(page)
- for(const id of ['flight','maneuvers','oral','numbers','resources'])$(id).hidden=page!==id
+ $('catalog').hidden=['flight','maneuvers','oral','numbers','references','resources','app'].includes(page)
+ for(const id of ['flight','maneuvers','oral','numbers','references','resources'])$(id).hidden=page!==id
  $('phone').hidden=page!=='app'
  $('asApp').hidden=page!=='hangar'||installed||!!read('noHint',0)
  document.title=page[0].toUpperCase()+page.slice(1)+' · DA40 Systems Lab'
  hint()
  document.querySelectorAll('[data-page]').forEach(a=>{
-  if(a.dataset.page===(page==='maneuvers'?'flight':page))a.setAttribute('aria-current','page')
+  if(a.dataset.page===({maneuvers:'flight',references:'numbers'}[page]??page))a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
  })
  library()
  if(page==='numbers')allNumbers()
+ if(page==='references')referencePage()
  if(page==='app')appPage()
  if(page==='flight'){
   // Back from a step, the page shows that step. A phase in the address scrolls to the phase.
@@ -1640,7 +1752,7 @@ const BOX='da40',ROOM=120
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
 // Where the browser forbids storage, for example in a sandboxed frame, even the question raises an error.
 const canKeep=(()=>{try{return location.protocol.startsWith('http')&&!!navigator.serviceWorker&&!!window.caches}catch{return false}})()
-const shell=['index.html','app.js','site.css','numbers.js','oral.js','maneuvers.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
+const shell=['index.html','app.js','site.css','numbers.js','oral.js','maneuvers.js','references.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
  'images/map/aircraft.webp',...map.map(m=>'images/map/'+m.id+'.webp'),...new Set(systems.map(s=>'images/'+s.img)),
  ...['icon-180.png','icon-192.png','icon-512.png','code.svg'].map(f=>'images/app/'+f)]
 const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]])]
@@ -1752,13 +1864,13 @@ function say(message){
 for(const el of document.querySelectorAll('.share'))el.onclick=async()=>{
  const u=new URL(location.href)
  u.search=''
- u.hash=current||['flight','maneuvers','oral','numbers'].includes(page)?location.hash:['resources','app'].includes(page)?page:'hangar'
+ u.hash=current||['flight','maneuvers','oral','numbers'].includes(page)?location.hash:['resources','app','references'].includes(page)?page:'hangar'
  const view=current&&viewName(current,location.hash.split('/').slice(2).join('/'))
  // A phone has a share menu of its own.
  if(navigator.share&&matchMedia('(pointer: coarse)').matches){navigator.share({title:document.title,url:u.href}).catch(()=>{});return}
  try{
   await navigator.clipboard.writeText(u.href)
-  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',maneuvers:mv?.m.name??'Maneuvers',oral:'Oral',resources:'Resources',numbers:'Numbers',app:'App'}[page]??'Hangar')+' link copied')
+  say((leg?.q||page==='oral'&&!current&&!$('question').hidden?'Oral question':leg?leg.p.name+', step '+leg.n:current?current.name+(view?' · '+view:''):{flight:'Flight',maneuvers:mv?.m.name??'Maneuvers',oral:'Oral',resources:'Resources',numbers:'Numbers',references:'References',app:'App'}[page]??'Hangar')+' link copied')
  }catch{
   $('manualLink').value=u.href
   $('linkDialog').showModal()

@@ -19,6 +19,7 @@
 // Order of trust: the school's procedures, the flight manual and its supplements, the maintenance manual.
 // Call the school only "the school". A list used by more than one lab stands once, at the top.
 
+// A step of window.trip names its page in the school's procedures, or [document, page] for another document.
 // SCHOOL is the edition of 1 December 2025. Its pages are the printed ones. The current flight manual overrides it.
 // G1000 is the supplement of this aircraft (software 0321.23). OLDER is the earlier edition with the same values.
 // Its page numbers stand here until somebody looks up the pages in the edition of the aircraft.
@@ -63,7 +64,7 @@ const cruise=['Cruise',[SCHOOL,'p.90 to 92'],[['RPM','1,800 to 2,400'],['Cylinde
 const mixture=['Mixture in cruise',[SCHOOL,'p.92'],[['Best economy, up to 75 %','lean slowly until the engine runs rough, then forward until it is smooth. The EGT is at its peak'],['Best power','from there enrich until the EGT is 100 °F lower'],['Before more power','mixture slowly RICH first']]]
 
 // ------------------------------------------------------------------ normal steps used by several labs
-const climb=['Take-off and climb',[SCHOOL,'p.87 to 89'],['Throttle MAX: 2,680 ± 20 RPM. Less, or rough: abort','Rotate at 59 KIAS, climb at 67 KIAS','Above 400 ft: flaps UP, 76 KIAS','From 1,000 ft above the ground: 2,400 RPM, electric fuel pump OFF','From 5,000 ft density altitude: pump ON, lean to keep the EGT']]
+const climb=['Take-off and climb',[SCHOOL,'p.87 to 89'],['Throttle MAX: 2,680 ± 20 RPM. Less, or rough: abort','Rotate at 59 KIAS, climb at 67 KIAS (2,646 lb, less when lighter)','Above 400 ft: flaps UP, 76 KIAS','From 1,000 ft above the ground: 2,400 RPM, electric fuel pump OFF','From 5,000 ft density altitude: pump ON, lean to keep the EGT']]
 const landing=['Before landing',[SCHOOL,'p.94 to 95'],['Fullest tank, landing light ON','Below 108 KIAS: flaps T/O','Electric fuel pump ON, mixture RICH, RPM lever HIGH RPM','Below 91 KIAS: flaps LDG','Approach speed for your mass']]
 const shutdown=['Shutdown',[SCHOOL,'p.97'],['Parking brake set, avionics master OFF','1,000 RPM','Ignition OFF until RPM drops, then BOTH at once: grounding check','Mixture LEAN: the engine stops','Ignition OFF, key out, lights OFF','Listen on 121.5 MHz: the emergency transmitter must be silent','Master switch OFF']]
 
@@ -80,8 +81,8 @@ const rough=['Engine runs rough',[SCHOOL,'p.9'],['60 to 76 KIAS for your mass','
 const oilLow=['Low oil pressure',[SCHOOL,'p.10'],['Check the warning and the oil temperature','Temperature normal, no warning: probably the indication. Keep watching both','Temperature rising or a warning: least power that keeps you flying, land as soon as possible, expect the engine to fail','Near zero with vibration, noise, smoke or oil loss: shut down, emergency landing']]
 const headHot=['Cylinder head in the yellow or above',[SCHOOL,'p.13'],['Check the mixture. Enrich it if necessary','Check the oil temperature. If it is high too, check the oil pressure','Oil pressure low: go to the low oil pressure steps','Oil pressure green: less power','No improvement: nearest suitable airfield. Be ready for an emergency landing']]
 const oilHot=['High oil temperature',[SCHOOL,'p.12'],['Compare cylinder head and exhaust gas temperature','Both normal: probably the indication. A steady 26 °F or 317 °F means a failed sensor','One is high too: check the oil pressure. Low: go to the low oil pressure steps','Oil pressure green: enrich the mixture if necessary, less power','No improvement: nearest suitable airfield']]
-const rpmHigh=['RPM too high',[SCHOOL,'p.14'],['Check the friction of the levers','Check the oil pressure. Low: the propeller goes to high RPM. Set RPM with the throttle','Oil pressure normal: pull the RPM lever back and listen','You hear RPM fall: the indication is wrong','You hear no change: the governor has failed. Set RPM with the throttle']]
-const rpmLow=['RPM too low',[SCHOOL,'p.15'],['Electric fuel pump ON, check the tank','Friction of the levers tight enough','RPM lever HIGH RPM, and listen','You hear RPM rise: the indication is wrong','You hear no rise: the governor has failed. Set RPM with the throttle, nearest suitable airfield']]
+const rpmHigh=['RPM too high',[SCHOOL,'p.14'],['Check the friction of the levers','Check the oil pressure. Low: the propeller goes to high RPM. Set RPM with the throttle','Oil pressure normal: pull the RPM lever back and listen','You hear RPM fall, but the display does not change: the indication is wrong','You hear no change: the governor has failed. Set RPM with the throttle']]
+const rpmLow=['RPM too low',[SCHOOL,'p.15'],['Electric fuel pump ON, check the tank','Friction of the levers tight enough','RPM lever HIGH RPM, and listen','You hear RPM rise, but the display does not change: the indication is wrong','You hear no rise: the governor has failed. Set RPM with the throttle, nearest suitable airfield']]
 const cables=['A lever cable breaks',[SCHOOL,'p.19 to 20'],[['Mixture','keep your altitude to the nearest airfield. In the descent, test more power. A go-around may be impossible'],['Throttle','set the power with the RPM lever. Land with the engine shut down'],['RPM lever','set the power with the throttle. Land normally']]]
 const vapour=['Vapour lock on the ground',[SCHOOL,'p.84 to 85'],['Signs: idle RPM and fuel flow wander, the engine answers slowly or stops at idle','1,800 to 2,000 RPM for 1 to 2 minutes','Throttle IDLE: it must run smoothly','1,200 RPM, lean for the highest RPM','Just before take-off: take-off mixture, full throttle for 10 s']]
 const breakers=['A circuit breaker is out',[SCHOOL,'p.iv'],['In flight: leave it out','Only if safety needs that system: wait at least 2 minutes, then reset it once','On the ground: reset it only after maintenance']]
@@ -137,7 +138,7 @@ window.sheets={
   checks:[
    ['Walk-around',[SCHOOL,'p.70 to 75'],['Gauge shows 17 US gal: measure the tank, or plan with 17','Drain a little at both tanks and at the gascolator. Look for water and dirt','Tank vents and the pipes below the fuselage are open']],
    ['Electric fuel pump',[SCHOOL,'p.78 to 95'],[['Priming','ON, then OFF before START'],['Run-up, take-off','ON until 1,000 ft above the ground'],['From 5,000 ft density altitude','ON, against vapour bubbles'],['Tank change','ON, turn the selector, OFF'],['Landing','ON']]],
-   ['Fuel selector',[SCHOOL,'p.76 to 94'],[['Before the start','fullest tank'],['Before taxiing','change it. At least 1 minute at 1,500 RPM on the other tank'],['Take-off, approach','fullest tank'],['Fire, landing without engine','OFF']]]],
+   ['Fuel selector',[SCHOOL,'p.76 to 94'],[['Before the start','fullest tank'],['Before taxiing','change it. At least 1 minute at 1,500 RPM on the other tank'],['Take-off, approach','fullest tank'],['Fire, landing without engine','OFF, p.22 to 31']]]],
   fails:[
    ['Low fuel pressure, pump is ON',[SCHOOL,'p.17'],['Check the fuel flow','High flow: suspect a leak. Nearest suitable airfield','Normal flow, engine smooth: probably the indication','Watch for rough running and loss of power']],
    ['Fuel flow in the red',[SCHOOL,'p.16'],['Look for the red message FUEL PRES LO','It shows: suspect a leak. Nearest airport','It does not show: probably the indication']],
@@ -172,7 +173,7 @@ window.sheets={
    ['Blades at the walk-around',[SCHOOL,'p.74 to 75'],[['Shake','3 mm at most'],['Angular play','2° at most'],['Before you touch it','ignition OFF, key out']]],
    ['Propeller check',[SCHOOL,'p.86'],[['Engine speed','2,000 RPM'],['Drop with the lever back','at most 500 RPM'],['Cycles','3']]],['The same check in the flight manual',[FLIGHT,'p.4A-22'],[['Drop with the lever back','250 to 500 RPM']]]],
   checks:[['RPM lever',[SCHOOL,'p.76 to 94'],[['Start, take-off','HIGH RPM'],['From 1,000 ft above the ground','2,400 RPM'],['Cruise','1,800 to 2,400 RPM'],['Before landing','HIGH RPM']]],
-   ['Run-up',[SCHOOL,'p.86'],['2,000 RPM, RPM lever at HIGH RPM','Lever back until RPM has fallen by at most 500','Lever fully forward. Three times','Watch RPM, manifold pressure and oil pressure. Look for oil leaks','Throttle IDLE: 600 to 800 RPM. Then 1,000 RPM']]],
+   ['Run-up',[SCHOOL,'p.86'],['2,000 RPM, RPM lever at HIGH RPM','Lever back until RPM has fallen by at most 500','Lever fully forward. Three times','Throttle IDLE: 600 to 800 RPM. Then 1,000 RPM']]],
   fails:[rpmHigh,rpmLow,restart,restartStopped]},
  electrical:{
   limits:[
@@ -249,7 +250,7 @@ window.sheets={
    ['Stall, flaps UP, 2,535 lb',[FLIGHT,'p.5-9'],[['0° of bank','52 KIAS'],['30°','57 KIAS'],['45°','66 KIAS'],['60°','79 KIAS']]],
    ['Load and manoeuvres',[TYPE,'p.5 to 6'],[['Flaps UP','+3.8 g to −1.52 g'],['Flaps T/O or LDG','+2.0 g'],['Manoeuvring speed','94 KIAS up to 2,284 lb, 111 KIAS above'],['Spins','prohibited'],['Crosswind shown in tests','20 kt']]]],
   checks:[climb,landing],
-  fails:[['Unintended spin',[SCHOOL,'p.34'],['Throttle IDLE','Rudder fully against the rotation','Stick fully forward','Ailerons neutral. Do steps 1 to 4 together, at once','Flaps UP','Rotation stops: rudder neutral','Pull carefully. Stay below 178 KIAS'],7],glide,emergencyLanding,takeoffFailure]},
+  fails:[['Unintended spin',[SCHOOL,'p.34'],['Throttle IDLE','Rudder fully against the rotation','Stick fully forward','Ailerons neutral. Do steps 1 to 4 together, at once','Flaps UP','Rotation stops: rudder neutral','Pull carefully. Do not exceed the red line of the airspeed'],7],glide,emergencyLanding,takeoffFailure]},
  nav:{
   limits:[['Installed in this aircraft',[G1000,'the equipment list'],[['GPS','two receivers with WAAS'],['VOR and ILS','NAV 1 and NAV 2'],['ADF','yes'],['DME','no. Use the GPS distance'],['Autopilot','no'],['Synthetic vision','no']]]],
   checks:[],
@@ -318,17 +319,17 @@ window.trip={doc:SCHOOL,phases:[
   ['From 5,000 feet density altitude: pump ON, lean','Low outside pressure makes vapour in the fuel lines, so the pump helps. Thin air needs less fuel: keep the EGT constant with the mixture.','fuel/servo','Drag the mixture plate and watch the fuel that passes.','p.89']]},
  {id:'cruise',name:'Cruise',pages:'p.90 to 92',level:1,steps:[
   ['Set power and 1,800 to 2,400 RPM','You choose the RPM once. When the speed changes, the governor turns the blades and the RPM stays.','propeller/air','Raise True airspeed. The blade angle grows until the RPM is back at 2,400.','p.90'],
-  ['Pitch, power, then trim','Every flight condition has its own pitch, RPM and manifold pressure. Set them and wait. The airspeed follows last. Then trim until the stick needs no force.','g1000/presets','Choose En-route, then Slow flight. Then choose Practice: set it yourself.','p.91'],
+  ['Pitch, power, then trim','Every flight condition has its own pitch, RPM and manifold pressure. Set them and wait. The airspeed follows last. Then trim until the stick needs no force.','g1000/presets','Choose En-route, then Slow flight. Then choose Practice: set it yourself.',[TRAINING,'p.170 to 171']],
   ['Watch cylinder heads and oil','Good for a long engine life: 150 to 400 °F at the heads and 165 to 220 °F in the oil. Air from the front inlets carries the heat away.','cooling/whole','Set Power demand high and Airspeed low. Then open Monitor and watch the CHT.','p.90 to 91'],
   ['Lean the mixture','Best economy, up to 75 % power: lean until the engine runs rough, then enrich until it is smooth. The EGT is now at its peak. Best power: enrich until it is 100 °F lower.','g1000/multi','Scroll down to the Engine tab and choose Run sweep. The EGT rises to its peak and falls.','p.92'],
-  ['Change tanks with the pump ON','The pump keeps the pressure up while the selector passes from one tank to the other. Keep the difference within 10 gallons.','fuel/aircraft','Switch the electric pump on, then change from Left to Right.','p.91']]},
+  ['Change tanks with the pump ON','The pump keeps the pressure up while the selector passes from one tank to the other. Keep the difference within 10 gallons, with long-range tanks within 8.','fuel/aircraft','Switch the electric pump on, then change from Left to Right.','p.91']]},
  {id:'approach',name:'Descent and approach',pages:'p.93 to 95',level:.52,path:'pattern',steps:[
   ['Reduce power in small steps','The cylinder heads may cool by 50 °F per minute at most. A hot engine, a closed throttle and a fast descent together can cool them too quickly.','cooling/inlets','Set Airspeed high and pull Power demand down. Open Monitor and watch the CHT.','p.93'],
   ['Set the avionics and brief the approach','With the wrong source selected, the needle shows a different course. Check whether the HSI follows GPS or the localizer.','nav/ils','Keep the localizer needle in the centre with small heading changes.','p.94'],
   ['Flaps T/O below 108 knots, LDG below 91','The air load on a flap grows with the square of the speed. The limits protect the flaps and their drive.','controls/surface','Choose Flaps UP, T/O and LDG and watch the hinge line.','p.94'],
   ['Pump ON, mixture RICH, HIGH RPM','The aircraft is now ready for a go-around. With the lever at HIGH RPM, full throttle gives full power at once.','propeller/system','Move the RPM lever to 2,700. The blades turn to a finer pitch.','p.94'],
   ['Approach speed for your mass','A lighter aircraft stalls at a lower speed, so it can approach more slowly: 73 knots at 2,646 lb, 67 at 2,407 lb, 58 at 1,874 lb.','aero/power','Move Weight / reference and watch the curves shift.','p.95'],
-  ['Strong or gusty wind: fly faster','A gust can take away several knots at once. With wind from the side, lower the wing into the wind and hold the nose straight with the opposite pedal.','aero/slip','Choose Drift. Then find the bank that keeps the track on the centreline.','p.95']]},
+  ['Strong or gusty wind: fly faster','A gust can take away several knots at once. The school’s procedures ask for a higher approach speed in strong wind, wind shear or turbulence.','aero/slip','Choose Drift. Then find the bank that keeps the track on the centreline.','p.95']]},
  {id:'landing',name:'Landing and shutdown',pages:'p.96 to 98',level:0,steps:[
   ['Throttle IDLE, brakes as required','Just after touchdown the wings still carry a part of the weight, so the tyres grip less. Press the pedals smoothly.','brakes/master','Drag the toe pedal. The piston pushes the fluid toward the wheel.','p.96'],
   ['Clear of the runway: pump OFF, pitot heat OFF, flaps UP','The school switches the electric pump off where it can, so that it lasts longer. Without airflow the heated probe gets very hot.','electrical/loads','Find the fuel pump and the pitot heat. Which bus feeds each of them?','p.96'],

@@ -20,6 +20,7 @@
 <script src="numbers.js" defer></script>
 <script src="oral.js" defer></script>
 <script src="maneuvers.js" defer></script>
+<script src="references.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -119,6 +120,14 @@
 <div class="tasks"><button class="btn quiz" aria-pressed="false"><i data-icon="help"></i>Test yourself</button><div class="filters" id="parts" aria-label="What to show"></div></div>
 <p id="partText" hidden>The steps above the dashed line are done from memory, before you read the checklist. The lists stand in the order of the school’s index.</p>
 <div id="all"></div>
+<p class="more">Each number names its source. <a class="link" href="#references">Compare the references with your books</a></p>
+</section>
+<section class="wrap" id="references" hidden>
+<div class="eyebrow">DA40-180 · G1000</div>
+<h2 id="refTitle" tabindex="-1">Compare the references</h2>
+<p>Every source of this site by document and page. Compare an entry with the book and mark it. The marks stay on this device. Copy the result and send it to the person who keeps the site: then the tag [UNVERIFIED] goes away for everybody.</p>
+<div class="tasks"><button class="btn primary" id="refCopy" hidden>Copy the result</button><span id="refDone" role="status"></span><div class="filters" id="refParts" aria-label="What to show"></div></div>
+<div id="refAll"></div>
 </section>
 <section class="wrap" id="phone" hidden>
 <div class="eyebrow">DA40-180 · App</div>
@@ -229,6 +238,7 @@
 <h3>Practice the oral</h3><p>The page Oral asks questions as in a stage check. In a scenario, a situation unfolds step by step. Say your answer aloud, select Show the points and tick what you said. See it in the lab opens the view that explains the answer. A mock oral asks eight questions from different systems and shows your result at the end. Questions with few points come back under To review.</p>
 <h3>Work the parts</h3><p>In most labs, round markers show parts you can drag: a pedal, the throttle, the fuel selector, the control stick. Square markers step a switch. Point at a part to see its name. Select it to read what it does.</p>
 <h3>Check the numbers</h3><p>Inside a lab, Numbers or the key <kbd>N</kbd> opens the limits, the normal steps and the steps for a failure of that system, each with its source. The page Numbers shows all systems. Type in its search field to narrow it. <a href="#numbers/memory">Memory items</a> shows only the steps that you must know by heart.</p>
+<h3>Check the sources</h3><p>The tag [UNVERIFIED] means that nobody has compared that page with the book yet. <a class="link" href="#references">Compare the references</a> lists all of them by document and page. Mark an entry with Matches or Differs.</p>
 <h3>Test yourself</h3><p>The magnifier in a lab starts a short exercise. It names a part and you find it on the model. In Numbers, Test yourself covers every value and step. Say the answer, then select it to compare.</p>
 <h3>Move between labs</h3><p>In the library, press <kbd>/</kbd> to search. Inside a lab, press <kbd>/</kbd> to switch systems, and <kbd>[</kbd> or <kbd>]</kbd> for the previous or next lab. The names beside the title lead to connected systems. The engine has five chapters: their names stand there instead.</p>
 <h3>Use it on your phone</h3><p><a class="link" href="#app">The lab on your phone</a> shows how to put it on the home screen and how to save all labs for use without a connection.</p>
