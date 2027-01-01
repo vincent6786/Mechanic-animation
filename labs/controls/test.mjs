@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { Box3, Vector3 } from 'three';
 import { driver } from './motion.js';
+import * as flaps from './flapdrive.js';
 const data = await readFile('controls/DA40-Flight-Controls.glb');
 const g = await new GLTFLoader()
   .setMeshoptDecoder(MeshoptDecoder)
@@ -62,3 +63,39 @@ for (const flap of [0, 20 / 42, 1]) {
 assert.ok(reach[0] < reach[1] && reach[1] < reach[2]);
 assert.ok(reach[2] - reach[0] > 0.05 && reach[2] - reach[0] < 0.075, 'spindle travel');
 console.log('All axes, combined trim and pitch, selector travel and 101 combined poses passed.');
+
+// The page about the flap drive: where the flaps stop in each case.
+{
+  const travel = (want, fault, pos) => {
+    const s = { want, fault, pos, dir: 1, stall: 0, tripped: false };
+    flaps.changed(s, { want, fault });
+    let n = 0;
+    while (flaps.tick(s, 0.02) && n++ < 2000);
+    assert.ok(n < 2000, want + ' ' + fault + ' never ends');
+    return [Math.round(s.pos * 10) / 10, s.tripped, flaps.lights(s)];
+  };
+  const one = (k) => ({ up: k === 'up', to: k === 'to', ldg: k === 'ldg' }),
+    dark = one('');
+  for (const [want, fault, from, pos, tripped, lamps] of [
+    ['to', 'none', 0, 20, false, one('to')],
+    ['ldg', 'none', 20, 42, false, one('ldg')],
+    ['up', 'none', 42, 0, false, one('up')],
+    ['to', 'none', 42, 20, false, one('to')],
+    ['ldg', 'power', 12, 12, false, dark],
+    ['ldg', 'motor', 0, 0, false, one('up')],
+    ['ldg', 'ldg', 20, flaps.LIMIT[1], false, one('ldg')],
+    ['ldg', 'both', 20, flaps.STOP[1], true, dark],
+    ['to', 'to', 0, flaps.LIMIT[1], false, one('ldg')],
+    ['to', 'to', 42, flaps.LIMIT[0], false, one('up')],
+    ['up', 'to', 42, 0, false, one('up')],
+    ['to', 'light', 0, 20, false, dark],
+  ])
+    assert.deepEqual(travel(want, fault, from), [pos, tripped, lamps], [want, fault, from].join());
+  const held = { want: 'ldg', fault: 'both', pos: 20, dir: 1, stall: 0, tripped: false };
+  while (flaps.tick(held, 0.02));
+  held.want = 'up';
+  flaps.changed(held, { want: 'up' });
+  assert.ok(held.tripped && !flaps.tick(held, 0.02), 'a tripped breaker stays out');
+  assert.deepEqual(flaps.lights({ pos: 10, fault: 'none' }), { up: true, to: true, ldg: false });
+  assert.deepEqual(flaps.lights({ pos: 30, fault: 'none' }), { up: false, to: true, ldg: true });
+}

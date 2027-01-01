@@ -25,6 +25,8 @@ Select **Trace power** for six teaching steps. Drag to orbit, scroll or pinch to
 
 On **Buses** each branch has a circuit breaker that can be pulled. The external power receptacle can be connected with the engine stopped.
 
+**How the alternator is controlled** opens a page about the voltage regulator (`#regulator`): field current, control breaker, belt, idle speed and a regulator that is stuck. Engine speed curve and battery voltage are examples.
+
 ## Scope and references
 
 - [Garmin system maintenance manual 190-00545-01, Rev A, §2.7 and Fig 2-3](https://static.garmin.com/pumac/G1000%3ADiamondPhase6_G1000SystemMaintenanceManual%2CDA40andDA40F.pdf#page=25) defines the three G1000 power distribution buses, displays, GIA units, transponder, audio panel, GFC 700 servos, fans and sensor interfaces. Other installations can assign equipment differently.

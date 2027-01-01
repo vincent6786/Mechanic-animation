@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
 import { motion, sample, rates, feeds, valveAngle, catchLift } from '../web/control.js';
 import { anchors, layout, links, parts } from '../web/parts.js';
+import * as supply from '../web/feed.js';
 
 const program = JSON.parse(await readFile('fuel/assets/motion.json', 'utf8'));
 const bytes = await readFile('fuel/assets/DA40-Fuel.glb');
@@ -139,3 +140,28 @@ assert.ok(turns[0] > turns[1] && turns[1] > turns[2]);
 console.log(
   'Verified ' + tracks.length + ' tracks across 673 tour samples and ' + total + ' manual settings.',
 );
+
+// The page about pumps and vents: the end state of each case.
+{
+  const settle = (s) => {
+    const q = { pump: 'off', fault: 'none', vents: 'open', p: 24, vac: 0, ...s };
+    for (let i = 0; i < 4000; i++) supply.tick(q, 0.02);
+    return supply.solve(q);
+  };
+  for (const [s, psi, runs, low] of [
+    [{}, 24, true, false],
+    [{ pump: 'on' }, 28, true, false],
+    [{ pump: 'on', fault: 'engine' }, 26, true, false],
+    [{ fault: 'engine' }, 0, false, true],
+    [{ pump: 'on', fault: 'electric' }, 24, true, false],
+    [{ pump: 'on', fault: 'leak' }, 11, true, true],
+    [{ pump: 'on', fault: 'sensor' }, 6, true, true],
+    [{ vents: 'check' }, 24, true, false],
+    [{ vents: 'cap' }, 24, true, false],
+  ]) {
+    const q = settle(s);
+    assert.deepEqual([Math.round(q.psi), q.runs, q.on.low], [psi, runs, low], JSON.stringify(s));
+  }
+  assert.ok(settle({ pump: 'on', fault: 'leak' }).gph > 15 && settle({ pump: 'on', fault: 'sensor' }).gph < 11, 'the fuel flow tells a leak from a wrong indication');
+  assert.ok(!settle({ pump: 'on', vents: 'both' }).runs, 'both vents blocked');
+}

@@ -26,6 +26,8 @@ python controls/film.py
 ffmpeg -framerate 15 -i build/controls-film/%04d.jpg -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart build/DA40-Flight-Controls.mp4
 ```
 
+**How the flaps stop by themselves** opens a page about the flap drive (`#flapdrive`): micro switches, limit switches, mechanical stop, lights and breaker. Travel time and motor current are examples.
+
 ## Study scope
 
 The model represents stick-operated ailerons and elevator, rudder pedal cables, electrically powered flaps with three detents and manual pitch trim via a Bowden cable. The trim tab is carried by the elevator. Slider values are normalized inputs, not measured angles. Geometry and linkage proportions, color coding, selector timing, and surface movement are illustrative. Rod endpoints track animated joints with simplified geometry. No aerodynamic loads, force feedback, rigging tolerances, autopilot servos or electric trim are simulated.

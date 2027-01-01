@@ -59,6 +59,7 @@
    <div class="scenes" role="group" aria-label="Tank selector"><button data-tank="-1">Left</button><button data-tank="1">Right</button><button data-tank="0">Off</button></div>
   </div>
   <div class="boost"><label for="boost">Electric pump</label><button id="boost" role="switch" aria-checked="false"><b></b><span>Off</span></button></div>
+  <button class="deeper" data-detail="feed">When a pump or a vent fails</button>
   <div class="inputs">
    <div class="control blue">
     <label for="throttle">Throttle</label><output id="airlevel" for="throttle"></output>
@@ -101,6 +102,7 @@
  <p>Amber traces supply fuel, green traces metered fuel and blue shows induction air. Moving bright runs show the flow. Tubes keep their colors at zero flow. A green light or band shows the electric pump has power.</p>
  <h3>Supply bench</h3>
  <p>The Pumps view cuts the supply parts open and lays them side by side. It also shows the tank vents, level probes, three drains and the fuel flow sensor. Turn the selector, switch the electric pump, open a drain or empty a tank. With no fuel, the lines run dry from the selector to the engine.</p>
+ <p>Two pumps stand in one line, and each tank has two vents. <button class="deeper" data-detail="feed">Open the page about pumps and vents</button></p>
  <h3>Predict the shutdown</h3>
  <p>In manual mode, select OFF or pull the mixture to cutoff. Watch the flow, piston and mechanical pump. Restore a supply, then choose Restart model. The separate starter input is an abstraction. The tour resets between examples.</p>
  <p>For fuel quantities, operating limits, pump use and abnormal indications, use the AFM and supplements for your installed tank and instrument configuration. These examples do not specify operating procedures.</p>

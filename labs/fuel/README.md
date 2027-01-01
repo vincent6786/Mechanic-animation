@@ -30,6 +30,8 @@ Select a tab to hold a view and experiment with the controls. Drag to orbit, scr
 
 Amber identifies supply fuel, green identifies metered fuel and blue represents induction air. Moving runs and streamlines show flow. A colored pipe remains visible when flow stops. Each tap on the air side communicates pressure to a diaphragm chamber.
 
+**When a pump or a vent fails** opens a page about the two pumps and the two vents of each tank (`#feed`). Pressures inside the green band, flow and times are examples.
+
 ## Scope
 
 This model uses the standard-tank DA40-180 layout and a simplified Precision Airmotive RSA mechanism. The metering section, pressure passages and mechanical travel are enlarged for visibility. The regulator is illustrated by a common moving stem. The relationship between control positions and flow is a normalized animation law. It has no calibrated units. The electric pump switch shows auxiliary pump status with a functioning mechanical supply.
