@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, cabin, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, pad, app, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, cabin, thermal, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, pad, app, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium,devices}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
@@ -162,6 +162,41 @@ const parts={
   await p.waitForFunction(()=>document.querySelector('#loader')?.hidden===true,null,{timeout:85000})
   assert.equal(await hash(p),'#ventilation')
   assert.equal(await p.locator('#side [data-toggle=ramDemo]').count(),1)
+ },
+ async thermal({p}){
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.locator('.card a.main[href="#lab/cabin"] h3').click()
+  await lab(p,'Cabin Heat')
+  const frame=p.frameLocator('#stage iframe')
+  await frame.locator('#view-vent').click()
+  await p.waitForFunction(()=>location.hash==='#lab/cabin/vents')
+  const select=frame.locator('#nozzle')
+  assert.equal(await select.locator('option').count(),10)
+  await select.selectOption('roofAirR')
+  assert.equal(await frame.locator('#camera').inputValue(),'overheadVents')
+  await frame.locator('#outletOpen').press('Home')
+  await select.selectOption('roofAirL')
+  assert.equal(await frame.locator('#outletOpen').inputValue(),'65')
+  await select.selectOption('extraAirL')
+  await frame.locator('#additional').click()
+  assert.equal(await select.locator('option').count(),8)
+  assert.equal(await frame.locator('#camera').inputValue(),'vent')
+  await frame.locator('#view-valves').click()
+  await frame.locator('#leak').click()
+  assert.match(await frame.locator('#alert').textContent(),/CO PATH/)
+  await frame.locator('#heat').press('Home')
+  assert.match(await frame.locator('#alert').textContent(),/HEAT OFF/)
+  await frame.locator('#swap').click()
+  await lab(p,'Engine Cooling')
+  await frame.locator('#swap').click()
+  await lab(p,'Cabin Heat')
+  assert.equal(await frame.locator('#heat').inputValue(),'0')
+  await frame.locator('#view-vent').click()
+  assert.equal(await select.locator('option').count(),8)
+  await select.selectOption('roofAirR')
+  assert.equal(await frame.locator('#outletOpen').inputValue(),'0')
+  await p.setViewportSize({width:390,height:844})
+  assert(await frame.locator('body').evaluate(el=>el.scrollWidth<=innerWidth))
  },
  async propeller({p,base}){
   assert.equal(await p.locator('.card a.main[href="#lab/propeller"]').count(),1)

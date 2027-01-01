@@ -1,4 +1,4 @@
-"""Assemble two self-contained viewers using the read-only DA40 aircraft bundle.
+"""Assemble two self-contained viewers using the shared aircraft viewer and explorer ventilation.
 Run python3 build-thermal.py with Blender 4.3 on PATH, or supply a directory
 containing the already exported Blender files and paths.json. See --help.
 """
@@ -15,9 +15,10 @@ export=Path(args.export or temp.name)
 if not args.export:
     subprocess.run(['blender','-b','--factory-startup','--python-exit-code','1','-P','thermal-model.py','--',str(export)],check=True)
 root=Path('public')
-# A newly built aircraft lab wins over the published page.
-aircraft=Path('labs/dist/DA40-180.html')
-aircraft=(aircraft if aircraft.exists() else root/'systems/DA40-180.html').read_text()
+# Build both linked lessons from the same current geometry, including the
+# offline switch between cooling and cabin air. Leave the aircraft page alone.
+subprocess.run(['node','aircraft/tools/build.mjs','--thermal'],cwd='labs',check=True)
+aircraft=Path('labs/dist/DA40-Thermal.html').read_text()
 # The aircraft viewer calls window.thermalLesson() instead of its own interface.
 marker='<!--lesson-->'
 assert aircraft.count(marker)==1 and 'thermalLesson' in aircraft, 'Build the aircraft lab first: node aircraft/tools/build.mjs'

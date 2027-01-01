@@ -280,8 +280,9 @@ export function ventilation(world, engineRuns) {
   run(heater, 'cowl', [feed, valve], 26, 'heat')
   run(heater, 'dump', [valve, [-118, 790, 1580], [-118, 698, 1505], [-118, 601, 1495]], 0, 'heat')
   run(heater, 'admit', [valve, distributor], 29, 'heat')
+  const housings = []
   for (const p of [valve, distributor]) {
-    box(heater, m.rim, ...p, 100, 104, 96, null, 9)
+    housings.push(box(heater, m.rim, ...p, 100, 104, 96, null, 9))
     cyl(heater, m.satin, ...p, 18, 112, 'x')
   }
   const flap = (p) => {
@@ -344,7 +345,9 @@ export function ventilation(world, engineRuns) {
     markers.setMatrixAt(markers.count, pose.matrix)
     markers.setColorAt(markers.count++, color.set(tracks[kind]).lerp(white, 0.18))
   }
-  function draw(s, i, opts, flags) {
+  // The offline thermal lesson projects these same samples on its canvas.
+  // Keep one set of curves, nozzle directions and branch-opening rules.
+  function draw(s, i, opts, flags, emit = arrow) {
     const focus = opts.view === 'ventilation'
     const trace = focus && opts.layer !== 0
     root.visible = focus || ['overview', 'cabin', 'walk', 'round', 'structure'].includes(opts.view)
@@ -354,7 +357,7 @@ export function ventilation(world, engineRuns) {
     scale = !opts.id || opts.id === 'tailAir' ? 1.55 : opts.id === 'roofAir' ? 0.62 : 0.92
     for (const g of stations) {
       const id = g.userData.id
-      g.visible = id !== 'extraAir' || flags.vents
+      g.visible = (id !== 'extraAir' || flags.vents) && !(opts.freshOnly && id === 'heatAir')
       if (nearbyIds) g.visible &&= nearbyIds.includes(id)
       if (g.parent === ducts && ['panelAir', 'extraAir'].includes(opts.id) && trace) g.visible &&= id === opts.id
       if (g.parent === fittings) {
@@ -368,7 +371,7 @@ export function ventilation(world, engineRuns) {
     divert.rotation.x = -1.4 * s.defrost
     const a = airState(s, i, flags.vents)
     const active = trace && s.airTrace
-    markers.visible = active
+    markers.visible = active && emit === arrow
     markers.count = 0
     const time = s.time * 375
     for (const { pivot, grip, plug, key, station, host, point: p } of nozzles) {
@@ -385,11 +388,11 @@ export function ventilation(world, engineRuns) {
         continue
       tangent.copy(Z).applyQuaternion(pivot.quaternion).applyQuaternion(pivot.parent.quaternion)
       for (let n = 0; n < 4; n++)
-        arrow(
+        emit(
           point.fromArray(p).addScaledVector(tangent, 40 + ((time + 88 * n) % 352)),
           tangent,
           key.startsWith('extraAir') ? 'extra' : 'fresh',
-          a[key],
+          a[key], key,
         )
     }
     if (!active) return
@@ -405,11 +408,11 @@ export function ventilation(world, engineRuns) {
         curve.getTangentAt(t, tangent)
         // Air stays cold from the Y to the front wall of the muffler shroud.
         const route = kind === 'exchanger' ? (point.z < 1210 ? 'fresh' : 'heat') : kind
-        arrow(point, tangent, route === 'heat' && !a.hot ? 'fresh' : route, rate)
+        emit(point, tangent, route === 'heat' && !a.hot ? 'fresh' : route, rate, key)
       }
     }
     markers.instanceMatrix.needsUpdate = true
     if (markers.instanceColor) markers.instanceColor.needsUpdate = true
   }
-  return { draw, branches, nozzles, markers, root }
+  return { draw, branches, nozzles, markers, root, housings, levers: [shut, divert] }
 }

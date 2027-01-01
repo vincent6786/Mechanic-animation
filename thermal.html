@@ -26,6 +26,20 @@
 #tray .group{min-width:0}
 #legend,#badge{bottom:17px}
 #thermalInfo{grid-column:1/-1}
+#ventSetup{display:grid;gap:9px;border:1px solid #33495f;background:#111e2d;padding:11px;border-radius:10px}
+#ventSetup .row{min-height:18px}#ventSetup output{font-size:11px}
+#ventSetup input{margin:3px 0 0}#ventSetup .row label{font-size:12px}
+#ventSetup>label{color:#a7d7ed;letter-spacing:1px;font:11px var(--mono)}
+#ventSetup .aim{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+#ventSetup .recall{display:flex;gap:6px}
+#ventSetup .recall button{flex:1;font-size:11px;line-height:1.3;padding:7px;background:#20384a;border-radius:6px;color:#bde8f2}
+#ventSetup .recall button:hover{background:#305268}
+#tray #additional[aria-pressed=true]{color:#c4b8ff}
+#tray #additional[aria-pressed=true] i{background:#b1a2ff}
+#tray:has(#ventSetup){gap:10px}
+#ventSetup select{font-size:13px}
+@media(min-width:781px) and (max-height:840px){aside:has(#ventSetup){gap:11px;padding-top:14px}}
+@media(max-height:520px){#ventSetup{padding:8px;gap:6px}}
 #filters button{padding:0 9px}#filters{gap:1px}
 #tray .wide{grid-column:1/-1}
 #diagram.big{display:block}#diagram.big svg{height:auto;width:max(100%,830px)}#diagram.big .sectionswitch{position:sticky;left:0;bottom:0;width:fit-content}
@@ -67,24 +81,20 @@
 </ul>
 </section>
 <section id="factsCabin">
-<h3>In the aircraft</h3>
-<ul>
- <li>Suspected carbon monoxide: cabin heat OFF.</li>
- <li>Open the ventilation, then the emergency windows.</li>
- <li>Unlatch the front canopy. It stays partly open. School procedures [UNVERIFIED — check p.40]</li>
- <li>The carbon monoxide detector flashes twice when the battery comes ON. School procedures [UNVERIFIED — check p.76]</li>
- <li>Ice: cabin heat ON, air distributor to the canopy. School procedures [UNVERIFIED — check p.35]</li>
-</ul>
+<h3>Inspect a vent</h3>
+<p>Select <b>Vents</b> and choose an outlet. Set its opening and aim, then choose <b>Full path</b> to see its supply. <b>Set all vents</b> changes every opening together. Remove the optional forward inlets to compare the standard installation.</p>
+<p>The illustration follows Diamond DA 40 AMM 6.02.01 Rev. 7, 21-00-00 pp. 1–4, figures 1 and 2, and DA 40 AFM §7.4. OÄM 40-099 adds two independent forward inlets and hoses. The concealed panel branches and nozzle travel are illustrative. Check the equipment installed on the individual aircraft.</p>
+<p>The muffler crack is a demonstration of one possible contamination path. Follow the approved aircraft checklist for suspected carbon monoxide.</p>
 </section>
 <h3>Scope and references</h3>
-<p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, Lycoming installation. See 21-00-00 pp. 1–4 and fig. 4 on p. 211, 24-31-00 p. 1, 71-00-00 pp. 2–4 and 203–204, 71-10-00 pp. 1–2, 71-60-00 p. 1, 75-00-00 pp. 1–2, 78-00-00 pp. 1–2 and 79-00-00 fig. 2 [UNVERIFIED — check these pages]. The engine and its ports follow the Lycoming IO-360-M1A manual 60297-36 [UNVERIFIED — check p.9 and the installation drawings, p.30 to 32]. The place of the muffler, the oil cooler and the hoses between the documented ends is a reconstruction. This model depicts the standard left stub-wing ventilation system. The optional additional inlets are omitted. Duct bends, clearances, joints and component dimensions are illustrative. Exploded parts move apart for inspection.</p>
+<p>Diamond DA 40 Series AMM 6.02.01 Rev. 7, Lycoming installation. See 21-00-00 pp. 1–4 and fig. 4 on p. 211, 24-31-00 p. 1, 71-00-00 pp. 2–4 and 203–204, 71-10-00 pp. 1–2, 71-60-00 p. 1, 75-00-00 pp. 1–2, 78-00-00 pp. 1–2 and 79-00-00 fig. 2 [UNVERIFIED — check these pages]. The engine and its ports follow the Lycoming IO-360-M1A manual 60297-36 [UNVERIFIED — check p.9 and the installation drawings, p.30 to 32]. The place of the muffler, the oil cooler and the hoses between the documented ends is a reconstruction. The optional forward inlets can be shown alongside the standard left stub-wing supply. Duct bends, clearances, joints and component dimensions are illustrative. Exploded parts move apart for inspection.</p>
 <p>Carbon monoxide is colorless and odorless. Red traces show one potential route through a failed muffler wall. No detector readings, exposure levels or clearance times are calculated. Valve or vent position cannot establish safe cabin air. Read <a href="https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-32B.pdf" target="_blank" rel="noopener">FAA AC 20-32B ↗</a>.</p>
-<p>Animation speed, valve fractions, airflow and cylinder head temperature (CHT) response are qualitative. The model combines the fresh outlets into a single control. It omits mixture, oil temperature simulation, detailed pressure fields and aircraft performance. Use approved aircraft documents for flight or maintenance.</p>
+<p>Animation speed, valve fractions, airflow and cylinder head temperature (CHT) response are qualitative. The master slider sets all vent openings. Individual controls are available in Vents. It omits mixture, oil temperature simulation, detailed pressure fields and aircraft performance. Use approved aircraft documents for flight or maintenance.</p>
 </guide>
 <script>
 const $=s=>document.getElementById(s),blue='#64ceff',warm='#ffc168',gas='#ff7950',co='#ff557f',green='#76e1c4',gray='#849db4'
 let cabin=START_PHASE,pause=matchMedia('(prefers-reduced-motion: reduce)').matches
-const initial={stopped:false,heat:72,dist:24,vent:65,leak:false,power:65,speed:112,amb:18,baffle:false,block:false,rightBlock:false}
+const initial={stopped:false,extra:true,heat:72,dist:24,vent:65,leak:false,power:65,speed:112,amb:18,baffle:false,block:false,rightBlock:false}
 let s={...initial},head=50,history=[]
 function calc(a){
  // Normalized demonstration coefficients, not measured flow fractions.
@@ -119,7 +129,7 @@ function heater(x,y,w,h){
  return box(x,y,w,h,'url(#metal)',h*.19)+box(x+9,y+9,w-18,h-18,s.stopped?'#264359':'url(#hot)',h*.14)+box(x+38,y+h*.34,w-76,h*.32,'#562b28',9,'#ffc298')+repeat(2,i=>box(x+12+i*(w-31),y-3,7,h+6,'url(#steel)',2))
 }
 function cabinArt(q){
- const hot=q.risk?co:warm
+ const hot=q.risk?co:warm,arch=Math.max(pair('postAir'),pair('roofAir')),sides=Math.max(arch,pair('panelAir')),wing=Math.max(sides,pair('footAir'))
  return path('M31 251Q52 197 118 188L329 157Q395 53 533 54Q632 51 734 157L886 223L915 299L788 374Q555 398 344 371L84 353Q33 341 31 251Z','#54748c',2,'#132637')+
  path('M347 158Q409 64 529 66Q633 61 715 158Z','#6699b5',2,'url(#glass)')+
  path('M557 69L583 158M328 157V365M751 177V364','#425b70',8)+
@@ -132,10 +142,14 @@ function cabinArt(q){
  flow('M384 268V185Q384 158 411 133L441 109',hot,q.glass,11)+
  flow('M384 268V337H624',hot,q.floor,11)+flow('M433 337V290',hot,q.floor,8)+flow('M609 337V291',hot,q.floor,8)+
  valve(302,268,q.h)+valve(384,268,q.d)+label(274,227,'Heat valve')+label(420,226,'Distributor')+label(476,105,'Canopy',warm)+label(520,320,'Footwells',warm)+label(174,380,'Muffler + shroud',gas)+label(261,434,'Overboard',warm)+
- path('M447 478L477 447H510L487 478Z',blue,2,'#1e425a')+flow('M490 467H533V390H694V174H462',blue,s.vent/100,11)+
- flow('M534 390H411V363',blue,s.vent/100,9)+flow('M694 211H636',blue,s.vent/100,9)+flow('M571 174V206H497',blue,s.vent/100,9)+
- repeat(4,i=>circle(581+i*23,174,6,s.vent?blue:gray))+label(608,147,'Roll bar × 4',blue)+label(551,416,'Cross duct + side vents',blue)+label(657,473,'Left stub-wing NACA inlet',blue)+
- flow('M719 248H810L916 266',q.risk?co:green,q.h+s.vent/100,10)+label(809,209,'Baggage frame')+label(848,306,'To rudder gap',green)+
+ path('M447 478L477 447H510L487 478Z',blue,2,'#1e425a')+flow('M490 467H533V390',blue,wing,11)+
+ flow('M533 390H411V363',blue,pair('footAir'),9)+flow('M533 390H694V211',blue,sides,11)+
+ flow('M694 211V174H568',blue,arch,10)+flow('M694 211H636',blue,pair('postAir'),8)+flow('M571 174V206H497',blue,pair('roofAir'),8)+
+ flow('M568 174H462',blue,pair('panelAir'),8)+
+ repeat(4,i=>circle(581+i*23,174,6,opening((i<2?'postAir':'roofAir')+(i%2?'R':'L'))?blue:gray))+
+ label(608,147,'Roll bar × 4',blue)+label(543,416,'Floor + side ducts',blue)+label(657,473,'Left stub-wing NACA inlet',blue)+
+ (s.extra?flow('M318 306H393L424 260V207',optionColor,pair('extraAir'),8)+label(312,335,'Optional pair',optionColor):'')+
+ flow('M719 248H810L916 266',q.risk?co:green,Math.max(q.h,fresh()),10)+label(809,209,'Baggage frame')+label(848,306,'To rudder gap',green)+
  (q.risk?repeat(13,i=>circle(435+((i*67)%283),190+(i*19)%110,3,co,'none'))+label(541,253,'Possible CO entry',co):'')+
  label(197,57,'01   HEATER',warm)+label(803,57,'02   VENTILATION',blue)
 }
@@ -199,7 +213,7 @@ const presets={
  cabin:[['Normal heat',{heat:72}],['Canopy defrost',{dist:100,heat:100}],['Muffler leak · heat on',{heat:100,vent:0,leak:true}],['Muffler leak · heat off',{leak:true,heat:0,vent:100}],['Fresh air only',{heat:0,vent:100}]],
  engine:[['Cruise comparison',{}],['Slow, high power',{power:95,speed:66,amb:32}],['Baffle seal gap',{baffle:true}],['Left inlet restriction',{block:true}],['Right inlet restriction',{rightBlock:true}],['Both inlets restricted',{block:true,rightBlock:true}],['Muffler wall crack',{leak:true}],['Lower power descent',{power:28,speed:123}]]
 }
-const config={heat:['Cabin heat','%'],dist:['Floor → canopy','% canopy'],vent:['Fresh outlets','% open'],speed:['Airspeed',' kt',40,150],power:['Power demand','%',20,100],amb:['Outside air',' °C',-15,45]}
+const config={heat:['Cabin heat','%'],dist:['Floor → canopy','% canopy'],vent:['Set all vents','% open'],speed:['Airspeed',' kt',40,150],power:['Power demand','%',20,100],amb:['Outside air',' °C',-15,45]}
 function plot(){
  if(cabin||!$('temp'))return
  const diff=calc(s).target-head
@@ -235,10 +249,36 @@ const cameras={
  aft:['Tail outlet',[-1,.07,.126],[0,-5.65,1.202],5.57,2.84],
  plane:['Full aircraft',[-.87,.49,-.86],[0,-3.61,1.021],13.33,8.94],
 }
-let mode='model',cameraKey,tab='controls',labels=false,tracers=false,section=false,pick=null,explode=0,clock=0,dirty=true,diagram='overview',last=0
-let firstPaint=true
+let mode='model',cameraKey,tab='controls',labels=false,tracers=cabin&&!pause,section=false,pick=null,explode=0,clock=0,dirty=true,diagram='overview',last=0
+let firstPaint=true,installation=null,nozzle='panelAirL'
+const assembled=()=>!!installation&&cabin&&['model','valves','vent'].includes(mode)
+const optionColor='#b1a2ff'
+const opening=(key)=>s.air?.[key]??s.vent
+const pair=station=>station==='extraAir'&&!s.extra?0:Math.max(opening(station+'L'),opening(station+'R'))/100
+const fresh=()=>Math.max(...['panelAir','footAir','postAir','roofAir','extraAir'].map(pair))
+const airViews={
+ model:['Cabin installation',[-1,.43,-.59],[0,1.12,2.36],4.36,2.09],
+ vent:['Fresh air',[-1,.42,-.61],[0,1.04,2.78],3.42,2.14],
+ valves:['Heating circuit',[-1,.38,-.31],[0,1.04,1.87],2.97,1.76],
+ firewall:['Firewall valves',[-1,.34,.30],[-.118,.89,1.69],.68,.54],
+ panel:['Panel outlets',[0,.03,1],[0,1.19,1.97],1.26,.68],
+ lower:['Lower outlets',[0,-.26,1],[0,1.03,1.98],1.22,.65],
+ foot:['Floor outlets',[0,.72,.89],[0,.83,2.23],1.27,.88],
+ posts:['Side outlets',[-.45,.11,-1],[0,1.40,2.92],1.55,.90],
+ overheadVents:['Overhead pair',[.54,-1,.38],[0,1.61,2.97],.68,.58],
+ underside:['Wing collector',[-1,-.75,-.8],[-.69,.68,2.36],1.62,1.07],
+ aft:['Tail outlet',[-1,.08,.13],[0,1.06,5.89],4.98,2.31],
+}
+const cameraFor={panelAir:'panel',extraAir:'lower',postAir:'posts',roofAir:'overheadVents',footAir:'foot'}
+const stationsFor=()=>cameraKey==='firewall'?['heatAir','splitAir']:
+ cameraKey==='underside'?['collector','crossAir']:
+ ['panel','lower','foot','posts','overheadVents'].includes(cameraKey)?[nozzle.slice(0,-1)]:
+ mode==='valves'?['heatAir','splitAir','dumpAir','feedAir','screenAir','floorHeat']:
+ cameraKey==='aft'?['outflow','tailAir']:mode==='vent'?['collector','panelAir',...(s.extra?['extraAir']:[]),'footAir','postAir','roofAir','outflow','crossAir']:
+ ['collector','heatAir','panelAir','roofAir','outflow','jacketAir',...(s.extra?['extraAir']:[]),'postAir']
+
 // With a graphics processor: the kit picture and its fluid runs. Without: flat strokes on a canvas.
-let look=null,fluid=null
+let look=null,fluid=null,flowRoot
 let heldAngle=0
 let htmlMarkers=[],motion=[],modelNodes={},targets=[],traceLayer,ink,traceCount=0,viewState,spin=false,needsTrace=true
 // The hook of the aircraft viewer (labs/aircraft/web/viewer.js). null without any 3D model.
@@ -375,12 +415,13 @@ const btn=(parent,text,fn,id)=>{
  if(id)el.id=id;parent.append(el);return el
 }
 function zoomHome(){
- if(!runtime||!cameras[cameraKey])return // Opened at the diagram: no camera is chosen yet.
- const [,dir,focus,width,height]=explode?['Open',[.39,1.3,-.47],[0,-.946,.72],.92,.84]:cameras[cameraKey]
+ if(!runtime||(!cameras[cameraKey]&&!airViews[cameraKey]))return
+ const frame=assembled()&&airViews[cameraKey]
+ const [,dir,focus,width,height]=frame|| (explode?['Open',[.39,1.3,-.47],[0,-.946,.72],.92,.84]:cameras[cameraKey])
  const ratio=camera.aspect,angle=Math.tan(Math.PI*camera.fov/360)
  const size=Math.max(width/ratio,height)
  const dist=size/(2*angle)
- orbit.target.copy(vec(focus))
+ orbit.target.copy(frame?new Vector(...focus):vec(focus))
  camera.position.copy(orbit.target).addScaledVector(new Vector(...dir).normalize(),dist)
  camera.lookAt(orbit.target);orbit.update();dirty=true
 }
@@ -395,6 +436,7 @@ function resize(){
  zoomHome()
 }
 function include(key){
+ if(assembled())return false // The shared installation replaces all legacy duct and heater meshes.
  const group=parts[key].section
  if(mode==='plan')return false
  if(cameraKey==='aft')return key==='aft'
@@ -423,6 +465,15 @@ function include(key){
 function showOwner(o){
  const l=parseInt(o.userData.layer)
  if(mode==='plan')return false
+ if(assembled()&&cameraKey!=='plane'){
+   if(section||mode==='valves')return false
+   if(cameraKey==='aft')return [11,15,16].includes(l)
+   if(cameraKey==='underside')return [11,13,14].includes(l)
+   if(['panel','lower'].includes(cameraKey))return l===18&&!/console|selector/i.test(o.name)
+   if(['foot','posts','overheadVents'].includes(cameraKey))return false
+   if(mode==='model'&&((l>=2&&l<=4)||l===26&&o.name.startsWith('Lycoming')))return true
+   return [11,12,13,14,17,18].includes(l)&&!o.name.startsWith('Type_badge')
+ }
  if(l===10)return cameraKey==='plane'||mode==='inlets'&&cameraKey==='inlets'&&!section
  if(mode==='inlets'){
    if(section||cameraKey==='core')return false
@@ -451,14 +502,17 @@ function fade(m,alpha){
  if(m.transparent!==alpha<1)m.needsUpdate=true
  m.transparent=alpha<1;m.opacity=alpha;m.depthWrite=alpha===1;m.forceSinglePass=true
 }
+const skinMaterial=m=>['Porcelain','Underwing'].includes(m.name)
 function appearance(){
  if(!runtime)return
- const shape=[cabin,mode,cameraKey,section,explode,spin,s.leak,s.baffle,s.block,s.rightBlock,(mode==='valves'||mode==='model'&&cabin)?s.heat:0,(mode==='valves'||mode==='model'&&cabin)?s.dist:0,typeof pick==='string'?pick:pick?.uuid].join('|')
+ const shape=[cabin,mode,cameraKey,section,explode,spin,nozzle,s.stopped,s.extra,JSON.stringify(s.air),s.vent,s.leak,s.baffle,s.block,s.rightBlock,s.heat,s.dist,typeof pick==='string'?pick:pick?.uuid].join('|')
  needsTrace=true
  if(shape===viewState)return
  viewState=shape
  const full=cameraKey==='plane',aft=cameraKey==='aft'
  for(const object of objects)object.visible=showOwner(object)
+ installation.sync(s,assembled(),mode,cameraKey,section,nozzle)
+ if(flowRoot)flowRoot.visible=!assembled()
  floor.visible=full;model.apply() // The landing gear shows with the ground.
  for(const [mesh,original] of meshData){
    const {layer:l,owner,color,emission,power}=original,m=mesh.material
@@ -467,9 +521,14 @@ function appearance(){
    if(full){if(section&&[10,11,12,13,14].includes(l))alpha=.19}
    else if(aft){if(l===11)alpha=.32}
    else if(cabin){
+     if(assembled()&&[2,3,4,26].includes(l))alpha=.23
+     if(assembled()&&[13,14].includes(l))alpha=.085
+     if(assembled()&&l===18&&!['panel','lower'].includes(cameraKey))alpha=.22
+     if(assembled()&&l===17)alpha=.49
      if(l===10)alpha=.105
      if(l===11)alpha=.074
-     if(l===12)alpha=window?.079:.56
+     if(l===12)alpha=window?.065:.18
+     if(assembled()&&['stub','nacaL','nacaR'].includes(owner.userData.id)&&!skinMaterial(m))alpha=1
      if(owner.name==='Cabin_floor')alpha=.36
      if(owner.name==='Firewall_and_mount')alpha=.35
    }else if(mode==='inlets'&&cameraKey!=='inlets')alpha=.135
@@ -504,7 +563,7 @@ function identify(item){
  if(item==='shadowR')item='rightIn'
  pick=item;$('pick').hidden=!item
  if(typeof item==='string'){
-   const entry=parts[item]
+   const entry=installation.stations[item]||parts[item]
    $('partCategory').textContent=sectionName(entry.section)
    $('partTitle').textContent=entry.title;$('partInfo').textContent=entry.info
  }else if(item)caption(item)
@@ -515,14 +574,22 @@ function markParts(){
  $('points').replaceChildren();htmlMarkers=[]
  if(!runtime||!labels)return
  let visible=({
-   model:cabin?['naca','roll','heatValve','canopy','sides','muffler','adapter','floor','aft']:['leftIn','rightIn','baffles','muffler','pipe1','outlet','seal','adapter'],
-   valves:['heatFlap','distFlap','dump','hose','transfer','canopy','floor'],
-   vent:['naca','cross','sides','roll','aft'],
+   model:['leftIn','rightIn','baffles','muffler','pipe1','outlet','seal','adapter'],
    muff:['muffler','shroud','lid','outlet','pipe1','pipe2'],
    pipes:['pipe1','pipe2','pipe3','pipe4','muffler','outlet'],
    inlets:cameraKey==='inlets'?['rightIn','leftIn','induction',...(section?['cooler','assist','adapter']:[])]:cameraKey==='inletL'?['leftIn','baffles','seal']:['rightIn','cooler','assist','adapter','oilDuct','batteryAir','alt'],
    seals:['seal','leftIn','rightIn','baffles','sealSegment']
  })[mode]||[]
+ if(assembled()){
+   for(const key of stationsFor()){
+     const p=installation.stations[key],el=btn($('points'),p.title,()=>identify(key))
+     const chosen=mode==='vent'&&installation.outlets.find(o=>o.key===nozzle&&o.station===key)
+     el.className='marker'
+     el.style.setProperty('--accent',key==='extraAir'?optionColor:p.section==='vent'?blue:warm)
+     htmlMarkers.push({el,key,pos:chosen?new Vector(...chosen.point).multiplyScalar(.001):new Vector(...p.point)})
+   }
+   return
+ }
  if(s.leak)visible.unshift('breach')
  if(s.baffle)visible.unshift('bypass')
  if(s.block)visible.unshift('block')
@@ -560,7 +627,11 @@ function bindModel(){
    }),false)
    const hit=hits[0]?.object
    const owner=meshData.get(hit)?.owner
-   identify(hit?(hit.userData.key||(owner?.name==='Exterior_cowl'?'cowlShell':owner)):null)
+   if(hit?.userData.nozzle&&mode==='vent'){
+     nozzle=hit.userData.nozzle;tab='controls';buildTray()
+   }
+   const inlet=assembled()&&({nacaL:'extraAir',nacaR:'extraAir',stub:'collector'})[owner?.userData.id]
+   identify(inlet|| (hit?(hit.userData.key||(owner?.name==='Exterior_cowl'?'cowlShell':owner)):null))
  })
  $('home').onclick=zoomHome;$('zoomIn').onclick=()=>{zoom(.79);dirty=true};$('zoomOut').onclick=()=>{zoom(1.26);dirty=true}
  $('label').onclick=()=>{labels=!labels;pressed($('label'),labels);markParts();positionLabels()}
@@ -585,7 +656,8 @@ function setupFlow(){
 }
 // Gas stays in its pipe as glowing runs. Air is a bundle of fine streamlines.
 function setupStreams(){
- const flowRoot=new Group(),paths={}
+ flowRoot=new Group()
+ const paths={}
  scene.add(flowRoot)
  motion.forEach((f,i)=>{
    const id='flow'+i,size=2*f.r
@@ -605,6 +677,35 @@ function setupStreams(){
      :{type:'liquid',color:0xff7950,core:0xffe0c2,grow:.75,front:true}
  })
 }
+// Project the explorer's samples on the existing trace layer in both WebGL
+// and software mode. A fault changes only air downstream of the muffler.
+function cabinStreams(q,w,h){
+ const a=new Vector(),b=new Vector()
+ const color={fresh:blue,extra:optionColor,heat:q.exhaust?co:warm,exit:q.risk&&mode!=='vent'?co:green,gas}
+ const close=['firewall','panel','lower','foot','posts','overheadVents'].includes(cameraKey)
+ const size=Math.min(1.1,Math.max(.58,Math.min(w,h)/550))*(close?1.23:1)
+ const occupied=new Set()
+ ink.lineCap='round'
+ installation.trace(clock,(p,dir,kind,rate,key)=>{
+   a.copy(p).multiplyScalar(.001).project(camera)
+   if(!Number.isFinite(a.x)||Math.abs(a.z)>1||Math.abs(a.x)>1.04||Math.abs(a.y)>1.04)return
+   b.copy(p).addScaledVector(dir,10).multiplyScalar(.001).project(camera)
+   const x=(1+a.x)*w/2,y=(1-a.y)*h/2,dx=(b.x-a.x)*w,dy=(a.y-b.y)*h
+   const cell=Math.round(x/(size*12))+':'+Math.round(y/(size*12))
+   if(occupied.has(cell))return
+   occupied.add(cell)
+   const strength=rate*(['cowl','admit','dump','floor','screen'].includes(key)?q.heaterSupply:1)
+   const length=size*(5+6*strength),k=length/(Math.hypot(dx,dy)||1)
+   const u=dx*k,v=dy*k
+   for(const [stroke,width] of [['#081520aa',4.1],[color[kind],2.1]]){
+     ink.strokeStyle=stroke;ink.lineWidth=width*size*(.69+.31*strength);ink.beginPath()
+     ink.moveTo(x-u*.5,y-v*.5);ink.lineTo(x+u*.5,y+v*.5)
+     ink.lineTo(x+u*.07-v*.25,y+v*.07+u*.25)
+     ink.moveTo(x+u*.5,y+v*.5);ink.lineTo(x+u*.07+v*.25,y+v*.07-u*.25);ink.stroke()
+   }
+   traceCount++
+ })
+}
 function streams(){
  traceCount=0
  const w=stage.clientWidth,h=stage.clientHeight
@@ -612,6 +713,7 @@ function streams(){
  const live=fluid&&!software,levels={}
  const show=()=>live&&fluid.update(clock,(kind,id)=>levels[id]??0)
  if(!tracers||explode)return show()
+ if(assembled()){cabinStreams(calc(s),w,h);return}
  const pos=new Vector(),end=new Vector()
  ink.lineCap='round'
  const q=calc(s),hot=s.stopped?blue:q.exhaust?co:warm,admitted=s.stopped?blue:q.risk?co:warm
@@ -674,6 +776,10 @@ function streams(){
 }
 function chooseCamera(id){
  cameraKey=id;$('camera').value=id
+ if(mode==='vent'){
+   const found=installation.outlets.find(o=>cameraFor[o.station]===id)
+   if(found&&cameraFor[nozzle.slice(0,-1)]!==id){nozzle=found.key;buildTray()}
+ }
  if(mode==='inlets'){
    section=false
    tracers=id!=='inlets'||s.block||s.rightBlock
@@ -683,9 +789,11 @@ function chooseCamera(id){
 }
 function setupCamera(){
  const first=mode==='model'?(cabin?'model':'motor'):mode
- const names=[...new Set([first,...(mode==='inlets'?['inletL','inletR','core']:mode==='model'?cabin?['left','overhead','aft','plane']:['right','below','plane']:mode==='vent'?['underside','left','aft','plane']:mode==='seals'?['motor','right']:mode==='pipes'?['below','right']:[])])]
+ const names=assembled()&&mode==='vent'?['vent','underside','panel',...(s.extra?['lower']:[]),'foot','posts','overheadVents','aft','plane']:
+ assembled()&&mode==='valves'?['valves','firewall']:
+ [...new Set([first,...(mode==='inlets'?['inletL','inletR','core']:mode==='model'?cabin?['left','overhead','aft','plane']:['right','below','plane']:mode==='vent'?['underside','left','aft','plane']:mode==='seals'?['motor','right']:mode==='pipes'?['below','right']:[])])]
  cameraKey=first
- $('camera').replaceChildren(...names.map(k=>new Option(cameras[k][0],k)))
+ $('camera').replaceChildren(...names.map(k=>new Option((assembled()&&airViews[k]||cameras[k])[0],k)))
 }
 function switchMode(id){
  mode=id;explode=0;if(mode!=='model'){spin=false;if($('spin'))pressed($('spin'),false)}section=mode==='muff'||mode==='pipes';pick=null
@@ -713,7 +821,8 @@ function switchMode(id){
  if(mode==='muff')filter('Explode','explode',()=>{explode=explode?0:1;section=true;identify(null);zoomHome();update()},false)
  if(mode==='plan')diagram='overview'
  playback()
- update()
+ if(cabin&&tab==='controls')buildTray()
+ else update()
  tell(linkName(id))
 }
 function bar(n,v,c){
@@ -728,6 +837,44 @@ function scenario(i){
  else if(!cabin&&(s.block||s.rightBlock))switchMode('inlets')
  else if(s.baffle)switchMode('seals')
  else switchMode('model')
+}
+function outletControls(tray){
+ const choices=installation.outlets.filter(o=>s.extra||o.station!=='extraAir')
+ if(!choices.some(o=>o.key===nozzle))nozzle='panelAirL'
+ const box=document.createElement('div');box.id='ventSetup';box.className='wide'
+ box.innerHTML='<label for="nozzle">INDIVIDUAL OUTLET</label><select id="nozzle"></select>'
+ tray.append(box)
+ const names={panelAir:'Panel',extraAir:'Lower panel',postAir:'Roll bar',footAir:'Floor',roofAir:'Overhead'}
+ const select=$('nozzle')
+ for(const station of Object.keys(names))for(const o of choices.filter(o=>o.station===station))
+   select.add(new Option(names[station]+' · '+o.name,o.key))
+ select.value=nozzle
+ select.onchange=e=>{nozzle=e.target.value;chooseCamera(cameraFor[nozzle.slice(0,-1)]);buildTray()}
+ const aim=document.createElement('div');aim.className='aim'
+ for(const [suffix,label] of [['','Opening'],['Aim','Tilt'],['Turn','Swivel']]){
+   const id='outlet'+(suffix||'Open'),row=document.createElement('div')
+   row.innerHTML='<div class="row"><label for="'+id+'">'+label+'</label><output id="'+id+'Value" for="'+id+'"></output></div><input type="range" min="'+(suffix?-100:0)+'" max="100" id="'+id+'">'
+   if(suffix==='Aim')box.append(aim)
+   const container=suffix?aim:box
+   container.append(row)
+   $(id).oninput=e=>{
+     s.air={...s.air,[nozzle+suffix]:+e.target.value}
+     if(!tracers){tracers=true;playback()}
+     update()
+   }
+ }
+ const actions=document.createElement('div');actions.className='recall';box.append(actions)
+ btn(actions,'Close-up',()=>chooseCamera(cameraFor[nozzle.slice(0,-1)]),'outletClose')
+ btn(actions,'Full path',()=>chooseCamera('vent'),'outletWide')
+ btn(actions,'Center',()=>{s.air={...s.air,[nozzle+'Turn']:0,[nozzle+'Aim']:0};update()},'outletCenter')
+}
+function refreshOutlet(){
+ if(!$('nozzle')||mode!=='vent')return
+ for(const suffix of ['','Aim','Turn']){
+   const id='outlet'+(suffix||'Open'),v=suffix?s.air?.[nozzle+suffix]??0:opening(nozzle)
+   range($(id),v)
+   $(id+'Value').textContent=suffix?Math.round(v*.24)+'°':v+'%'
+ }
 }
 function buildTray(){
  for(const button of $('tabs').children)pressed(button,button.id==='tab-'+tab)
@@ -748,15 +895,33 @@ function buildTray(){
    }
  }
  if(tab==='controls'){
-   for(const k of cabin?['heat','dist','vent']:['power','speed','amb']){
+   for(const k of cabin?(mode==='vent'?['vent']:['heat','dist','vent']):['power','speed','amb']){
      const [name,u,min=0,max=100]=config[k],c=k==='vent'||k==='speed'?blue:k==='dist'?green:warm
      const [lo,hi]=({heat:['OFF','ON'],dist:['– FLOOR','• CANOPY'],vent:['CLOSED','OPEN']})[k]||[min+u,max+u]
      const box=document.createElement('div');box.className='group';box.style.setProperty('--accent',c)
      box.innerHTML='<div class="row"><label for="'+k+'">'+name+'</label><output id="val'+k+'" for="'+k+'"></output></div><input type="range" min="'+min+'" max="'+max+'" id="'+k+'"><div class="range-labels"><span>'+lo+'</span><span>'+hi+'</span></div>'
      tray.append(box)
-     $(k).oninput=e=>{s[k]=+e.target.value;if(!tracers){tracers=true;playback()}update()}
+     $(k).oninput=e=>{
+       s[k]=+e.target.value
+       if(k==='vent'&&s.air){
+         for(const id of Object.keys(s.air))if(!/Aim$|Turn$/.test(id))delete s.air[id]
+       }
+       if(!tracers){tracers=true;playback()}update()}
    }
-   switches()
+   if(cabin&&['model','vent','plan'].includes(mode)){
+     const option=btn(tray,'Optional forward inlets',()=>{
+       s.extra=!s.extra
+       if(!s.extra&&nozzle.startsWith('extra'))nozzle='panelAirL'
+       if(mode==='vent'){
+         const before=cameraKey;setupCamera()
+         chooseCamera(!s.extra&&before==='lower'?'vent':before)
+       }
+       identify(null);buildTray()
+     },'additional')
+     option.className='switch';option.append(document.createElement('i'));pressed(option,s.extra)
+   }
+   if(cabin&&mode==='vent')outletControls(tray)
+   else switches()
  }else if(tab==='cases'){
    const select=document.createElement('select')
    select.id='preset';select.setAttribute('aria-label','Choose a scenario');select.className='wide'
@@ -789,9 +954,11 @@ function update(){
  for(const k of Object.keys(config))if($(k)){
    range($(k),s[k]);$('val'+k).textContent=k==='power'&&s.stopped?'Off':s[k]+config[k][1]
  }
+ refreshOutlet()
+ if($('vent')&&s.air&&installation?.outlets.some(o=>(s.extra||o.station!=='extraAir')&&opening(o.key)!==s.vent))$('valvent').textContent='Individual'
  for(const k of ['leak','block','rightBlock','baffle'])if($(k))pressed($(k),s[k])
  for(const [k,v] of Object.entries({flow:tracers,section,explode}))if($(k))pressed($(k),!!v)
- if($('meters'))$('meters').innerHTML=cabin?bar('Heater supply',q.heaterSupply,blue)+bar('To footwells',q.floor*q.heaterSupply,warm)+bar('To canopy',q.glass*q.heaterSupply,warm)+bar('Overboard',(1-q.h)*q.heaterSupply,warm)+bar('Fresh ventilation',s.vent/100,blue):bar('Left inlet',q.left/1.21,blue)+bar('Right inlet',q.right/1.21,'#b2a8ff')+bar('Through fins',q.use/1.21,green)+bar('Heat input',s.power/100,warm)+'<div id="temp"></div>'
+ if($('meters'))$('meters').innerHTML=cabin?bar('Heater supply',q.heaterSupply,blue)+bar('To footwells',q.floor*q.heaterSupply,warm)+bar('To canopy',q.glass*q.heaterSupply,warm)+bar('Overboard',(1-q.h)*q.heaterSupply,warm)+bar('Largest fresh opening',fresh(),blue):bar('Left inlet',q.left/1.21,blue)+bar('Right inlet',q.right/1.21,'#b2a8ff')+bar('Through fins',q.use/1.21,green)+bar('Heat input',s.power/100,warm)+'<div id="temp"></div>'
  plot()
  let title,body
  if(mode==='plan'&&diagram==='ducts'){
@@ -799,7 +966,7 @@ function update(){
    body='Looking at the nose, aircraft right is on your left. Follow the three right-hand outlets and the main left-hand duct. The lower intake supplies induction air.'
  }else if(s.leak&&mode!=='inlets'){
    title=q.risk?'Possible CO entry':'Heater air diverted'
-   body=q.risk?'The simulated crack lets exhaust enter the heater stream. An open heat valve can carry that mixture into the cabin. Fresh vents cannot establish safe air. In the aircraft: cabin heat OFF, ventilation open, emergency windows open, front canopy unlatched. It stays partly open.':'The valve diverts this stream below the cowling. The exhaust fault remains. Closing heat does not establish safe cabin air.'
+   body=q.risk?'The simulated crack lets exhaust enter the heater stream. An open heat valve can carry that mixture into the cabin. Vent position cannot establish air safety. Follow the approved CO checklist.':'The valve diverts this stream below the cowling. The exhaust fault remains. Closing heat does not establish safe cabin air.'
  }else if(mode==='inlets'){
    const info={
     inlets:['Facing the nose','Aircraft right is on your left. The aircraft-left duct feeds engine cooling. The right splits three ways. The lower center opening supplies induction air. Select Section to remove the cowling.'],
@@ -817,7 +984,10 @@ function update(){
    body='Paired expansion joints accommodate thermal movement. All four downpipes feed a single muffler. Follow the outlet below the rear right of the engine bay.'
  }else if(mode==='vent'){
    title='Independent fresh air'
-   body='The left stub-wing inlet feeds the floor outlets, both side ducts and four roll-bar vents. Air leaves through the baggage frame and rear fuselage. Choose Tail outlet to follow it aft.'
+   body='The left wing feeds the floor, panel and four roll bar vents. '+(s.extra?'Two optional fuselage inlets feed the lower panel.':'The optional lower outlets are removed.')+' Select a vent to adjust it.'
+ }else if(cabin&&mode==='valves'&&cameraKey==='firewall'){
+   title='Heat and distribution valves'
+   body='Choose Section to see both flaps. Move Cabin heat to change the overboard path. Move the distributor to split the cabin flow between the floor and canopy.'
  }else if(cabin&&s.rightBlock){
    title='Right inlet restricted'
    body='Less air reaches the heat exchanger. The left stub-wing inlet still supplies the fresh vents. Compare the two supplies in Monitor.'
@@ -837,6 +1007,13 @@ function update(){
  $('alert').hidden=!s.leak&&!s.rightBlock&&(cabin||!s.block&&!s.rightBlock&&!s.baffle)
  $('alert').textContent=[s.leak?(s.stopped?'WALL CRACK · ENGINE OFF':q.risk?'CO PATH · HEAT OPEN':'WALL CRACK · HEAT OFF'):'',!cabin&&s.baffle?'SEAL GAP':'',!cabin&&s.block?'LEFT RESTRICTED':'',s.rightBlock?'RIGHT RESTRICTED':''].filter(Boolean).join('  /  ')
  let keys=mode==='vent'?[[blue,'Fresh air'],[green,'Exit']]:mode==='seals'?[[blue,'Ram air'],[green,'Cooling exit']]:mode==='valves'?[[warm,'Heater air']]:[[blue,'Fresh air'],[warm,'Heated air'],[gas,'Exhaust']]
+ if(assembled()){
+   if(mode==='valves')keys=[[blue,'Supply'],[warm,'Heater air']]
+   else{
+     keys=[[blue,'Wing supply'],...(s.extra?[[optionColor,'Optional pair']]:[]),[green,'Exit']]
+     if(mode==='model'){keys[0][1]='Fresh air';keys.push([warm,'Heated air'],[gas,'Exhaust'])}
+   }
+ }
  if(!cabin&&mode==='model'){if(!s.leak)keys=keys.filter(([c])=>c!==warm);keys.push([green,'Cooling exit'])}
  if(mode==='inlets'){
    keys=cameraKey==='core'?[[blue,'Supplemental'],['#b6a5ff','Cooler']]:[[blue,'Engine air']]
@@ -846,7 +1023,7 @@ function update(){
  }
  if(mode==='model'&&!cabin)keys.push(['#b6a5ff','Oil cooler'])
  if(s.stopped)keys=keys.filter(([,t])=>!['Induction','Exhaust','Heated air'].includes(t)).map(([c,t])=>c===warm?[blue,'Unheated air']:[c,t])
- if(mode!=='inlets'&&(q.exhaust||s.baffle&&!cabin))keys.push([co,q.exhaust?'CO path':'Bypass'])
+ if(mode!=='inlets'&&mode!=='vent'&&(q.exhaust||s.baffle&&!cabin))keys.push([co,q.exhaust?'CO path':'Bypass'])
  $('legend').innerHTML=tracers&&!explode?keys.map(([c,t])=>'<span style="--ink:'+c+'">'+t+'</span>').join(''):''
  if(mode==='plan'){
   const source=diagram==='ducts'?inletArt(q):diagram==='muff'?exchanger(q):cabin?cabinArt(q):coolingArt(q)
@@ -881,8 +1058,8 @@ function frame(t){
    range($('time'),clock);$('clock').innerHTML='<b>'+clock.toFixed(1).padStart(4,'0')+' s</b><span> / 8.0 s</span>'
    if(runtime&&mode!=='plan'){
      // The kit runs are part of the 3D picture, so they are set before it is drawn.
-     if(live)streams()
-     if(dirty||live&&(needsTrace||active&&tracers)||(active&&spin&&!cabin&&mode==='model')){
+     if(live&&!assembled())streams()
+     if(dirty||live&&!assembled()&&(needsTrace||active&&tracers)||(active&&spin&&!cabin&&mode==='model')){
        if(spin&&!s.stopped)heldAngle=clock
        model.set('engine',heldAngle);model.apply()
        camera.near=Math.max(.002,Math.min(.2,camera.position.distanceTo(orbit.target)*.012));camera.updateProjectionMatrix()
@@ -890,7 +1067,7 @@ function frame(t){
        positionLabels()
        if(firstPaint){firstPaint=false;requestAnimationFrame(()=>{$('loader').hidden=true})}
      }
-     if(!live)streams()
+     if(!live||assembled())streams()
    }
    dirty=false;needsTrace=false
  }
@@ -919,7 +1096,8 @@ function setupLesson(){
    btn($('tabs'),name,()=>{tab=key;buildTray()},'tab-'+key)
  }
  $('swap').textContent=cabin?'Engine cooling & exhaust →':'Cabin heat, ventilation & CO →'
- tab='controls';switchMode(runtime?named()||'model':'plan');buildTray()
+ tab='controls';switchMode(runtime?named()||'model':'plan')
+ if(!cabin)buildTray()
  if(!runtime){
    document.querySelector('.wordmark span').textContent='3D LOAD ERROR · DIAGRAM'
    $('event').textContent='Diagram mode'
@@ -944,6 +1122,7 @@ async function init(){
    })
 
    if(!modelNodes.heatFlap||!modelNodes.seal)throw Error('Thermal hardware missing')
+   installation=runtime.cabinFactory(scene,targets,runtime.fitExterior)
    setupFlow()
    if(noGpu||!renderer||renderer.getContext?.().isContextLost?.())startSoftware()
    else{
@@ -964,7 +1143,7 @@ async function init(){
  }
  document.addEventListener('fullscreenchange',()=>icon($('full'),document.fullscreenElement?'shrink':'expand'))
  $('reset').onclick=()=>{
-   s={...initial};clock=heldAngle=0;history=[head=calc(s).target];tracers=false;spin=false;labels=false
+   s={...initial};clock=heldAngle=0;history=[head=calc(s).target];pause=matchMedia('(prefers-reduced-motion: reduce)').matches;tracers=cabin&&!pause;spin=false;labels=false;nozzle='panelAirL'
    pressed($('label'),false);$('rate').value='1';setupLesson()
  }
  $('play').onclick=()=>{if(!tracers&&!spin&&mode!=='plan'){tracers=true;pause=false;update()}else pause=!pause;playback();needsTrace=true}
@@ -987,7 +1166,7 @@ async function init(){
  try{
    const prev=JSON.parse(sessionStorage.getItem('thermal-transfer'));sessionStorage.removeItem('thermal-transfer')
    if(prev&&Date.now()-prev.at<30000&&prev.id===(cabin?'cabin':'cooling')){
-      s={...initial,...prev.s};head=prev.head;history=prev.history;tracers=!!s.leak
+      s={...initial,...prev.s};head=prev.head;history=prev.history;tracers=(cabin||!!s.leak)&&!pause
    }
  }catch{}
  playback();setupLesson()

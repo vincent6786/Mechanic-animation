@@ -65,7 +65,47 @@ async function run(phase,fallback=false){
    assert(Object.keys(modelNodes).length>=30)
    assert(meshData.size>200)
    assert(airframe.getObjectByName('Lycoming_IO_360_M1A').visible)
-   assert.equal(tracers,false);$('play').onclick();assert(tracers)
+   assert.equal(tracers,cabin)
+   if(cabin){
+     $('play').onclick();assert(pause);$('play').onclick();assert(!pause)
+     assert(installation.assembly.visible)
+     assert(Object.values(modelNodes).every(n=>!n.visible),'No legacy cabin meshes')
+     assert.equal(installation.model.nozzles.length,10)
+     const samples=()=>{
+       const paths=new Set()
+       installation.trace(1.7,(point,dir,kind,rate,key)=>{
+         assert(Number.isFinite(point.length()+dir.length()+rate))
+         paths.add(key)
+       })
+       return paths
+     }
+     assert(samples().has('wing')&&samples().has('screen')&&samples().has('gas'))
+     switchMode('vent')
+     assert(!samples().has('cowl')&&!samples().has('gas'))
+     $('vent').oninput({target:{value:0}})
+     assert(!samples().has('wing'))
+     $('outletOpen').oninput({target:{value:100}})
+     $('outletAim').oninput({target:{value:100}})
+     const left=installation.model.nozzles.find(o=>o.key==='panelAirL')
+     assert(left.pivot.rotation.x>0&&samples().has('panelAirL')&&!samples().has('panelAirR'))
+     $('outletCenter').onclick();assert.equal(left.pivot.rotation.x,0)
+     $('vent').oninput({target:{value:100}})
+     assert(samples().has('extraAirL')&&samples().has('panelAirR'))
+     $('additional').onclick()
+     assert(!samples().has('extraAirL')&&samples().has('wing'))
+     assert(!airframe.getObjectByName('Exterior_naca_L').visible)
+     switchMode('valves')
+     assert(!samples().has('wing'))
+     $('heat').oninput({target:{value:0}})
+     assert(samples().has('dump')&&!samples().has('admit'))
+     $('heat').oninput({target:{value:100}})
+     $('dist').oninput({target:{value:100}})
+     assert(samples().has('screen')&&!samples().has('floor')&&!samples().has('dump'))
+     switchMode('model')
+     $('engineRun').onclick()
+     assert(samples().has('wing')&&!samples().has('gas'))
+     $('reset').onclick()
+   }else{$('play').onclick();assert(tracers)}
    for(const [id] of modes()){
      for(const fault of [false,true]){switchMode(id)
        s={...initial,baffle:fault,leak:fault,block:fault}

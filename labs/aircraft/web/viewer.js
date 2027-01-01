@@ -16,6 +16,8 @@ import { rig, controlTime, timeOf, SECONDS } from './motion.js';
 import { dress } from './dress.js';
 import { placed, reshape } from './proportions.js';
 import { exterior } from '../../explorer/exterior.js';
+import { lessonAir } from './lesson-air.js';
+let fitExterior;
 import {
   views,
   cameras,
@@ -880,6 +882,8 @@ function zoomTo(list) {
 // Everything the lesson pages need, under readable names.
 const runtime = () => ({
   setIcon,
+  cabinFactory: __THERMAL__ ? lessonAir : undefined,
+  fitExterior,
   icon,
   GLTFLoader,
   Vector: T.Vector3,
@@ -935,7 +939,7 @@ async function start() {
     .parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
   root = dress(gltf).scene;
   model = rig(gltf, curves);
-  exterior(root, {});
+  fitExterior = exterior(root, {}, false, true, __THERMAL__ && lesson);
   setPitch=await install(root);
   if(lesson)installGear(root,model,curves,()=>({visible:floor.visible,fair:true}));
   else{

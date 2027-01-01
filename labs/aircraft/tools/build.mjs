@@ -15,7 +15,9 @@ const licenses = await Promise.all(
     'node_modules/meshoptimizer/LICENSE.md',
   ].map(read),
 );
+const thermal = process.argv.includes('--thermal');
 const { outputFiles } = await build({
+  define: { __THERMAL__: String(thermal) },
   entryPoints: ['aircraft/web/viewer.js'],
   bundle: true,
   format: 'iife',
@@ -34,6 +36,9 @@ const html =
   licenses.join('\n\n').replaceAll('--', '- -') +
   '\n-->\n';
 await mkdir('dist', { recursive: true });
-await writeFile('dist/DA40-180.html', html);
-await writeFile('dist/index.html', html);
+if (thermal) await writeFile('dist/DA40-Thermal.html', html);
+else {
+  await writeFile('dist/DA40-180.html', html);
+  await writeFile('dist/index.html', html);
+}
 console.log('Built offline viewer ·', Buffer.byteLength(html), 'bytes');
