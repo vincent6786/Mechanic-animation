@@ -1142,20 +1142,6 @@ function shortcut(e){
 document.addEventListener('keydown',shortcut)
 
 // ------------------------------------------------------------------ resources
-for(const id of ['controls','electrical','ignition','propeller']){
- const s=byId(id)
- const btn=document.createElement('button')
- btn.innerHTML=art(s)+'<span>'+icon('play')+s.name+'</span>'
- btn.onclick=()=>{
-  const v=$('movie').querySelector('video')
-  v.src='films/'+s.file+'.mp4'
-  $('movie').querySelector('h2').textContent=s.name
-  $('movie').showModal()
-  v.play().catch(()=>{})
- }
- $('movies').append(btn)
-}
-$('movie').onclose=()=>{const v=$('movie').querySelector('video');v.pause();v.removeAttribute('src');v.load()}
 const dl=(href,label,name)=>'<a href="'+href+'" download aria-label="Download '+name+' '+label+'">'+icon('download')+label+'</a>'
 $('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(html(s),'HTML',s.name)+(s.model?dl('models/'+s.model+'.zip','propeller'===s.id?'Blender + GLB':'Model ZIP',s.name):'')+'</div>').join('')
 
@@ -1166,11 +1152,10 @@ const BOX='da40',ROOM=120
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
 // Where the browser forbids storage, for example in a sandboxed frame, even the question raises an error.
 const canKeep=(()=>{try{return location.protocol.startsWith('http')&&!!navigator.serviceWorker&&!!window.caches}catch{return false}})()
-const films=['controls','electrical','ignition','propeller'].map(id=>'films/'+byId(id).file+'.mp4')
 const shell=['index.html','app.js','site.css','numbers.js','oral.js','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
  'images/map/aircraft.webp',...map.map(m=>'images/map/'+m.id+'.webp'),...new Set(systems.map(s=>'images/'+s.img)),
  ...['icon-180.png','icon-192.png','icon-512.png','code.svg'].map(f=>'images/app/'+f)]
-const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]]),['Video walkthroughs',films]]
+const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]])]
 const address=file=>new URL(file,location.href.split('#')[0]).href
 const onDevice=async()=>new Set((await(await caches.open(BOX)).keys()).map(r=>r.url))
 document.documentElement.classList.toggle('installed',installed)
@@ -1235,7 +1220,14 @@ async function freshen(){
  const have=await onDevice(),old=Date.now()-read('checked',0)>864e5
  const list=shell.filter(f=>old||!have.has(address(f)))
  if(old&&!navigator.connection?.saveData)list.push(...packs.flatMap(p=>p[1]).filter(f=>have.has(address(f))))
- try{await keepFiles(list);if(old)store('checked',Date.now())}catch{}
+ try{
+  await keepFiles(list)
+  if(!old)return
+  // Files that the site no longer has leave the device too.
+  const box=await caches.open(BOX),used=new Set([...shell,...packs.flatMap(p=>p[1])].map(address))
+  await Promise.all([...have].filter(u=>!used.has(u)).map(u=>box.delete(u,{ignoreVary:true})))
+  store('checked',Date.now())
+ }catch{}
 }
 if(canKeep){
  navigator.serviceWorker.register('sw.js').catch(()=>{})

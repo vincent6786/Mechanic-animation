@@ -201,10 +201,6 @@ const parts={
   assert.match(await p.textContent('#cards'),/No saved systems yet/)
   await p.click('nav [data-page=resources]')
   assert.equal(await p.locator('.file').count(),21)
-  assert.equal(await p.locator('#movies button').count(),4)
-  await p.click('#movies button')
-  assert(await p.isVisible('#movie video'))
-  await p.click('#movie [data-dismiss]')
   // Damaged stored data must not empty the page.
   for(const [saved,seen] of [['{}','{"oil":null}'],['5','{"oil":[1,5]}'],['"oil"','"x"'],['["oil","none"]','[]']]){
    await p.evaluate(([a,b])=>{localStorage.setItem('da40:saved',a);localStorage.setItem('da40:seen',b);location.hash=''},[saved,seen])
@@ -881,23 +877,22 @@ const parts={
   await p.waitForFunction(()=>/^Everything/.test(document.querySelector('#keptText').textContent),null,{timeout:90000})
   assert.equal(await p.isVisible('#keepAll'),false)
   assert.deepEqual(await stored(),[...pages,...labs].sort())
-  // Without a connection again, the labs open and a film plays.
+  // Without a connection again, the labs open.
   net.down=true
   for(const [id,name] of [['oil','Oil System'],['nav','Instrument']]){
    await p.evaluate(id=>location.hash='lab/'+id,id)
    await lab(p,name)
    assert(await p.frameLocator('#stage iframe').locator('button').count()>3,id)
   }
-  await p.evaluate(()=>location.hash='resources')
-  await p.locator('#movies button').first().tap()
-  await p.waitForFunction(()=>document.querySelector('#movie video').currentTime>.2)
-  await p.locator('#movie [data-dismiss]').tap()
   // A change on the server arrives with the next start. Everything else is not sent again.
   net.down=false
   net.sent.length=net.same=0
+  // A file that the site no longer has leaves the device with the daily comparison.
+  await p.evaluate(async()=>{await(await caches.open(BOX)).put(address('films/old.mp4'),new Response('x'));localStorage.setItem('da40:checked','0')})
   net.newer={'oral.js':fs.readFileSync(path.join(open,'oral.js'),'utf8')+'\nwindow.newer=1'}
   await p.goto(at)
   await p.waitForFunction(()=>window.newer===1)
+  for(let n=0;(await stored()).includes('films/old.mp4');n++){assert(n<60,'an old file stays');await p.waitForTimeout(500)}
   assert(net.same>4)
   assert.deepEqual(net.sent.filter(f=>f!=='sw.js'),['oral.js'])
   // A connection that hardly answers does not hold up the start.
