@@ -19,6 +19,8 @@ const tags = {
   gear: 'Caster, legs & brakes',
   structure: 'Wing layers & T-tail',
 }
+// Points ticked at the walk-around during this visit.
+const ticked = new Set()
 const lengths = { canopy: 'Opening', door: 'Opening', caster: 'Angle' }
 const bipolar = { roll: ['Left', 'Right'], pitch: ['Fwd', 'Aft'], yaw: ['Left', 'Right'], trim: ['Down', 'Up'] }
 const displays = (k, n) => {
@@ -220,6 +222,7 @@ export function inspector(root, actions) {
         'Explore by system',
         Object.entries(views)
           .slice(1)
+          .filter(([k]) => k !== 'round')
           .map(
             ([k, item]) =>
               '<button class="feature" data-view="' +
@@ -261,14 +264,35 @@ export function inspector(root, actions) {
       html +=
         '<div class="eyebrow">' +
         (p
-          ? 'Part ' + String(j + 1).padStart(2, '0') + ' / ' + String(count).padStart(2, '0')
+          ? (view === 'round' ? 'Station ' : 'Part ') + String(j + 1).padStart(2, '0') + ' / ' + String(count).padStart(2, '0')
           : 'DA40-180 &nbsp; / &nbsp; System') +
         '</div><h1>' +
         (p ? p.name : v.name) +
         '</h1><p>' +
         (p ? p.text : v.note) +
         '</p>'
-      if (p) html += '<button class="ref" data-act="help">AMM ' + p.ref + ' &nbsp; ↗</button>'
+      if (p?.points)
+        html +=
+          '<ul class="checks">' +
+          p.points
+            .map(
+              (t, i) =>
+                '<li><label><input type="checkbox" data-check="' + p.id + '-' + i + '"' + (ticked.has(p.id + '-' + i) ? ' checked' : '') + '><span>' + t + '</span></label></li>',
+            )
+            .join('') +
+          '</ul>'
+      if (p?.ref.startsWith('p.')) html += '<p class="ref">School procedures [UNVERIFIED — check ' + p.ref + ']</p>'
+      else if (p) html += '<button class="ref" data-act="help">AMM ' + p.ref + ' &nbsp; ↗</button>'
+      if (p && state.round && view !== 'round')
+        html += '<button class="secondary" data-part="' + state.round + '">' + icon('prev') + 'Back to station ' + parts[state.round].short + '</button>'
+      if (view === 'walk' && !p)
+        html += '<button class="primary" data-view="round">Follow the school’s order' + icon('arrow') + '</button>'
+      if (view === 'round') {
+        const after = p ? candidates[j + 1] : candidates[0]
+        html += after
+          ? '<button class="primary" data-part="' + after.id + '">' + (p ? 'Next: ' : 'Start: ') + after.name + icon('arrow') + '</button>'
+          : '<button class="primary" data-view="round">Finish' + icon('arrow') + '</button>'
+      }
       const access = view === 'walk' && !id
       const fields = inputs()
       if (fields)
@@ -297,7 +321,9 @@ export function inspector(root, actions) {
           rearHandle: 'door',
           fixed: 'door',
         }[id]
-      if (nextStation) {
+      if (view === 'round') {
+        if (p) html += link(p.lab)
+      } else if (nextStation) {
         html +=
           '<button class="primary" data-part="' +
           nextStation +
@@ -309,15 +335,16 @@ export function inspector(root, actions) {
         html += '<a class="primary" href="' + url('#lab/' + p.lab) + '">Open ' + label(p.lab) + icon('arrow') + '</a>'
       if (!p)
         html += block(
-          'Inspect a part <strong>· ' + count + '</strong>',
+          (view === 'round' ? 'Stations' : 'Inspect a part') + ' <strong>· ' + count + '</strong>',
           candidates
             .map(
               (a) =>
                 '<button class="part" data-part="' +
                 a.id +
                 '"><span class="dot" style="--color:' +
-                (colors[a.id] || '#74b6ce') +
+                (colors[a.id] || (a.points?.every((t, i) => ticked.has(a.id + '-' + i)) ? '#72e4ce' : '#74b6ce')) +
                 '">' +
+                (view === 'round' ? candidates.indexOf(a) + 1 + ' ' : '') +
                 a.name +
                 '</span>' +
                 icon('next') +
@@ -442,6 +469,8 @@ export function inspector(root, actions) {
       '<button class="secondary" data-act="exit">End practice</button>'
   }
   root.oninput = (e) => {
+    const { check } = e.target.dataset
+    if (check) return void (e.target.checked ? ticked.add(check) : ticked.delete(check))
     const k = e.target.dataset.adjust,
       t = e.target.dataset.toggle
     if (k) s[k] = +e.target.value

@@ -9,6 +9,7 @@ for (const node of document.querySelectorAll('[data-i]')) node.outerHTML = icon(
 $('home').href = url('#hangar')
 $('refs').href = url('#resources')
 $('rail').innerHTML = Object.entries(views)
+  .filter(([id]) => id !== 'round')
   .map(
     ([id, v]) =>
       '<button data-view="' + id + '" title="' + v.name + '">' + icon(id) + '<span>' + v.short + '</span></button>',
@@ -106,7 +107,7 @@ function setLayer() {
   $('split').hidden = state.layer !== 3
   $('labels').setAttribute('aria-pressed', flags.labels || !!test)
   $('labels').disabled = !!test
-  $('layers').hidden = !!test || state.view === 'walk'
+  $('layers').hidden = !!test || ['walk', 'round'].includes(state.view)
   $('sides').hidden = !!test || state.view !== 'walk' || !!state.id
   $('angle').value = state.dir
   model.arrange(state)
@@ -124,7 +125,7 @@ function show(focus = true, animate = true) {
   document.body.classList.remove('wide')
   $('find').setAttribute('aria-pressed', !!test)
   $('find').querySelector('span').textContent = test ? 'End practice' : 'Find the part'
-  for (const b of $('rail').children) b.setAttribute('aria-pressed', b.dataset.view === state.view)
+  for (const b of $('rail').children) b.setAttribute('aria-pressed', b.dataset.view === (state.view === 'round' ? 'walk' : state.view))
   const nav = $('rail').querySelector('[aria-pressed="true"]')
   if (nav) nav.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   panel.render(state, flags, sim, test)
@@ -137,7 +138,9 @@ function openPath(view, id = null, route = true, animate = true, dir = 'auto') {
   test = null
   const v = Object.hasOwn(views, view) ? view : 'overview'
   id = Object.hasOwn(parts, id) ? id : null
-  state = { ...state, view: v, id, layer: parts[id]?.layer ?? views[v].layer, dir }
+  // A part opened from a walk-around station leads back to that station.
+  const round = v === 'round' ? id : id ? state.round : null
+  state = { ...state, view: v, id, layer: parts[id]?.layer ?? views[v].layer, dir, round }
   if (v === 'gear') flags.fair = false
   if (v === 'overview') {
     flags.spinner = true

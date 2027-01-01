@@ -635,7 +635,7 @@ export async function makeScene(canvas, refresh, pick) {
       height = 4.4
       center.z = 2.68
     }
-    if (!p && ['overview', 'structure', 'controls', 'power'].includes(opts.view)) {
+    if (!p && ['overview', 'round', 'structure', 'controls', 'power'].includes(opts.view)) {
       // Fit extreme stations, including the spinner and all four wing corners.
       const right = V().crossVectors(camera.up, eye).normalize(),
         up = V().crossVectors(eye, right)

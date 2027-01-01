@@ -73,7 +73,7 @@ export function markers(stage, pins, svg, legend, choose) {
     pins.replaceChildren()
     svg.replaceChildren()
     if (!active) return
-    let ids = test ? test.ids : id ? [id] : views[view].pins
+    let ids = test ? test.ids : id ? parts[id].show || [id] : views[view].pins
     if (view === 'walk' && !test) {
       if (!id)
         ids =
@@ -81,8 +81,8 @@ export function markers(stage, pins, svg, legend, choose) {
             right: ['nacaR', 'stepR', 'dvR', 'fixed'],
             below: ['stepL', 'stepR', 'stub', 'drainL', 'drainR', 'gasDrain', 'marker', 'lband', 'com2'],
             top: ['walkL', 'walkR', 'oilDoor', 'capL', 'capR', 'gps', 'com1'],
-            front: ['nacaL', 'nacaR', 'stepL', 'stepR'],
-            rear: ['walkL', 'walkR'],
+            front: ['nacaL', 'nacaR', 'stepL', 'stepR', 'stripL', 'stripR'],
+            rear: ['walkL', 'walkR', 'rudderTab'],
           }[flags.side] || ids
       ids = ids.filter((k) => installed(k, flags))
     }
