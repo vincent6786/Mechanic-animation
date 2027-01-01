@@ -606,11 +606,41 @@ const parts={
   await p.waitForFunction(()=>crossCountry.tools.flight.t>.2)
   await p.click('#xcSteps a[href$="/lost"]');await p.waitForSelector('[data-five]')
   assert.equal(await value(()=>crossCountry.tools.flight.playing),false)
+  // The view outside is the satellite picture. Landmarks lie in it where their coordinates say: dark water, a pale runway.
+  const spotAt=(lat,lon)=>p.evaluate(async([lat,lon])=>{
+   const o=crossCountry.tools.outside,x=(lon+121.9)*47.102,y=(lat-38.03)*59.938,i=Math.floor(x/o.side),j=Math.floor(y/o.side),img=new Image
+   img.src=o.folder+i+'-'+j+'.webp';await img.decode()
+   const c=document.createElement('canvas'),s=img.naturalWidth/o.side;c.width=c.height=5
+   const g=c.getContext('2d');g.drawImage(img,Math.round((x-i*o.side)*s)-2,Math.round(((j+1)*o.side-y)*s)-2,5,5,0,0,5,5)
+   const d=g.getImageData(0,0,5,5).data,m=[0,0,0];for(let k=0;k<d.length;k+=4)for(let q=0;q<3;q++)m[q]+=d[k+q]/25
+   return {m:m.map(Math.round),light:(m[0]+m[1]+m[2])/3,size:img.naturalWidth}
+  },[lat,lon])
+  for(const [name,lat,lon,dark] of [['lake at the cooling towers',38.3375,-121.0995,true],['Folsom Lake',38.73,-121.13,true],['runway of Mather',38.5584,-121.2897,false],['runway of McClellan',38.6676,-121.4006,false]]){
+   const q=await spotAt(lat,lon);assert(dark?q.light<95:q.light>140,name+' '+JSON.stringify(q));assert.equal(q.size,1440)
+  }
+  const ground=()=>value(()=>{const c=document.getElementById('xcLand'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,k=new Set;for(let i=0;i<d.length;i+=404)k.add(d[i]>>3<<10|d[i+1]>>3<<5|d[i+2]>>3);return k.size})
+  const drawn=()=>p.waitForFunction(()=>{const {photos}=crossCountry.tools;return photos.size&&[...photos.values()].every(q=>q.ready)}).then(ground)
+  await p.goto(base+'#crosscountry/fly');assert(await drawn()>100,'no satellite picture')
+  assert.match(await text('#xcCredit'),/^Satellite picture of 13 May 2026, masts are too thin to show\. Contains modified Copernicus Sentinel data 2026\.$/)
+  // The first button marks the landmarks, the second makes the picture large. Both choices stay for the next exercise.
+  const wide=()=>p.locator('#xcOutside').evaluate(e=>e.clientWidth),small=await wide()
+  assert.equal(await p.isVisible('#xcThings'),false)
+  await p.click('[data-sight=lines]');await p.click('[data-sight=large]')
+  assert(await p.isVisible('#xcThings')&&await wide()>small*1.5,'large picture with lines')
+  await p.click('#xcSteps a[href$="/lost"]');await p.waitForSelector('[data-five]')
+  assert(await p.isVisible('#xcThings')&&await wide()>small*1.5&&await drawn()>100,'large picture in the next exercise')
+  await p.click('[data-sight=lines]');await p.click('[data-sight=large]');assert.equal(await wide(),small)
+  // Without a connection the lines take the place of the picture, and it comes back with the next exercise.
+  await p.route('**/charts/view/**',r=>r.abort());await p.reload();await p.waitForFunction(()=>/did not load/.test(document.getElementById('xcCredit').textContent))
+  assert.equal(await p.isVisible('#xcThings'),true)
+  await p.unroute('**/charts/view/**');await p.click('#xcSteps a[href$="/fly"]');assert(await drawn()>100,'the picture does not come back')
+  assert.match(await text('#xcCredit'),/^Satellite/);assert.equal(await p.isVisible('#xcThings'),false)
+  await p.click('#xcSteps a[href$="/lost"]');await p.waitForSelector('[data-five]')
   // Lost: every position has landmarks and lies on the chart. Two bearings cross where the aircraft is.
   const press=s=>p.click(s)
   for(let i=0;i<12;i++){
    const l=await value(()=>{const c=crossCountry.tools,l=c.lost,b=c.box;return {p:l.p,shown:l.p.x>b.x&&l.p.x<b.x+b.w&&l.p.y>b.y&&l.p.y<b.y+b.h,start:c.dist(l.c,l.p),dr:c.dist(c.drift(l.c,l.heading+c.VAR,120,{from:0,kt:0},l.min),l.p),r:28*l.min/60}})
-   assert(l.p.x>=5&&l.p.x<=52&&l.p.y>=5&&l.p.y<=51&&l.shown&&l.start>=7&&l.dr<=l.r,JSON.stringify(l))
+   assert(l.p.x>=6&&l.p.x<=52&&l.p.y>=6&&l.p.y<=51&&l.shown&&l.start>=7&&l.dr<=l.r,JSON.stringify(l))
    await press('#xcAgain')
   }
   assert.equal(await p.isDisabled('#xcGuess'),true)

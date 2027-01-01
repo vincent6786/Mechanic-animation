@@ -1832,14 +1832,16 @@ $('files').innerHTML=systems.map(s=>'<div class="file"><h3>'+s.name+'</h3>'+dl(h
 // ------------------------------------------------------------------ app on the phone
 // sw.js answers from the copies on the device when there is no connection. This part fills that store: the pages
 // themselves after the first visit, the labs when they are opened or when the reader saves all of them.
-const BOX='da40',ROOM=120
+const BOX='da40',ROOM=125
 const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
 // Where the browser forbids storage, for example in a sandboxed frame, even the question raises an error.
 const canKeep=(()=>{try{return location.protocol.startsWith('http')&&!!navigator.serviceWorker&&!!window.caches}catch{return false}})()
 const shell=['index.html','app.js','site.css','numbers.js','oral.js','maneuvers.js','crosscountry.js','references.js','charts/mather.webp','mark.svg','app.webmanifest','fonts/inter.woff2','fonts/mono.woff2',
  'images/map/aircraft.webp',...map.map(m=>'images/map/'+m.id+'.webp'),...new Set(systems.map(s=>'images/'+s.img)),
  ...['icon-180.png','icon-192.png','icon-512.png','code.svg'].map(f=>'images/app/'+f)]
-const packs=[['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]])]
+// The view outside on the cross-country page: make-view.py writes these 25 pictures.
+const ground=[0,1,2,3,4].flatMap(i=>[0,1,2,3,4].map(j=>'charts/view/'+i+'-'+j+'.webp'))
+const packs=[['Cross-country, view outside',ground],['Aircraft explorer',['explorer.html']],['Integrated aircraft simulator',['integrated.html']],...systems.map(s=>[s.name,[html(s)]])]
 const address=file=>new URL(file,location.href.split('#')[0]).href
 const onDevice=async()=>new Set((await(await caches.open(BOX)).keys()).map(r=>r.url))
 document.documentElement.classList.toggle('installed',installed)

@@ -10,8 +10,10 @@
 //   Airports, VOR stations            compared with the chart and the Chart Supplement of 24 December 2026
 //   Airspace                          FAA airport data (NASR). Used for the log, the chart shows it itself
 //   Masts and towers                  FAA obstacle file, 28 December 2026
-//   The view outside                  drawn from rivers, lakes, hills and railways of the U.S. Geological Survey and roads
-//                                     of Natural Earth, all free to use. It is simplified
+//   The view outside                  pictures of the satellite Sentinel-2, free to use with the line below the view.
+//                                     make-view.py in the main folder cuts them
+//   Water, railways, roads            U.S. Geological Survey and Natural Earth, free to use. The lines that the button
+//                                     on the view shows. They lie within about 0.1 NM of the picture
 //   Practice area                     its place is known, its limits are not: the circle is only approximate
 //
 //   geo(lat, lon)   turns latitude and longitude into x, y: nautical miles to the right and up from the lower left corner.
@@ -34,6 +36,8 @@ const W=57,H=56,VAR=13,TAS=120,FLOW=10
 const geo=(lat,lon)=>({x:(lon+121.9)*47.102,y:(lat-38.03)*59.938})
 // The picture of the chart, and where its edges lie in nautical miles from the corner of geo(). make-chart.py has the same numbers.
 const chart={file:'charts/mather.webp',name:'San Francisco Sectional',from:'2026-12-24',to:'2027-02-18',left:-5,right:63,bottom:-4,top:61,scale:46}
+// The pictures of the view outside: count x count squares, each of them side NM wide. make-view.py has the same numbers.
+const outside={folder:'charts/view/',day:'2026-05-13',side:12,count:5}
 const airports=[
  {id:'mhr',code:'KMHR',name:'Mather',at:[38.5553,-121.2972],elev:98,tpa:1098,tower:true,radio:'120.65',weather:'118.325',runways:[['04R','22L',54,11301,'RL',[38.54471,-121.31352],[38.56308,-121.28167]],['04L','22R',54,6081,'LR',[38.55299,-121.30507],[38.56288,-121.28793]]],note:'Heavy transports use the long runway: mind their wake turbulence.'},
  {id:'mcc',code:'KMCC',name:'McClellan',at:[38.6676,-121.4006],elev:77,tpa:1153,radio:'122.975',weather:'125.975',runways:[['16','34',180,10599,'RL',[38.68219,-121.40058],[38.65309,-121.40062]]],note:'The Class C shelf of Sacramento lies above it, from 1,600 to 4,100 feet. Talk to approach before you enter it, or stay below.'},
@@ -45,7 +49,7 @@ const airports=[
  {id:'sac',code:'KSAC',name:'Executive',at:[38.5129,-121.4933],elev:23,tpa:1023,tower:true,radio:'119.5',weather:'118.075',runways:[['02','20',33,5503,'LL',[38.50521,-121.50073],[38.51786,-121.49022]],['12','30',133,3837,'LL',[38.51836,-121.49507],[38.51116,-121.48529]]],note:'It has its own Class D airspace, which meets that of Mather in the east. Class C begins north of it.'},
  {id:'dwa',code:'KDWA',name:'Yolo County',at:[38.5794,-121.8569],elev:100,tpa:1100,radio:'123.0',weather:'125.775',runways:[['16','34',180,6000,'RL',[38.58762,-121.85687],[38.57114,-121.85702]]],note:'Parachutes come down east of the field.'}
 ].map(a=>({...a,...geo(...a.at),len:Math.max(...a.runways.map(r=>r[3]))}))
-// Other airports, for the view outside. runs: both ends of each runway.
+// Other airports, for the lines in the view outside. runs: both ends of each runway.
 const fields=[
  {name:'Sacramento Intl',at:[38.69544,-121.59078],runs:[[[38.70714,-121.58006],[38.68351,-121.58046]],[[38.70734,-121.60108],[38.68373,-121.60147]]]},
  {name:'University',at:[38.53146,-121.78646],runs:[[[38.53582,-121.78639],[38.52710,-121.78654]]]},
@@ -77,38 +81,33 @@ const PRACTICE={...geo(38.3455,-121.1225),r:6}
 const routes=[
  {id:'lhm',name:'Mather to Lincoln',points:[
   {name:'Mather',short:'Mather',...geo(38.5553,-121.2972)},
-  {name:'American River',short:'River',x:27.98,y:34.85,look:'The river makes wide bends through the houses. On the chart it is the thin line through the word Carmichael. Before it, you cross a railway and the wide US 50 beside it. Here the chart draws only the railway.'},
-  {name:'Interstate 80 and the rail yard',short:'Rail yard',x:27.3,y:40.6,look:'A very wide rail yard lies beside the interstate. The chart shows two railway lines close together, and just to the right a short grey piece of the interstate. The long runway of McClellan is about 4 miles to the left.'},
-  {name:'Hotel tower north of Roseville',short:'Hotel tower',x:26.35,y:48.4,look:'The houses, yellow on the chart, have ended. A little more than a mile to the right stands a group of tall things. The highest is the hotel tower of a casino, 472 (339) on the chart: feet above the sea, and above the ground. UC beside it means under construction or not yet verified. The landfill below you is not on the chart.'},
+  {name:'American River',short:'River',x:27.98,y:34.85,look:'The river makes wide bends through the houses, with a green golf course on its bank. On the chart it is the thin line through the word Carmichael. Before it, you cross the wide US 50 and a railway. Here the chart draws only the railway.'},
+  {name:'Interstate 80 and the rail yard',short:'Rail yard',x:27.3,y:40.6,look:'You cross the interstate first. Less than a mile farther, a very wide rail yard lies ahead on the left. The chart shows two railway lines close together, and just before them only a short grey piece of the interstate. The long runway of McClellan is 4 to 5 miles away, left and a little behind.'},
+  {name:'Hotel tower north of Roseville',short:'Hotel tower',x:26.35,y:48.4,look:'The houses, yellow on the chart, have ended. A little more than a mile to the right stands a group of tall things. The highest is the hotel tower of a casino, 472 (339) on the chart: feet above the sea, and above the ground. UC beside it means under construction or not yet verified. The landfill below you and the two round fields beside it are not on the chart.'},
   {name:'Lincoln airport',short:'Lincoln',...geo(38.9092,-121.3513),look:'Highway 65 makes a curve around the field. The town lies to the east.'}]},
  {id:'o88',name:'Practice area to Rio Vista',points:[
   {name:'the cooling towers',short:'Towers',...geo(38.3455,-121.1225)},
-  {name:'Highway 99 north of Galt',short:'Highway 99',x:27.5,y:15.87,look:'A highway with four lanes and a railway run side by side. The town of Galt lies 2 to 3 miles to the left.'},
-  {name:'Interstate 5 and the two rivers',short:'I-5',x:21.2,y:13.77,look:'The interstate and a railway run side by side, and two rivers meet just to the left. Look ahead: your line runs right through the group of TV masts, up to 2,051 feet high. Stay well above them.'},
-  {name:'Sacramento River',short:'River',x:16.1,y:12.07,look:'The large river turns from west to south. The chart draws it here only as a thin line between two grey levees. The wide blue water, 2 miles farther on, is not this checkpoint.'},
-  {name:'Rio Vista airport',short:'Rio Vista',...geo(38.1934,-121.7036),look:'A wide ship channel passes just before the field and joins the river farther south, beside the town. Wind turbines stand in the hills behind.'}]},
+  {name:'Highway 99 north of Galt',short:'Highway 99',x:27.5,y:15.87,look:'A highway with four lanes and, half a mile farther, a railway. The houses of Galt begin close to the left, but the chart shows the town in yellow 2 to 3 miles to the left.'},
+  {name:'Interstate 5 and the two rivers',short:'I-5',x:21.2,y:13.77,look:'You cross a railway first, and the interstate less than a mile farther. Between them two rivers meet, just to the left. Look ahead: your line runs right through the group of TV masts, up to 2,051 feet high. Stay well above them.'},
+  {name:'Sacramento River',short:'River',x:16.1,y:12.07,look:'The large river turns from west to south. The chart draws it here only as a thin line between two grey levees. Two miles farther comes a narrower river, and wide blue water after 5 miles. Neither of them is this checkpoint.'},
+  {name:'Rio Vista airport',short:'Rio Vista',...geo(38.1934,-121.7036),look:'About 2 miles before the field you cross a wide ship channel. It joins the river farther south, beside the town with its bridge. Wind turbines stand in the hills ahead on the left.'}]},
  {id:'f72',name:'Practice area to Franklin',points:[
   {name:'the cooling towers',short:'Towers',...geo(38.3455,-121.1225)},
   {name:'Folsom South Canal',short:'Canal',x:33.5,y:18.37,look:'A canal with smooth curves, made by people: it looks different from the winding creeks. A road and a railway are close.'},
-  {name:'Highway 99 and the railway',short:'Highway 99',x:27.1,y:17.27,look:'A highway with four lanes, and the railway just behind it.'},
+  {name:'Highway 99 and the railway',short:'Highway 99',x:27.1,y:17.27,look:'A highway with four lanes and, half a mile farther, the railway.'},
   {name:'Cosumnes River',short:'River',x:24.7,y:16.86,look:'A river in many small bends, with trees on both sides.'},
-  {name:'Franklin Field',short:'Franklin',...geo(38.304,-121.4293),look:'Two short runways in different directions. A railway and Interstate 5 pass just behind the field.'}]},
+  {name:'Franklin Field',short:'Franklin',...geo(38.304,-121.4293),look:'The strips form a triangle, but only two of them are runways, and the chart shows just these two. Past the field comes a railway, and about a mile farther Interstate 5.'}]},
  {id:'jaq',name:'Practice area to Westover Amador',points:[
   {name:'the cooling towers',short:'Towers',...geo(38.3455,-121.1225)},
-  {name:'Ione',short:'Ione',x:45.5,y:20,look:'A small town where the first hills begin. Two highways meet there.'},
-  {name:'Westover Amador airport',short:'Amador',...geo(38.3768,-120.7939),look:'One runway on a ridge just behind highway 49, between Sutter Creek in the north and Jackson in the south.'}]}]
+  {name:'Ione',short:'Ione',x:45.5,y:20,look:'A small town where the first hills begin. Two highways meet there. Two large white ovals of buildings lie about a mile to the left, and large white pits to the right.'},
+  {name:'Westover Amador airport',short:'Amador',...geo(38.3768,-120.7939),look:'One runway on a ridge, just past highway 49, between Sutter Creek in the north and Jackson in the south.'}]}]
 const land={
- // Towns: [name, latitude, longitude, radius in NM]. Radius 0: the built-up area is in `cities`.
- towns:[['Sacramento',38.585,-121.47,0],['Roseville',38.7521,-121.288,0],['Folsom',38.678,-121.1761,0],['Elk Grove',38.4088,-121.3716,0],['Woodland',38.6785,-121.7733,0],['Davis',38.5449,-121.7405,0],['Lodi',38.1302,-121.2724,0],['Lincoln',38.8916,-121.293,.9],['Galt',38.2546,-121.2999,.95],['Ione',38.3527,-120.9327,.5],['Jackson',38.3488,-120.7741,.6],['',38.393,-120.8024,.5],['Rio Vista',38.1558,-121.6913,.6],['Walnut Grove',38.2421,-121.5116,.3],['Auburn',38.91,-121.077,1.3],['Placerville',38.7296,-120.7985,1],['Dixon',38.4455,-121.8233,.8],['',38.5019,-121.0947,.6],['',38.6857,-121.0822,1],['',38.6688,-120.9872,.9],['',38.8213,-121.193,.7],['',38.4819,-120.8447,.35],['',38.1916,-120.8291,.4],['',38.1619,-121.6116,.3]].map(([n,lat,lon,r])=>{const p=geo(lat,lon);return [n,p.x,p.y,r]}),
+ // Towns: [name, latitude, longitude]
+ towns:[['Sacramento',38.585,-121.47],['Roseville',38.7521,-121.288],['Folsom',38.678,-121.1761],['Elk Grove',38.4088,-121.3716],['Woodland',38.6785,-121.7733],['Davis',38.5449,-121.7405],['Lodi',38.1302,-121.2724],['Lincoln',38.8916,-121.293],['Galt',38.2546,-121.2999],['Ione',38.3527,-120.9327],['Jackson',38.3488,-120.7741],['',38.393,-120.8024],['Rio Vista',38.1558,-121.6913],['Walnut Grove',38.2421,-121.5116],['Auburn',38.91,-121.077],['Placerville',38.7296,-120.7985],['Dixon',38.4455,-121.8233],['',38.5019,-121.0947],['',38.6857,-121.0822],['',38.6688,-120.9872],['',38.8213,-121.193],['',38.4819,-120.8447],['',38.1916,-120.8291],['',38.1619,-121.6116]].map(([n,lat,lon])=>{const p=geo(lat,lon);return [n,p.x,p.y]}),
  // Things that stand alone: [kind, latitude, longitude, top in feet above the sea]
  marks:[['cooling',38.3462,-121.1222,624],['mast',38.24,-121.5019,2051],['mast',38.2717,-121.5061,2030],['mast',38.2647,-121.4903,2002],['mast',38.2472,-121.5017,1549],['turbines',38.1265,-121.7745,799],['dam',38.7077,-121.1566],['dam',38.225,-121.022],['mound',38.8355,-121.3455],['hotel',38.8403,-121.3148,472]].map(([kind,lat,lon,top])=>({kind,top,...geo(lat,lon)})),
  // The highest obstacle of more than 200 ft in each square of 1 NM: [x, y, top in feet above the sea]. FAA obstacle file.
  masts:[[-4.5,28,402],[-1.6,39.4,484],[-1.2,-3.5,1245],[-0.8,-3.1,818],[-0.3,-2,467],[0.2,0.6,461],[0.8,6.8,523],[1,7.6,541],[1.1,43.7,457],[1.3,10,486],[1.6,7.5,561],[1.8,8,561],[1.8,9.1,561],[2,5.7,645],[2,6.8,640],[2,9.1,546],[2.6,6.5,672],[2.8,4.9,684],[2.8,7.1,667],[2.8,8.8,559],[2.8,10.6,402],[2.9,3.7,617],[2.9,5.8,681],[3,4.5,659],[3.1,15.3,256],[3.2,3.8,833],[3.2,5.1,702],[3.4,8.1,625],[3.5,6,699],[3.5,7.5,635],[3.9,2.7,771],[3.9,23.4,334],[4.1,2.8,807],[4.2,6.6,616],[4.3,27.9,372],[4.5,5.3,689],[4.6,4.8,693],[4.6,7.2,665],[4.8,3.7,637],[4.8,8.1,640],[5,7.3,663],[5.1,8.2,636],[5.3,2.8,611],[5.4,4.5,623],[5.5,1.8,554],[5.5,3.6,611],[5.6,-1.1,252],[5.6,-0.4,400],[5.6,0.4,229],[5.9,5.8,780],[5.9,6.1,799],[5.9,20.1,665],[6,4.8,613],[6,5.9,774],[6,7.1,636],[6.1,3.7,590],[6.1,6.2,624],[6.1,8,613],[6.4,40.3,337],[6.5,20.8,338],[6.5,21.1,339],[6.5,39.6,257],[6.6,-0.7,462],[7,4.9,645],[7,6.7,538],[7.2,2.9,481],[7.3,3.9,528],[7.6,8.1,567],[7.7,20.5,219],[8,7.1,588],[8.1,7.5,555],[8.2,6.6,586],[8.2,33.5,576],[8.4,37.6,535],[9.1,50.6,261],[9.7,1.6,334],[10.3,27.9,241],[10.3,33.9,398],[11.2,9.5,204],[12.1,31.5,230],[12.7,5.1,292],[12.8,8.2,211],[13.1,8,227],[13.1,8.2,227],[13.2,50.4,238],[14.3,52,312],[14.5,51.8,288],[15,28.7,312],[15.2,31.3,231],[15.2,52.7,279],[15.6,4.1,208],[15.7,3.9,202],[16.1,31.9,255],[16.3,36.3,532],[16.4,34,250],[18.6,14.5,2030],[18.7,12.6,2051],[18.8,13,1549],[18.8,32.8,438],[18.9,33.2,355],[19.2,33,318],[19.3,14.1,2002],[19.3,33.4,575],[19.6,49,720],[19.9,37,569],[19.9,40.6,540],[20.3,33.4,234],[20.4,60.5,301],[20.5,32.4,246],[21,31.4,330],[21.2,46.1,318],[22.5,-2.2,210],[22.5,-2,206],[22.6,30.9,343],[23.4,29.7,241],[23.6,2.5,221],[24.4,-3,256],[24.4,-3,220],[24.6,20.5,330],[25.6,43.2,425],[25.9,25.4,407],[25.9,49,406],[26.8,38.5,448],[26.8,40.9,414],[27.6,48.6,472],[27.9,-2.9,258],[28.1,42.4,423],[28.1,45.1,456],[28.7,32.6,321],[28.8,-2.3,455],[29.6,5,267],[29.7,-0.4,387],[29.7,1.7,325],[30.2,2.5,391],[30.4,1.3,365],[30.4,27.7,499],[31.6,-2.9,240],[32.3,42.5,708],[32.7,-2,410],[32.7,31.9,434],[32.9,21.7,360],[33,21.7,360],[33.8,31.6,598],[34.2,50.6,1245],[36.6,19,624],[37.1,18.9,412],[37.8,37,1130],[38.1,36.7,1110],[39.6,27.8,536],[40.4,52.9,967],[41,49.6,1769],[41.1,49.6,1841],[43.8,-3.3,390],[46.2,59.3,1383],[49.1,36,2385],[55.3,5.4,3154],[55.5,18.6,2646],[58.2,44.1,2977],[59.2,44.8,3004],[59.7,-2.1,1436],[60.6,-1.3,1737],[60.6,33,3631],[60.7,45.4,3840],[61.9,-0.6,3107]],
- hills:[
-  ['500','M1030 1132l-14-18-17-13-5-11-7-29 4-12 0-16-11-28 0-20-3-4-8-4-4-8-3-44 15-16 2-20-4-16 2-16-21-20 3-32 6-16-2-4-16-8-6-8-8-20 6-20-14-10-12-14-9-24 0-12-20-13-11-19-10-40 6-16 7-12-6-20 5-12-1-4-21-9-13-15-16-12-14-51-1-4-13-4-4-4-2-16-3-7-16 1-6-2-19-24-5-16 8-20 2-64 4-10 11-10-5-3-12 2-8-7 2-38-12 2-13 12-4-2-2-26-16-7-4-5 7-16-3-28-13-4-9-9-19-6-7 1-9 6-6-1-4-15 4-8 28-22 22-5 3-9-5-12-3-20-7-12-13-14-41-17-3-5 0-10 538 0 0 1144zM931 833l25 4-1 8-8 7-25-3-2-8 5-6z'],
-  ['1000','M1058 1129l-30-28-4-28 1-16-11-24 0-12 2-4 6 1 13 21 6 5 16 1 9-3 2-21-8-24-1-20 10-24 6-7 14-1 15-22 9 1 23 13-2-12 12-8 3-12-10-16-4-16-3-1-16 1-3 4 2 12-3 8-18 9-25-4-9-17-19-7-7-21 5-8 5-24 10-16-17-16-11-32-38-8-8-8 6-16 14-16 1-8-4-10-18-6 0-8 12-20 14-12-3-16 6-24-2-8-6-3-22 6-9-11 1-16-9-28 5-24 11-20-11-12-16-3-7-4-1-16 11-16-8-20-5-7-12 7-6-2-4-6 4-16-7-1-8 25-14 24-12 8-10-1-12-23 1-4 5-3 2-5-4-16 0-16-14-2-12-6-10 9-12-4-3-5-3-28-13-13-5-11 8-29 16-10 2-5 1-24-5-16 5-11 6-1 10 6 28 1 19 10-3-9-11-16-2-8 22-42 6 0 22 11 16 16 13-7 12-1 1-5-16-20-16-7-24-21-11-2-12 8-13-1-4 3 2 12-6 20 2 20-3 7-16 1-16-7-31 1-12-6-3-4 5-20 0-24 4-4 12-3 4-5-4-40 5-16-2-16-12 24-2 16-11 17-9 2-25-13-5-6-1-8 12-12 1-8-22-16-20-21-10-31 0-20-1-4-9-6 464 0 0 1144-94 0z'],
-  ['2000','M1151 404l-16-9-19 8-15 1-4-2 7-7 28-10 9-15 0-4-3-1-19 5-12-7-13 0-34 18-13 3-4-14 4-22 24-38-2-5-22-1-12-10 0-4 9-8 0-4-8-8 0-12 21-11 13-13 24-3 6-5-33-20-8-16 7-16-9-6-8 6 0 24-5 14-9 3-10-1-5-4-10-36-10-16-14-12-5-16-12-11-14-37-27-35-2-17 2-6 47-1 25-9 18-12-3-8 0-6 137 0zM1145 409l7-1 0 306-5-5 1-16-21-8-8-24 1-8 16-24-15-8-2-4 2-12 14-16-1-4-35-24-22-40-1-8 12-12 1-15 6-8 2-15 11-13-3-12 2-7zM1113 956l10 0 18 22 6 11-2 7-15-3-17-17-4-11zM1101 991l9 3 12 23 3 24-2 2-19-9-16-21 0-12z']],
- cities:'M154 354l-13 22-28 7-31-5-22-11 0-40 6 1 5-14 5 1 5 12 31-14 11 1 19 33zM119 539l-31-19 3-33 21-12 25-2 24 9 14 18-18 35zM565 1053l-26-14-18-31 0-42 76 2 18 12-8 19-9 40-4 7zM447 1113l21-14 5-10 15-5 44 5 18 8 12 2 20-21 1-5 12 10 24 49-170 0zM671 285l7 2 0 27 21 26 20 0 3 11-3 43-16 7-46 6-21 13 0 14-32 13-42 40 0 13-17-1-3 1 0 14-21 0-13 24-13 14-16 1 21 134-11 9-11 0-62-19-14 0-7 10-16-10-1-13 17-31-6-19-13-5-33-2-30-12-23-15 2-21 8-14 22-18-4-9-28-4-13-25-8-2 13-75 8-18 11 0 0-14 10 0 12-17 24-12 6-11 19 4 34 22 20 1 18-24 9-36 13-29 34-4-13-39 2-15 63-26 27-22 15-2 21 11 4 11 27 15-13 39 3 14 10 27z',
  lakes:[
   ['Folsom Lake','M686 285l2-5 16-10 1-2 1 2 1-1 3 0 2-3-5-3 3-4-1-8 1-11 2 1 2 6 3 0 2-4 4-1 1-4 2 4 1-2-2-3 1-2-1-2-2 2 0-5 3 1 3-2-3-6 1-2 2-1 1 2 3-4 1 2 3 0 0-2 4 0 0-3 5-4-1-5 3-6-1-6 2-1 1-4-3-7-2-1-1-3 2-6 7-3 3 3 3-1 2 5 6-1-1-6-5-7 2-4-4-5 6 3 6-3 7-8 6-1 8-3 1-5-4-11 8-7 0-3-2-6 3 6-1 3-6 7 3 16-2 2 1 1-3 0-9 2-8 8-6 3-2 7 4 1 0 2 2-1 2 1-3 9 1 2-5 2 2 4-4-3-2 1 1 1-6 0 0 2 3 0-2 3 2 2-2 3 1 2-1 0-1 5-2 0-2 4 2 6 4 3-4 0-2 3-3 2-2 5 3 2-4 0-3 4 1 1-2 1 2 2-4 1 0 4 1 1 3 0-2 2 2 4-4-2-1 10-1 2-3-1-2 1 4 4-2 9 2 1 2-5 2 0 0-2 1 0-1-3 4 4 3 10 1-1 0-4 4 4 2-1 0-3 3 2 0-3-3 0 1-3 2 1 1-2 0-4-2 0 1-2-1-3 1-1-1-3 5 10 0-5 8 4 2-5 2 1 2-4 0-9 1 4 3-3 4 1 3 3 3-12 3-2 0-2 2 1 0-3 2 2 3-2 2-3 1 3 12-1 1 2 5 0 5-4 6 0 1 1 1 9-1-8-4-2-9 5-9-2-4 1-2 2-2-1-4 0-5 6-1 11 7 4 0 2-4-3-5 3-1-4-6 3-3-2-4 5 2 4 2-1 1 1-1 2 2 2-2 1 2 3-2 2 0 11-2-2 0-12-3-4-4-2-2 2 0 4-2 1-4-2-1 6 5 1-3 4-3-3-4 1 0 5-2-4-4 1-2 3 0 3-2 0 1 7 3 2-1 3 3 2 1 3 2 0 1 4-4-4-2 1-5-2-3 4 0 2 2 0-3 5-1 4-13 7-3-3-4 6-3-4-5 0-7-6 1-2-12-7-9-1-1-11 3 0 1-2-3 0z'],
   ['Camanche Reservoir','M825 891l3-7 3-2 3 1 1-2 1 1 3-2-1-3 5-5 3-8 2 1 3-1 1 3 1-4 1 5 3-4-1 3 1 1-2 1 2 2 0 2 2 1 3 0 0-2-2 0 0-2 1 1 4-4 3 0-1-2 3 1 2-2-3-4-2 1-5-4 5 0 3-1 2-7 1 6 4 0-2 2 1 2 3 1-6 4 7 9-1 2-4 0 3 5 2 0 1-6 2-1 2 1-2 6 1 2 6-3 4-4-1 3 3 1 0-3 2-2 2 0 1 4 4 1 1-7 2 4 9 0 0 6 2-2 3 1 4-2-1-2 2-1 0-3-1-2 3 1 3-5 0 7 2 0-5 5 8 1 3-4 1 3 4-1-3 3 1 4 3 0 0 3 4-2 3-3-1-2 2 1 3-2 0-2 3-2-2-5 2 0 0-4 4 1 2-2 5-4 12-3 3-8 1-2-4 10-12 3-6 7-4-1 0 9-4 7 1 1 3-1 2 1-3-1-3 2-1-3-3 0-1 7-2 1 1 2 2-1 1 3-5-3-3 3-2-3-3 2-4-2-1 2-1-6-6-4-3 3-7-1-1 3-5 0-2 2 0 1-4 1-1 3 4-2 0 3 6 0 1 5 6 0-4 1 2 2 0 6-2-1-3-7-2 0 1-2-3-1-1 2 2 3-2 2-3-2-1-4-3 0-3-2-2 0-1 4-4-3-3 5-6 0-2 2-2-5-3 3-2-2-2 4-2-1-1 4-15-4-8 2-9-5-8 1-4-4 1-3-2-1 2-3z'],
@@ -165,7 +164,6 @@ const land={
   ['124','M907 772l6-35-4-6 25-32 3-10 11-12 5-12 11-15 0-17 5-11 0-10'],
   ['26','M766 1132l41-16 6-7 9-3 5-5 8-5 2-8 10-12 11-2 7-5 6-7 16-8 21-16 17-8 9 0 2-11 15-2 10-6 3 0 3-11 5-4 11-21 7-8 5-3 18-27 0-4-3-7M1071 902l2-8-1-14 2-4 1-10 5-13 9-5 1-4 4-2 8-8 0-10 5-9 5-5 10-6 2 1 1-5 2-1'],
   ['','M834 92l10-1 18-13 14 1 9 3 9-6 5 2 8 0 4-3 2-5 10-8 3 2 0 9 3 5 4 0 7-3 3 0 10 7 8 3 9-1 5 2 4-1 10-12-1-6 7 1 7 4 7 12 0 13-3 11 0 19 8 10 7 17 0 10-4 6-1 11 4 9-2 9 3 11 0 6-4 8-5 1 2 2-3 2 4 1 2-3 2 2 5 0-6 2 1 3-2 4 4 17 0 6 4 6M254 780l0-36-4-1 52-156-1-36 50-70 5-11-2-6M555 807l57-1 70-48 18-5 20-17 9-4 17 3 12-4 15-7 29-30 21 0M54 48l-1 103 45 18 21 13 0 23M374 587l-1-34 18-68-6-2 0-2M386 481l12-38']],
- streets:'M775 304l17-35 2-13 5-3 6 2 3-16 3-2-2-5 8-5-1-8 14-9 3-9-5-15 1-5 6-1 2-8-2-18-2-4 1-3M587 1052l-31 0 1-14 3-4 0-53-87 0M907 299l5 22 4 8 1 18-4 11-6 2 1 3 14-7 26-4 29-14 16 0M480 300l-1-18 26 0 0-27 53 0 0 12 5 8 4 1-1 6 9-1M775 304l31-3 20 17 22 2 14-4 9-7 17-2 7-4 7 1 5-5M442 885l3 0 0-7 9 0 2-10 45-3 0 3 68 0M292 354l1-19 125 1M379 1084l139 2M163 327l0-23-2-7 3-91M92 483l1-122M160 482l2-121M912 291l0-22-2-3 3-5-1-7 6-9 3-20 5-5 9-25 8-9M340 300l72-1 6 14 0 23M655 183l-11-10-2-40 2-8-19-14-1-18M-3 498l5-2 4 7 16-7 3 4 9 0 7-3 4 3 47 0M-3 498l3-12 5-4 87 1M480 300l7-4 7 0 18 7 10 9 16 2 5-6 32 1M401 401l-2-15 2-9-2-6 19 0 0 49-2 3M1047 279l2 12 9 2 4 5 8-2-2 4 5 9 2 19 1 2 8 0 9 12M566 193l0 22-3 13 3 9 11 12 1 5 3 4-6 6 0 17M1057 277l-1-5 4-5 16-6 16 6 10-2 20 7 13-4M636 264l0-10 4-18 18-12-3-12 0-29M533 561l-1-91M533 561l88 0M357 537l-19 7 7 15 13 3 36 0M785 381l8-5 3-5-15-38-6-29M477 1017l8 21 32 28 1 20M-12 752l86 0M620 485l-22 0-1-5-8-4-21 1 0-5-11-11 0-7M974 268l-4-3 0-12-4-1-8-8-2-10-5-4-1-16 3-7 0-6M1088 278l6 1 4 11 15 3 12 11 27 5M636 343l0-79M1026 323l10 0 10 4 13 8 6 8 17 3 11-4M680 335l4 4-6 6-2 12 2 14 21-6 5-12M970 293l-9 0-5 6-1 6-3 1-5-4-12 0-10-7-6 0-4-5-3 1M92 500l0 70M741 380l21 24 9-2 7-14 7-7M1093 342l5-2 10-11 8-4 8 0 9 3 19-4M488 328l12-4 15 0 19 15 13 3M620 549l0-64M620 485l-20-25-2-24-3-6M455 665l61 0M1002 654l12 11 3 11 17 28M1015 325l1-10-20-17-21-5M558 648l12-14-2-4-34 1M595 430l23-15 28-13M425 587l-7-1-7-7-40 0M733 327l-17-1-6-14-12-6-5-1-4 4M689 309l-6-11 1-13 4-8 0-21M499 613l-21 0-10-4-4-8 0-14M540 393l40 0 13-5M588 613l-55 0M464 544l36 0 0-18M93 361l0-17 35-1M195 498l0-14-3-5-32 3M533 613l0-52M337 222l52-2M499 561l0 52M392 658l-2 0-1 8 10 0 7 5 7 0 6-5 6 0M534 648l-18 0 0-17 18 0M488 415l51 1M588 613l33-39M488 424l51 1M584 186l6 3 13 17 18 13M418 336l1 11 15 24 11 0M716 381l-1-12 5-9 21 20M753 380l2-17-4-22-4-10M757 27l24-1 20-6 4 3',
  rails:[
   ['Sacramento','M399 453l-11 33-1 5 26 109 22 228 12 46 49 109M344-12l64 432 0 7-7 20M513 1023l48 109M496 983l17 40'],
   ['Martinez','M-12 740l165-235 186-54 27 1 12 3 4-4 6-1 27 9 4 0 4-4 1-12 2-6 37-43M463 394l71-84 27-38M561 272l13-13 5-2'],
@@ -257,7 +255,7 @@ const facts={
   ['Reading this chart',[GUIDE,'p.11 to 16'],[['Beside Franklin','23 – 31 122.9 Ⓒ RP 9, 36'],['23','elevation in feet'],['–','no runway lights. L means lights, a star before it: with limits, see the Chart Supplement'],['31','longest runway, 3,100 ft'],['122.9 Ⓒ','common frequency'],['RP 9, 36','right-hand pattern for runways 9 and 36'],['Blue airport','with a tower. Above a yellow city it looks green. Magenta: no tower'],['2051 (2049)','top of a mast: feet above the sea, and above the ground'],['Large 2²','2,200 ft, above all ground and masts in this square of 30 minutes. The FAA adds a margin and rounds up'],['One tick','on a line of longitude: 1 minute of latitude, 1 NM']]],
   ['Good checkpoints',[HANDBOOK,'p.16-17 to 16-19'],['Large towns, lakes and rivers','Better: two things together, such as a town with an airport, or a railway that crosses a highway','Not one pond among many, and not a hamlet']],
   ['At each checkpoint',COMMON,['Look outside first, then find it on the chart','Note the time and compare it with your estimate','New groundspeed, new heading, new arrival time','Fuel: as planned?','Look ahead to the next one']],
-  ['Landmarks around Mather','From this chart',[['North and south','Interstate 5 and Highway 99, each with a railway'],['East and west','US 50 and the American River north of Mather, the Cosumnes River south of it'],['Practice area','the two cooling towers beside a small lake'],['East','the hills begin near Ione. Folsom Lake in the north, Camanche in the south'],['Danger','TV masts of more than 2,000 ft near Walnut Grove, between Franklin and Rio Vista']]]],
+  ['Landmarks around Mather','From the chart and the satellite pictures',[['North and south','Interstate 5 and Highway 99, each with a railway'],['East and west','US 50 and the American River north of Mather, the Cosumnes River south of it'],['Practice area','the two cooling towers beside a small lake'],['East','the hills begin near Ione. Folsom Lake in the north, Camanche in the south'],['Seasons','the grass is green in April and golden from June. Water, roads and railways look the same all year'],['Danger','TV masts of more than 2,000 ft near Walnut Grove, between Franklin and Rio Vista']]]],
  lost:[
   ['The five C',COMMON,['Circle, climb, conserve, confess, comply','It is a memory aid. Some instructors use another order: ask yours','Flying the aircraft always comes first']],
   ['What helps to find you',[HANDBOOK,'p.16-34'],['Climb if you see no town. Mind traffic and clouds','Bearings from two VOR stations cross where you are','The GPS shows the position and the nearest airport','Call ATC on a frequency from the chart. A controller may give you radar vectors','It becomes dangerous: 121.5 MHz and 7700']],
@@ -324,12 +322,10 @@ function curve(pts,closed){
  }
  return d+(closed?'Z':'')
 }
-const blob=([,x,y,r],i)=>curve([0,1,2,3,4,5,6].map(k=>{const a=k*360/7*rad,q=r*(.72+.5*Math.abs(Math.sin(i*7.3+k*2.1)));return [x+Math.cos(a)*q,y+Math.sin(a)*q]}),true)
 const path=(cls,d)=>'<path class="'+cls+'" d="'+d+'"/>',draw=(cls,list)=>list.map(([,d])=>path(cls,d)).join('')
-// The land, once for the chart and once for the view outside.
-const ground=()=>land.hills.map(([h,d])=>path('hill h'+h,d)).join('')+path('city',land.cities)+land.towns.map((t,i)=>t[3]?path('town',blob(t,i)):'').join('')
- +draw('stream',land.streams)+draw('canal',land.canal)+draw('river',land.rivers)+draw('lake',land.lakes)
- +path('street',land.streets)+draw('road',land.roads)+draw('highway',land.highways)+draw('highway mid',land.highways)+land.rails.map(([,d])=>path('rail',d)+path('ties',d)).join('')
+// The lines that help you to find the landmarks in the view outside.
+const landmarks=()=>draw('lake',land.lakes)+draw('stream',land.streams)+draw('canal',land.canal)+draw('river',land.rivers)
+ +draw('road edge',land.roads)+draw('road',land.roads)+draw('highway edge',land.highways)+draw('highway',land.highways)+land.rails.map(([,d])=>path('rail edge',d)+path('rail',d)+path('ties',d)).join('')
 const symbol={
  cooling:'<path class="mast" d="M-13 9C-9 2 -9 -5 -11 -12H-2C-4 -5 -4 2 0 9ZM2 9C6 2 6 -5 4 -12H13C11 -5 11 2 15 9Z"/>',
  mast:'<path class="mast" d="M0 0L-5 0L0 -24L5 0ZM-5 -26a7 7 0 0 1 10 0"/>',
@@ -416,30 +412,72 @@ function ticks(a,b,each=5){
  for(let n=each;n<dist(a,b);n+=each){const p=go(a,d,n),q=go(p,d+90,n%10?.5:.9),r=go(p,d-90,n%10?.5:.9);s+='M'+at([q.x,q.y])+'L'+at([r.x,r.y])}
  return '<path class="ruler thin" d="'+s+'"/>'
 }
-// The view outside: the same land without names, the nose of the aircraft points up.
-const R=3.2,FAR=5.6
+// The view outside: a satellite picture of the same land, without names. The nose of the aircraft points up.
+const R=3.2,FAR=5.6,sight={lines:false,large:false,last:null,lost:false}
 function outsidePicture(){
- let squares=''
- const tint=['#5d7548','#6d8350','#7c8a52','#8b8a57','#657c50','#56704a']
- for(let i=0;i<12;i++)for(let j=0;j<12;j++){const x=i*120-150,y=j*120-150;squares+='<rect x="'+x+'" y="'+y+'" width="121" height="121" fill="'+tint[(i*5+j*3+i*j)%6]+'"/><rect x="'+(x+((i+j)%2?60:0))+'" y="'+(y+(i%3?50:0))+'" width="60" height="'+(i%2?70:50)+'" fill="'+tint[(i+j*4+2)%6]+'"/>'}
  const strips=[...airports.flatMap(a=>a.runways.map(r=>r.slice(5))),...fields.flatMap(f=>f.runs)].map(r=>'M'+r.map(e=>{const p=geo(...e);return at([p.x,p.y])}).join('L')).join('')
- return '<svg viewBox="-100 -100 200 200" id="xcOut" role="img" aria-label="The ground that you see around the aircraft, without names"><defs><clipPath id="xcRound"><circle r="99"/></clipPath><radialGradient id="xcHaze"><stop offset=".62" stop-color="#b9c8d4" stop-opacity="0"/><stop offset="1" stop-color="#b9c8d4" stop-opacity=".92"/></radialGradient><pattern id="xcBlocks" width="16" height="14" patternUnits="userSpaceOnUse"><rect width="16" height="14" fill="#9c9a8e"/><path d="M0 0H16M0 0V14M8 0V7M0 7H16M12 7V14" stroke="#b6b2a5" stroke-width="1"/><path d="M1.5 1.5h2v3h-2zM10 3h4v2h-4zM4 9h3v3h-3zM13.5 9h1.5v3h-1.5z" fill="#76806a"/></pattern></defs><g clip-path="url(#xcRound)"><rect x="-100" y="-100" width="200" height="200" fill="#5d7548"/><g id="xcGround">'+squares+'<g id="xcThings">'+ground()
-  +land.marks.map(m=>'<g class="thing" transform="translate('+X(m.x)+' '+Y(m.y)+') scale(.55)">'+symbol[m.kind]+'</g>').join('')+path('strip edge',strips)+path('strip',strips)+'</g></g><circle r="100" fill="url(#xcHaze)"/></g>'
-  +'<g class="plane" transform="scale(.62)"><path d="'+SHAPE+'"/></g><circle class="rim" r="99"/></svg>'
+ return '<div id="xcOutside"><canvas id="xcLand"></canvas><svg viewBox="-100 -100 200 200" id="xcOut" role="img" aria-label="The ground that you see around the aircraft, without names"><defs><clipPath id="xcRound"><circle r="99"/></clipPath><radialGradient id="xcHaze"><stop offset=".76" stop-color="#c3d0da" stop-opacity="0"/><stop offset="1" stop-color="#c3d0da" stop-opacity=".8"/></radialGradient></defs><g clip-path="url(#xcRound)"><g id="xcGround"><g id="xcThings">'+landmarks()
+  +land.marks.map(m=>'<g class="thing" transform="translate('+X(m.x)+' '+Y(m.y)+') scale(.55)"><g class="up">'+symbol[m.kind]+'</g></g>').join('')+path('strip edge',strips)+path('strip',strips)+'</g></g><circle r="100" fill="url(#xcHaze)"/></g>'
+  +'<g class="plane" transform="scale(.5)"><path d="'+SHAPE+'"/></g><circle class="rim" r="99"/></svg>'
+  +[['lines','Mark water, roads and railways','M4 7c4-4 6 3 10 0s4-2 6-1M4 20L20 11M8 15l2 4M13 12l2 4'],['large','Large picture','M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7']].map(([id,name,d])=>'<button data-sight="'+id+'" aria-label="'+name+'" title="'+name+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></button>').join('')+'</div>'
 }
 const $=id=>document.getElementById(id)
-// Only what is near the aircraft is drawn: the whole chart would be too much work for a phone.
+// The pictures: [column, row] from the lower left corner. Only those near the aircraft are loaded.
+const photos=new Map
+function photo(i,j){
+ const key=i+'-'+j
+ if(i<0||j<0||i>=outside.count||j>=outside.count)return null
+ if(!photos.has(key)){
+  const img=new Image,p={img,i,j,ready:false}
+  photos.set(key,p)
+  img.src=outside.folder+key+'.webp'
+  img.decode().then(()=>{p.ready=true;sight.lost=false},()=>{photos.delete(key);sight.lost=true}).then(()=>{credit();if(sight.last)look(...sight.last)})
+ }
+ return photos.get(key)
+}
+const squares=(p,r)=>{const list=[],n=v=>Math.floor(v/outside.side);for(let i=n(p.x-r);i<=n(p.x+r);i++)for(let j=n(p.y-r);j<=n(p.y+r);j++)list.push([i,j]);return list}
+// Without the pictures the lines are the view.
+function credit(){
+ const box=$('xcOutside')
+ if(!box)return
+ box.classList.toggle('lines',sight.lines||sight.lost)
+ $('xcCredit').textContent=sight.lost?'The satellite picture did not load. The lines show water, roads and railways.':'Satellite picture of '+date(outside.day)+', masts are too thin to show. Contains modified Copernicus Sentinel data '+outside.day.slice(0,4)+'.'
+}
+// The two buttons on the picture.
+function watch(){
+ const box=$('xcOutside'),set=()=>{
+  for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(sight[b.dataset.sight]))
+  box.closest('.xcLook').classList.toggle('large',sight.large)
+  credit()
+ }
+ sight.lost=false
+ for(const b of box.querySelectorAll('button'))b.onclick=()=>{sight[b.dataset.sight]=!sight[b.dataset.sight];set();if(sight.last)look(...sight.last)}
+ set()
+}
+// Only the lines near the aircraft are drawn: all of them would be too much work for a phone.
 let near={}
 function look(p,heading,radius=R){
- const things=$('xcThings'),s=100/(radius*K)
- if(!things)return
+ const paper=$('xcLand'),things=$('xcThings')
+ if(!things||!paper.clientWidth)return
+ sight.last=[p,heading,radius]
+ const w=Math.round(paper.clientWidth*Math.min(devicePixelRatio||1,2)),s=w/2/radius,g=paper.getContext('2d'),side=outside.side
+ if(paper.width!==w)paper.width=paper.height=w
+ g.setTransform(1,0,0,1,0,0)
+ g.fillStyle='#5b6449';g.fillRect(0,0,w,w)
+ g.translate(w/2,w/2);g.rotate(-heading*rad)
+ const wide=squares(p,radius+1.5)
+ // A little larger than the square, so that no gap shows between two of them.
+ if(!sight.lost)for(const [i,j] of wide){const q=photo(i,j);if(q?.ready)g.drawImage(q.img,(i*side-p.x)*s,(p.y-(j+1)*side)*s,side*s+.6,side*s+.6)}
+ if(photos.size>8)for(const [key,q] of photos)if(!wide.some(([i,j])=>i===q.i&&j===q.j))photos.delete(key)
+ if(!sight.lines&&!sight.lost)return
  if(near.things!==things)near={things,list:[...things.children].map(el=>({el,box:el.getBBox(),move:el.transform.baseVal[0]?.matrix}))}
  if(!near.p||dist(near.p,p)>1){
   near.p={...p}
   const x=X(p.x),y=Y(p.y),far=9*K
   for(const {el,box:b,move:m} of near.list){const l=b.x+(m?.e??0),t=b.y+(m?.f??0);el.style.display=l>x+far||t>y+far||l+b.width<x-far||t+b.height<y-far?'none':''}
  }
- $('xcGround').setAttribute('transform','rotate('+(-heading).toFixed(2)+') scale('+s.toFixed(3)+') translate('+(-X(p.x))+' '+(-Y(p.y))+')')
+ things.style.setProperty('--turn',heading.toFixed(1)+'deg')
+ $('xcGround').setAttribute('transform','rotate('+(-heading).toFixed(2)+') scale('+(100/(radius*K)).toFixed(3)+') translate('+(-X(p.x))+' '+(-Y(p.y))+')')
 }
 
 // ------------------------------------------------------------------ questions with number fields
@@ -557,9 +595,10 @@ function flyPage(){
  const f=flight,c=f.route[f.next]
  frame(f.route,6)
  $('xcPanel').innerHTML='<div class="xcPair one"><label>Leg<select id="xcWay">'+routes.map(r=>'<option value="'+r.id+'"'+(r===f.way?' selected':'')+'>'+r.name+', '+nm(dist(r.points[0],r.points.at(-1)))+'</option>').join('')+'</select></label></div>'
-  +'<div class="xcLook"><div>'+outsidePicture()+'</div><div><dl class="xcLive" id="xcNow"></dl><p class="xcSteer" role="group" aria-label="Turn"><button data-turn="-10" aria-label="10 degrees left">−10°</button><button data-turn="-5" aria-label="5 degrees left">−5°</button><button data-turn="5" aria-label="5 degrees right">+5°</button><button data-turn="10" aria-label="10 degrees right">+10°</button></p></div></div>'
+  +'<div class="xcLook"><div>'+outsidePicture()+'</div><div><dl class="xcLive" id="xcNow"></dl><p class="xcSteer" role="group" aria-label="Turn"><button data-turn="-10" aria-label="10 degrees left">−10°</button><button data-turn="-5" aria-label="5 degrees left">−5°</button><button data-turn="5" aria-label="5 degrees right">+5°</button><button data-turn="10" aria-label="10 degrees right">+10°</button></p></div></div><p id="xcCredit"></p>'
   +'<p class="xcActions"><button class="btn primary" id="xcPlay"></button><button class="btn" id="xcMark">Over the checkpoint</button><button class="btn" id="xcMinute" aria-label="Fly one minute">+1 min</button></p>'
   +'<p class="xcSay" id="xcSay" aria-live="polite"></p><div id="xcTable"></div><p class="xcMore"><label><input type="checkbox" id="xcShow"> Show my position, like the map of the G1000</label> <button class="link" id="xcAgain">New flight with another wind</button></p>'
+ watch()
  $('xcShow').checked=f.show
  $('xcShow').onchange=e=>{flight.show=e.target.checked;paintFlight()}
  $('xcWay').onchange=e=>{playFlight(false);newLegFlight(routes.find(r=>r.id===e.target.value));flyPage();$('xcWay').focus({preventScroll:true})}
@@ -661,7 +700,7 @@ function newLost(){
   c=pick(known);heading=Math.floor(Math.random()*36)*10;min=5+Math.floor(Math.random()*4)
   wind={from:Math.floor(Math.random()*36)*10,kt:16+Math.floor(Math.random()*12)}
   p=drift(c,heading+VAR,TAS,wind,min)
- }while(++tries<900&&(p.x<5||p.y<5||p.x>W-5||p.y>H-5||busy.some(s=>inside(p,s.ring))||airports.some(a=>dist(a,p)<3)||dist(c,p)<7||seen(p,FAR)<4))
+ }while(++tries<900&&(p.x<6||p.y<6||p.x>W-5||p.y>H-5||busy.some(s=>inside(p,s.ring))||airports.some(a=>dist(a,p)<3)||dist(c,p)<7||seen(p,FAR)<4))
  lost={c,heading,min,wind,p,spin:0,did:[],aids:[],guess:null,over:false}
 }
 // How many different things are in view from a point.
@@ -674,10 +713,11 @@ function lostPage(){
  if(!lost)newLost()
  const l=lost
  frame([l.c],21)
- $('xcPanel').innerHTML='<div class="xcLook"><div>'+outsidePicture()+'</div><div><p>Haze. At '+clock(20)+' you were over <strong>'+l.c.name+'</strong>, then you flew heading <strong>'+deg(l.heading)+'</strong> for <strong>'+l.min+' minutes</strong> at '+TAS+' knots. The wind is stronger than forecast. Nothing outside looks as it should.</p></div></div>'
+ $('xcPanel').innerHTML='<div class="xcLook"><div>'+outsidePicture()+'</div><div><p>Haze. At '+clock(20)+' you were over <strong>'+l.c.name+'</strong>, then you flew heading <strong>'+deg(l.heading)+'</strong> for <strong>'+l.min+' minutes</strong> at '+TAS+' knots. The wind is stronger than forecast. Nothing outside looks as it should.</p></div></div><p id="xcCredit"></p>'
   +'<ol class="xcFive" aria-label="Five steps when you are lost">'+five.map(([name],i)=>'<li><button data-five="'+i+'">'+name+'</button></li>').join('')+'</ol><p class="xcSay" id="xcSay" aria-live="polite"></p>'
   +'<div class="xcAids" role="group" aria-label="Help on the chart"><button data-aid="dr">Heading and time</button>'+stations.map(s=>'<button data-aid="'+s.id+'">'+s.name+' VOR</button>').join('')+'</div>'
   +actions(['xcGuess','Check my position',1],['xcAgain','New position'])
+ watch()
  $('xcGuess').onclick=judgeLost
  $('xcAgain').onclick=()=>{newLost();lostPage();$('xcMap').focus({preventScroll:true})}
  for(const b of $('xcPanel').querySelectorAll('[data-five]'))b.onclick=()=>{
@@ -941,5 +981,5 @@ function open(step){
 function close(){cancelAnimationFrame(now.frame);if(flight)flight.playing=false;now.step=''}
 window.crossCountry={steps,check,facts,open,close,
  // For the tests.
- tools:{sums,windOn,dist,bearing,drift,routes,airports,stations,space,land,scenarios,chart,edition,zoom,highest,through,trace,inside,norm,VAR,get box(){return now.box},get view(){return now.view},get flight(){return flight},get lost(){return lost},get divert(){return divert},advance,paintFlight,suited,against,newDivert,newLost,newLegFlight}}
+ tools:{sums,windOn,dist,bearing,drift,routes,airports,stations,space,land,scenarios,chart,outside,photos,sight,edition,zoom,highest,through,trace,inside,norm,VAR,get box(){return now.box},get view(){return now.view},get flight(){return flight},get lost(){return lost},get divert(){return divert},advance,paintFlight,suited,against,newDivert,newLost,newLegFlight}}
 }
