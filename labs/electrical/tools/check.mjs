@@ -67,6 +67,16 @@ for (const key of branches) {
   for (const other of branches) assert.equal(!!q[other], other !== key, key + ' breaker, ' + other);
   assert.ok(q.ess && q.main && q.av);
 }
+// School checklist, smoke, last step: BATT and ESS TIE pulled. The alternator alone feeds Main and Avionics.
+{
+  const q = rates({ ...all, cb_tie: 1 });
+  assert.ok(q.alt && q.main && q.av && q.mfd && q.gia2 && q.backup);
+  assert.ok(!q.ess && !q.bat && !q.tie && !q.pfd && !q.gia1 && !q.composite);
+  const none = rates({ ...all, src: 2, cb_tie: 1 });
+  assert.ok(!none.ess && !none.main && !none.av);
+}
+// A display that is alone shows flight and engine data.
+assert.ok(rates({ ...all, cb_pfd: 1 }).backup && !rates({ ...all, cb_pfd: 1 }).composite);
 // External power feeds the buses with the engine stopped, and is ignored with it running.
 assert.ok(rates({ ...all, src: 3, ext: 1 }).ess);
 assert.ok(!rates({ ...all, src: 3, ext: 1 }).bat);

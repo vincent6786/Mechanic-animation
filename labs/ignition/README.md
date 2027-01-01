@@ -11,7 +11,7 @@ Play the 28-second guided example or select a view for manual control. Drag to o
 | View | What to try |
 | --- | --- |
 | Engine | Follow the blue and amber leads. Orbit underneath to see the lower plugs. Watch cylinders 1, 3, 2 and 4 fire in sequence. |
-| Magneto | Watch the cam separate the breaker contacts and the distributor finger pass the numbered terminals. Select L, then inspect R. The parts continue to turn even though the output pulses stop. |
+| Magneto | Watch the cam separate the breaker contacts and the distributor finger pass the numbered terminals. Select L, then inspect R. The parts continue to turn even though the output pulses stop. Hold START on the left magneto: the late contact below the cam decides, and three sparks follow. Inspect R: the right magneto has no such contact. |
 | P-leads | Select L. The right contact closes the path to ground. On BOTH, the two ground contacts open. Select R to see the left side ground. |
 | Combustion | Compare the two flame fronts on BOTH with one on a single magneto. The remaining plug still ignites the charge in each cylinder. |
 
@@ -32,7 +32,7 @@ The no-drop example shows one possible cause. The AFM also identifies incorrect 
 
 ## Scope
 
-This educational model represents two conventional magnetos on an IO-360-M1A. The harness routes are representative. Parts have been spread out to show their functions. The chamber is a projected end view. The flame fronts, brightness, RPM response and timing are illustrative. The distributor rotates once for every two crankshaft revolutions. The presentation clock uses two seconds per four-stroke cycle independent of the displayed RPM. The key switch has five positions: OFF, R, L, BOTH and START. The starter motor, shutdown procedures, electronic ignition variants and maintenance are outside its scope.
+This educational model represents the two magnetos of an IO-360-M1A: left Slick 4347 with a retard breaker, right Slick 4370 without. `web/retard.js` draws the second contact; `LAG` in `web/control.js` is its delay, 25° of crank as an example. The harness routes are representative. Parts have been spread out to show their functions. The chamber is a projected end view. The flame fronts, brightness, RPM response and timing are illustrative. The distributor rotates once for every two crankshaft revolutions. The presentation clock uses two seconds per four-stroke cycle independent of the displayed RPM. The key switch has five positions: OFF, R, L, BOTH and START. The starter motor, shutdown procedures, electronic ignition variants and maintenance are outside its scope.
 
 ## Build and verify
 

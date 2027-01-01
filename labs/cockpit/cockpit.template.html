@@ -502,6 +502,8 @@ function alerts(v){
  if(!v.bad&&v.fp<14)list.push(['FUEL PRES LO',warn])
  if([3,5,20].includes(v.f))list.push(['ALTERNATOR',warn])
  if(!v.bad&&v.volt<24)list.push(['LOW VOLTS',yellow])
+ // The pitot heat is off in these examples, as after the run-up in dry air. The message stays.
+ if(v.f!==19)list.push(['PITOT OFF',yellow])
  return list
 }
 function primary(v,combo,side){
@@ -570,7 +572,7 @@ function softRow(i,combo,v){
  let items=keys(i,combo),s=''
  for(let j=0;j<12;j++){
  let n=items[j]||'',x=j*1024/12,active=n&&((!combo&&i&&school()&&schoolPage===n)||(combo&&rev[i]===n)||(n==='LEAN'&&lev&&!combo)||(n==='ENGINE'&&page==='ENGINE'&&!combo&&i)||(n==='ASSIST'&&assist[i])||(n==='TERRAIN'&&terrain)||(n==='ROADS'&&roads)||(n==='INSET'&&inset))
- let danger=n==='ALERTS'&&alerts(v).length,disabled=n==='CYL SLCT'&&assist[i]||n==='IDENT'&&xp.mode==='STBY'
+ let danger=n==='ALERTS'&&alerts(v)[0][0]!=='PITOT OFF',disabled=n==='CYL SLCT'&&assist[i]||n==='IDENT'&&xp.mode==='STBY'
  s+='<g data-key="key'+j+'">'+box(x,735,85.4,33,danger?alerts(v)[0][1]:active?'#cccccc':'#131517')+box(x,735,2,33,'#939999')+text(x+43,758,n,disabled?gray:active||danger?ink:white,n.length>7?14:16)+'</g>'
  }
  return s

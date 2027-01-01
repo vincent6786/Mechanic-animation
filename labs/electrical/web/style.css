@@ -2140,6 +2140,35 @@ aside {
   color: #93f8d3;
   border-color: #449782;
 }
+.lists > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 5px;
+}
+.lists button {
+  background: #192c3c;
+  border: 1px solid #2c4051;
+  font-size: 12px;
+  padding: 0 4px;
+  min-height: 32px;
+}
+.lists button:hover {
+  background: #274050;
+}
+.lists button[aria-pressed='true'] {
+  background: #4a3c1b;
+  border-color: #b98b35;
+  color: #ffdc97;
+}
+#listNext {
+  width: 100%;
+  margin-top: 5px;
+  background: #b98b35;
+  border-color: #b98b35;
+  color: #08131c;
+  font-weight: 600;
+}
 .modes button[data-case='2'] {
   color: #ff9c8d;
 }
@@ -2371,5 +2400,63 @@ aside {
   .explain h2 {
     font-size: 13px;
     margin: 1px 0;
+  }
+}
+
+/* School checklists on narrow pages: one row, the next step beside the three buttons */
+@media (max-width: 800px) and (min-height: 541px), (max-width: 1080px) and (min-height: 541px) and (orientation: portrait) {
+  .lists {
+    grid-column: 1/3;
+    display: flex;
+    gap: 5px;
+  }
+  .lists > div {
+    flex: 1.6;
+    margin: 0;
+  }
+  .lists button,
+  #listNext {
+    font-size: 11px;
+    min-height: 30px;
+  }
+  #listNext {
+    flex: 1;
+    width: auto;
+    margin: 0;
+    padding: 0 4px;
+  }
+  .switches {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .breakers {
+    grid-column: 1/3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 5px;
+  }
+  .breakers small {
+    width: 100%;
+  }
+  .breakers div:first-of-type {
+    flex: 2;
+  }
+  .breakers div:last-of-type {
+    flex: 1;
+  }
+}
+@media (max-width: 560px) {
+  #event {
+    letter-spacing: -0.02em;
+    font-size: 9px;
+  }
+  .explain h2 {
+    font-size: 16px;
+  }
+  .explain p {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .switches button {
+    padding: 0 2px;
   }
 }

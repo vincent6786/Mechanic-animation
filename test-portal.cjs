@@ -1112,6 +1112,27 @@ const parts={
   assert.deepEqual(await spark(),[false,'run','Available','The booster is off again'])
   await inside.locator('#camera').selectOption('engine')
   await inside.locator('#sparks').waitFor({state:'hidden'})
+  // SlickSTART in detail: a page over the lab. The two contacts decide when the left plug sparks.
+  await p.goto(base+'#lab/starting/slickstart')
+  await inside.locator('#slickPage[open]').waitFor()
+  const at=async(run,fault,k)=>{
+   await inside.locator('[data-run='+run+']').click()
+   await inside.locator('[data-case='+fault+']').click()
+   await inside.locator('#slickTurn').evaluate((e,k)=>{e.value=k;e.dispatchEvent(new Event('input'))},k)
+   return inside.locator('#slickPage').evaluate(()=>['slickLeft','slickRight'].map(i=>document.getElementById(i).textContent))
+  }
+  const late='strong sparks, several',hold='grounded by the key'
+  for(const [run,fault,k,left,right] of [
+   ['start','none',-40,'no spark',hold],['start','none',-20,'no spark',hold],['start','none',5,late,hold],['start','none',59,late,hold],['start','none',61,'no spark',hold],
+   ['start','fuse',-20,'one weak spark',hold],['start','fuse',5,'no spark',hold],['start','relay',5,late,hold],['start','right',-20,'no spark','one weak spark'],
+   ['run','none',-20,'one strong spark','one strong spark'],['run','none',5,'no spark','no spark'],['run','fuse',-20,'one strong spark','one strong spark'],
+   ['run','relay',-20,'no spark','one strong spark'],['run','relay',5,'one strong spark','no spark']])assert.deepEqual(await at(run,fault,k),[left,right],[run,fault,k].join(' '))
+  await inside.locator('#slickSteps button').nth(3).click()
+  assert.match(await inside.locator('#slickNow').textContent(),/again and again/)
+  await inside.locator('#slickClose').click()
+  await reads('#lab/starting/boost')
+  await inside.locator('#slickOpen').click()
+  await reads('#lab/starting/slickstart')
  },
  // Each lab opens at a view named by a link. No element may carry the name of a view as its id:
  // the browser would scroll there and hide the top of the lab.

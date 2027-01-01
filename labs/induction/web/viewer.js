@@ -294,7 +294,7 @@ function lesson() {
         'Ports offset · alternate air closed',
         'The body and flange holes are offset. ' +
           (block === 1
-            ? 'With the filter blocked, neither path is available.'
+            ? 'With the filter blocked, neither path is available. Manifold pressure falls and the engine loses power.'
             : 'Air enters through the filtered passage.'),
       ];
     if (alt < 0.99)
@@ -410,9 +410,9 @@ function display() {
     !shaft.state.speed ? caption : flow.main < 0.001
       ? 'No open supply path. The engine animation is illustrative.'
       : alt > 0.01
-        ? 'The alternate source does not pass through the paper filter.'
+        ? 'Warm air without a filter. The checklists open it in ice or when manifold pressure falls. For start and take-off it is CLOSED.'
         : block > 0.01
-          ? 'Less outside air can pass through the filter.'
+          ? 'Less outside air passes the filter and manifold pressure falls. Ice or dirt does this. Open alternate air.'
           : 'Outside air reaches the servo through the paper element.';
   $('current').textContent = flow.main < 0.001 ? 'No flow' : 'No. ' + flow.active;
   document.documentElement.style.setProperty(

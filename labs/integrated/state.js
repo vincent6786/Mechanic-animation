@@ -255,6 +255,8 @@ export function indications(s, i = inputs(s)) {
   const ff = i.meter ? (i.rot ? 1.9 + s.throttle * 12 : 0.65) * s.mix * (s.miss ? 0.75 : 1) : 0;
   return {
     ff,
+    // Examples inside the green range of 14 to 35 PSI. The electric pump adds a little.
+    fuel: i.pressure ? 22 + 3 * i.mechanical + 2 * i.boost : 0,
     oil: s.oilLost ? null : s.sensor ? Math.min(12, s.oilP) : s.oilP,
     volts: i.gen ? 28.1 : i.essential ? 22 + 2.9 * s.energy : 0,
     amps: i.gen ? 12 + 9 * i.boost + 8 * s.light + 6 * i.pitotHeat : 0,

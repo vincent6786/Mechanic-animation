@@ -125,7 +125,7 @@ function altimeterDial(alt){
 }
 const gauges=[
  ['airspeed','Airspeed','Pitot and static pressure. No electrical power.'],
- ['attitude','Attitude','Electric gyro. The emergency battery drives it for about 1 h 30 min.'],
+ ['attitude','Attitude','Electric gyro. It normally runs on the aircraft’s power. With HORIZON EMERGENCY ON, the emergency battery drives it for about 1 h 30 min.'],
  ['altimeter','Altimeter','Static pressure. No electrical power. Turn the knob to set the pressure.']]
 const knobArt='<svg id="sbyKnob" viewBox="-22 -22 44 44" tabindex="0" role="slider" aria-label="Pressure setting of the standby altimeter" aria-valuemin="28" aria-valuemax="31"><title>Turn: standby pressure setting</title>'
  +circle(0,0,20,'#0a1017','#82909b',1.5)+'<g id="sbyGrip">'+Array.from({length:18},(_,i)=>path('M'+polar(15,i*20)+'L'+polar(19,i*20),'#6d7d8a',2)).join('')+circle(0,0,14,'#2b3843','#82909b',1)+path('M0 -5V-13',white,2.5)+'</g></svg>'

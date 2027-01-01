@@ -306,9 +306,44 @@ function trace(i) {
   highlight();
   display();
 }
+// The school's emergency checklists, step by step: [title, text, source, avionics, ESS BUS, horizon, other switches].
+const lists = {
+  fail: [
+    'ALT FAILURE',
+    'p.37 to 38',
+    ['The red ALTERNATOR message', 'The ammeter flashes and reads zero. The battery feeds all buses. Check that all circuit breakers are in. Switch ALT off, then on.', 2, 1, 0, 0],
+    ['It stays failed: ESS BUS ON', 'The battery feeds Essential alone. Pull the transponder breaker. Switch off what you do not need, above all the pitot heat. Land within 30 minutes.', 2, 1, 1, 0],
+    ['The PFD loses the attitude', 'HORIZON EMERGENCY ON. The emergency battery feeds the standby horizon and the flood light for about 1 hour 30 minutes.', 3, 1, 1, 1],
+  ],
+  smoke: [
+    'SMOKE',
+    'p.27 to 28',
+    ['HORIZON EMERGENCY ON, then ALT/BAT OFF', 'The engine runs on, its magnetos need no supply. Cabin heat OFF, emergency windows open if required. Fly by the standby instruments and land as soon as possible.', 3, 1, 0, 1, { off: 1 }],
+    ['You need equipment: BAT ON, ESS BUS ON', 'The battery feeds Essential alone. Main and Avionics stay dark. If the smoke decreases, leave it like this and land at the nearest suitable airport.', 2, 1, 1, 1, { off: 1 }],
+    ['Still smoke: change the buses', 'ALT ON, ESS BUS OFF, pull the BATT and ESS TIE breakers. Essential is dark. The alternator alone feeds Main and Avionics. Use the standby instruments and land.', 1, 1, 0, 1, { cb_tie: 1 }],
+  ],
+  volts: [
+    'OVERVOLTAGE',
+    'p.39',
+    ['The voltage is above 32 V', 'The alternator delivers too much. That harms the battery and the equipment. So the alternator has to go off, and the battery has to stay on.', 1, 1, 0, 0, { over: 1 }],
+    ['ESS BUS ON, then ALT OFF', 'Leave the battery ON. Switch off what you do not need, above all the pitot heat. Land at the nearest suitable airfield.', 2, 1, 1, 0, { off: 1 }],
+  ],
+};
+let list = null;
+// Sets step i of a checklist. After the last step the list ends and the switches stay as they are.
+function check(k, i) {
+  trace(-1);
+  if (i < lists[k].length - 2) {
+    list = { k, i };
+    const [src, av, iso, emg, more] = lists[k][i + 2].slice(2);
+    state = { src, av, iso, emg, ...closed, ...more };
+  }
+  display();
+}
 const pulledNames = { pfd: 'PFD', gia1: 'GIA 1', mfd: 'MFD', gia2: 'GIA 2', gma: 'GMA 1347' };
 function lesson() {
   if (stepIndex >= 0) return routeStep().slice(1);
+  if (list) return lists[list.k][list.i + 2].slice(0, 2);
   const { src, av, iso, emg } = state,
     q = rates(state),
     out = branches.filter((k) => state['cb_' + k]).map((k) => pulledNames[k]);
@@ -317,8 +352,19 @@ function lesson() {
       out.join(', ') + (out.length > 1 ? ' breakers pulled' : ' breaker pulled'),
       q.composite
         ? 'Only that branch loses power. With the MFD dark, the PFD shows composite format.'
+        : q.backup
+        ? 'Only that branch loses power. With the PFD dark, the MFD shows composite format.'
         : 'Only the pulled branch loses power. The bus and its other branches stay live. Push to restore.',
     ];
+  if (state.cb_tie && view !== 'standby')
+    return [
+      'BATT and ESS TIE breakers pulled',
+      q.main
+        ? 'The alternator alone feeds Main and Avionics. Essential is dark: no PFD, attitude, air data or engine values.'
+        : 'The battery is cut off from every bus. Without the alternator nothing has power.',
+    ];
+  if (state.over && view !== 'standby')
+    return ['More than 32 V', 'The alternator delivers too much. Choose the checklist Above 32 V for the next step.'];
   if (q.ext && view !== 'standby')
     return [
       'External power connected',
@@ -412,10 +458,23 @@ function display() {
   $('event').textContent =
     stepIndex >= 0
       ? 'POWER PATH  /  ' + (stepIndex + 1) + ' OF 6'
+      : list
+      ? lists[list.k][0] + ' ' + (list.i + 1) + ' OF ' + (lists[list.k].length - 2) + ' [UNVERIFIED — check ' + lists[list.k][1] + ']'
       : (demo ? 'GUIDED TOUR' : 'MANUAL') + '  /  ' + views[view][0].toUpperCase();
-  $('alt').textContent = turning(state) ? ['Stopped', 'Online', 'Failed · 0 A', 'Offline'][src] : 'Stopped';
-  $('alt').style.color = src === 2 ? '#ff8479' : q.alt ? 'var(--mint)' : '#b4c5d4';
-  $('bat').textContent = src === 3 ? 'Depleted' : q.ext ? 'Standing by' : src === 1 ? 'Charging' : 'Discharging';
+  all('[data-list]').forEach((b) => on(b, list?.k === b.dataset.list));
+  $('listNext').hidden = !list;
+  if (list)
+    $('listNext').textContent =
+      list.i === lists[list.k].length - 3 ? 'Finish ✓' : 'Next step · ' + (list.i + 2) + ' of ' + (lists[list.k].length - 2) + ' →';
+  $('alt').textContent = turning(state) ? [
+    'Stopped',
+    state.over ? 'Above 32 V' : 'Online',
+    state.off ? 'Switched off' : 'Failed · 0 A',
+    state.off ? 'Switched off' : 'Offline',
+  ][src] : 'Stopped';
+  $('alt').style.color = src === 2 && !state.off || state.over ? '#ff8479' : q.alt ? 'var(--mint)' : '#b4c5d4';
+  $('bat').textContent = state.cb_tie ? 'Cut off' : src === 3 ? (state.off ? 'Switched off' : 'Depleted') : q.ext ? 'Standing by' : src === 1 ? 'Charging' : 'Discharging';
+  $('bat').style.color = q.bat || q.ext ? '' : '#b4c5d4';
   for (const k of ['ess', 'main', 'av']) {
     const b = $(k + 'B');
     b.textContent = q[k] ? 'ON' : 'OFF';
@@ -467,6 +526,7 @@ function playIcon() {
     '"/></svg>';
 }
 function seek(value, run = false) {
+  list = null;
   stepIndex = -1;
   highlight();
   choose(null);
@@ -481,7 +541,9 @@ function seek(value, run = false) {
   playIcon();
   display();
 }
-function manual() {
+// keep: a checklist stays active. Only the view changes.
+function manual(keep) {
+  if (!keep) list = null;
   choose(null);
   demo = false;
   playing = true;
@@ -560,7 +622,7 @@ function grips() {
       set: (v, done) => {
         if (!done) return;
         manual();
-        Object.assign(state,{src:v, ext:0, parked:false});
+        Object.assign(state,{src:v, ext:0, parked:false, off:0, over:0});
         display();
       },
     },
@@ -574,7 +636,7 @@ function bind() {
   all('[data-view]').forEach(
     (b) =>
       (b.onclick = () => {
-        manual();
+        manual(true);
         setView(b.dataset.view);
         if (stepIndex >= 0) {
           choose(null);
@@ -592,6 +654,8 @@ function bind() {
         display();
       }),
   );
+  all('[data-list]').forEach((b) => (b.onclick = () => check(b.dataset.list, 0)));
+  $('listNext').onclick = () => check(list.k, list.i + 1);
   all('[data-cb]').forEach(
     (b) =>
       (b.onclick = () => {

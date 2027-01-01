@@ -267,7 +267,7 @@ export function equipment(parent, M) {
   ahrs.rotation.z = -Math.PI / 2
   const rack = put('rack', 171, 882, 4264)
   for (const s of [-1, 1]) plate(rack, M.silver, s * 112, 0, 0, 9, 253, 279)
-  for (const [i, name] of ['GTX 33', 'GIA 63  2', 'GIA 63  1'].entries()) {
+  for (const [i, name] of ['GTX 345R', 'GIA 63  2', 'GIA 63  1'].entries()) {
     lru(rack, name, 0, (i - 1) * 82, 0, 199, 66, 257)
     badge(rack, name, 125, 27, 0, (i - 1) * 82, -129).rotation.y = Math.PI
   }

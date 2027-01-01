@@ -240,7 +240,7 @@ window.oral=[
   ask:'How do you get equipment back and still keep the fault switched off?',
   points:['First try: battery ON and ESS BUS ON. Main and avionics bus stay dead','No smoke: leave it so and land','Smoke comes back: the fault is on the essential bus','Second try: ALT ON, ESS BUS OFF, pull the breakers BATT and ESS TIE. Now the essential bus is dead, so fly by the standby instruments again'],
   why:'Each try switches off one half of the system. The smoke tells you in which half the fault sits.',
-  see:['electrical/system','Compare *ESS only* with *Normal* and name the buses that lose their power.'],
+  see:['electrical/system','Choose the checklist *Smoke* and go through its three steps. At each step name the buses that have power.'],
   from:[SCHOOL,'p.27 to 28']}]},
 {id:'pfd-dark',kind:'scenario',about:'g1000',title:'The PFD goes dark',parts:[
  {now:'Cruise. The left display goes black. The right one still shows the map.',
@@ -513,6 +513,7 @@ window.oral=[
  {ask:'The box is dead. What do you notice on the ground, and what in flight?',
   points:['The starter turns the engine as always, but the spark is weak and comes too early. The engine may not start, or it may kick back','Keep the starter limits: 10 seconds, then 20 seconds of pause. Then call maintenance','In flight nothing changes: the box has no power then, and both magnetos turn fast enough'],
   care:'A weak spark is one cause of several. Fuel, mixture and battery come first.',
+  see:['starting/slickstart','Choose *Fuse open*, then turn the crank to the spark.'],
   from:['SlickSTART manual L-1492E','p.3-1. School procedures p.78, for the limits']},
  {now:'In the magneto check the RPM falls by about 500 on L.',
   ask:'What can the booster have to do with it?',

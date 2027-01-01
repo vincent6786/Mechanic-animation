@@ -49,10 +49,25 @@ function draw(c, isPfd, s, q) {
     line(12, 425, 156, 425, '#425568');
     text('ALT LOAD', 82, 471, 22, ice);
     text(q.alt ? 'ON LINE' : '0 A', 82, 514, q.alt ? 28 : 38, q.alt ? mint : '#ff795e');
+    if (s.over) {
+      box(8, 530, 152, 38, '#ba1224');
+      text('33 VOLTS', 84, 558, 26);
+    }
+    if (!q.ess) lost(4, 48, 160, 522);
+  }
+  // No data: the units on the Essential bus have no power.
+  function lost(x, y, w, h, label) {
+    box(x, y, w, h, dark);
+    line(x, y, x + w, y + h, '#ff3b30', 5);
+    line(x + w, y, x, y + h, '#ff3b30', 5);
+    if (!label) return;
+    box(x + w / 2 - 105, y + h / 2 - 20, 210, 40, dark);
+    text(label, x + w / 2, y + h / 2 + 9, 24, '#ffd84a');
   }
   box(0, 0, W, H, dark);
   if (isPfd) {
-    const x = q.composite ? 515 : 430;
+    const both = q.composite || q.backup,
+      x = both ? 515 : 430;
     box(0, 43, W, 225, '#1264b5');
     box(0, 268, W, 306, '#835434');
     line(0, 268, W, 268, white, 5);
@@ -106,12 +121,18 @@ function draw(c, isPfd, s, q) {
     line(x - 29, y, x + 29, y, white, 5);
     text('360°', x, 341, 23);
     text('GPS', x - 42, y + 33, 18, '#f396ff');
-    if (q.composite) engines();
+    if (!q.ess) {
+      lost(x - 180, 48, 360, 290, 'ATTITUDE FAIL');
+      lost(x - 288, 103, 102, 295);
+      lost(x + 186, 103, 102, 295);
+      lost(x - 110, 345, 220, 222, 'HDG');
+    }
+    if (both) engines();
     if (q.alarm) {
       box(609, 476, 244, 59, '#ba1224');
       text('ALTERNATOR', 731, 513, 30);
     } else {
-      text(q.composite ? 'COMPOSITE' : 'PFD', 735, 534, 22, ice);
+      text(both ? 'COMPOSITE' : 'PFD', 735, 534, 22, ice);
     }
   } else {
     box(165, 45, 695, 526, '#123339');
@@ -156,7 +177,7 @@ function draw(c, isPfd, s, q) {
   box(0, 572, W, 44, dark);
   text(
     isPfd
-      ? q.composite
+      ? q.composite || q.backup
         ? 'COMPOSITE     /     ENGINE + FLIGHT'
         : 'PRIMARY FLIGHT DISPLAY'
       : 'ENGINE     /     MAP',
@@ -208,7 +229,8 @@ export function screens(root) {
         power = q[k] ? 1 : 0;
       // The last picture stays on the glass while it fades.
       if (code !== prev && power) {
-        draw(c, k === 'pfd', s, q);
+        // A display that is alone shows flight and engine data.
+        draw(c, k === 'pfd' || q.backup, s, q);
         map.needsUpdate = true;
       }
       panel[4] = panel[4] === undefined ? power : panel[4] + Math.max(-step, Math.min(step, power - panel[4]));

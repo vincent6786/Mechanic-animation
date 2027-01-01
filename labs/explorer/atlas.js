@@ -61,6 +61,19 @@ export const views = {
     'Start on the pilot’s left. Compare the step, window and air inlets on both sides, then look under the left wing root. Geometry is approximate. Match the equipment to your aircraft.',
     'cabin/vents landing/overview fuel/aircraft',
   ),
+  // Reached from the walk-around view. It has no button of its own in the bar.
+  round: view(
+    'Walk-around, school order',
+    'School order',
+    [0, 1.075, 2.25],
+    [-1, 0.74, -0.9],
+    4.42,
+    2.55,
+    0,
+    'w1 w2 w3 w4 w5 w6 w7 w8 w9',
+    'Nine stations, once around the aircraft, in the order of the school’s procedures. First finish the check inside the cabin: key out, battery OFF, fuel quantity known. This list helps you learn. Fly with the real checklist.',
+    'fuel/supply brakes/disc pitot/probe aero/flow propeller/root',
+  ),
   engine: view(
     'Powerplant',
     'Engine',
@@ -81,7 +94,7 @@ export const views = {
     3.23,
     2.35,
     0,
-    'canopy door pfd console stick seats',
+    'canopy door pfd console altair stick seats',
     'Open the canopy and rear door, then select the displays for a pilot’s-eye view. Switch off the battery to compare electrical and mechanical controls.',
     'g1000/both nav/hsi aircraft/cockpit cabin/whole',
   ),
@@ -149,7 +162,7 @@ export const views = {
     'Gear & brakes',
     'Gear',
     [0, 0.43, 2.16],
-    [-0.59, -0.17, -1],
+    [-0.62, 0.34, -1],
     4.51,
     2.66,
     2,
@@ -211,6 +224,18 @@ for (const s of [-1, 1]) {
     '06-00 · 57-10',
     'aircraft/exterior',
     'The textured strips follow the curvature of the root, behind the boarding step. The pattern is illustrative. Follow the markings on the aircraft for actual footing.',
+  )
+  part(
+    'strip' + side,
+    'walk',
+    name + ' wing stall strips',
+    'Stall strips',
+    [s * 1.265, 0.75, 2.12],
+    [s * 0.5, 0.12, -1],
+    1.5,
+    s < 0 ? 'p.72' : 'p.74',
+    'aero/spin',
+    'Two thin wedges on the leading edge of each wing: a long one just outboard of the wing joint, a short one just inboard of the landing light. In general, such strips make the stall begin where they sit, so that the wing further out still works. Both must be there and fixed. Their place follows photos of the aircraft.',
   )
   part(
     'naca' + side,
@@ -523,6 +548,19 @@ part(
   2,
 )
 part(
+  'altair',
+  'cabin',
+  'Alternate air handle',
+  'Alternate air',
+  [-0.101, 1.014, 2.053],
+  [-0.3, 0.42, 1],
+  0.62,
+  '71-60',
+  'induction/valve',
+  'The grey handle hangs below the panel, left of the console. Pull it in ice or when manifold pressure falls: warm air from the engine bay then bypasses the filter. For start and take-off it is closed.',
+  2,
+)
+part(
   'pfd',
   'cabin',
   'G1000 displays',
@@ -582,7 +620,7 @@ part(
   3.6,
   '27-50',
   'controls/surface',
-  'Both inboard flaps move together. Choose UP, T/O or LDG and watch the actual position lag the selector. With power removed the actuator stops mid-travel.',
+  'Both inboard flaps move together. Choose UP, T/O or LDG and watch the actual position lag the selector. With power removed the actuator stops mid-travel. Beside the selector one light shows the position reached. Two lights together mean that the flaps still move.',
 )
 part(
   'actuator',
@@ -887,7 +925,7 @@ part(
   1.2,
   '31-42 p. 11',
   'architecture/gps',
-  'Right behind the baggage frame, the units stand upright in a row: the GTX 33 transponder in front, then GIA 2 and GIA 1. Either GIA can provide data to either display. The transponder communicates with both.',
+  'Right behind the baggage frame, the units stand upright in a row: the transponder in front (GTX 345R with ADS-B Out, older aircraft GTX 33), then GIA 2 and GIA 1. Either GIA can provide data to either display. The transponder communicates with both.',
   2,
 )
 part(
@@ -945,14 +983,14 @@ part(
 part(
   'lband',
   'avionics',
-  'Transponder & DME antennas',
-  'XPDR & DME',
+  'Transponder antenna',
+  'Transponder',
   [0, 0.555, 2.75],
   [-1, -0.52, -0.62],
   0.72,
   '34-00',
   'g1000/both',
-  'Two short blades stand one behind the other under the belly, between the main wheels. One serves the GTX 33 transponder, the other the optional DME. Both systems work near 1,000 MHz, so the blades look alike. The aircraft records show which is which.',
+  'Two short blades stand one behind the other under the belly, between the main wheels. One serves the transponder. The second one is for a DME, which the equipment list of this aircraft does not show. Both systems work near 1,000 MHz, so the blades look alike. The aircraft records show which is which.',
   0,
 )
 part(
@@ -1094,11 +1132,51 @@ part(
   'The fixed stabilizer forms the top of the T-tail. The trailing elevator carries a smaller trim tab. Try the pitch and trim inputs separately.',
   0,
 )
+part(
+  'rudderTab',
+  'walk',
+  'Rudder trim tab',
+  'Rudder tab',
+  [0, 1.255, 8.19],
+  [-0.75, 0.16, 0.8],
+  0.9,
+  'p.73',
+  'controls/surface',
+  'A small fixed plate on the trailing edge of the rudder, without a control in the cockpit. In general, such a tab is bent on the ground until the aircraft flies straight in cruise. Look for damage and do not bend it. Place and size follow photos of the aircraft.',
+)
+// The walk-around in the order of the school's procedures. Nine stations around the aircraft, each with its own
+// view, the points to check in our own words and the parts that get a label.
+// [name, label, point, eye, span, page, lab, parts, points]
+const stations = [
+  ['Left main gear', 'Left gear', [-1.45, 0.3, 2.9], [-1, 0.16, -0.55], 1.9, 'p.72', 'landing/main', 'gearL drainL',
+    ['Strut without damage', 'Tyre: 36 PSI, tread left', 'Wheel and brake', 'Brake line: no leak', 'Slip marks in line: the tyre has not turned on its rim', 'Chocks away']],
+  ['Left wing', 'Left wing', [-2.9, 0.86, 2.62], [-0.52, 0.5, -1], 6.1, 'p.72 to 73', 'aircraft/exterior', 'stepL stripL capL drainL stall pitot lamps tipL ailL',
+    ['Surface and step', 'Air inlet and openings below the wing: no traces of fuel', 'Tank drain: a small sample, no water, no dirt', 'Stall warning: suck on the opening, the horn sounds', 'Filler: the quantity agrees with the gauge, cap closed', 'Tank vent open', 'Two stall strips: both there, firmly fixed', 'Pitot probe: cover off, openings clear', 'Landing and taxi light, wing tip, position light and strobe', 'Tie-down rope off', 'Aileron and flap: rods, hinges, safety pins. Nothing in the gap']],
+  ['Fuselage, left side', 'Left side', [-0.4, 1.2, 3.5], [-1, 0.22, -0.1], 3.6, 'p.73', 'aircraft/cockpit', 'dvL handle rearHandle gps com1',
+    ['Canopy and emergency window', 'Rear door and its window', 'Skin without damage', 'Antennas: fixed, not broken']],
+  ['Tail', 'Tail', [0, 1.45, 7.7], [-0.9, 0.3, 0.75], 3.5, 'p.73', 'controls/surface', 'tail elevator trim rudder rudderTab fin',
+    ['Stabilizer, elevator, fin and rudder', 'Hinges', 'Elevator trim tab: the locking wire is there', 'Rudder trim tab: not bent by accident', 'Tie-down rope off the fin', 'Tail skid and lower fin: signs of a tail strike', 'Tow fitting, if there is one']],
+  ['Fuselage, right side', 'Right side', [0.4, 1.2, 3.5], [1, 0.22, -0.1], 3.6, 'p.73', 'aircraft/cockpit', 'fixed dvR stepR',
+    ['Skin without damage', 'Window', 'Canopy']],
+  ['Right wing', 'Right wing', [2.9, 0.86, 2.62], [0.52, 0.5, -1], 6.1, 'p.73 to 74', 'aircraft/exterior', 'flapR ailR tipR stripR capR drainR stepR',
+    ['Flap and aileron: rods, hinges, safety pins. Nothing in the gap', 'Wing tip, position light and strobe', 'Tie-down rope off', 'Surface', 'Two stall strips: both there, firmly fixed', 'Tank vent open', 'Filler: the quantity agrees with the gauge, cap closed', 'Openings below the wing: no traces of fuel', 'Tank drain: a small sample, no water, no dirt', 'Step']],
+  ['Right main gear', 'Right gear', [1.45, 0.3, 2.9], [1, 0.16, -0.55], 1.9, 'p.74', 'landing/main', 'gearR drainR',
+    ['Strut without damage', 'Tyre: 36 PSI, tread left', 'Wheel and brake', 'Brake line: no leak', 'Slip marks in line', 'Chocks away']],
+  ['Nose and propeller', 'Nose', [0, 0.85, 0.75], [-0.62, 0.22, -1], 2.9, 'p.74 to 75', 'propeller/root', 'prop oilDoor nose nacaL nacaR',
+    ['Ignition OFF and key out before you touch the propeller', 'Oil: at least 4 qt for VFR, 6 qt for IFR', 'Cowling closed, its three air intakes clear', 'Blades: no cracks or nicks. Shake 3 mm at most, play 2° at most', 'Spinner and its screws', 'Nose gear, fairing, tyre 29 PSI, tread, slip marks', 'Tow bar off, chocks away', 'Exhaust. It can be hot', 'Cabin air inlets clear']],
+  ['Underside', 'Underside', [0, 0.6, 3], [-0.55, -0.75, -0.35], 4.2, 'p.75', 'fuel/supply', 'gasDrain marker lband com2 stub',
+    ['Antennas', 'Gascolator: drain a small sample, no water, no dirt', 'Vent pipes open', 'Belly: no oil, fuel or other fluid']],
+]
+stations.forEach(([name, short, point, eye, span, ref, lab, show, points], i) => {
+  const id = 'w' + (i + 1)
+  part(id, 'round', name, i + 1 + ' ' + short, point, eye, span, ref, lab, '')
+  Object.assign(parts[id], { show: show.split(' '), points })
+})
 // Points in nose, cabin and tail were noted for the first model. Bring them to the measured stations.
 // Points on wing and gear, and those listed second, are already right.
 const settled = new RegExp(
   '^(ail|flap|tank|tip|gear|leaf|wing|spar|walk|drain|cap|stub|pitot|stall|gmu|lamps|nose|spring|disc|actuator' +
-    '|step|naca|dv|handle|rearHandle|fixed|oilDoor|adc|gea|ahrs|rack|elt|gps|com1|com2|lband|marker|navant)',
+    '|step|naca|dv|handle|rearHandle|fixed|oilDoor|adc|gea|ahrs|rack|elt|gps|com1|com2|lband|marker|navant|altair|strip|rudderTab|w\\d$)',
 )
 for (const p of Object.values(parts)) if (!settled.test(p.id)) p.point = placed(p.point)
 for (const k of ['engine', 'cabin', 'fuel']) views[k].center = placed(views[k].center)

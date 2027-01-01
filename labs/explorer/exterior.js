@@ -727,6 +727,37 @@ function printedPaint(name, plain, map, more) {
   o.userData.plain = plain
   return o
 }
+// Alternate air handle after the same photos: a bent sheet-metal grip below the panel, left of the console.
+// It hangs on a pin in the side of the console. Pull it toward you to open the valve.
+function alternateAir(make, m) {
+  const g = make('Center_console', 'altair'),
+    x = -101,
+    z = 2052
+  let map = null
+  if (typeof document !== 'undefined') {
+    const c = Object.assign(document.createElement('canvas'), { width: 200, height: 260 }),
+      t = c.getContext('2d')
+    t.fillStyle = '#9fa3a3'
+    t.fillRect(0, 0, 200, 260)
+    t.fillStyle = '#b9bdbc'
+    t.fillRect(4, 108, 192, 34)
+    t.fillStyle = '#101214'
+    t.font = '700 23px Arial'
+    t.textAlign = 'center'
+    t.fillText('ALTERNATE AIR', 100, 133, 184)
+    map = new T.CanvasTexture(c)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 8
+  }
+  const face = printedPaint('Alternate air handle', 0x9fa3a3, map)
+  box(g, m.metal, x, 1014, z, 50, 65, 2, undefined, 1)
+  sheet(g, face, 1, 1, (u, v) => V(x - 24 + 48 * u, 982 + 64 * v, z + 1.4))
+  // Upper edge bent forward to the pin, lower edge bent forward as a finger grip.
+  box(g, m.metal, x, 1046, z - 11, 50, 2, 22, undefined, 1)
+  box(g, m.metal, x, 982, z - 13, 50, 2, 26, undefined, 1)
+  rod(g, m.metal, [x - 27, 1046, z - 20], [-64, 1046, z - 20], 3.4)
+  rod(g, m.dark, [x, 1046, z - 20], [x, 1040, 2000], 2.2)
+}
 function instruments(make, m) {
   const Z = PANEL[1],
     picture = print()
@@ -1747,6 +1778,7 @@ function wingDetails(make, m, s) {
       }
   }
   hinges(lower, m, s)
+  stallStrips(make(under, 'strip' + side), m, s)
   if (s < 0) pitotBlade(make('Pitot_static_probe', 'pitot'), m)
   wingtip(make('Upturned_tip_' + side, 'tip' + side), m, s)
   const drain = make(under, 'drain' + side)
@@ -1791,6 +1823,32 @@ function wingDetails(make, m, s) {
   cyl(cap, m.bolt, s * 20, 15, 0, 4, 3, 'y')
 }
 
+// Two stall strips on the leading edge of each wing, placed after photos of the aircraft: a long one just outboard
+// of the wing joint and a short one just inboard of the landing light. Ends in mm from the centreline.
+function stallStrips(g, m, s) {
+  for (const [a, b] of [[1068, 1462], [4025, 4183]]) {
+    const point = (u, v, d) => {
+      const x = s * lerp(a, b, u),
+        tip = outer(x, 0.0016, -1)
+      tip.z -= 11 * Math.min(1, 26 * Math.min(u, 1 - u) * ((b - a) / 394))
+      return (v < 0.5 ? outer(x, 0.0011, 1, d) : outer(x, 0.0075, -1, d)).lerp(tip, v < 0.5 ? 2 * v : 2 - 2 * v)
+    }
+    sheet(g, m.white, 40, 8, (u, v) => point(u, v, 0))
+    // Edge of the glue line, so that the white strip shows on the white wing.
+    for (const v of [0, 1]) bead(g, m.shadow, 1.1, 30, (u) => point(u, v, 0.6))
+  }
+}
+// Fixed metal tab on the trailing edge of the rudder. It is bent on the ground.
+function rudderTab(g, m) {
+  const edge = (y) => rudderPoint(y, 1, 1).z
+  for (const s of [-1, 1]) sheet(g, m.white, 8, 4, (u, v) => V(s * lerp(2.6, 0.9, v), lerp(1165, 1345, u), lerp(edge(lerp(1165, 1345, u)) - 13, edge(lerp(1165, 1345, u)) + 32, v)))
+  for (const y of [1165, 1345]) rod(g, m.shadow, [0, y, edge(y) - 12], [0, y, edge(y) + 32], 1.5)
+  for (const s of [-1, 1]) {
+    bead(g, m.shadow, 0.9, 12, (u) => V(s * 2.9, lerp(1165, 1345, u), edge(lerp(1165, 1345, u)) - 13))
+    for (const y of [1190, 1255, 1320]) cyl(g, m.bolt, s * 3, y, edge(y) - 6, 2.6, 1.4, 'x', null, 10)
+  }
+}
+
 function drainFitting(g, m, roll) {
   g.rotation.z = roll
   cyl(g, m.trim, 0, 0, 0, 25, 8, 'y')
@@ -1819,7 +1877,10 @@ const fittings = {
   gps: 'GPS antennas',
   com1: 'COM 1 antenna',
   com2: 'COM 2 antenna',
-  lband: 'Transponder and DME antennas',
+  altair: 'Alternate air handle',
+  strip: 'Stall strips',
+  rudderTab: 'Rudder trim tab',
+  lband: 'Transponder antenna',
   marker: 'Marker beacon antenna',
   elt: 'ELT antenna',
   bumper: 'Ventral fin',
@@ -1866,8 +1927,10 @@ export function exterior(body, anchors, soft = false, lamps = true) {
   glareshield(make, m)
   instruments(make, m)
   centerConsole(make, m)
+  alternateAir(make, m)
   antennas(make, m, body)
   empennage(make, m)
+  rudderTab(make('Rudder', 'rudderTab'), m)
   cowling(make, m)
   stub(make, body, m)
   lampWindow(make, body, m, lamps)

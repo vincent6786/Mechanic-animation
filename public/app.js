@@ -72,7 +72,7 @@ const systems=[
 const views={
  compartment:{bay:'Installation',cowl:'Cowling',core:'Cylinders',fuel:'Fuel & air',ignition:'Ignition',oil:'Oil',cooling:'Cooling',exhaust:'Exhaust',drive:'Drive'},
  engine:{assembled:'Assembled',cutaway:'Cutaway',mechanism:'Mechanism'},
- starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',boost:'Spark booster',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
+ starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',boost:'Spark booster',slickstart:'SlickSTART in detail',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
  induction:{system:'Intake',valve:'Alternate air',servo:'Throttle',engine:'Engine',port:'Cylinder'},
  fuel:{aircraft:'Tanks',supply:'Pumps',servo:'Servo',lines:'Divider',port:'Intake'},
  ignition:{engine:'Engine',mag:'Magneto',switch:'P-leads',bore:'Combustion'},
@@ -608,7 +608,7 @@ function flightPage(){
   }).join('')
  $('phases').innerHTML=trip.map((p,i)=>{
   const own=legs.filter(l=>l.p===p),n=own.filter(l=>flown.has(l.key)).length
-  return '<article id="phase-'+p.id+'"><div class="phase"><h3 tabindex="-1"><small>'+(i+1)+'</small>'+p.name+'</h3><p>'+(n?n+' of ':'')+own.length+' steps'+(n?' seen':'')+'</p>'+legSource(p.pages)+(maneuvers.some(m=>m.id===p.path)?'<a class="link" href="#maneuvers/'+p.path+'">Fly it: '+maneuvers.find(m=>m.id===p.path).name+icon('arrow')+'</a>':'')+'</div><ol>'
+  return '<article id="phase-'+p.id+'"><div class="phase"><h3 tabindex="-1"><small>'+(i+1)+'</small>'+p.name+'</h3><p>'+(n?n+' of ':'')+own.length+' steps'+(n?' seen':'')+'</p>'+legSource(p.pages)+(maneuvers.some(m=>m.id===p.path)?'<a class="link" href="#maneuvers/'+p.path+'">Fly it: '+maneuvers.find(m=>m.id===p.path).name+icon('arrow')+'</a>':p.id==='walk'?'<a class="link" href="explorer.html#round">Walk round the 3D aircraft'+icon('arrow')+'</a>':'')+'</div><ol>'
    +own.map(l=>'<li><a href="#'+legHash(l)+'"'+(flown.has(l.key)?' class="done"':'')+'>'+badge(l)+'<strong>'+l.title+'</strong><span>'+l.why+'</span><small>'+l.s.name+' · '+viewName(l.s,l.view)+icon('arrow')+'</small></a></li>').join('')+'</ol></article>'
  }).join('')
 }

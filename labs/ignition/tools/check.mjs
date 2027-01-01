@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer/meshopt_decoder.module.js';
-import { motion, sample, assess, cases, rpm, live, order, keys, front, egt } from '../web/control.js';
+import { motion, sample, assess, cases, rpm, live, boosted, LAG, order, keys, front, egt } from '../web/control.js';
 import { anchors, layout, links, parts } from '../web/parts.js';
 
 const program = JSON.parse(await readFile('ignition/assets/motion.json', 'utf8'));
@@ -69,8 +69,9 @@ for (const fault of Object.keys(cases))
   for (const key of keys) {
     const st = { fault, key, when: 0, prev: 'BOTH' };
     for (const [idx, number] of order.entries()) {
-      apply(st, 0.5 * idx + 0.1);
       for (const bank of ['L', 'R']) {
+        // During the start the left spark is late.
+        apply(st, 0.5 * idx + (boosted(st, bank) ? LAG + 0.01 : 0.1));
         const on = key === bank || key === 'BOTH' || key === 'START' || (fault === 'open' && bank === 'R');
         assert.equal(live(st, bank), on);
         assert.deepEqual(
@@ -80,6 +81,19 @@ for (const fault of Object.keys(cases))
         assert.equal(visible('grounded', bank).length, on ? 0 : 1);
       }
     }
+    // The left magneto in START: nothing before the late contact opens, then three sparks.
+    if (key === 'START')
+      for (const [idx, number] of order.entries()) {
+        let sparks = 0;
+        for (let k = 0, was = false; k < 0.5; k += 0.005) {
+          apply(st, 0.5 * idx + k);
+          const now = visible('flash', 'L').some((o) => o.userData.index === number);
+          if (k < LAG) assert(!now, 'too early');
+          if (now && !was) sparks++;
+          was = now;
+        }
+        assert.equal(sparks, 3);
+      }
     apply({ ...st, still: true }, 0.1);
     assert.equal(visible('flash').length + visible('arc').length + visible('post').length, 0);
   }

@@ -42,7 +42,10 @@ test('Every bookmark, manual section, practice location and lab address resolves
   for (const p of Object.values(parts)) {
     assert(views[p.view])
     assert(p.span > 0 && p.point.length === 3 && p.eye.length === 3)
-    assert.match(p.ref, /\d\d-\d\d/)
+    // The maintenance manual, or a page of the school's procedures.
+    assert.match(p.ref, /\d\d-\d\d|^p\.\d\d/)
+    if (p.view === 'round') assert(p.points.length > 2 && p.show.length, p.id)
+    for (const id of p.show || []) assert(parts[id], p.id + ' ' + id)
     link(p.lab)
   }
   assert.equal(used.size, ids.length)
@@ -196,7 +199,7 @@ test('Exterior fittings sit on the correct skins and move with the correct hinge
       for (const attribute of Object.values(geometry.attributes)) assert(attribute.array.every(Number.isFinite), id)
     }
   }
-  for (const k of ['step', 'walk', 'naca', 'drain', 'cap', 'dv']) {
+  for (const k of ['step', 'walk', 'naca', 'drain', 'cap', 'dv', 'strip']) {
     const a = center(k + 'L'),
       b = center(k + 'R')
     assert(a.x < 0 && b.x > 0, k)

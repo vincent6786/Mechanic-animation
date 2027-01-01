@@ -41,6 +41,14 @@ export const parts = {
     'Breaker contacts',
     'The cam separates the points. Interrupting primary current rapidly changes the coil field. A grounded P-lead keeps a path to ground even with these contacts open.',
   ],
+  late: [
+    'Late contact',
+    'The retard breaker. Only the left magneto has it: Slick 4347. It opens after the main contact, here 25° later as an example. While the engine runs nothing uses it. During the start the SlickSTART box connects it, so the spark comes near the top of the stroke.',
+  ],
+  boost: [
+    'To the SlickSTART box',
+    'Terminal 3 of the box goes to this contact. Terminal 1 goes to the coil, at the P-terminal. Open SlickSTART in detail in the Starting lab for the whole circuit.',
+  ],
   cam: [
     'Cam and drive gear',
     'The cam opens the breaker points at timed intervals. The drive pinion meshes with the larger distributor gear.',
@@ -91,7 +99,7 @@ export const parts = {
   ],
   housing: [
     'Magneto section',
-    'The magnet, points and distributor are opened into one plane. The primary and secondary windings share a core. Positions and sizes are schematic.',
+    'The magnet, contacts and distributor are opened into one plane. The primary and secondary windings share a core. Positions and sizes are schematic.',
   ],
   spark: [
     'Ignition event',
@@ -114,6 +122,8 @@ export const anchors = {
   capacitor: ['Condenser', 'Mag_section', [23, -38, 106]],
   points: ['Breaker points', 'Mag_section', [68, -30, 12]],
   cam: ['Cam', 'Mag_section', [9, -25, -37]],
+  late: ['Late contact', 'Mag_section', [68, -30, -88]],
+  boost: ['To SlickSTART', 'Mag_section', [58, -40, -156]],
   dist: ['Distributor', 'Mag_section', [206, -55, -38]],
   groundL: ['Left P-lead', 'Switch_section', [-217, 0, -99]],
   groundR: ['Right P-lead', 'Switch_section', [217, 0, -99]],
@@ -155,10 +165,12 @@ export const layout = {
     ['core', -1, 0.38],
     ['rotor', -1, 0.63],
     ['plead', -1, 0.87],
-    ['capacitor', 1, 0.08],
-    ['points', 1, 0.26],
-    ['dist', 1, 0.63],
-    ['cam', 1, 0.9],
+    ['capacitor', 1, 0.04],
+    ['points', 1, 0.2],
+    ['dist', 1, 0.37],
+    ['cam', 1, 0.53],
+    ['late', 1, 0.69],
+    ['boost', 1, 0.85],
   ],
   switch: [
     ['left', -1, 0.18],

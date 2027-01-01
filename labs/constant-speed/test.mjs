@@ -68,6 +68,12 @@ test('Run-up counts three separate reductions and recoveries',()=>{
    manual.target=2700;after(manual,3)
    assert.equal(manual.cycles,n)
  }
+ for(const d of s.drops.concat(manual.drops))assert(d>=250&&d<=500,d+' RPM')
+ // A short pull and a pull that goes too far do not count.
+ const short=preset('run');after(short,1);short.target=1880;after(short,3);short.target=2700;after(short,3)
+ assert.equal(short.cycles,0);assert(short.short>50&&short.short<250,short.short)
+ const deep=preset('run');after(deep,1);deep.target=1350;after(deep,4);deep.target=2700;after(deep,4)
+ assert.equal(deep.cycles,0);assert(deep.deep>500)
 })
 test('Blade section uses local radius, reference pitch and vector angle',()=>{
  const s=initial()

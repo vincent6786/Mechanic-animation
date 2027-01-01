@@ -448,6 +448,374 @@ article:has(#sparks:not([hidden])) {
   color: #c3d4e2;
   line-height: 1.5;
 }
+
+/* SlickSTART in detail: a page over the lab, opened by #slickstart. */
+#slickPage {
+  width: min(1120px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 0 26px 26px;
+  overflow: auto;
+}
+#slickPage .bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -26px;
+  padding: 14px 26px;
+  background: #101f2e;
+  border-bottom: 1px solid var(--line);
+}
+#slickPage h2 {
+  margin: 2px 0 0;
+}
+#slickPage h3 {
+  margin: 22px 0 0;
+  font-size: 16px;
+}
+#slickPage .two {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 14px 30px;
+  margin-top: 16px;
+  align-items: start;
+}
+#slickPage .three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 28px;
+}
+#slickMap {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #0b1825;
+}
+#slickPage svg text {
+  font: 500 15px Inter, sans-serif;
+  fill: #dbe9f3;
+}
+#slickMap .mid {
+  text-anchor: middle;
+}
+#slickPage svg .dim {
+  font-size: 13px;
+  fill: #93b0c4;
+}
+#slickPage svg .name {
+  font-weight: 650;
+  fill: #76ead0;
+}
+#slickPage svg .state {
+  font-size: 13.5px;
+  fill: #93b0c4;
+}
+#slickMap .part {
+  fill: #1b3145;
+  stroke: #48667d;
+}
+#slickMap .part.on {
+  fill: #50351c;
+  stroke: #ffb15e;
+}
+#slickMap .box {
+  fill: #11222f;
+  stroke: #37536a;
+}
+#slickMap :is(.w, .blade, .coil, .core, .link, .keyhand) {
+  fill: none;
+  stroke: #4b6679;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+#slickMap .thin,
+#slickMap .link {
+  stroke-width: 1.8;
+}
+#slickMap .link {
+  stroke-dasharray: 3 4;
+}
+#slickMap .keyhand {
+  stroke: #dbe9f3;
+  transform-box: view-box;
+  transform-origin: 139px 19px;
+}
+#slickMap .core {
+  stroke-width: 5;
+}
+#slickMap .ground {
+  stroke: #5f7a72;
+}
+#slickMap .pins circle {
+  fill: #dbe9f3;
+}
+#slickMap .blade {
+  stroke: #a9c4d7;
+  stroke-width: 5;
+  transform-box: fill-box;
+  transition: transform 0.18s;
+}
+#slickMap .blade.open {
+  transform: rotate(-32deg);
+}
+#slickMap [data-blade='main'],
+#slickMap [data-blade='late'] {
+  transform-origin: 50% 100%;
+}
+#slickMap [data-blade='key'],
+#slickMap [data-blade='tie'] {
+  transform-origin: 0 50%;
+}
+#slickMap [data-blade='fuse'].open {
+  visibility: hidden;
+}
+#slickMap .on {
+  stroke-dasharray: 9 7;
+  animation: slickRun 0.7s linear infinite;
+}
+#slickMap .on.part,
+#slickMap .blade.on {
+  stroke-dasharray: none;
+  animation: none;
+}
+#slickMap .power.on {
+  stroke: #ffa53d;
+}
+#slickMap .pulse.on {
+  stroke: #c9b6ff;
+}
+#slickMap .tie.on {
+  stroke: #7fd0ff;
+}
+#slickMap .high.on {
+  stroke: #ffe27a;
+}
+#slickMap .plug path {
+  fill: #22394c;
+  stroke: #a9c4d7;
+  stroke-width: 1.6;
+}
+#slickMap .plug .flash {
+  fill: #ffe27a;
+  stroke: #fff6c8;
+  stroke-width: 1;
+  visibility: hidden;
+}
+#slickMap .plug.fire .flash {
+  visibility: visible;
+  filter: drop-shadow(0 0 7px #ffd75e);
+}
+#slickMap .plug.weak .flash {
+  visibility: visible;
+  opacity: 0.55;
+}
+#slickMap .plug.many .flash {
+  animation: slickFlash 0.34s steps(2, jump-none) infinite;
+}
+@keyframes slickRun {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes slickFlash {
+  to {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #slickMap * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#slickPage .pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+#slickPage .pick button {
+  padding: 9px 13px;
+}
+#slickPage .crank {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 8px;
+  color: #c4d7e6;
+}
+#slickPage .crank b {
+  color: #fff;
+  font-weight: 600;
+}
+#slickTurn {
+  /* The same scale as the lanes below: -45 to 95 degrees between x 130 and x 432 of 440. */
+  width: 68.64%;
+  margin: 0 0 0 29.55%;
+  height: 26px;
+  accent-color: var(--mint);
+}
+#slickLanes {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#slickPage #slickLanes text {
+  font-size: 13px;
+  fill: #b9ccda;
+}
+#slickLanes .lane {
+  fill: #16293a;
+}
+#slickLanes .open {
+  fill: #2f7f74;
+}
+#slickLanes .open.cut {
+  fill: #2b4152;
+}
+#slickLanes .pulse {
+  stroke: #c9b6ff;
+  stroke-width: 2;
+}
+#slickLanes .spark {
+  fill: #ffe27a;
+}
+#slickLanes .spark.weak {
+  fill: #a08b47;
+}
+#slickLanes .top {
+  stroke: #5b7a91;
+  stroke-dasharray: 2 3;
+}
+#slickLanes .mark {
+  stroke: #76ead0;
+  stroke-width: 2;
+}
+#slickNow {
+  min-height: 4.7em;
+  margin: 8px 0 12px;
+  padding: 10px 13px;
+  border-left: 3px solid var(--mint);
+  border-radius: 0 8px 8px 0;
+  background: #16293a;
+  color: #f1f7fb;
+}
+#slickSteps {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#slickSteps button {
+  width: 100%;
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.45;
+  padding: 8px 12px;
+}
+#slickSteps b {
+  display: inline-block;
+  min-width: 18px;
+  color: var(--mint);
+}
+#slickPage dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 8px 0 0;
+  line-height: 1.45;
+  color: #c4d7e6;
+}
+#slickPage dt {
+  color: #8fb0c6;
+}
+#slickPage dd {
+  margin: 0;
+}
+#slickPage ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+  color: #c4d7e6;
+}
+#slickPage li + li {
+  margin-top: 7px;
+}
+#slickPage li b {
+  color: #f1f7fb;
+  font-weight: 600;
+}
+#slickPage section button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+#slickPage .scope {
+  margin-top: 16px;
+  color: #93b0c4;
+}
+#sparks .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+#sparks .acts button {
+  margin: 0;
+  padding: 7px 12px;
+}
+@media (max-width: 850px) {
+  #slickPage {
+    width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    margin: 0;
+    padding: 0 14px 22px;
+    border: 0;
+    border-radius: 0;
+  }
+  #slickPage .bar {
+    margin: 0 -14px;
+    padding: 10px 14px;
+  }
+  #slickPage .two,
+  #slickPage .three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #slickMap {
+    max-width: 520px;
+    margin: auto;
+  }
+  #slickPage .desk {
+    display: contents;
+  }
+  /* On a phone: choices, drawing, crank with its lanes, text, steps. */
+  #slickPage .pick {
+    order: -1;
+    margin: 0;
+  }
+  #slickPage .crank {
+    margin: 0;
+  }
+  #slickPage #slickNow {
+    min-height: 5.4em;
+    margin: 0;
+  }
+  #slickPage p,
+  #slickPage li,
+  #slickPage dl {
+    font-size: 14px;
+  }
+  #slickPage button {
+    min-height: 40px;
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+}
 </style></head>
 <body>
 <header><div><small>DA40-180 &nbsp; / &nbsp; IO-360-M1A</small><h1>Engine starting</h1></div>
@@ -460,7 +828,7 @@ article:has(#sparks:not([hidden])) {
 <div id="data"></div>
 <small>COMBUSTION &nbsp; / &nbsp; FIRING ORDER</small><div id="firing"><b>1</b><b>3</b><b>2</b><b>4</b></div>
 </aside>
-<article><div><small id="event"></small><h2 id="title"></h2><p id="cap"></p></div><div id="sparks" hidden><svg viewBox="0 0 400 104" role="img" aria-label="When the spark comes. Running: once, 25 degrees before the top of the stroke. During the start with the booster: several times, from about the top of the stroke to about 60 degrees after it. Without the booster: one weak spark, 25 degrees before the top, which is too early."><text class="a" x="180.5" y="11">25° before</text><text class="a" x="249.5" y="11">top</text><text class="a" x="366.8" y="11">60° after</text><g class="row" data-row="run"><rect x="0" y="20" width="400" height="22" rx="5"/><text x="8" y="35">Engine runs</text><path class="s" d="M183.1 24.0L177.9 32.0H183.1L178.5 39.0"/></g><g class="row" data-row="on"><rect x="0" y="46" width="400" height="22" rx="5"/><text x="8" y="61">Start, booster on</text><path class="s" d="M242.9 50.0L237.7 58.0H242.9L238.3 65.0"/><path class="s" d="M286.6 50.0L281.4 58.0H286.6L282.0 65.0"/><path class="s" d="M330.3 50.0L325.1 58.0H330.3L325.7 65.0"/><path class="s" d="M374.0 50.0L368.8 58.0H374.0L369.4 65.0"/></g><g class="row" data-row="off"><rect x="0" y="72" width="400" height="22" rx="5"/><text x="8" y="87">Start, booster off</text><path class="s" d="M182.1 78.7L178.9 83.6H182.1L179.3 88.0"/></g><path class="top" d="M238.0 17V98"/><path id="crankMark" d="M146.0 17V98"/></svg><button id="fuse" aria-pressed="false">Open the 5 A fuse</button></div></article>
+<article><div><small id="event"></small><h2 id="title"></h2><p id="cap"></p></div><div id="sparks" hidden><svg viewBox="0 0 400 104" role="img" aria-label="When the spark comes. Running: once, 25 degrees before the top of the stroke. During the start with the booster: several times, from about the top of the stroke to about 60 degrees after it. Without the booster: one weak spark, 25 degrees before the top, which is too early."><text class="a" x="180.5" y="11">25° before</text><text class="a" x="249.5" y="11">top</text><text class="a" x="366.8" y="11">60° after</text><g class="row" data-row="run"><rect x="0" y="20" width="400" height="22" rx="5"/><text x="8" y="35">Engine runs</text><path class="s" d="M183.1 24.0L177.9 32.0H183.1L178.5 39.0"/></g><g class="row" data-row="on"><rect x="0" y="46" width="400" height="22" rx="5"/><text x="8" y="61">Start, booster on</text><path class="s" d="M242.9 50.0L237.7 58.0H242.9L238.3 65.0"/><path class="s" d="M286.6 50.0L281.4 58.0H286.6L282.0 65.0"/><path class="s" d="M330.3 50.0L325.1 58.0H330.3L325.7 65.0"/><path class="s" d="M374.0 50.0L368.8 58.0H374.0L369.4 65.0"/></g><g class="row" data-row="off"><rect x="0" y="72" width="400" height="22" rx="5"/><text x="8" y="87">Start, booster off</text><path class="s" d="M182.1 78.7L178.9 83.6H182.1L179.3 88.0"/></g><path class="top" d="M238.0 17V98"/><path id="crankMark" d="M146.0 17V98"/></svg><div class="acts"><button id="fuse" aria-pressed="false">Open the 5 A fuse</button><button id="slickOpen">How the box works</button></div></div></article>
 </main>
 <footer><button id="play">Play</button><button id="prev" aria-label="Previous stage">‹</button><button id="next" aria-label="Next stage">›</button><input type="range" id="time" aria-label="Animation time" min="0" max="22" step="any" value="0"><span id="read"></span><select id="rate" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select></footer>
 <dialog id="guide"><button onclick="this.parentElement.close()" style="float:right">Close</button><small>MECHANISM STUDY</small><h2>What turns the crank?</h2>
@@ -482,6 +850,7 @@ article:has(#sparks:not([hidden])) {
 </ul>
 <h3>The spark during the start</h3>
 <p>A magneto that turns slowly makes a weak spark. Its normal timing, 25° before the top of the stroke, is also too early at this speed: the engine could kick back. The SlickSTART box solves both. It takes power from the starter and sends strong pulses to the coil of the left magneto. A relay in the box also connects a second contact of this magneto that opens later, the retard breaker. So the spark is strong, late and comes several times.</p>
+<p><button id="slickMore">SlickSTART in detail</button></p>
 <ul>
  <li>It works only while the starter turns. A 5 A fuse in its lead protects it.</li>
  <li>If the relay sticks after the start, the left magneto keeps its late timing. The magneto check then shows a drop of about 500 RPM. SlickSTART manual L-1492E [UNVERIFIED — check p.5-1]</li>
@@ -492,6 +861,83 @@ article:has(#sparks:not([hidden])) {
 <h2>Work the model</h2><p>Point at a part to see its name, and click it to read more. In Starter circuit, click or drag the key to START. In Spark booster, open the fuse and compare. In Pinion, drag the gold pinion to slide it.</p>
 <h2>Scope</h2><p>Illustrative animation only. The timeline is slowed and uses invented durations. The starting crank angle, first firing cylinder, heat, fuel flow, and pressure states are examples. So are the place of the booster, the course of its leads and the number of its sparks. The strobe switch, the alternator switch, starter limits and a hot soak procedure are not animated. Always use your current aircraft AFM and school checklist.</p>
 <p>The pump and mixture sequence follows FCTM Rev 10 [UNVERIFIED — check p.160–161]. More background in <a href="https://partners.diamondaircraft.com/s/technical-publications" target="_blank" rel="noopener" title="Diamond Technical Publications → Aircraft Publications → DA40-180">DA40-180 AFM · Starting the engine · Diamond portal ↗</a>. See also <a href="https://partners.diamondaircraft.com/s/technical-publications" target="_blank" rel="noopener" title="Diamond Technical Publications → Aircraft Publications → DA40-180">DA40-180 AMM · Chapter 80 Starting · Diamond portal ↗</a> and <a href="https://www.lycoming.com/sites/default/files/attachments/%2528L%2529IO-360-M1A%2520Oper%2520%2526%2520Install%2520Manual%252060297-36.pdf#page=15" target="_blank" rel="noopener">Lycoming 60297-36</a>.</p></dialog>
+<dialog id="slickPage" aria-labelledby="slickTitle">
+<div class="bar"><div><small>LEFT MAGNETO &nbsp; / &nbsp; START</small><h2 id="slickTitle">SlickSTART in detail</h2></div><button id="slickClose">Back to the engine</button></div>
+<p>The SlickSTART box does two things while the starter turns. It makes the spark of the left magneto strong, and it makes it late. Choose what the engine does, then turn the crank and watch the two contacts.</p>
+<div class="two">
+<svg id="slickMap" viewBox="0 0 440 612" role="img" aria-label="Wiring of the SlickSTART box: battery, starter relay, starter, 5 ampere fuse, box, left magneto with two contacts, and the plugs. The text beside the drawing says what happens now.">
+ <rect class="box" x="8" y="138" width="424" height="162" rx="12"/>
+ <rect class="box" x="8" y="336" width="424" height="200" rx="12"/>
+ <!-- power: battery, starter relay, starter, fuse -->
+ <rect class="part" x="8" y="42" width="82" height="40" rx="7"/><text x="49" y="67" class="mid">Battery</text>
+ <path class="w power" d="M90 62H118"/><path class="w power" data-on="key" d="M160 62H190"/><path class="blade power" data-blade="key" d="M120 62H158"/>
+ <text x="139" y="98" class="mid dim">Starter relay</text>
+ <circle class="part" cx="139" cy="19" r="13"/><path class="keyhand" d="M139 19V9"/><text x="160" y="24" id="slickKey">Key: BOTH</text><path class="link" d="M139 34V52"/>
+ <rect class="part" x="190" y="42" width="84" height="40" rx="7"/><text x="232" y="67" class="mid">Starter</text>
+ <path class="w power" data-on="key" d="M274 62H330V78"/><path class="w power" data-on="box" d="M330 108V172H100V184M240 172V184"/>
+ <rect class="part" x="321" y="78" width="18" height="30" rx="5"/><path class="w power thin" data-on="key" data-blade="fuse" d="M330 80V106"/><text x="348" y="98">5 A fuse</text>
+ <!-- the box -->
+ <text x="22" y="160" class="name">SlickSTART box</text>
+ <rect class="part" x="40" y="184" width="120" height="38" rx="7" data-lit="box"/><text x="100" y="208" class="mid">Pulse maker</text>
+ <rect class="part" x="200" y="184" width="80" height="38" rx="7" data-lit="box"/><text x="240" y="208" class="mid">Relay</text>
+ <path class="link" d="M206 222V242"/>
+ <path class="w pulse" data-on="pulse" d="M100 222V300M100 300V372"/>
+ <path class="w tie" data-on="tie" d="M100 254H184M228 254H264V372"/><path class="blade tie" data-blade="tie" d="M186 254H226"/>
+ <path class="w ground" d="M280 203H380V520"/>
+ <g class="pins"><circle cx="330" cy="138" r="5"/><circle cx="100" cy="300" r="5"/><circle cx="264" cy="300" r="5"/><circle cx="380" cy="300" r="5"/></g>
+ <text x="342" y="133" class="dim">VIN</text><text x="110" y="291" class="dim">1</text><text x="274" y="291" class="dim">3</text><text x="390" y="291" class="dim">GND</text>
+ <!-- the left magneto -->
+ <text x="116" y="358" class="name">Left magneto</text>
+ <path class="w pulse" data-on="coil" d="M100 372H84V392M84 486V520"/><path class="w pulse" data-on="main" d="M100 372H184V412M184 458V520"/><path class="w tie" data-on="late" d="M264 372V412M264 458V520"/>
+ <path class="w ground" d="M84 520H380"/><path class="w ground" d="M380 520H404M396 512V528M402 515V525M408 518V522"/>
+ <path class="coil pulse" data-on="coil" d="M84 392c16 0 16 13 0 13c16 0 16 14 0 14c16 0 16 13 0 13c16 0 16 14 0 14c16 0 16 13 0 13c16 0 16 14 0 14v13"/>
+ <path class="coil high" data-on="left" d="M58 392c-14 0-14 8 0 8c-14 0-14 8 0 8c-14 0-14 8 0 8c-14 0-14 8 0 8c-14 0-14 8 0 8c-14 0-14 8 0 8c-14 0-14 8 0 8c-14 0-14 8 0 8c-14 0-14 8 0 8v14"/>
+ <path class="w high" data-on="left" d="M58 392V378H26V556"/><path class="core" d="M71 388V488"/>
+ <text x="106" y="444">Coil</text><text x="196" y="430">Main</text><text x="196" y="449">contact</text><text x="276" y="430">Late</text><text x="276" y="449">contact</text>
+ <path class="blade pulse" data-blade="main" d="M184 414V456"/><path class="blade tie" data-blade="late" d="M264 414V456"/>
+ <!-- the plugs -->
+ <g class="plug" data-plug="left"><path d="M18 556H34V572H30V584H22V572H18ZM26 584V592M34 584V600H24"/><path class="flash" d="M26 586l-7 6 5 1-5 9 12-10-5-1 5-6Z"/></g>
+ <text x="48" y="574">Left plug</text><text x="48" y="594" id="slickLeft" class="state">no spark</text>
+ <g class="plug" data-plug="right"><path d="M238 556H254V572H250V584H242V572H238ZM246 584V592M254 584V600H244"/><path class="flash" d="M246 586l-7 6 5 1-5 9 12-10-5-1 5-6Z"/></g>
+ <text x="268" y="574">Right plug</text><text x="268" y="594" id="slickRight" class="state">no spark</text>
+</svg>
+<div class="desk">
+ <div class="pick" id="slickRun" role="group" aria-label="What the engine does"><button data-run="off">At rest</button><button data-run="start">Starter turns</button><button data-run="run">Engine runs</button></div>
+ <div class="pick" id="slickCase" role="group" aria-label="Condition"><button data-case="none">All good</button><button data-case="fuse">Fuse open</button><button data-case="relay">Relay sticks</button><button data-case="right">Right magneto live</button></div>
+ <label class="crank"><span>Crank <b id="slickAngle"></b></span><input type="range" id="slickTurn" min="-45" max="95" step="1" value="-45"></label>
+ <svg id="slickLanes" viewBox="0 0 440 146" role="img" aria-label="Contacts and sparks over the turn of the crank, from 45 degrees before the top of the stroke to 95 degrees after it."></svg>
+ <p id="slickNow" aria-live="polite"></p>
+ <small>FIVE STEPS</small>
+ <ol id="slickSteps"></ol>
+</div></div>
+<div class="three">
+<section><h3>Why it is there</h3>
+<p>The starter turns the engine slowly. A slow magneto makes a weak spark, and 25° before the top is too early for a slow engine: it can kick back.</p>
+<p>So the left magneto has a second contact that opens later. Lycoming calls this magneto <i>retard</i>. The box connects this contact only for the start, and adds strong pulses.</p>
+<p>For you as pilot nothing changes. There is no switch, and no extra line in the checklist. L-1492E [UNVERIFIED — check p.3-1]</p></section>
+<section><h3>The box in numbers</h3><dl>
+<dt>Takes</dt><dd>6 to 25 V, 5 A at most [UNVERIFIED — check p.3-1]</dd>
+<dt>Gives</dt><dd>pulses of up to 375 V to the coil, which makes the high voltage for the plugs [UNVERIFIED — check p.3-1]</dd>
+<dt>Pulses</dt><dd>more than 50 each second in the shop test [UNVERIFIED — check p.5-3]</dd>
+<dt>Energy</dt><dd>up to 340% more than without the box, says the maker: SL2-96 [UNVERIFIED — check p.1]</dd>
+<dt>Size</dt><dd>about 8 × 13 × 5 cm [UNVERIFIED — check p.4-2]</dd>
+<dt>Type</dt><dd>SS1001 for Slick 4300 magnetos [UNVERIFIED — check p.1-1]</dd>
+<dt>Care</dt><dd>sealed, nothing to repair inside. Every 500 hours maintenance looks at wires, contacts and mounting [UNVERIFIED — check p.4-1]</dd></dl></section>
+<section><h3>What can go wrong</h3><ul>
+<li><b>No power, for example an open fuse.</b> The starter turns as always, but the spark is weak and early. Keep the starter limits, then call maintenance. <button data-show="start fuse -25">Show it</button></li>
+<li><b>The relay sticks.</b> The left spark stays late after the start. On L the RPM falls by about 500. The limit is 175, so do not fly. L-1492E [UNVERIFIED — check p.5-1] <button data-show="run relay 0">Show it</button></li>
+<li><b>The right magneto is live in START.</b> It fires 25° before the top. The maker warns of kickback and damage to the starter. L-1492E [UNVERIFIED — check p.4-2] <button data-show="start right -25">Show it</button></li>
+<li><b>Danger.</b> The output can give a dangerous shock. Never touch the box or its wires while somebody can turn the key. L-1492E [UNVERIFIED — check p.5-1]</li></ul></section>
+</div>
+<h3>Where the documents differ</h3>
+<p>The maker wants the right magneto grounded during the start. The maintenance manual of the aircraft calls both magnetos live in START [UNVERIFIED — check chapter 74-00]. Maintenance knows how your aircraft is wired. This drawing starts with the right magneto grounded.</p>
+<h3>Read the originals</h3>
+<ul class="read">
+<li><a href="https://www.championaerospace.com/pdfs/techdocs/F1100/CAS9C_L-1492E.pdf" target="_blank" rel="noopener">SlickSTART manual L-1492E ↗</a> Operation on p.3-1, care on p.4-1, tests and the relay that sticks on p.5-1.</li>
+<li><a href="https://www.championaerospace.com/wp-content/uploads/2022/07/F-1100-SL2-96G.pdf" target="_blank" rel="noopener">Service letter SL2-96G ↗</a> Wiring to the magneto on p.8 to 10. The DA40 is in the list of approved aircraft on p.24.</li>
+<li>DA40 maintenance manual, ignition, chapter 74-00. Lycoming parts catalogue of the IO-360-M1A, figure 23: left magneto Slick 4347, <i>retard</i>. Right Slick 4370, <i>plain</i>.</li></ul>
+<p class="scope">The maker does not publish the inside of the box. The relay between terminals 1 and 3 follows from its test on p.5-1. The angles of the late contact, the length of time the contacts stay open and the number of sparks are examples. So is the crank speed.</p>
+</dialog>
 <script>(()=>{var Nf=(()=>{for(var s=new Uint8Array(128),e=0;e<64;e++)s[e<26?e+65:e<52?e+71:e<62?e-4:e*4-205]=e;return t=>{for(var n=t.length,i=new Uint8Array((n-(t[n-1]=="=")-(t[n-2]=="="))*3/4|0),r=0,o=0;r<n;){var a=s[t.charCodeAt(r++)],f=s[t.charCodeAt(r++)],l=s[t.charCodeAt(r++)],u=s[t.charCodeAt(r++)];i[o++]=a<<2|f>>4,i[o++]=f<<4|l>>2,i[o++]=l<<6|u}return i}})();/**
  * @license
  * Copyright 2010-2025 Three.js Authors
@@ -4529,7 +4975,7 @@ function addBooster(root){
   for(const [u,r,f] of [[1,.0085,glass],[1.5,.0062,dark]])add(fuse,new _s(new O3([h.clone().lerp(p,u),h,h.clone().lerp(q,u)]),4,r,16),f);
   for(const [line,color,r] of [[feed,16743710,.0044],[out,12094719,.0044]]){const run=new Xs(line,r);run.set(!0,color);run.visible=!1;Ji.add(run);boostRuns.push(run)}
 }
-async function ty(){$3=new Jo({canvas:Pf,antialias:!0,alpha:!0,powerPreference:"high-performance"}),Ni=ac($3),$3.setPixelRatio(Ni?1:Math.min(devicePixelRatio,2)),$3.shadowMap.enabled=!Ni,$3.shadowMap.type=jr,$3.toneMapping=so,$3.toneMappingExposure=1.1,ki=(await new Ko().setMeshoptDecoder(uc).parseAsync(Js.buffer.slice(Js.byteOffset,Js.byteOffset+Js.byteLength),"")).scene,addBooster(ki),Ji.add(ki),Bf=hc(ki,Gs),Af=lc(ki),ki.traverse(e=>{if(Af.some(n=>n.run===e)||(e.userData.layer&&Sc.push(e),!e.isMesh))return;let t=e;for(;t&&!t.userData.layer;)t=t.parent;t&&(e.material=Rf(e.material.clone()),e.castShadow=e.receiveShadow=!0,fa.set(e,{owner:t,glow:e.material.emissive.clone(),power:e.material.emissiveIntensity}))}),Z1(),h3=new jo(c3,Pf),h3.minZoom=.3,h3.maxZoom=10,h3.enableDamping=!Ni&&!aa,h3.dampingFactor=.14,h3.addEventListener("change",()=>nn=!0),ny(),jn=fc({canvas:Pf,stage:oa,renderer:$3,scene:Ji,camera:c3,orbit:h3,root:ki,software:Ni,reduce:aa,meshes:fa,parts:qs,role:ha,wake:()=>nn=!0,view:()=>_3,labels:()=>!0,selected:()=>js,current:()=>({t:Ie}),apply:e=>iy(e),choose:ra,frame:If,hold:()=>R3(Ie),handles:sy()}),ry(),mc(),new ResizeObserver(mc).observe(oa),nt("loader").hidden=!0,Tc(),window.addEventListener("hashchange",Tc),Rc(performance.now())}var la=[0,4,6,8,11,14],Vc=["Prime","Relay","Engage","Crank","First fire","Running"],Of=["prime","relay","engage","crank","catch","run"],ua=["cold","warm","flooded","nospark","nopower"],Ie=0,Qt=0,Sn=!aa,ca=0,sa="",gc=[],xc=[];function ny(){for(let[s,e,t,n]of[[1,1,92,0],[2,-1,31,360],[3,1,-90,180],[4,-1,-151,540]]){let i=s<3?13:-13,r=-e,o=new O3([[47,-61+i,183],[86,-61+i*1.6,176],[150,t+8*r,142],[250,t+6*r,118],[330,t+34*r,98],[362,t+72*r,62],[360,t+82*r,10],[362,t+76*r,-34],[368,t+66*r,-46],[350,t+48*r,-66]].map(([l,u,c])=>bc(l*e,c,-u).multiplyScalar(.001)),!1,"catmullrom"),a=new Xs(o,.0055);a.set(!1,16752684),Ji.add(a),gc.push(a);let f=new ot(new Mn(1,24,16),new At({color:16752924,transparent:!0,opacity:.81,depthTest:!1,toneMapped:!1}));f.position.set(.29*e,.04,-t*.001),f.renderOrder=99,Ji.add(f),xc.push([f,n,s,e])}}function Lf(s){return s<4?2:s<6?2.4+(s-4)*.8:s<11?s-2:s<12?9+.25*(s-11):9.25+Math.min(1.35,s-12)}function iy({t:s,key:e}){let t=Lf(s),n=na(Gs,t,Qt===4?1:0);e!==void 0&&(n.key=e),Bf(n,t)}var Uc=()=>+!!na(Gs,Lf(Ie),Qt===4?1:0).key;function ra(s){if(s&&!qs[s])return;if(s&&!js&&(dc=Sn,Sn=!1),!s&&js&&dc&&(Sn=!0),js=s,nt("pick").hidden=!s,s&&(nt("partTitle").textContent=qs[s][0],nt("partText").textContent=qs[s][1]),!jn?.focus(s))for(let[t,{owner:n}]of fa)s&&ha(n)===s&&t.material.emissive.set(899286);ca=performance.now(),nn=!0}function sy(){return[{views:["starter"],node:"Key",at:[0,7,28],label:"Ignition key",stops:[0,1],format:s=>s>.5?"START":"Released",get:Uc,pose:s=>({t:Ie,key:s>.5}),set:(s,e)=>{!e||s===Uc()||R3(s?4:12.2,!0)}},{views:["starter","mesh"],node:"Starter_pinion",at:[0,8,13],label:"Starter pinion",range:[6,7.6],off:()=>Qt===4,format:s=>s>7.3?"In mesh":s<6.3?"Clear":"Sliding",get:()=>bn(Ie,6,7.6),pose:s=>({t:s}),set:s=>R3(s)}]}function R3(s,e=!1){Ie=bn(s,0,22),Sn=e,nn=!0,ca=performance.now()}function yc(s){parent!==window&&parent.postMessage({view:s},location.origin==="null"?"*":location.origin)}function _c(s){R3(la[s]+[1,1,1.15,1,.24,1][s])}function Df(s,e){Qt=s,nt("camera").value="auto",R3(0,e)}function Tc(){let s=location.hash.slice(1);s==="boost"?(Df(0,!1),R3(10)):Of.includes(s)?(Df(0,!1),_c(Of.indexOf(s))):ua.includes(s)&&Df(ua.indexOf(s),!aa)}function Qf(){return la.filter(s=>s<=Ie).length-1}function ry(){nt("steps").innerHTML=Vc.map((s,e)=>"<button><i>0"+(e+1)+"</i><span>"+s+"</span></button>").join(""),Wi("#cases button").forEach((s,e)=>s.onclick=()=>{Df(e,!0),yc(e?ua[e]:"")}),Wi("#steps button").forEach((s,e)=>s.onclick=()=>{_c(e),yc(Qt?ua[Qt]:e?Of[e]:"")}),nt("data").innerHTML=["Fuel pump","Throttle","Mixture","Starter","Spark","Crankshaft","Oil pressure"].map(s=>"<div>"+s+"<b></b></div>").join(""),nt("time").oninput=s=>R3(+s.target.value),nt("play").onclick=()=>R3(Ie>=22?0:Ie,!Sn),nt("prev").onclick=()=>R3(la[Math.max(0,Qf()-1)]+.02),nt("next").onclick=()=>R3(la[Math.min(5,Qf()+1)]+.02),nt("camera").onchange=()=>{nn=!0,sa=""},nt("home").onclick=()=>{ra(null),jn.home()},nt("dismiss").onclick=()=>ra(null),nt("fuse").onclick=()=>{fuseOpen=!fuseOpen;pc(nt("fuse"),fuseOpen);nt("fuse").textContent=fuseOpen?"Close the 5 A fuse":"Open the 5 A fuse";nn=!0;(Ie<8||Ie>=11)&&R3(8.6)},window.addEventListener("keydown",s=>s.key==="Escape"&&ra(null)),nt("info").onclick=()=>{nt("guide").showModal(),R3(Ie)},window.onkeydown=s=>{s.code==="Space"&&!nt("guide").open&&s.target===document.body&&(s.preventDefault(),nt("play").click())}}function oy(){let s=Qf(),e=Qt===4,t=Qt===2,n=Qt===3,i=Qt<3,r=i&&Ie>=11,o=!e&&Ie>=8&&Ie<11,a=!e&&!t&&Ie<(Qt===1?1.5:3.2),f=!e&&!t&&Ie<3.8,l=r||o&&!n,u=e?"starter":Ie<4?"engine":Ie<6?"starter":Ie<8?"mesh":Ie<9.3?"starter":Ie<11&&!n?"boost":Ie<12?"cut":Ie<14&&i?"mesh":Ie<17?"train":"cut";if(_3=nt("camera").value==="auto"?u:nt("camera").value,sa!==_3){let b=jn&&sa!=="";b&&jn.cut(),sa=_3;for(let T of Sc)T.visible=ey(T);If(),b&&jn.arrive()}let c=Lf(Ie),h=na(Gs,c,e?1:n?2:0);r&&(h.theta=360+(Ie-11)*235),!i&&Ie>=11&&Object.assign(h,{theta:e?0:360,spin:e?0:360,key:!1,motor:!1,relay:!1,mesh:e?0:bn(1-(Ie-11)*2)}),h.noSpark=!l,Bf(h,!i&&Ie>=11?8.99:c);for(let b of gc)b.visible=_3==="engine"&&(a||r),b.advance((Ie-Ef)*2);for(let b of Af)b.update(h,Ie-Ef);let boosted=h.motor&&!fuseOpen;for(let b of boostRuns)b.visible=_3==="boost"&&boosted&&(b!==boostRuns[1]||!n),b.advance(Ie-Ef);Ef=Ie;let d=Wi("#firing b");for(let[b,T,R,w]of xc){let P=(h.theta+720-T)%720,D=r&&P<145;b.visible=D&&["train","cut"].includes(_3),b.scale.set(.017+.04*P/145,.047,.046),b.position.x=w*(.304-.048*P/145),d.find(x=>+x.textContent===R).classList.toggle("lit",D)}for(let[b,{owner:T,glow:R,power:w}]of fa){let P=ha(T);if(!["fuel","motor","solenoid","pinion","magnetos","ignition","booster","fuse"].includes(P))continue;let D=["booster","fuse"].includes(P)?boosted:P==="fuel"?a||r:P==="motor"?h.motor:["solenoid","pinion"].includes(P)?h.mesh>0:l;js||(b.material.emissive.copy(R),b.material.emissiveIntensity=w,D&&(b.material.emissive.set(P==="fuel"?43775:["magnetos","ignition","booster"].includes(P)?5401818:16747297),b.material.emissiveIntensity=.65))}let U="Starter: at most 10 s, then 20 s to cool.",y=[[Qt===1?"Warm engine · shorter prime":"Fuel reaches the intake ports",Qt===1?"Strobe ON, pump ON, throttle 3 cm. Mixture RICH for 1 to 3 seconds, then LEAN.":"Strobe ON, pump ON, throttle 3 cm. Mixture RICH for 3 to 5 seconds, then LEAN."],["The starter relay closes",(Qt===1?"Throttle stays at 3 cm. Turn the pump OFF, then START.":"Set the throttle back to 1 cm. Turn the pump OFF, then START.")+" The relay sends battery power to the starter solenoid. "+U],["The pinion engages","The solenoid slides the gold pinion into the flywheel ring gear. Motor contacts close after the teeth engage."],["The starter turns the engine","The ring gear turns the crankshaft. Pistons draw in and compress the charge. Engine rotation also drives the magnetos."],[Ie<12?"The first charge fires":"The starter disengages",Ie<12?"A spark ignites the charge. Move the mixture rapidly to RICH, then release the key.":"Release the key. The pinion stays in mesh until you do. Then the solenoid loses power and it withdraws."],["Combustion keeps the crank turning","Set 1,000 RPM. Oil pressure must be green within 15 s. Then switch the alternator ON."]][s];t&&s<2&&(y=[["Excess fuel is already present","Flooded start: pump OFF, mixture LEAN, throttle half open. Do not prime."],["The starter relay closes","START with the pump OFF and the mixture LEAN. "+U]][s]),t&&s===3&&(y=["Cranking clears the excess fuel","The mixture is LEAN and the throttle is half open. More air enters until the charge can burn."]),t&&s===4&&Ie<12&&(y=["The first charge fires","Bring the throttle toward idle. Move the mixture rapidly to RICH, then release the key."]),e&&(y=Ie<4?["No battery supply","The electric pump is silent. Compare this case with No spark, where the starter can still turn."]:["No crank","The switch moves but the relay receives no power. The pinion stays clear, so neither the crankshaft nor the magnetos turn."]),n&&s===3&&(y=["Cranking without spark","The crankshaft turns and compresses the charge. Ignition energy is absent in this example, so there is no power stroke."]),!i&&s>=4&&(y=["Attempt ended · engine stopped",(e?"No starter movement occurred. The supply was absent in this example. ":"The crankshaft turned, but neither plug fired in this example. ")+U+" After 6 tries, wait 30 minutes."]);_3==="boost"&&(y=r&&!h.motor?["The booster is off again","The starter has stopped, so the box has no power. Both magnetos now turn fast enough and fire 25° before the top of the stroke. In flight you do not notice a dead booster."]
+async function ty(){$3=new Jo({canvas:Pf,antialias:!0,alpha:!0,powerPreference:"high-performance"}),Ni=ac($3),$3.setPixelRatio(Ni?1:Math.min(devicePixelRatio,2)),$3.shadowMap.enabled=!Ni,$3.shadowMap.type=jr,$3.toneMapping=so,$3.toneMappingExposure=1.1,ki=(await new Ko().setMeshoptDecoder(uc).parseAsync(Js.buffer.slice(Js.byteOffset,Js.byteOffset+Js.byteLength),"")).scene,addBooster(ki),Ji.add(ki),Bf=hc(ki,Gs),Af=lc(ki),ki.traverse(e=>{if(Af.some(n=>n.run===e)||(e.userData.layer&&Sc.push(e),!e.isMesh))return;let t=e;for(;t&&!t.userData.layer;)t=t.parent;t&&(e.material=Rf(e.material.clone()),e.castShadow=e.receiveShadow=!0,fa.set(e,{owner:t,glow:e.material.emissive.clone(),power:e.material.emissiveIntensity}))}),Z1(),h3=new jo(c3,Pf),h3.minZoom=.3,h3.maxZoom=10,h3.enableDamping=!Ni&&!aa,h3.dampingFactor=.14,h3.addEventListener("change",()=>nn=!0),ny(),jn=fc({canvas:Pf,stage:oa,renderer:$3,scene:Ji,camera:c3,orbit:h3,root:ki,software:Ni,reduce:aa,meshes:fa,parts:qs,role:ha,wake:()=>nn=!0,view:()=>_3,labels:()=>!0,selected:()=>js,current:()=>({t:Ie}),apply:e=>iy(e),choose:ra,frame:If,hold:()=>R3(Ie),handles:sy()}),ry(),mc(),new ResizeObserver(mc).observe(oa),nt("loader").hidden=!0,Tc(),window.addEventListener("hashchange",Tc),Rc(performance.now())}var la=[0,4,6,8,11,14],Vc=["Prime","Relay","Engage","Crank","First fire","Running"],Of=["prime","relay","engage","crank","catch","run"],ua=["cold","warm","flooded","nospark","nopower"],Ie=0,Qt=0,Sn=!aa,ca=0,sa="",gc=[],xc=[];function ny(){for(let[s,e,t,n]of[[1,1,92,0],[2,-1,31,360],[3,1,-90,180],[4,-1,-151,540]]){let i=s<3?13:-13,r=-e,o=new O3([[47,-61+i,183],[86,-61+i*1.6,176],[150,t+8*r,142],[250,t+6*r,118],[330,t+34*r,98],[362,t+72*r,62],[360,t+82*r,10],[362,t+76*r,-34],[368,t+66*r,-46],[350,t+48*r,-66]].map(([l,u,c])=>bc(l*e,c,-u).multiplyScalar(.001)),!1,"catmullrom"),a=new Xs(o,.0055);a.set(!1,16752684),Ji.add(a),gc.push(a);let f=new ot(new Mn(1,24,16),new At({color:16752924,transparent:!0,opacity:.81,depthTest:!1,toneMapped:!1}));f.position.set(.29*e,.04,-t*.001),f.renderOrder=99,Ji.add(f),xc.push([f,n,s,e])}}function Lf(s){return s<4?2:s<6?2.4+(s-4)*.8:s<11?s-2:s<12?9+.25*(s-11):9.25+Math.min(1.35,s-12)}function iy({t:s,key:e}){let t=Lf(s),n=na(Gs,t,Qt===4?1:0);e!==void 0&&(n.key=e),Bf(n,t)}var Uc=()=>+!!na(Gs,Lf(Ie),Qt===4?1:0).key;function ra(s){if(s&&!qs[s])return;if(s&&!js&&(dc=Sn,Sn=!1),!s&&js&&dc&&(Sn=!0),js=s,nt("pick").hidden=!s,s&&(nt("partTitle").textContent=qs[s][0],nt("partText").textContent=qs[s][1]),!jn?.focus(s))for(let[t,{owner:n}]of fa)s&&ha(n)===s&&t.material.emissive.set(899286);ca=performance.now(),nn=!0}function sy(){return[{views:["starter"],node:"Key",at:[0,7,28],label:"Ignition key",stops:[0,1],format:s=>s>.5?"START":"Released",get:Uc,pose:s=>({t:Ie,key:s>.5}),set:(s,e)=>{!e||s===Uc()||R3(s?4:12.2,!0)}},{views:["starter","mesh"],node:"Starter_pinion",at:[0,8,13],label:"Starter pinion",range:[6,7.6],off:()=>Qt===4,format:s=>s>7.3?"In mesh":s<6.3?"Clear":"Sliding",get:()=>bn(Ie,6,7.6),pose:s=>({t:s}),set:s=>R3(s)}]}function R3(s,e=!1){Ie=bn(s,0,22),Sn=e,nn=!0,ca=performance.now()}function yc(s){parent!==window&&parent.postMessage({view:s},location.origin==="null"?"*":location.origin)}function _c(s){R3(la[s]+[1,1,1.15,1,.24,1][s])}function Df(s,e){Qt=s,nt("camera").value="auto",R3(0,e)}function Tc(){let s=location.hash.slice(1);s==="boost"||s==="slickstart"?(Df(0,!1),R3(10)):Of.includes(s)?(Df(0,!1),_c(Of.indexOf(s))):ua.includes(s)&&Df(ua.indexOf(s),!aa)}function Qf(){return la.filter(s=>s<=Ie).length-1}function ry(){nt("steps").innerHTML=Vc.map((s,e)=>"<button><i>0"+(e+1)+"</i><span>"+s+"</span></button>").join(""),Wi("#cases button").forEach((s,e)=>s.onclick=()=>{Df(e,!0),yc(e?ua[e]:"")}),Wi("#steps button").forEach((s,e)=>s.onclick=()=>{_c(e),yc(Qt?ua[Qt]:e?Of[e]:"")}),nt("data").innerHTML=["Fuel pump","Throttle","Mixture","Starter","Spark","Crankshaft","Oil pressure"].map(s=>"<div>"+s+"<b></b></div>").join(""),nt("time").oninput=s=>R3(+s.target.value),nt("play").onclick=()=>R3(Ie>=22?0:Ie,!Sn),nt("prev").onclick=()=>R3(la[Math.max(0,Qf()-1)]+.02),nt("next").onclick=()=>R3(la[Math.min(5,Qf()+1)]+.02),nt("camera").onchange=()=>{nn=!0,sa=""},nt("home").onclick=()=>{ra(null),jn.home()},nt("dismiss").onclick=()=>ra(null),nt("fuse").onclick=()=>{fuseOpen=!fuseOpen;pc(nt("fuse"),fuseOpen);nt("fuse").textContent=fuseOpen?"Close the 5 A fuse":"Open the 5 A fuse";nn=!0;(Ie<8||Ie>=11)&&R3(8.6)},window.addEventListener("keydown",s=>s.key==="Escape"&&ra(null)),nt("info").onclick=()=>{nt("guide").showModal(),R3(Ie)},window.onkeydown=s=>{s.code==="Space"&&!nt("guide").open&&s.target===document.body&&(s.preventDefault(),nt("play").click())}}function oy(){let s=Qf(),e=Qt===4,t=Qt===2,n=Qt===3,i=Qt<3,r=i&&Ie>=11,o=!e&&Ie>=8&&Ie<11,a=!e&&!t&&Ie<(Qt===1?1.5:3.2),f=!e&&!t&&Ie<3.8,l=r||o&&!n,u=e?"starter":Ie<4?"engine":Ie<6?"starter":Ie<8?"mesh":Ie<9.3?"starter":Ie<11&&!n?"boost":Ie<12?"cut":Ie<14&&i?"mesh":Ie<17?"train":"cut";if(_3=nt("camera").value==="auto"?u:nt("camera").value,sa!==_3){let b=jn&&sa!=="";b&&jn.cut(),sa=_3;for(let T of Sc)T.visible=ey(T);If(),b&&jn.arrive()}let c=Lf(Ie),h=na(Gs,c,e?1:n?2:0);r&&(h.theta=360+(Ie-11)*235),!i&&Ie>=11&&Object.assign(h,{theta:e?0:360,spin:e?0:360,key:!1,motor:!1,relay:!1,mesh:e?0:bn(1-(Ie-11)*2)}),h.noSpark=!l,Bf(h,!i&&Ie>=11?8.99:c);for(let b of gc)b.visible=_3==="engine"&&(a||r),b.advance((Ie-Ef)*2);for(let b of Af)b.update(h,Ie-Ef);let boosted=h.motor&&!fuseOpen;for(let b of boostRuns)b.visible=_3==="boost"&&boosted&&(b!==boostRuns[1]||!n),b.advance(Ie-Ef);Ef=Ie;let d=Wi("#firing b");for(let[b,T,R,w]of xc){let P=(h.theta+720-T)%720,D=r&&P<145;b.visible=D&&["train","cut"].includes(_3),b.scale.set(.017+.04*P/145,.047,.046),b.position.x=w*(.304-.048*P/145),d.find(x=>+x.textContent===R).classList.toggle("lit",D)}for(let[b,{owner:T,glow:R,power:w}]of fa){let P=ha(T);if(!["fuel","motor","solenoid","pinion","magnetos","ignition","booster","fuse"].includes(P))continue;let D=["booster","fuse"].includes(P)?boosted:P==="fuel"?a||r:P==="motor"?h.motor:["solenoid","pinion"].includes(P)?h.mesh>0:l;js||(b.material.emissive.copy(R),b.material.emissiveIntensity=w,D&&(b.material.emissive.set(P==="fuel"?43775:["magnetos","ignition","booster"].includes(P)?5401818:16747297),b.material.emissiveIntensity=.65))}let U="Starter: at most 10 s, then 20 s to cool.",y=[[Qt===1?"Warm engine · shorter prime":"Fuel reaches the intake ports",Qt===1?"Strobe ON, pump ON, throttle 3 cm. Mixture RICH for 1 to 3 seconds, then LEAN.":"Strobe ON, pump ON, throttle 3 cm. Mixture RICH for 3 to 5 seconds, then LEAN."],["The starter relay closes",(Qt===1?"Throttle stays at 3 cm. Turn the pump OFF, then START.":"Set the throttle back to 1 cm. Turn the pump OFF, then START.")+" The relay sends battery power to the starter solenoid. "+U],["The pinion engages","The solenoid slides the gold pinion into the flywheel ring gear. Motor contacts close after the teeth engage."],["The starter turns the engine","The ring gear turns the crankshaft. Pistons draw in and compress the charge. Engine rotation also drives the magnetos."],[Ie<12?"The first charge fires":"The starter disengages",Ie<12?"A spark ignites the charge. Move the mixture rapidly to RICH, then release the key.":"Release the key. The pinion stays in mesh until you do. Then the solenoid loses power and it withdraws."],["Combustion keeps the crank turning","Set 1,000 RPM. Oil pressure must be green within 15 s. Then switch the alternator ON."]][s];t&&s<2&&(y=[["Excess fuel is already present","Flooded start: pump OFF, mixture LEAN, throttle half open. Do not prime."],["The starter relay closes","START with the pump OFF and the mixture LEAN. "+U]][s]),t&&s===3&&(y=["Cranking clears the excess fuel","The mixture is LEAN and the throttle is half open. More air enters until the charge can burn."]),t&&s===4&&Ie<12&&(y=["The first charge fires","Bring the throttle toward idle. Move the mixture rapidly to RICH, then release the key."]),e&&(y=Ie<4?["No battery supply","The electric pump is silent. Compare this case with No spark, where the starter can still turn."]:["No crank","The switch moves but the relay receives no power. The pinion stays clear, so neither the crankshaft nor the magnetos turn."]),n&&s===3&&(y=["Cranking without spark","The crankshaft turns and compresses the charge. Ignition energy is absent in this example, so there is no power stroke."]),!i&&s>=4&&(y=["Attempt ended · engine stopped",(e?"No starter movement occurred. The supply was absent in this example. ":"The crankshaft turned, but neither plug fired in this example. ")+U+" After 6 tries, wait 30 minutes."]);_3==="boost"&&(y=r&&!h.motor?["The booster is off again","The starter has stopped, so the box has no power. Both magnetos now turn fast enough and fire 25° before the top of the stroke. In flight you do not notice a dead booster."]
 :!h.motor?[e?"No starter, no booster":Ie>=11?"The booster is off again":"The booster waits",e?"The booster takes its power from the starter. The starter gets none in this example.":"The SlickSTART box gets power only while the starter turns."]
 :fuseOpen?["The booster has no power","The 5 A fuse is open. The magneto must make the spark alone, and it turns slowly. The spark is weak and comes at the normal 25° before the top of the stroke. The engine may not start, or it may kick back."]
 :n?["Power arrives, but no spark","The booster works. In this example the fault lies behind it, in the ignition itself."]
@@ -4537,6 +4983,103 @@ async function ty(){$3=new Jo({canvas:Pf,antialias:!0,alpha:!0,powerPreference:"
 nt("sparks").hidden=_3!=="boost";
 if(_3==="boost"){let now=r&&!h.motor?"run":h.motor&&!n?fuseOpen?"off":"on":"";Wi("#sparks .row").forEach(g=>g.classList.toggle("lit",g.dataset.row===now));let k=(h.theta+90)%180-90;nt("crankMark").style.visibility=now&&k>=-40&&k<=70?"visible":"hidden";nt("crankMark").setAttribute("transform","translate("+((k+40)*2.3).toFixed(1)+")")}
 let m=(b,T)=>{nt(b).textContent!==T&&(nt(b).textContent=T)};m("title",y[0]),m("cap",y[1]),m("event","0"+(s+1)+" / 06   ·   "+["COLD ENGINE","WARM ENGINE","FLOODED","NO SPARK","NO POWER"][Qt]),m("viewname",ia[_3][0].toUpperCase()),m("hint",{engine:"Amber runs show fuel delivery  ·  Drag to orbit",mesh:"Drag the gold pinion to slide it",boost:"Orange: power from the starter  ·  Violet: energy for the spark",starter:"Turn the key to START  ·  Blue control, red feed",cut:"Amber pulses mark power strokes",train:"Amber pulses mark power strokes"}[_3]);let p=Qt===1||Ie<3.2?"3 cm":"1 cm";t&&(p=r?"Toward idle":"Half"),s===5&&i&&(p="1,000 RPM");let g=[f?"On":"Off",p,e?"—":a?"Rich · prime":r?"Rich":"Lean",h.motor?"Powered":h.mesh>0?"Shifting":"Off",n&&o?"Missing":h.motor&&o?fuseOpen?"Weak":"Boosted":l?"Available":"—",r?"Self-driven":o?"Cranking":"Stopped",r?Ie<14?"Building":"Established":"—"];Wi("#data b").forEach((b,T)=>{b.textContent=g[T],b.style.color=["On","Powered","Available","Boosted","Self-driven","Established"].includes(g[T])?"#76ead0":["Missing","Weak"].includes(g[T])?"#ff956a":""}),Wi("#cases button").forEach((b,T)=>pc(b,T===Qt)),Wi("#steps button").forEach((b,T)=>{pc(b,T===s),b.lastChild.textContent=!i&&T>=4?T===4?"No start":"Stopped":T===0&&t?"Set up":Vc[T]}),m("play",Sn?"Pause":Ie>=22?"Replay":"Play"),nt("time").value=Ie,m("read",Ie.toFixed(1)+" s"),jn.render()}function Rc(s){Sn&&!document.hidden&&(Ie=Math.min(22,Ie+bn((s-ca)/1e3,0,.3)*Number(nt("rate").value)),Ie===22&&(Sn=!1),nn=!0),ca=s,h3.update(),nn&&(oy(),nn=!1),requestAnimationFrame(Rc)}ty().catch(s=>{nt("loader").textContent=s.message,console.error(s)});})();
+</script>
+<script>
+// SlickSTART in detail (#slickstart). Readable on purpose: this part is not made by a bundler.
+// Crank angles are in degrees from the top of the stroke. MAIN opens at the fixed timing of 25 degrees before the top.
+// LATE opens 25 degrees later: an example that fits Lycoming's part number 66GR25SANN. How long both stay open is an example.
+(()=>{
+const $=id=>document.getElementById(id),page=$('slickPage'),map=$('slickMap')
+const MAIN=[-25,60],LATE=[0,85],FLASH=8,inside=(k,[a,b])=>k>=a&&k<b
+const now={run:'start',fault:'none',k:-45}
+// What the circuit does in one state. Every drawing and text below comes from here.
+function circuit({run,fault,k}){
+ const key=run==='start',box=key&&fault!=='fuse',tie=box||fault==='relay'
+ const main=!inside(k,MAIN),late=!inside(k,LATE) // true: closed
+ const free=!main&&!(tie&&late) // the coil has no way to ground
+ const from=tie?LATE[0]:MAIN[0],once=run!=='off'&&k>=from&&k<from+FLASH
+ const left=box?(free?'many':''):once?(key?'weak':'fire'):''
+ const early=k>=MAIN[0]&&k<MAIN[0]+FLASH
+ const right=!early?'':run==='run'?'fire':key&&fault==='right'?'weak':''
+ return{key,box,tie,main,late,free,left,right}
+}
+const STEPS=[
+ ['You turn the key to START. The starter turns, and the box gets power from it through the fuse.','start','none',-45],
+ ['The relay in the box connects the late contact. Now two contacts hold the coil on ground.','start','none',-32],
+ ['25° before the top the main contact opens. The late contact still holds the coil. No spark yet.','start','none',-12],
+ ['At the top the late contact opens too. Each pulse now goes through the coil: several strong sparks.','start','none',10],
+ ['You release the key. The box has no power. The magneto makes its own spark, 25° before the top.','run','none',-25]]
+function words(c){
+ const {run,fault,k}=now,before=k<MAIN[0]
+ if(run==='off')return 'The starter stands still, so the box has no power. Its relay is open. Nothing reaches the magneto.'
+ if(run==='run'){
+  if(fault==='relay')return k<LATE[0]?'The relay sticks, so the late contact is still connected. The left plug gets no spark at 25° before the top.'
+   :k<LATE[0]+FLASH?'The left spark comes only now, far too late for a running engine.':'In the magneto check the RPM falls by about 500 on L. The limit is 175. Do not fly.'
+  if(before)return 'The box is off. The magneto turns fast and makes strong energy by itself.'+(fault==='fuse'?' You do not notice the open fuse now. You will at the next start.':'')
+  return c.left?'The main contact opens 25° before the top. Each magneto gives one strong spark.':'The late contact still moves, but nothing connects it. The box does nothing until the next start.'
+ }
+ if(fault==='right'&&c.right)return 'The right magneto is not grounded. It fires now, 25° before the top. That is too early for a slow engine: it can kick back.'
+ if(fault==='fuse')return before?'The fuse is open. The box has no power, so its relay does not connect the late contact.'
+  :c.left?'The main contact decides alone. The slow magneto gives one weak spark, 25° before the top. That is too early for a slow engine.':'That was the only spark. The engine may not start, or it may kick back.'
+ if(before)return 'Both contacts are closed. They hold the coil on ground, so the pulses cannot make a spark.'
+ if(k<LATE[0])return 'The main contact is open. The late contact still holds the coil on ground. A spark now would be too early for a slow engine.'
+ if(c.left)return 'Both contacts are open. Each pulse goes through the coil, and the plug sparks again and again.'
+ return 'The main contact is closed again. The sparks stop until the next cylinder is near the top.'
+}
+const X=k=>130+(k+45)*302/140
+function lanes(c){
+ const {run,fault,k}=now,rows=['Main contact','Late contact','Pulses','Left spark','Right spark'],y=i=>22+i*24
+ const bar=(i,[a,b],cut)=>'<rect class="open'+(cut?' cut':'')+'" x="'+X(a).toFixed(1)+'" y="'+y(i)+'" width="'+(X(b)-X(a)).toFixed(1)+'" height="19" rx="4"/><text x="'+((X(a)+X(b))/2).toFixed(1)+'" y="'+(y(i)+14)+'" style="text-anchor:middle">'+(cut?'not connected':'open')+'</text>'
+ const star=(i,at,weak)=>'<path class="spark'+(weak?' weak':'')+'" d="M'+(X(at)+4).toFixed(1)+' '+(y(i)+1)+'l-8 9 5 .6-4 8 10-10.500-5.300-.6 5-6.500Z"/>'
+ let s=rows.map((name,i)=>'<text x="0" y="'+(y(i)+14)+'">'+name+'</text><rect class="lane" x="130" y="'+y(i)+'" width="302" height="19" rx="4"/>').join('')
+ if(run!=='off'){
+  s+=bar(0,MAIN)+bar(1,LATE,!c.tie)
+  if(c.box)for(let a=-42;a<95;a+=15)s+='<path class="pulse" d="M'+X(a).toFixed(1)+' '+(y(2)+4)+'v11"/>'
+  if(c.box)for(let a=3;a<MAIN[1];a+=15)s+=star(3,a)
+  else s+=star(3,c.tie?LATE[0]:MAIN[0],run==='start')
+  if(run==='run'||fault==='right')s+=star(4,MAIN[0],run==='start')
+ }
+ const top=(at,t)=>'<text x="'+X(at).toFixed(1)+'" y="13" style="text-anchor:middle">'+t+'</text><path class="top" d="M'+X(at).toFixed(1)+' 18V142"/>'
+ $('slickLanes').innerHTML=s+top(-25,'25° before')+top(0,'top')+top(60,'60° after')+'<path class="mark" d="M'+X(k).toFixed(1)+' 18V142"/>'
+}
+function draw(){
+ const c=circuit(now),{run,fault,k}=now
+ const on={key:c.key,box:c.box,pulse:c.box,tie:c.tie&&run!=='off',late:c.tie&&c.late&&run!=='off',main:c.main&&run!=='off',coil:c.free&&run!=='off'&&!!(c.box||c.left),left:!!c.left}
+ map.querySelectorAll('[data-on]').forEach(e=>e.classList.toggle('on',on[e.dataset.on]))
+ map.querySelectorAll('[data-lit]').forEach(e=>e.classList.toggle('on',on[e.dataset.lit]))
+ const closed={key:c.key,tie:c.tie,main:c.main,late:c.late,fuse:fault!=='fuse'}
+ map.querySelectorAll('[data-blade]').forEach(e=>e.classList.toggle('open',!closed[e.dataset.blade]))
+ map.querySelector('.keyhand').style.transform='rotate('+({off:-60,start:80,run:40})[run]+'deg)'
+ const say={many:'strong sparks, several',fire:'one strong spark',weak:'one weak spark','':'no spark'}
+ for(const side of ['left','right'])map.querySelector('[data-plug='+side+']').setAttribute('class','plug '+(c[side]==='many'?'fire many':c[side]))
+ $('slickKey').textContent='Key: '+({off:'OFF',start:'START',run:'BOTH'})[run]
+ $('slickLeft').textContent=say[c.left]
+ $('slickRight').textContent=run==='start'&&fault!=='right'?'grounded by the key':say[c.right]
+ $('slickAngle').textContent=k===0?'at the top of the stroke':Math.abs(k)+'° '+(k<0?'before':'after')+' the top'
+ $('slickTurn').value=k
+ $('slickTurn').setAttribute('aria-valuetext',$('slickAngle').textContent)
+ const text=words(c);if($('slickNow').textContent!==text)$('slickNow').textContent=text
+ $('slickRun').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.run===run))
+ $('slickCase').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.case===fault))
+ $('slickSteps').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',STEPS[i][1]===run&&STEPS[i][2]===fault&&STEPS[i][3]===k))
+ lanes(c)
+}
+const set=(run,fault,k)=>{Object.assign(now,{run,fault,k:+k});draw()}
+$('slickSteps').innerHTML=STEPS.map(([t],i)=>'<li><button><b>'+(i+1)+'</b> '+t+'</button></li>').join('')
+$('slickSteps').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>set(...STEPS[i].slice(1)))
+$('slickRun').onclick=e=>{const b=e.target.closest('button');if(b)set(b.dataset.run,now.fault,now.k)}
+$('slickCase').onclick=e=>{const b=e.target.closest('button');if(b)set(now.run==='off'?'start':now.run,b.dataset.case,now.k)}
+$('slickTurn').oninput=e=>set(now.run==='off'?'start':now.run,now.fault,e.target.value)
+page.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{set(...b.dataset.show.split(' '));$('slickRun').scrollIntoView({block:'center'})})
+// The address: the portal keeps #lab/starting/slickstart while the page is open.
+const tell=view=>{if(parent!==window)parent.postMessage({view},location.origin==='null'?'*':location.origin)}
+const open=()=>{if(!page.open){page.showModal();page.scrollTop=0;draw()}}
+$('slickOpen').onclick=$('slickMore').onclick=()=>{$('guide').close();open();tell('slickstart')}
+$('slickClose').onclick=()=>page.close()
+page.addEventListener('close',()=>{if(location.hash==='#slickstart')history.replaceState(null,'','#boost');tell('boost')})
+const route=()=>location.hash==='#slickstart'?open():page.open&&page.close()
+window.addEventListener('hashchange',route);route()
+})();
 </script></body></html>
 
 <!--

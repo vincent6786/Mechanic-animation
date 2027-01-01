@@ -2,6 +2,7 @@
 // knots and seconds. This is a sign-correct teaching model, not performance data.
 export const clamp = (x,a,b)=>Math.max(a,Math.min(x,b))
 export const groundPower=60-540/17
+export const DROP=[250,500]
 export function initial(extra={}) {
   return { target:2400, rpm:2400, pitch:18, power:60, tas:105, drive:'running',
     fault:'', time:0, rotation:0, frozen:0, exercise:'', cycles:0, low:2000, drops:[], ...extra }
@@ -61,7 +62,11 @@ export function step(s,dt){
     if((s.exercise==='run'||s.exercise==='watch')&&s.cycles<3){
       if(s.rpm<s.low)s.low=s.rpm
       if(s.low<1950&&s.rpm>=1985&&s.target>2680){
-        s.drops.push(Math.round(2000-s.low));s.cycles++;s.low=2000
+        // The flight manual wants a drop of 250 to 500 RPM. Anything else does not count as a cycle.
+        const drop=Math.round(2000-s.low)
+        s.short=drop<DROP[0]?drop:0;s.deep=drop>DROP[1]?drop:0
+        if(!s.short&&!s.deep){s.drops.push(drop);s.cycles++}
+        s.low=2000
       }
     }
   }

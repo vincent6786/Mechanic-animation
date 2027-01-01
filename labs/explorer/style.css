@@ -672,6 +672,29 @@ h3 {
   gap: 6px;
   margin-bottom: 16px;
 }
+.checks {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.checks label {
+  display: flex;
+  gap: 9px;
+  padding: 6px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.checks input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: #72e4ce;
+}
+.checks input:checked + span {
+  color: #86a0b0;
+}
 .ref {
   font: 11px var(--mono);
   color: #9bb6c8;

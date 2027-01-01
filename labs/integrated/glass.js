@@ -13,14 +13,15 @@ const white = '#f2f6fa',
   magenta = '#ff62e3',
   bar = '#05080c';
 const STRIP = 142; // width of the engine strip
-// Name, reading, scale from and to, colored ranges [from, to, color]. Ranges as in public/numbers.js.
+// In the order of the real display. Name, reading, scale from and to, colored ranges [from, to, color]. Ranges as in public/numbers.js.
 const gauges = (s, g) => [
   ['FFLOW GPH', g.ff, 0, 20, [[1, 20, green]], 1],
+  ['FUEL PRES PSI', g.fuel, 0, 40, [[0, 14, red], [14, 35, green], [35, 40, red]], 1],
+  ['CHT °F', s.temperatures && Math.max(...s.temperatures.map((t) => t.cht)), 60, 560, [[150, 475, green], [475, 500, yellow], [500, 560, red]], 0],
   ['OIL TEMP °F', s.oilTemp, 100, 260, [[149, 230, green], [230, 245, yellow], [245, 260, red]], 0],
   ['OIL PRES PSI', g.oil, 0, 110, [[0, 25, red], [25, 55, yellow], [55, 95, green], [95, 98, yellow], [98, 110, red]], 0],
-  ['CHT °F', s.temperatures && Math.max(...s.temperatures.map((t) => t.cht)), 60, 560, [[150, 475, green], [475, 500, yellow], [500, 560, red]], 0],
-  ['VOLTS', g.volts, 18, 34, [[18, 24.1, red], [24.1, 25.1, yellow], [25.1, 30, green], [30, 32, yellow], [32, 34, red]], 1],
   ['AMPS', g.amps, 0, 80, [[2, 75, green], [75, 80, yellow]], 0],
+  ['VOLTS', g.volts, 18, 34, [[18, 24.1, red], [24.1, 25.1, yellow], [25.1, 30, green], [30, 32, yellow], [32, 34, red]], 1],
 ];
 
 export function glass(canvas, j, s, i, g) {
@@ -101,7 +102,7 @@ export function glass(canvas, j, s, i, g) {
   txt(mid, 27, 'STUDY EXAMPLE', white, 11, 'center');
   fill(0, H - 18, W, 18, bar);
   line([[0, H - 18], [W, H - 18]], '#6e7a86', 1);
-  const keys = j && !combined ? ['ENGINE', '', 'MAP', '', '', '', '', '', '', 'DCLTR', 'SHW CHRT', ''] : ['', 'INSET', '', 'PFD', 'OBS', 'CDI', 'DME', 'XPDR', 'IDENT', 'TMR/REF', 'NRST', 'ALERTS'];
+  const keys = j && !combined ? ['ENGINE', '', 'MAP', '', '', '', '', '', '', 'DCLTR', 'SHW CHRT', ''] : ['', 'INSET', '', 'PFD', 'OBS', 'CDI', 'ADF', 'XPDR', 'IDENT', 'TMR/REF', 'NRST', 'ALERTS'];
   keys.forEach((name, k) => {
     if (k) line([[(k * W) / 12, H - 18], [(k * W) / 12, H]], '#4d5863', 1);
     txt(((k + 0.5) * W) / 12, H - 5, name, white, name.length > 6 ? 8.5 : 10, 'center');
@@ -265,7 +266,7 @@ export function glass(canvas, j, s, i, g) {
     dial(78, 'MAN IN', s.manifold ?? 29.9, 13, 30, [[13, 30, green]], 1);
     dial(142, 'RPM', s.rpm, 0, 3000, [[500, 2700, green], [2700, 3000, red]], 0);
     gauges(s, g).forEach(([name, value, lo, hi, bands, digits], k) => {
-      const y = 184 + 33 * k,
+      const y = 180 + 29 * k,
         at = (n) => 8 + (126 * (Math.max(lo, Math.min(hi, n)) - lo)) / (hi - lo);
       txt(7, y, name, white, 11);
       if (value === undefined) return;
@@ -336,5 +337,5 @@ export function glass(canvas, j, s, i, g) {
 export function example(canvas, j) {
   const working = { pfd: true, mfd: true, pressure: true, gen: true };
   const cruise = { flight: true, pitot: true, rpm: 2400, manifold: 22, left: 15, right: 14, oilTemp: 185, temperatures: [{ cht: 348 }] };
-  glass(canvas, j, cruise, working, { oil: 78, ff: 9.4, volts: 28.1, amps: 14 });
+  glass(canvas, j, cruise, working, { oil: 78, ff: 9.4, fuel: 25, volts: 28.1, amps: 14 });
 }
