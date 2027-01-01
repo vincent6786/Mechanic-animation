@@ -11,6 +11,8 @@ import airPaths from '../build/portal/paths.json';
 import { dress } from '../aircraft/web/dress.js';
 import { place, reshape } from '../aircraft/web/proportions.js';
 import { exterior } from '../explorer/exterior.js';
+import { cabinPreview, station } from './airflow.js';
+import { tracks } from '../explorer/airpaths.js';
 import { install } from '../propeller/web/install.js';
 import { gearModel } from '../landing/web/model.js';
 
@@ -83,6 +85,7 @@ const tube = (points, r, color, glow = 0.35) => {
   const m = new T.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.2, emissive: color, emissiveIntensity: glow });
   return new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points, false, 'centripetal'), 200, r, 12), m);
 };
+let preview;
 async function start() {
   const files = await Promise.all([
     load('/aircraft/assets/DA40-180.glb'),
@@ -129,6 +132,7 @@ async function start() {
       nodes.get(id).push(o);
     });
   }
+  preview = cabinPreview();
   window.ready = true;
 }
 
@@ -157,7 +161,6 @@ const ends = (id) => {
 };
 const nearFirst = (list, to) => (list[0].distanceTo(to) > list[1].distanceTo(to) ? [list[1], list[0]] : list);
 const fuelPath = (k) => fuelMotion.paths[k].points.map(([x, y, z]) => put(x / 1000, z / 1000, -y / 1000));
-const airflow = (kinds) => airPaths.flows.filter((f) => kinds.includes(f.kind)).map((f) => f.p.map(([x, y, z]) => put(x, z, -y, holdOf(f.key))));
 
 const AMBER = 0xffb84d,
   BLUE = 0x5db8ff;
@@ -264,14 +267,19 @@ const systems = {
     labels: [['Toe pedals', 'air:Toe_brake_R_R', 't'], ['Parking valve', 'air:Parking_brake_valve', 'b'], ['Disc brake', 'air:Left_caliper', 'r'], ['Main leg', V(-0.95, 0.52, 2.86), 'r'], ['Nose gear', V(0, 0.42, 1.45), 'l']],
   },
   cabin: {
-    crop: [42, 50, 2.05],
-    parts: () => [...named('cabin', () => true), ...named('air', (n) => /^Seat|^Cabin_floor/.test(n))],
-    glow: 0.04,
-    lines: () => [
-      ...airflow(['heated', 'admit', 'glass', 'floor']).filter((p, i) => i > 1 && i !== 5 && i !== 7).map((p) => [0xff9a4d, p]),
-      ...airflow(['vent']).map((p) => [0x7bd0ff, p]),
+    crop: [42, 49, 2.22],
+    tracks,
+    parts: () => named('air', (n) => /^Seat|^Cabin_floor|^Exterior_(stub|naca_)/.test(n))
+      .filter((mesh) => mesh.userData.base.name !== 'Porcelain'),
+    extra: () => [preview.assembly],
+    lines: () => preview.lines,
+    labels: [
+      ['Heat valve', station('heatAir'), 'l'],
+      ['Wing inlet', station('collector'), 'b'],
+      ['Panel vents', station('panelAir'), 'l'],
+      ['Overhead vents', station('roofAir'), 't'],
+      ['Cabin exit', station('outflow'), 'r'],
     ],
-    labels: [['Heat exchanger', 'cabin:muffler', 'l'], ['Heat valve', put(-0.117, 0.816, 1.2), 'l'], ['Canopy defrost', put(0, 1.4, 1.62), 't'], ['Fresh air inlet', put(-0.82, 0.625, 2.2), 'b'], ['Roll bar outlets', put(0, 1.72, 2.75), 't']],
   },
 };
 const spots = {
@@ -282,7 +290,7 @@ const spots = {
   electrical: put(-0.42, 1.06, 1.22),
   avionics: put(-0.1, 1.42, 1.72),
   brakes: V(-1.42, 0.34, 2.72),
-  cabin: put(0.05, 1.72, 2.6),
+  cabin: station('roofAir'),
 };
 
 // ------------------------------------------------------------------------------------------ camera
@@ -318,8 +326,9 @@ window.map = () => {
       {
         spot: spot(spots[k]).map(round),
         crop: s.crop,
+        tracks: s.tracks,
         labels: s.labels.map(([t, p, side]) => [t, ...spot(p).map(round), side]),
-        lines: (s.lines?.() ?? []).map(([c, p]) => [hex(c), line(p)]),
+        lines: (s.lines?.() ?? []).map(([c, p, ...tag]) => [hex(c), line(p), ...tag]),
       },
     ]),
   );

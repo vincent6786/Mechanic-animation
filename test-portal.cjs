@@ -1,6 +1,6 @@
 // Behaviour test of the home page and the lab frame in a real browser.
 //   NODE_PATH=$(npm root -g) node test-portal.cjs [part …]      needs Playwright with Chromium
-// Parts: map, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, pad, app, sandbox, signals, calm. Without arguments all of them run at the same time.
+// Parts: map, cabin, explorer, library, numbers, landing, flight, maneuvers, references, oral, frame, links, names, phone, pad, app, sandbox, signals, calm. Without arguments all of them run at the same time.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium,devices}=require('playwright')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
@@ -99,16 +99,26 @@ const parts={
    await p.click('#rail [data-system='+id+']')
    await p.waitForFunction(id=>document.querySelector('#shot-'+id+'.on')&&document.querySelector('.ready'),id)
    assert.equal(await p.isVisible('#lead'),false)
-   const links=await p.$$eval('#about li a,.note',all=>all.map(a=>a.hash))
+   const links=await p.$$eval('#about li a,#notes .note',all=>all.map(a=>a.getAttribute('href')))
    assert(links.length>2,id)
+   const stations=links.filter(l=>l.startsWith('explorer.html#'))
+   if(id==='cabin'){
+    assert.equal(await hash(p),'#hangar/cabin')
+    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:value=>window.copied=value}}))
+    await p.click('#home .share')
+    assert.equal(await p.evaluate(()=>window.copied),p.url())
+    assert.deepEqual(stations.sort(),['collector','heatAir','outflow','panelAir','roofAir','ventilation'].map(k=>'explorer.html#'+k))
+    assert(links.includes('#lab/cabin'))
+   }else assert.equal(stations.length,0)
    // A link may only name a lab and a view that exist.
-   for(const l of links)assert(await p.evaluate(l=>{const [id,t]=l.slice(5).split('/');return !!byId(id)&&(!t||validTopic(byId(id),t))},l),l)
+   for(const l of links.filter(l=>!stations.includes(l)))assert(await p.evaluate(l=>{const [id,t]=l.slice(5).split('/');return !!byId(id)&&(!t||validTopic(byId(id),t))},l),l)
    await p.waitForTimeout(1150)
    const over=await p.$$eval('.note:not([hidden]) span',all=>{const r=all.map(x=>x.getBoundingClientRect());return r.some((a,i)=>r.some((b,j)=>j>i&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom))})
    assert(!over,id+': labels overlap')
   }
   await p.keyboard.press('Escape')
   assert(await p.isVisible('#lead'))
+  assert.equal(await hash(p),'#hangar')
   await p.locator('.pin[data-system=fuel]').focus()
   await p.keyboard.press('Enter')
   assert(await p.isVisible('#about'))
@@ -128,6 +138,30 @@ const parts={
   await p.mouse.move(700,300)
   await p.mouse.wheel(0,200)
   await p.waitForSelector('#tour[aria-pressed=false]')
+ },
+ async cabin({p,base}){
+  await p.setViewportSize({width:390,height:844})
+  await p.goto(base+'#hangar/cabin')
+  await p.reload()
+  await p.waitForSelector('#shot-cabin.on')
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await p.waitForSelector('#notes .note span')
+  assert.equal(await p.locator('#notes .note span:visible').count(),5)
+  for(const key of ['fresh','extra','exit','heat']){
+   const button=p.locator('.airLegend [data-flow='+key+']')
+   await button.click()
+   assert.equal(await button.getAttribute('aria-pressed'),'true')
+   const paths=await p.$$eval('#runs path:not(.muted)',all=>all.map(a=>a.dataset.circuit))
+   assert(paths.length>0&&paths.every(tag=>tag===key),key)
+  }
+  // The right cowl air changes colour at the shroud but stays on the heat circuit.
+  assert.equal(await p.$$eval('#runs path:not(.muted)',all=>new Set(all.map(a=>a.getAttribute('stroke'))).size),2)
+  await p.click('.airLegend [data-flow=heat]')
+  assert.equal(await p.locator('#runs .muted').count(),0)
+  await p.click('#about .airExplore')
+  await p.waitForFunction(()=>document.querySelector('#loader')?.hidden===true,null,{timeout:85000})
+  assert.equal(await hash(p),'#ventilation')
+  assert.equal(await p.locator('#side [data-toggle=ramDemo]').count(),1)
  },
  async propeller({p,base}){
   assert.equal(await p.locator('.card a.main[href="#lab/propeller"]').count(),1)
@@ -213,6 +247,8 @@ const parts={
   await p.keyboard.press('Escape')
   await p.fill('#search','valve train')
   assert.deepEqual(await p.$$eval('.views.hit a',all=>all.map(a=>a.hash)),['#lab/drive/train'])
+  await p.fill('#search','NACA')
+  assert.equal(await p.getAttribute('.views.hit .airCard','href'),'explorer.html#ventilation')
   await p.fill('#search','')
   await p.click('#filters button:nth-child(5)')
   assert.equal(await p.locator('.card').count(),4)

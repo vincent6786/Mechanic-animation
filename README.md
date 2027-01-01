@@ -60,10 +60,19 @@ From `labs` after installing the locked dependencies, run `node landing/tools/ch
 - **Flight presets in the simulator:** `poses` in `labs/cockpit/console.js` holds pitch, RPM, manifold pressure and airspeed of seven conditions. The table "Pitch and power" in `public/numbers.js` shows the same numbers. Change both: `node cockpit/test.cjs` compares them.
 - **Steps in the simulator:** `cases` in `labs/cockpit/cockpit.template.html` holds what happens in each fault, the steps of the action, their source and the number of memory items. After a change run `python3 cockpit/rebuild.py` and `node cockpit/test.cjs` in `labs/`.
 
-- **System map:** `map` holds name, colour, text and labs of the eight systems. `link` connects a label to a view. The pictures and label positions come from the real models. Run this in `labs/` after a model change; it also rewrites the `places` line in `app.js`:
+- **System map** — `map` holds the name, color, text and labs of each of the eight systems. A label uses `link` for a lesson or `stations` for a part in the aircraft explorer. To regenerate the pictures and the `places` data in `public/app.js`, run these commands from `labs/`. The thermal model still supplies the battery for the electrical view.
 
 ```sh
+mkdir -p build/portal
+blender -b --factory-startup -P ../thermal-model.py -- build/portal
 NODE_PATH=$(npm root -g) node portal/build.mjs --site
+```
+
+- **[Cabin air](https://mechanic-animation-da40-180.vercel.app/#hangar/cabin)** — Select any of the four circuits to highlight it. Select it again to restore all paths. The five labels open their corresponding 3D views. The cutaway shows the optional front inlets fitted and cabin heat split between the footwells and canopy. The explorer lets you change those settings. `portal/airflow.js` projects the explorer's ventilation and heater paths onto the Hangar view. With the assets above and the published explorer in place, rebuild just this view and its library card from `labs/` with the following commands.
+
+```sh
+NODE_PATH=$(npm root -g) node portal/build.mjs --site cabin
+NODE_PATH=$(npm root -g) node portal/cards.mjs cabin
 ```
 
 - **Card pictures:** `NODE_PATH=$(npm root -g) node portal/cards.mjs oil fuel` in `labs/` takes new pictures from the published pages in `public/systems/`. Without names it renews all of them except the propeller.
