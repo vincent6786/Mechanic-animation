@@ -119,7 +119,7 @@ function initial(topic,setup={}){
 function placeHold(s){[s.x,s.y]=vec(s.arrival+180,3);s.leg=s.inbound;s.bug=s.hdg=s.arrival}
 function placeArc(s){s.x=0;s.y=s.radius;s.bug=s.hdg=wrap(90*s.turn);s.crs=wrap(10*s.turn)}
 function entry(inbound,arrival,side){
- // AIM 5-3-8 figure. Reflect across inbound axis for left turns.
+ // AIM 5-3-8, figure 5-3-4. Reflect across inbound axis for left turns.
  const d=delta((arrival-inbound)*side)
  const edge=Math.min(Math.abs(d-110),Math.abs(d+70),180-Math.abs(d))
  const type=d>=110?'Teardrop':d< -70?'Parallel':'Direct'
