@@ -77,15 +77,15 @@ const PRACTICE={...geo(38.3455,-121.1225),r:6}
 const routes=[
  {id:'lhm',name:'Mather to Lincoln',points:[
   {name:'Mather',short:'Mather',...geo(38.5553,-121.2972)},
-  {name:'American River',short:'River',x:27.98,y:34.85,look:'The river makes wide bends through the houses. On the chart it is the thin line through the word Carmichael. Before it, you cross US 50 and a railway, which run side by side.'},
-  {name:'Interstate 80 and the rail yard',short:'Rail yard',x:27.3,y:40.6,look:'A very wide rail yard lies beside the interstate. The chart shows two railway lines close together beside the grey road. The long runway of McClellan is about 4 miles to the left.'},
-  {name:'Hotel tower north of Roseville',short:'Hotel tower',x:26.35,y:48.4,look:'The houses, yellow on the chart, have ended. The hotel tower of a casino stands alone, a little more than a mile to the right. The chart shows it as 472 (339): its top in feet above the sea, and above the ground. The landfill below you is not on the chart.'},
+  {name:'American River',short:'River',x:27.98,y:34.85,look:'The river makes wide bends through the houses. On the chart it is the thin line through the word Carmichael. Before it, you cross a railway and the wide US 50 beside it. Here the chart draws only the railway.'},
+  {name:'Interstate 80 and the rail yard',short:'Rail yard',x:27.3,y:40.6,look:'A very wide rail yard lies beside the interstate. The chart shows two railway lines close together, and just to the right a short grey piece of the interstate. The long runway of McClellan is about 4 miles to the left.'},
+  {name:'Hotel tower north of Roseville',short:'Hotel tower',x:26.35,y:48.4,look:'The houses, yellow on the chart, have ended. A little more than a mile to the right stands a group of tall things. The highest is the hotel tower of a casino, 472 (339) on the chart: feet above the sea, and above the ground. UC beside it means under construction or not yet verified. The landfill below you is not on the chart.'},
   {name:'Lincoln airport',short:'Lincoln',...geo(38.9092,-121.3513),look:'Highway 65 makes a curve around the field. The town lies to the east.'}]},
  {id:'o88',name:'Practice area to Rio Vista',points:[
   {name:'the cooling towers',short:'Towers',...geo(38.3455,-121.1225)},
   {name:'Highway 99 north of Galt',short:'Highway 99',x:27.5,y:15.87,look:'A highway with four lanes and a railway run side by side. The town of Galt lies 2 to 3 miles to the left.'},
   {name:'Interstate 5 and the two rivers',short:'I-5',x:21.2,y:13.77,look:'The interstate and a railway run side by side, and two rivers meet just to the left. Look ahead: your line runs right through the group of TV masts, up to 2,051 feet high. Stay well above them.'},
-  {name:'Sacramento River',short:'River',x:16.1,y:12.07,look:'The large river turns from west to south. It has a levee with a road on each bank, grey on the chart.'},
+  {name:'Sacramento River',short:'River',x:16.1,y:12.07,look:'The large river turns from west to south. The chart draws it here only as a thin line between two grey levees. The wide blue water, 2 miles farther on, is not this checkpoint.'},
   {name:'Rio Vista airport',short:'Rio Vista',...geo(38.1934,-121.7036),look:'A wide ship channel passes just before the field and joins the river farther south, beside the town. Wind turbines stand in the hills behind.'}]},
  {id:'f72',name:'Practice area to Franklin',points:[
   {name:'the cooling towers',short:'Towers',...geo(38.3455,-121.1225)},
@@ -102,6 +102,8 @@ const land={
  towns:[['Sacramento',38.585,-121.47,0],['Roseville',38.7521,-121.288,0],['Folsom',38.678,-121.1761,0],['Elk Grove',38.4088,-121.3716,0],['Woodland',38.6785,-121.7733,0],['Davis',38.5449,-121.7405,0],['Lodi',38.1302,-121.2724,0],['Lincoln',38.8916,-121.293,.9],['Galt',38.2546,-121.2999,.95],['Ione',38.3527,-120.9327,.5],['Jackson',38.3488,-120.7741,.6],['',38.393,-120.8024,.5],['Rio Vista',38.1558,-121.6913,.6],['Walnut Grove',38.2421,-121.5116,.3],['Auburn',38.91,-121.077,1.3],['Placerville',38.7296,-120.7985,1],['Dixon',38.4455,-121.8233,.8],['',38.5019,-121.0947,.6],['',38.6857,-121.0822,1],['',38.6688,-120.9872,.9],['',38.8213,-121.193,.7],['',38.4819,-120.8447,.35],['',38.1916,-120.8291,.4],['',38.1619,-121.6116,.3]].map(([n,lat,lon,r])=>{const p=geo(lat,lon);return [n,p.x,p.y,r]}),
  // Things that stand alone: [kind, latitude, longitude, top in feet above the sea]
  marks:[['cooling',38.3462,-121.1222,624],['mast',38.24,-121.5019,2051],['mast',38.2717,-121.5061,2030],['mast',38.2647,-121.4903,2002],['mast',38.2472,-121.5017,1549],['turbines',38.1265,-121.7745,799],['dam',38.7077,-121.1566],['dam',38.225,-121.022],['mound',38.8355,-121.3455],['hotel',38.8403,-121.3148,472]].map(([kind,lat,lon,top])=>({kind,top,...geo(lat,lon)})),
+ // The highest obstacle of more than 200 ft in each square of 1 NM: [x, y, top in feet above the sea]. FAA obstacle file.
+ masts:[[-4.5,28,402],[-1.6,39.4,484],[-1.2,-3.5,1245],[-0.8,-3.1,818],[-0.3,-2,467],[0.2,0.6,461],[0.8,6.8,523],[1,7.6,541],[1.1,43.7,457],[1.3,10,486],[1.6,7.5,561],[1.8,8,561],[1.8,9.1,561],[2,5.7,645],[2,6.8,640],[2,9.1,546],[2.6,6.5,672],[2.8,4.9,684],[2.8,7.1,667],[2.8,8.8,559],[2.8,10.6,402],[2.9,3.7,617],[2.9,5.8,681],[3,4.5,659],[3.1,15.3,256],[3.2,3.8,833],[3.2,5.1,702],[3.4,8.1,625],[3.5,6,699],[3.5,7.5,635],[3.9,2.7,771],[3.9,23.4,334],[4.1,2.8,807],[4.2,6.6,616],[4.3,27.9,372],[4.5,5.3,689],[4.6,4.8,693],[4.6,7.2,665],[4.8,3.7,637],[4.8,8.1,640],[5,7.3,663],[5.1,8.2,636],[5.3,2.8,611],[5.4,4.5,623],[5.5,1.8,554],[5.5,3.6,611],[5.6,-1.1,252],[5.6,-0.4,400],[5.6,0.4,229],[5.9,5.8,780],[5.9,6.1,799],[5.9,20.1,665],[6,4.8,613],[6,5.9,774],[6,7.1,636],[6.1,3.7,590],[6.1,6.2,624],[6.1,8,613],[6.4,40.3,337],[6.5,20.8,338],[6.5,21.1,339],[6.5,39.6,257],[6.6,-0.7,462],[7,4.9,645],[7,6.7,538],[7.2,2.9,481],[7.3,3.9,528],[7.6,8.1,567],[7.7,20.5,219],[8,7.1,588],[8.1,7.5,555],[8.2,6.6,586],[8.2,33.5,576],[8.4,37.6,535],[9.1,50.6,261],[9.7,1.6,334],[10.3,27.9,241],[10.3,33.9,398],[11.2,9.5,204],[12.1,31.5,230],[12.7,5.1,292],[12.8,8.2,211],[13.1,8,227],[13.1,8.2,227],[13.2,50.4,238],[14.3,52,312],[14.5,51.8,288],[15,28.7,312],[15.2,31.3,231],[15.2,52.7,279],[15.6,4.1,208],[15.7,3.9,202],[16.1,31.9,255],[16.3,36.3,532],[16.4,34,250],[18.6,14.5,2030],[18.7,12.6,2051],[18.8,13,1549],[18.8,32.8,438],[18.9,33.2,355],[19.2,33,318],[19.3,14.1,2002],[19.3,33.4,575],[19.6,49,720],[19.9,37,569],[19.9,40.6,540],[20.3,33.4,234],[20.4,60.5,301],[20.5,32.4,246],[21,31.4,330],[21.2,46.1,318],[22.5,-2.2,210],[22.5,-2,206],[22.6,30.9,343],[23.4,29.7,241],[23.6,2.5,221],[24.4,-3,256],[24.4,-3,220],[24.6,20.5,330],[25.6,43.2,425],[25.9,25.4,407],[25.9,49,406],[26.8,38.5,448],[26.8,40.9,414],[27.6,48.6,472],[27.9,-2.9,258],[28.1,42.4,423],[28.1,45.1,456],[28.7,32.6,321],[28.8,-2.3,455],[29.6,5,267],[29.7,-0.4,387],[29.7,1.7,325],[30.2,2.5,391],[30.4,1.3,365],[30.4,27.7,499],[31.6,-2.9,240],[32.3,42.5,708],[32.7,-2,410],[32.7,31.9,434],[32.9,21.7,360],[33,21.7,360],[33.8,31.6,598],[34.2,50.6,1245],[36.6,19,624],[37.1,18.9,412],[37.8,37,1130],[38.1,36.7,1110],[39.6,27.8,536],[40.4,52.9,967],[41,49.6,1769],[41.1,49.6,1841],[43.8,-3.3,390],[46.2,59.3,1383],[49.1,36,2385],[55.3,5.4,3154],[55.5,18.6,2646],[58.2,44.1,2977],[59.2,44.8,3004],[59.7,-2.1,1436],[60.6,-1.3,1737],[60.6,33,3631],[60.7,45.4,3840],[61.9,-0.6,3107]],
  hills:[
   ['500','M1030 1132l-14-18-17-13-5-11-7-29 4-12 0-16-11-28 0-20-3-4-8-4-4-8-3-44 15-16 2-20-4-16 2-16-21-20 3-32 6-16-2-4-16-8-6-8-8-20 6-20-14-10-12-14-9-24 0-12-20-13-11-19-10-40 6-16 7-12-6-20 5-12-1-4-21-9-13-15-16-12-14-51-1-4-13-4-4-4-2-16-3-7-16 1-6-2-19-24-5-16 8-20 2-64 4-10 11-10-5-3-12 2-8-7 2-38-12 2-13 12-4-2-2-26-16-7-4-5 7-16-3-28-13-4-9-9-19-6-7 1-9 6-6-1-4-15 4-8 28-22 22-5 3-9-5-12-3-20-7-12-13-14-41-17-3-5 0-10 538 0 0 1144zM931 833l25 4-1 8-8 7-25-3-2-8 5-6z'],
   ['1000','M1058 1129l-30-28-4-28 1-16-11-24 0-12 2-4 6 1 13 21 6 5 16 1 9-3 2-21-8-24-1-20 10-24 6-7 14-1 15-22 9 1 23 13-2-12 12-8 3-12-10-16-4-16-3-1-16 1-3 4 2 12-3 8-18 9-25-4-9-17-19-7-7-21 5-8 5-24 10-16-17-16-11-32-38-8-8-8 6-16 14-16 1-8-4-10-18-6 0-8 12-20 14-12-3-16 6-24-2-8-6-3-22 6-9-11 1-16-9-28 5-24 11-20-11-12-16-3-7-4-1-16 11-16-8-20-5-7-12 7-6-2-4-6 4-16-7-1-8 25-14 24-12 8-10-1-12-23 1-4 5-3 2-5-4-16 0-16-14-2-12-6-10 9-12-4-3-5-3-28-13-13-5-11 8-29 16-10 2-5 1-24-5-16 5-11 6-1 10 6 28 1 19 10-3-9-11-16-2-8 22-42 6 0 22 11 16 16 13-7 12-1 1-5-16-20-16-7-24-21-11-2-12 8-13-1-4 3 2 12-6 20 2 20-3 7-16 1-16-7-31 1-12-6-3-4 5-20 0-24 4-4 12-3 4-5-4-40 5-16-2-16-12 24-2 16-11 17-9 2-25-13-5-6-1-8 12-12 1-8-22-16-20-21-10-31 0-20-1-4-9-6 464 0 0 1144-94 0z'],
@@ -252,7 +254,7 @@ const facts={
   ['Quick sums',COMMON,[['120 knots','2 NM in one minute'],['10 gallons per hour','1 gallon in 6 minutes'],['500 feet per minute','2 minutes for 1,000 feet'],['One minute of latitude','1 NM, on the lines at the side of the chart']]],
   ['Cruising altitude, VFR',[RULE,'91.159'],[['When','more than 3,000 ft above the ground'],['Magnetic course 0 to 179°','odd thousands + 500 ft'],['Magnetic course 180 to 359°','even thousands + 500 ft']]]],
  fly:[
-  ['Reading this chart',[GUIDE,'p.11 to 16'],[['FRANKLIN 23 – 31 122.9 Ⓒ RP 9, 36','elevation 23 ft, no runway lights, longest runway 3,100 ft, common frequency 122.9, right-hand pattern for runways 9 and 36'],['L instead of the line','the runway has lights. A star before it: with limits, see the Chart Supplement'],['Colour of the airport','blue: with a tower. Magenta: without. Above a yellow city, blue looks green'],['2051 (2049)','top of a mast: 2,051 ft above the sea, 2,049 ft above the ground'],['Large blue number, such as 2²','2,200 ft: the highest ground or mast in this square of 30 minutes, rounded up'],['One tick on a line of longitude','1 minute of latitude, 1 NM']]],
+  ['Reading this chart',[GUIDE,'p.11 to 16'],[['Beside Franklin','23 – 31 122.9 Ⓒ RP 9, 36'],['23','elevation in feet'],['–','no runway lights. L means lights, a star before it: with limits, see the Chart Supplement'],['31','longest runway, 3,100 ft'],['122.9 Ⓒ','common frequency'],['RP 9, 36','right-hand pattern for runways 9 and 36'],['Blue airport','with a tower. Above a yellow city it looks green. Magenta: no tower'],['2051 (2049)','top of a mast: feet above the sea, and above the ground'],['Large 2²','2,200 ft, above all ground and masts in this square of 30 minutes. The FAA adds a margin and rounds up'],['One tick','on a line of longitude: 1 minute of latitude, 1 NM']]],
   ['Good checkpoints',[HANDBOOK,'p.16-17 to 16-19'],['Large towns, lakes and rivers','Better: two things together, such as a town with an airport, or a railway that crosses a highway','Not one pond among many, and not a hamlet']],
   ['At each checkpoint',COMMON,['Look outside first, then find it on the chart','Note the time and compare it with your estimate','New groundspeed, new heading, new arrival time','Fuel: as planned?','Look ahead to the next one']],
   ['Landmarks around Mather','From this chart',[['North and south','Interstate 5 and Highway 99, each with a railway'],['East and west','US 50 and the American River north of Mather, the Cosumnes River south of it'],['Practice area','the two cooling towers beside a small lake'],['East','the hills begin near Ione. Folsom Lake in the north, Camanche in the south'],['Danger','TV masts of more than 2,000 ft near Walnut Grove, between Franklin and Rio Vista']]]],
@@ -294,14 +296,15 @@ const K=20,trace=d=>[...d.matchAll(/M(-?\d+) ?(-?\d+)(?:l([-\d ]+))?/g)].map(([,
 for(const s of space)s.ring=trace(s.d)[0]
 // Points on the line from a to b, twice in each mile.
 const along=(a,b)=>{const n=Math.max(1,Math.ceil(dist(a,b)*2));return Array.from({length:n+1},(_,i)=>({x:a.x+(b.x-a.x)*i/n,y:a.y+(b.y-a.y)*i/n}))}
-// The highest ground or tall thing within about 1 NM of a line, in feet.
-const LETTERS='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP'
+// How far the point p is from the line between a and b.
+const gap=(p,a,b)=>{const n=dist(a,b)**2,q=n?Math.max(0,Math.min(1,((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/n)):0;return dist(p,{x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q})}
+// The highest ground or obstacle within about 1.5 NM of a line, in feet.
+const LETTERS='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP',REACH=1.5
 function highest(a,b){
  let top=0,what='the ground'
- for(const p of along(a,b)){
-  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)top=Math.max(top,LETTERS.indexOf(land.ground[Math.floor(p.y)+i]?.[Math.floor(p.x)+j]??'0')*100)
- }
- for(const m of land.marks)if(m.top>top&&along(a,b).some(p=>dist(p,m)<1.3)){top=m.top;what={mast:'the TV masts near Walnut Grove',cooling:'the cooling towers',turbines:'the wind turbines',hotel:'the hotel tower north of Roseville'}[m.kind]}
+ for(const p of along(a,b))for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)top=Math.max(top,LETTERS.indexOf(land.ground[Math.floor(p.y)+i]?.[Math.floor(p.x)+j]??'0')*100)
+ for(const [x,y,t] of land.masts)if(t>top&&gap({x,y},a,b)<=REACH){top=t;what='an obstacle'}
+ for(const m of land.marks)if(m.top>=top&&gap(m,a,b)<=REACH){top=m.top;what={mast:'the TV masts near Walnut Grove',cooling:'the cooling towers',turbines:'the wind turbines',hotel:'the hotel tower north of Roseville'}[m.kind]}
  return {top,what}
 }
 // The airspace that a line touches.
@@ -345,7 +348,7 @@ const place=(p,inner,cls='',more='')=>'<g class="'+cls+'"'+more+' transform="tra
 // The code of an airport stands above it. Below Mather, because the leg to Lincoln starts there to the north.
 const tagAt=a=>a.id==='mhr'?18:-35
 const chartPicture=()=>'<div id="xcView"><canvas id="xcPaper"></canvas><svg id="xcMap" tabindex="0" role="application" aria-label="Sectional chart of the area around Mather. Drag to move it, plus and minus change the size">'
- +'<g class="practice"><circle cx="'+X(PRACTICE.x)+'" cy="'+Y(PRACTICE.y)+'" r="'+PRACTICE.r*K+'"/>'+place({x:PRACTICE.x,y:PRACTICE.y-PRACTICE.r},'<g class="size"><text y="16">Practice area, approximate</text></g>')+'</g>'
+ +'<g class="practice"><circle cx="'+X(PRACTICE.x)+'" cy="'+Y(PRACTICE.y)+'" r="'+PRACTICE.r*K+'"/></g>'
  +airports.map(a=>place(a,'<g class="size"><rect x="-22" y="'+tagAt(a)+'" width="44" height="17" rx="4"/><text y="'+(tagAt(a)+12.5)+'">'+a.code+'</text></g>','tag')).join('')+'<g id="xcLive"></g>'
  +airports.map(a=>place(a,'<g class="size"><circle class="hit" r="21"/><rect class="hit" x="-26" y="'+(tagAt(a)-3)+'" width="52" height="23"/><circle class="choice" r="17"/></g>','field',' data-field="'+a.id+'"')).join('')
  +'</svg><div class="xcZoom">'+[['in','Larger'],['out','Smaller'],['fit','Show the whole exercise']].map(([id,name])=>'<button data-zoom="'+id+'" aria-label="'+name+'" title="'+name+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+sign[id]+'"/></svg></button>').join('')+'</div><div id="xcWind"></div><div id="xcScale"></div></div><p id="xcEdition">'+edition()+'</p>'
@@ -507,7 +510,7 @@ function planPage(){
   const high=highest(leg.a,leg.b),spaces=through(leg.a,leg.b)
   $('xcLog').innerHTML='<dl class="xcLog">'+row('True course <small>from the plotter</small>',deg(s.tc))+row('Variation <small>east: subtract</small>','− '+VAR+'°')+row('Magnetic course',deg(s.mc))+row('Wind correction <small>turn into the wind</small>',side(s.wca))+row('<strong>Magnetic heading</strong>','<strong>'+deg(s.mh)+'</strong>')
    +row('Distance',nm(s.d))+row('Groundspeed <small>'+TAS+' knots true airspeed</small>',Math.round(s.gs)+' kt')+row('<strong>Time</strong>','<strong>'+s.min.toFixed(0)+' min</strong>')+row('Fuel <small>at '+FLOW+' gallons per hour</small>',s.fuel.toFixed(1)+' gal')
-   +row('Highest point <small>within 1 NM of the line</small>',ft(high.top)+' ft'+(high.what==='the ground'?'':', '+high.what.slice(4)))
+   +row('Highest point <small>within 1.5 NM of the line</small>',ft(high.top)+' ft'+(high.what==='the ground'?'':', '+high.what.replace(/^\w+ /,'')))
    +row('Cruising altitude <small>course '+(s.mc<180?'0 to 179°: odd':'180 to 359°: even')+' + 500</small>',levels(s.mc,high.top).map(ft).join(' or ')+' ft')
    +row('Airspace on the line',spaces.length?spaces.map(spaceText).join('<br>'):'none on this chart')+'</dl><p class="hint">Airspeed, fuel flow and altitudes are examples. Take the real ones from the flight manual. The compass has its own error on the card beside it.</p>'
  }
@@ -623,7 +626,7 @@ function paintFlight(){
  const f=flight,r=f.route
  if(!$('xcNow'))return
  const {right}=offLine(f.p)
- $('xcLive').innerHTML=strip(r[0],f.end)+ruler(r[0],f.end,'ruler halo')+ruler(r[0],f.end)+ticks(r[0],f.end)+r.map((c,i)=>i?ring(c,i===f.next?'next':'',i===r.length-1?17:11,i):'').join('')
+ $('xcLive').innerHTML=strip(r[0],f.end)+ruler(r[0],f.end,'ruler halo')+ruler(r[0],f.end)+ticks(r[0],f.end)+r.map((c,i)=>i?ring(c,i===f.next?'next':'',i===r.length-1?17:i===f.next?11:8,i):'').join('')
   +(f.show||f.over?'<path class="track" d="M'+[...f.track,f.p].map(p=>at([p.x,p.y])).join('L')+'"/>'+plane(f.p,f.heading+VAR):'')
  look(f.p,f.heading+VAR)
  $('xcNow').innerHTML=row('Time',clock(f.t))+row('Heading',deg(f.heading))+row('Altitude',ft(f.alt)+' ft')+row('Airspeed',TAS+' kt')+row('Next',f.over?'–':r[f.next].short+' '+clock(f.eta[f.next]))+(f.show?row('Groundspeed',Math.round(dist({x:0,y:0},drift({x:0,y:0},f.heading+VAR,TAS,f.wind,60)))+' kt')+row('Off the line',Math.abs(right).toFixed(1)+' NM '+(right>0?'right':'left')):'')
@@ -766,7 +769,7 @@ function divertPage(){
   $('xcNext').focus({preventScroll:true})
  }
  if(d.stage===0){
-  part.innerHTML='<p>'+(d.from?'':d.north?'You are on the way from Mather to Lincoln. ':'You are in the practice area. ')+'Where do you go? Tap an airport on the chart or choose it here. Zoom in: the text beside each airport gives elevation, longest runway in hundreds of feet, and frequency.</p><p class="xcAids">'+airports.map(x=>'<button data-to="'+x.id+'">'+x.name+' <small>'+x.code+'</small></button>').join('')+'</p>'
+  part.innerHTML='<p>'+(d.from?'':d.north?'You are on the way from Mather to Lincoln. ':'You are in the practice area, the dashed circle. Its limits are only approximate here. ')+'Where do you go? Tap an airport on the chart or choose it here. Zoom in: the text beside each airport gives elevation, longest runway in hundreds of feet, and frequency.</p><p class="xcAids">'+airports.map(x=>'<button data-to="'+x.id+'">'+x.name+' <small>'+x.code+'</small></button>').join('')+'</p>'
   const choose=x=>{
    if(d.stage||d.field)return
    const no=against(x),best=suited()[0]
@@ -791,7 +794,7 @@ function divertPage(){
     const rule='Magnetic course '+deg(s.mc)+': '+(s.mc<180?'odd':'even')+' thousands + 500 when you are more than 3,000 feet above the ground.'
     const good=heights.filter(h=>h>=need&&(h-low<=3000||fit(h)))
     d.alt=good.includes(v)?v:good.find(fit)??good[0]
-    const peak=high.what==='the ground'?'the ground within 1 NM of the line reaches '+ft(top)+' feet.':high.what+' reach '+ft(top)+' feet, close to the line.'
+    const peak=high.what==='the ground'?'the ground near the line reaches '+ft(top)+' feet.':high.what+(/masts|towers|turbines/.test(high.what)?' reach ':' reaches ')+ft(top)+' feet, close to the line.'
     if(v<need)return [false,'Too low: '+peak+' '+ft(d.alt)+' works.']
     if(!(v>=need))return [false,'Note that '+peak+' '+ft(d.alt)+' works.']
     if(v-low<=3000)return [true,'Less than 3,000 feet above the ground, so the rule for cruising altitudes does not apply yet. Check clouds and airspace.']
@@ -845,6 +848,7 @@ function divertPage(){
 }
 function paintDivert(){
  const d=divert,a=d.field,way=routes[0].points
+ $('xcMap').classList.toggle('area',!d.north&&!d.from)
  $('xcLive').innerHTML=(d.stage<2&&d.north?ruler(way[0],way.at(-1),'ruler faint'):'')+(a?(d.plotter||d.stage>1?ruler(d.p,a,'ruler halo')+ruler(d.p,a)+ticks(d.p,a):'')+ring(a,'next',20):'')+plane(d.stage===4?d.now:d.p,d.stage===4?bearing(d.now,a):d.heading)
 }
 // The pattern from above: true north is up. t: landing direction, comes: where the aircraft comes from.

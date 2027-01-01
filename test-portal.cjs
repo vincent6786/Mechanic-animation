@@ -526,6 +526,9 @@ const parts={
    // Height: the masts between Franklin and Rio Vista, and the hills in the east.
    const west=c.highest(towers,field('o88')),east=c.highest(towers,field('jaq'))
    if(west.top!==2051||!/masts/.test(west.what)||east.top<1700||east.top>2400)out.push('heights '+west.top+' '+east.top)
+   // A charted mast near the line counts too. Nothing in the list of obstacles close to a line is higher than the answer.
+   if(c.highest(field('mhr'),field('sac')).top!==343)out.push('mast near Executive')
+   for(const a of c.airports)for(const b of c.airports)if(a!==b){const h=c.highest(a,b).top;for(const [x,y,t] of c.land.masts)for(let k=0;k<=40;k++)if(t>h&&c.dist({x,y},{x:a.x+(b.x-a.x)*k/40,y:a.y+(b.y-a.y)*k/40})<1.4){out.push('obstacle '+t+' between '+a.id+' and '+b.id);break}}
    if(c.through(field('mhr'),field('mcc')).map(s=>s.id+s.kind).sort().join()!=='mhrD,smfC')out.push('airspace to McClellan')
    // A bearing counts from the station's own north, 17 degrees. Linden to the towers: about radial 324, 17 NM.
    const lin=c.stations.find(s=>s.id==='LIN');near(c.norm(c.bearing(lin,towers)-lin.var),324,2,'radial of Linden');near(c.dist(lin,towers),17,.5,'distance to Linden')
@@ -561,6 +564,9 @@ const parts={
   const hand=await p.context().newCDPSession(p),touch=(type,...x)=>hand.send('Input.dispatchTouchEvent',{type,touchPoints:x.map((x,id)=>({x,y:mid[1],id}))})
   await touch('touchStart',mid[0]-40,mid[0]+40);for(const d of [60,80,100])await touch('touchMove',mid[0]-d,mid[0]+d);await touch('touchEnd')
   v=await view();assert(v.s>home.s*1.9&&v.s<home.s*2.8&&Math.abs(v.x-home.x)<2,JSON.stringify([home,v]))
+  // One finger moves the chart once it is larger.
+  await touch('touchStart',mid[0]+50);for(const d of [20,-20,-50])await touch('touchMove',mid[0]+d);await touch('touchEnd')
+  {const w=await view();assert(Math.abs(w.x-v.x-100/v.s)<.5&&w.s===v.s,JSON.stringify([v,w]))}
   await p.focus('#xcMap');await p.keyboard.press('0');assert.deepEqual(await view(),home)
   // Plan: the log follows the plotter, which a finger can pull; then the own sums.
   assert.match(await text('#xcLog'),/True course.*353°.*Magnetic course340°.*Magnetic heading334°.*Distance21 NM.*Cruising altitude.*4,500 or 6,500 ft.*Mather Class D, surface to 2,600 ft/)
