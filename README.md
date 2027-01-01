@@ -157,4 +157,6 @@ Open `#lab/compartment/bay` or the self-contained `public/systems/DA40-Engine-Co
 
 The installation combines the IO-360-M1A glTF with procedural hardware in millimetres, the MT assembly and the shared simulation in `integrated/state.js`. Aircraft right is +X, up is +Y and forward is −Z. The overview hides the propeller and cowl to expose the accessories. Each study view uses the same crank angle and engine state. Selecting a preset replaces that state. A cold or warm oil selection demonstrates routing independently of temperature.
 
+The SlickSTART booster is drawn twice, with the same place and the same leads: `booster()` in `compartment/installation.js` for this lab and the explorer, and `addBooster()` in `public/systems/DA40-Starting.html` for the view `#lab/starting/boost`. The Starting lab has no source files, so that page is edited directly. Maintenance manual chapter 74-00 gives the bracket on the left of the engine mount, the supply from the starter and the 5 A fuse. The shape of the box, the way of the leads and the number of sparks are examples.
+
 See Diamond AMM 6.02.01 Rev. 7, Lycoming sections of chapters 71, 73–75 and 78–80, and Lycoming publication 60297-36. Dimensions, fitting locations, air paths, fault responses and teaching rates are illustrative. The viewer is for ground study only.

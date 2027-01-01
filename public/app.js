@@ -44,7 +44,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.datase
 const systems=[
  ['engine','Engine','Engine','IO-360-M1A: inside, in the aircraft, starting and combustion','engine','IO-360-M1A.webp','lycoming piston camshaft crankshaft cylinder cutaway crankcase connecting rod pushrod rocker tappet valve stroke compression power exhaust firing order alternator'],
  ['compartment','Engine Compartment','Engine','Remove the cowling and trace connected systems','Engine-Compartment','bay.webp','firewall powerplant engine bay shutdown starter alternator mount cowling windmilling cooler exhaust stage check'],
- ['starting','Engine Starting','Engine','Cold, warm and flooded starts','Starting','starter.webp','hot starter no spark crank priming mixture magneto key'],
+ ['starting','Engine Starting','Engine','Cold, warm and flooded starts, and the spark booster','Starting','starter.webp','slickstart slick start booster retard breaker kickback weak spark hot starter no spark crank priming mixture magneto key'],
  ['induction','Induction & Alternate Air','Engine','Air filter, alternate air and throttle','Induction','','intake bypass alternate air venturi throttle butterfly filter ice'],
  ['fuel','Fuel & Injection','Engine','Tanks, selector, pumps and injection','Fuel','','pump mechanical electric fuel flow gascolator drain electric pump boost bypass diaphragm divider nozzle mixture idle water sump selector off'],
  ['ignition','Dual Magnetos','Engine','Magneto internals, P-leads and mag check','Ignition','','spark plugs ignition breaker points capacitor coil rotor distributor key switch grounding p-lead rpm drop retard'],
@@ -72,7 +72,7 @@ const systems=[
 const views={
  compartment:{bay:'Installation',cowl:'Cowling',core:'Cylinders',fuel:'Fuel & air',ignition:'Ignition',oil:'Oil',cooling:'Cooling',exhaust:'Exhaust',drive:'Drive'},
  engine:{assembled:'Assembled',cutaway:'Cutaway',mechanism:'Mechanism'},
- starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
+ starting:{prime:'Prime',relay:'Relay',engage:'Engage',crank:'Crank',boost:'Spark booster',catch:'First fire',run:'Running',warm:'Warm engine',flooded:'Flooded',nospark:'No spark',nopower:'No power'},
  induction:{system:'Intake',valve:'Alternate air',servo:'Throttle',engine:'Engine',port:'Cylinder'},
  fuel:{aircraft:'Tanks',supply:'Pumps',servo:'Servo',lines:'Divider',port:'Intake'},
  ignition:{engine:'Engine',mag:'Magneto',switch:'P-leads',bore:'Combustion'},
@@ -116,7 +116,7 @@ const related={
  starting:{fuel:'Priming uses the fuel system',electrical:'Power for the starter'},
  induction:{fuel:'The servo measures this air',engine:'Where the air burns'},
  fuel:{induction:'Airflow sets the fuel flow',starting:'Priming and flooded starts',electrical:'Power for the electric pump'},
- ignition:{starting:'Magnetos during the start','drive/fire':'Detonation and preignition'},
+ ignition:{'starting/boost':'The booster for the spark during the start','drive/fire':'Detonation and preignition'},
  oil:{propeller:'Engine oil moves the blades',cooling:'Air for the oil cooler'},
  cooling:{oil:'The oil cooler',cabin:'Heat from the muffler',compartment:'The same parts on the engine'},
  drive:{ignition:'Where the spark comes from',electrical:'Power for the starter'},

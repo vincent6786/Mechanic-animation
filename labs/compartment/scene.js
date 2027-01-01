@@ -25,11 +25,11 @@ const role=p=>({
 const aliases={valveBody:'alternate'}
 const hidden={
  bay:[],cowl:[],core:[],
- fuel:['duct','scat','baffle','loom','cables','cooler','oil','pipes','heater','muffler','power','breather'],
+ fuel:['booster','duct','scat','baffle','loom','cables','cooler','oil','pipes','heater','muffler','power','breather'],
  ignition:['supply','meter','cooler','oil','duct','scat','baffle','loom','cables','pipes','heater','muffler','power','breather'],
- oil:['duct','scat','baffle','loom','cables','pipes','heater','muffler','power','breather'],
- cooling:['loom','cables','power','breather'],exhaust:['cooler','power','cables','loom','breather','supply','meter','baffle','oil','duct'],
- drive:['loom','breather','scat','duct','baffle']
+ oil:['booster','duct','scat','baffle','loom','cables','pipes','heater','muffler','power','breather'],
+ cooling:['booster','loom','cables','power','breather'],exhaust:['booster','cooler','power','cables','loom','breather','supply','meter','baffle','oil','duct'],
+ drive:['booster','loom','breather','scat','duct','baffle']
 }
 export async function build($,pick,refresh){
  const canvas=$('model'),stage=$('stage'),camera=new T.OrthographicCamera(-2,2,2,-2,1,14000)

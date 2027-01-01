@@ -969,6 +969,21 @@ const parts={
   await reads('#lab/starting')
   await step(2)
   await reads('#lab/starting/engage')
+  // The spark booster has power only while the starter turns, and only with its fuse closed.
+  await p.goto(base+'#lab/starting/boost')
+  const row=k=>inside.locator('#sparks .lit[data-row='+k+']').waitFor(),spark=()=>inside.locator('#sparks').evaluate(e=>[e.hidden,e.querySelector('.lit')?.dataset.row,[...document.querySelectorAll('#data div')].find(d=>d.textContent.startsWith('Spark')).textContent.slice(5),document.querySelector('#title').textContent])
+  await row('on')
+  assert.deepEqual(await spark(),[false,'on','Boosted','The booster gives a strong spark'])
+  await inside.locator('#fuse').click()
+  await row('off')
+  assert.deepEqual(await spark(),[false,'off','Weak','The booster has no power'])
+  await inside.locator('#fuse').click()
+  await inside.locator('#camera').selectOption('boost')
+  await step(5)
+  await row('run')
+  assert.deepEqual(await spark(),[false,'run','Available','The booster is off again'])
+  await inside.locator('#camera').selectOption('engine')
+  await inside.locator('#sparks').waitFor({state:'hidden'})
  },
  // Each lab opens at a view named by a link. No element may carry the name of a view as its id:
  // the browser would scroll there and hide the top of the lab.

@@ -39,6 +39,7 @@ const aliases = {
   power: 'alternator',
   ignition: 'mags',
   magnetos: 'mags',
+  booster: 'mags',
   belt: 'alternator',
   fuel: 'divider',
   filter: 'cooler',

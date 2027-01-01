@@ -40,11 +40,13 @@ test('Cranking needs a powered starter and releases after catch',()=>{
  assert(engage(s));run(s,1)
  assert(inputs(s).starter&&inputs(s).booster&&inputs(s).rot&&!inputs(s).live)
  assert.equal(flow(s,'drive','start'),'live')
+ assert.equal(flow(s,'ignition','boostFeed'),'air')
  s.start=false;run(s,3);stopChecks(s)
  const ready=setup('park')
  assert(engage(ready));run(ready,3)
  assert(inputs(ready).live&&!ready.start)
  assert(!engage(ready));assert.equal(flow(ready,'drive','start'),null)
+ assert.equal(flow(ready,'ignition','boostFeed'),null)
 })
 test('Wind drive sustains shaft motion and ventilation without fuel',()=>{
  const s=setup('wind'),before=s.angle
