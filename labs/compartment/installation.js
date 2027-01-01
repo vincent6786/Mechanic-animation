@@ -441,22 +441,28 @@ export function exhaust(M,add,trace){
  booster(M,add('booster'),trace)
 }
 // SlickSTART booster on a bracket at the left of the engine mount, with a 5 A fuse in the lead from the starter and the
-// lead to the retard breaker of the left magneto. The shape of the box and the way of its leads are not in the documents used.
+// lead to the left magneto. The exact place and the way of the leads are not in the documents used.
 // The same box is drawn in public/systems/DA40-Starting.html (addBooster).
 export const boosterLeads={
- feed:[[-110,-106,-131],[-118,-107,-112],[-144,-114,-97],[-170,-119,-86],[-186,-120,-64],[-206,-115,-20],[-206,-115,120],[-212,-115,180],[-236,-106,276],[-262,-92,350],[-284,-82,388],[-300,-54,400],[-297,-24,405]],
- out:[[-320,-24,440],[-322,-54,444],[-300,-78,451],[-262,-84,458],[-215,-70,468],[-180,-66,470],[-136,-61,457],[-112,-46,434],[-108,-26,398]]
+ feed:[[-110,-106,-131],[-118,-107,-112],[-144,-114,-97],[-170,-119,-86],[-186,-120,-64],[-206,-115,-20],[-206,-115,120],[-212,-115,180],[-236,-106,276],[-264,-91,350],[-302,-92,386],[-326,-72,408],[-325,-46,424],[-322,-24,425]],
+ out:[[-315,-24,414],[-310,-46,420],[-297,-70,436],[-262,-87,458],[-215,-72,468],[-180,-66,470],[-136,-61,457],[-112,-46,434],[-108,-26,398]],
+ stubs:[[[-300,-24,391],[-299,-46,403],[-299,-66,431]],[[-330,-24,436],[-322,-50,441],[-300,-68,435]]]
 }
 function booster(M,g,trace){
  const unit=group(g,-281,16,441);unit.rotation.y=56.1*pi/180
  box(unit,M.silver,0,0,-12,104,124,3,null,2)
- box(unit,M.black,0,8,-31,88,70,34,null,5)
- for(let y=-20;y<=36;y+=8)box(unit,M.dark,0,y,-49,84,3.2,4,null,1)
- box(unit,M.dark,0,-37,-24,58,16,16,null,2)
- for(let x=-21;x<=21;x+=14)cyl(unit,M.gold,x,-37,-33,3.6,4,'z',null,12)
+ // After figure 1 of the maker's manual L-1492: body in two steps, terminals below, tab with two bolts.
+ box(unit,M.black,1.5,42,-40,77.5,54,26,null,8)
+ box(unit,M.black,0,-6,-43,82.5,46.5,42.5,null,5)
+ box(unit,M.silver,1.5,44,-53.4,66,34,1,null,.4)
+ box(unit,M.silver,0,-10,-64.6,74,24,1,null,.4)
+ box(unit,M.black,0,-43,-15,70,32,3,null,1)
+ for(const x of [30.7,3.5,-9.8,-23.2])box(unit,M.gold,x,-33,-43,1.6,8,6.3,null,.3)
+ for(const x of [-24.6,24.6])bolt(unit,M,x,-46,-17,5,'-z')
  for(const x of [-46,46])for(const y of [-52,54])bolt(unit,M,x,y,-14,5,'-z')
- const {feed,out}=boosterLeads
+ const {feed,out,stubs}=boosterLeads
  pipe(g,M.red,feed,3.4,null,90);pipe(g,M.black,out,3.4,null,50)
+ for(const s of stubs)pipe(g,M.black,s,2.2)
  const way=new T.CatmullRomCurve3(feed.map(v=>V(...v))),[p,q]=[.3,.36].map(t=>way.getPointAt(t).toArray())
  rod(g,M.gold,p,q,8)
  trace('boostFeed',feed);trace('boostOut',out)

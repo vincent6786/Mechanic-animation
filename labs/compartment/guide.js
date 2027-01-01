@@ -30,7 +30,7 @@ export const info={
  fuel:['Flow divider & nozzles','Four individual lines carry metered fuel from the divider to the nozzles. The nozzles spray into the intake ports upstream of the intake valves.'],
  inlet:['Air filter','The conical filter sits right in front of the injector. A rubber seal connects its housing to the slot in the chin.'],
  alternate:['Alternate air','It sits between the filter and the injector. A cable turns the valve body. Six windows then let in warm, unfiltered air from inside the cowling.'],
- booster:['SlickSTART booster','Hold the starter: the box takes power from it through a 5 A fuse and sends strong pulses to the left magneto. It works only during the start. Its bracket sits at the left of the engine mount. The shape of the box is illustrative.'],
+ booster:['SlickSTART booster','Hold the starter: the box takes power from it through a 5 A fuse and sends strong pulses to the left magneto. It works only during the start. Its bracket sits at the left of the engine mount. The exact place is illustrative.'],
  magL:['Left magneto','Supplies the upper plugs on the left bank and lower plugs on the right in this model. The ignition switch grounds the magneto you deselect.'],
  magR:['Right magneto','Supplies the upper plugs on the right bank and lower plugs on the left in this model. Select R with the upper plug fault to isolate the effect on No. 1.'],
  topPlug:['Upper plug','A shielded ignition lead runs to the plug above the cylinder. Compare its path to the second plug below.'],
@@ -52,7 +52,7 @@ export const pins={
  upper:[-120,238,40],door:[272,240,280],lower:[210,-110,-290],prop:[0,8,-601],
  crank:[0,28,-150],rod:[-116,0,151],cam:[0,126,60],piston:[219,0,-92],
  supply:[-235,-139,110],meter:[-199,60,60],inlet:[-46,-268,-186],alternate:[-46,-248,-112],fuel:[0,205,61],
- booster:[-310,40,420],magL:[-134,40,398],magR:[134,40,398],topPlug:[350,107,-92],lowerPlug:[-350,-107,151],
+ booster:[-318,46,416],magL:[-134,40,398],magR:[134,40,398],topPlug:[350,107,-92],lowerPlug:[-350,-107,151],
  filter:[40,62,440],sump:[-120,-270,160],governor:[-180,96,-203],filler:[286,158,300],
  duct:[424,-122,-60],scat:[240,-268,-56],pipes:[-334,-220,45],heater:[-93,-444,190],alternator:[170,-140,-170]
 }

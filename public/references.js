@@ -167,6 +167,9 @@ labs:[
  ['School training manual Rev. 10','p.167','propeller','The run-up cycles the propeller three times at 2,000 RPM and returns to high RPM.'],
  ['School training manual Rev. 10','p.8 to 9','propeller','Section 1.3 describes the propeller and governor.'],
  ['School training manual Rev. 10','p.160 to 161','starting','The pump and mixture sequence.'],
+ ['SlickSTART manual L-1492E','p.3-1','starting','Power from the starter, 5 A at most, pulses to the coil of the magneto, off when the key goes back to BOTH.'],
+ ['SlickSTART manual L-1492E','p.4-2','starting','Shape of the box. With one retard breaker magneto, the right magneto must be grounded during the start.'],
+ ['SlickSTART manual L-1492E','p.5-1','starting','A relay that sticks gives a drop of about 500 RPM in the magneto check.'],
 ],
 notes:{
  'FAA pilot handbook':'Pilot’s Handbook of Aeronautical Knowledge, FAA-H-8083-25C. The entries were compared with the text by computer on 1 January 2027. A person still has to confirm them. Some entries add an explanation that the page does not have.',
