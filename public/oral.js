@@ -342,7 +342,7 @@ window.oral=[
   see:['aero/load','Choose *Accelerated stall*. A hard pull stalls the wing at any speed.'],
   from:[SCHOOL,'p.34. The red line: flight manual p.2-4']},
  {ask:'Which two things must come together for a spin, and how do you prevent it?',
-  points:['A stall and yaw','Keep the ball in the middle, above all when you are slow','At the first warning, lower the nose','Do not lift the low wing with aileron near the stall','Intentional spins are prohibited in this aircraft'],
+  points:['A stall and yaw','Keep the ball in the middle, above all when you are slow','At the first warning, lower the nose','Lower the nose before you lift a low wing with aileron','Intentional spins are prohibited in this aircraft'],
   see:['aero/spin','Set *Yaw bias* to zero, then choose *Stall*. Without yaw, both wings stall alike.'],
   from:[HANDBOOK,'chapter 5']}]},
 {id:'parking-brake',kind:'scenario',about:'brakes',title:'The aircraft creeps during the run-up',parts:[

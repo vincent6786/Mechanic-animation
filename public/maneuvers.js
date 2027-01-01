@@ -32,7 +32,7 @@
 //
 // Order of trust: the school's procedures, the school's training manual, the flight manual. Call the school only "the school".
 {
-const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',ACS='FAA test standards, private pilot (ACS-6C)'
+const SCHOOL='School procedures Rev. 5',TRAINING='School training manual Rev. 10',ACS='FAA test standards, private pilot (ACS-6C)',FLYING='FAA airplane flying handbook'
 const FULL=29,IDLE=9
 const cruise={alt:3400,kias:100,map:19.5,rpm:2400,flaps:0,pitch:2}
 const final={dir:0,rpm:2700,map:16,flaps:2,pitch:-2.5,kias:'approach'}
@@ -69,7 +69,7 @@ window.maneuvers=[
    ['First climb','+7.5°','2,700','full','T/O','{climb}'],['Above 400 ft','+7.5°','2,700','full','UP','{cruise}'],['Downwind','+2°','2,400','19.5','UP','100'],
    ['Abeam','−3°','2,400','13','T/O','80'],['Base','−3°','2,700','15','LDG','75'],['Final','−2.5°','2,700','16','LDG','{approach}']]}],
   ['Places and heights',[TRAINING,'p.71 to 77'],[['Pattern altitude','1,000 ft above the ground'],['Entry','45° to the middle of the downwind leg, at pattern altitude at least 1 NM before it'],['Distance from the runway','0.75 to 1.2 NM'],['Turn to crosswind','300 ft below pattern altitude'],['Turn to base','45° behind, about 800 ft'],['Bank in the turns','20 to 25°, 30° at most']]],['Touch-and-go',[SCHOOL,'p.69'],[['Least speed, flaps T/O','{climb} KIAS']]],go,['Limits in the check',[ACS,'p.17 and 20'],[['Height','±100 ft'],['Airspeed in the pattern','±10 knots'],['Airspeed on final','+10 or −5 knots'],['Touchdown','at the point or up to 400 ft beyond']]]],
- errors:['Downwind too close: base gets short and the turn to final too steep','Descending before the speed is below 108 knots, so the flaps come late','Fixing an overshoot with rudder. A skidding turn at low speed can end in a spin','Looking at the numbers so long that the traffic stays unseen','Forgetting the wind: the legs drift and the distances change'],
+ errors:['Not looking for other traffic, above all at the entry','Entering the downwind leg in a descent','Forgetting the wind: the legs drift and the distances change','A steep, hurried turn to final. Go around instead','Fixing an overshoot with rudder. A skidding turn at low speed can end in a spin'],errorsFrom:[FLYING,'p.5-20 and 8-3 to 8-6'],
  see:[['g1000/presets','Fly the same targets on the displays'],['aero/spin','Why a skidding turn to final is dangerous'],['propeller/system','What HIGH RPM does before the landing']],from:[TRAINING,'p.71 to 77']},
 
 {id:'go-around',group:'Pattern',name:'Go-around',mass:true,
@@ -83,7 +83,7 @@ window.maneuvers=[
   ['1,000 feet','2,400 RPM, electric pump OFF, landing light as needed. In the pattern: level off, 100 knots, 19 to 20 inches.']],
  path:[[0,{to:['y',-3500]},{alt:280}],[1,4,{map:FULL,pitch:7.5,alt:262}],[2,6,{flaps:1,kias:'climb',alt:300}],[2,8,{alt:400}],[3,24,{flaps:0,kias:'cruise',alt:760}],[3,15,{alt:980}],[4,16,{pitch:2,rpm:2400,kias:96,map:19.5,alt:1000}],[4,6,{kias:100}]],
  facts:[['Go-around',[SCHOOL,'p.96'],{head:['','Flaps','KIAS'],rows:[['After power and pitch','LDG','{climb}'],['Positive climb','T/O','{climb}'],['Above 400 ft','UP','{cruise}'],['From 1,000 ft: 2,400 RPM, pump OFF','UP','{cruise}']]}],go,['Limits in the check',[ACS,'p.35'],[['Power','at once'],['Climb speed','+10 or −5 knots'],['Flaps','after the climb is sure']]]],
- errors:['Waiting too long with the decision','Flaps UP in one go from LDG: the aircraft sinks','Flaps before the climb is sure','Not enough right pedal, so the aircraft drifts to the left','Nose too high with flaps LDG, so the speed falls'],
+ errors:['Waiting too long with the decision','Maximum power too late, or the throttle pushed in with a jerk','Flaps UP in one go from LDG: the aircraft sinks','Flaps before the climb is sure','Not enough right pedal, so the aircraft drifts to the left','Nose too high with flaps LDG, so the speed falls'],errorsFrom:[FLYING,'p.9-11 to 9-12'],
  see:[['propeller/system','Full power at HIGH RPM'],['aero/prop','Why the nose pulls to the left'],['controls/surface','The flaps move']],from:[TRAINING,'p.95 to 100']},
 
 {id:'emergency',group:'Pattern',name:'Landing without engine',mass:true,
@@ -98,7 +98,7 @@ window.maneuvers=[
   ['Touchdown','As slowly as possible, into the wind if you can. No level field: land uphill.']],
  path:[[0,{to:['y',0]},{alt:1500}],[1,{turn:-180,bank:18},{alt:960}],[2,{to:['y',-1750]},{alt:765}],[3,{turn:-180,bank:18},{alt:225}],[4,{to:['y',-250]},{flaps:2,pitch:-4,kias:'approach',alt:40}],[5,{to:['y',250]},{pitch:5,kias:54,alt:0}],[5,{ft:900},{pitch:0,kias:12}]],
  facts:[['Glide',[SCHOOL,'p.30'],[['Flaps UP','{cruise} KIAS'],['Propeller windmilling','8.8 : 1, or 1.45 NM for each 1,000 ft']]],['Key heights',[TRAINING,'the diagram of the emergency approach, page not known'],[['High key','1,500 ft above the field'],['Low key','1,000 ft above the field'],['Bank','15 to 20°']]],['Limits in the check',[ACS,'p.52'],[['Glide speed','±10 knots'],['Field and path','fit height, wind and obstacles']]]],
- errors:['Flying away from the field to make room, then not reaching it','Raising the nose when the field looks far','Flaps LDG before the field is sure','Changing the field late','Forgetting the wind'],
+ errors:['Flying away from the field to make room, then not reaching it','Raising the nose when the field looks far','Flaps LDG before the field is sure','Changing the field late','Forgetting the wind'],errorsFrom:[FLYING,'p.9-25 to 9-28 and 18-4'],
  see:[['aero/power','Best glide speed and mass'],['fuel/supply','Selector and pump for the restart'],['propeller/air','The windmilling propeller']],from:[SCHOOL,'p.30 to 31']},
 
 // ------------------------------------------------------------------ air work
@@ -116,7 +116,7 @@ window.maneuvers=[
  facts:[['Targets',[TRAINING,'p.101 to 103 and 170'],[['Lowest height','2,000 ft above the ground'],['Bank','45°, for the commercial license 50°'],['Pitch','+2.5°'],['Power','2,400 RPM, 22 to 23 inHg'],['Airspeed','100 KIAS'],['Start the roll-out','20 to 30° before the heading']]],
   ['Limits in the check',[ACS,'p.36'],[['Height','±100 ft'],['Airspeed','±10 knots'],['Bank','±5°'],['Roll-out','±10°']]],
   ['What 45° of bank does','Calculated from the bank angle',[['Load factor','1.41'],['Stall speed','+19 %'],['Radius at 100 knots','about 890 ft'],['Time for one circle','about 33 s']]],around],
- errors:['Pulling before the bank is set, so the aircraft climbs','Bank grows unnoticed, the nose drops and the speed rises','Pulling harder in a steepening turn in place of reducing the bank first','No extra power, so the speed falls','Back pressure stays in the roll-out, so the aircraft climbs'],
+ errors:['Pulling before the bank is set, so the aircraft climbs','Bank grows unnoticed, the nose drops and the speed rises','Pulling harder in a steepening turn in place of reducing the bank first','No extra power, so the speed falls','Watching the instruments in place of the horizon and the traffic','Back pressure stays in the roll-out, so the aircraft climbs'],errorsFrom:[FLYING,'p.10-2 to 10-3'],
  see:[['aero/load','Load factor and stall speed in a turn'],['g1000/presets','The preset Steep turn'],['aero/yaw','Why rolling needs rudder']],from:[TRAINING,'p.101 to 103']},
 
 {id:'slow',group:'Air work',name:'Slow flight',
@@ -132,7 +132,7 @@ window.maneuvers=[
   ['Back to cruise','Flaps UP, 100 knots, 19 to 20 inches. Then E and F.','“Maneuver complete.”']],
  path:[[0,7,{}],[1,8,{map:15,kias:95,pitch:3.5,slow:1}],[2,9,{flaps:1,kias:87,pitch:3}],[2,11,{flaps:2,kias:70,pitch:2}],[3,8,{map:19.5,kias:60,pitch:3}],[3,12,{}],[4,{turn:-50,bank:8},{map:20.5}],[4,4,{}],[5,8,{map:FULL,flaps:1,kias:70,pitch:4}],[6,10,{flaps:0,kias:90,pitch:3}],[6,12,{kias:100,map:19.5,pitch:2}]],
  facts:[['Targets',[TRAINING,'p.110 to 112 and 170'],[['Lowest height','3,000 ft above the ground'],['Airspeed','5 to 10 knots above the stall speed'],['Example at 2,646 lb','stall 52 KIAS, so 57 to 62'],['Pitch','+3°'],['Power','2,400 RPM, 19 to 20 inHg'],['Bank in a turn','less than 10°']]],around,['Limits in the check',[ACS,'p.42'],[['Height','±100 ft, never below 1,500 ft above the ground'],['Heading','±10°'],['Airspeed','+10 or −0 knots'],['Bank','±10°'],['Stall warning','none during the exercise']]]],
- errors:['Waiting for the speed without adding power, until the horn sounds','Pulling when the aircraft sinks, in place of adding power','Too little right pedal','Too much bank','Flaps UP too early in the recovery'],
+ errors:['Waiting for the speed without adding power, until the horn sounds','Pulling when the aircraft sinks, in place of adding power','Too little right pedal','Watching only the instruments in place of looking outside','Flaps UP too early in the recovery'],errorsFrom:[FLYING,'p.5-10 to 5-12'],
  see:[['aero/power','Slow costs more power'],['g1000/presets','The preset Slow flight'],['controls/surface','Flaps UP, T/O and LDG']],from:[TRAINING,'p.110 to 112']},
 
 {id:'power-off',group:'Air work',name:'Power-off stall',
@@ -149,7 +149,7 @@ window.maneuvers=[
   ['Climb back','76 knots to the first height. 100 knots, about 19 inches. Then E and F.','“Maneuver complete.”']],
  path:[[0,7,{}],[1,8,{map:15,flaps:1,kias:89,pitch:3}],[1,10,{flaps:2,kias:75,pitch:1}],[2,26,{kias:73,pitch:-3.5,alt:3360}],[3,6,{alt:3330,pitch:2,map:IDLE,kias:69}],[4,9,{kias:59,pitch:9,slow:1}],[4,5,{kias:52,pitch:13,slow:1,horn:1}],[5,3,{pitch:-3,kias:53,alt:3300}],[5,5,{map:FULL,kias:57,alt:3250}],[6,5,{pitch:5,kias:63,alt:3240,horn:0}],[6,6,{flaps:1,alt:3262,kias:67}],[6,5,{flaps:0,kias:73,alt:3300}],[7,19,{kias:76,pitch:7.5,alt:3585}],[7,11,{alt:3600,pitch:2,kias:98,map:19.5}],[7,4,{kias:100}]],
  facts:[['Targets',[TRAINING,'p.113 to 115'],[['Lowest height','3,000 ft above the ground'],['Power for the set-up','15 inHg'],['Level off','200 to 300 ft below the first height'],['Bank for a turning stall','20° at most'],['Recovery: pitch','−3°, then maximum power'],['At 55 KIAS','+5°'],['Positive climb','flaps T/O'],['67 KIAS','flaps UP'],['76 KIAS','climb back']]],around,['Limits in the check',[ACS,'p.43'],[['Lowest height','1,500 ft above the ground. The school wants more'],['Heading','±10°'],['In a turn','20° of bank at most, ±10°'],['Recovery','after the full stall, promptly']]]],
- errors:['Power before the nose is down','Lifting a dropping wing with aileron in place of rudder and less back pressure','Pushing the nose far down and losing much height','Raising the nose too fast: a second stall','Flaps UP before the climb is sure'],
+ errors:['Power before the nose is down','Lifting a dropping wing before the nose is down. Lower the nose first, then level the wings with aileron and rudder together','Ending the recovery while the horn still sounds','Pushing the nose far down and losing much height','Raising the nose too fast: a second stall','Flaps UP before the climb is sure'],errorsFrom:[FLYING,'p.5-17 to 5-21'],
  see:[['aero/spin','What happens on the wing'],['aero/flow','Attached and separated air'],['controls/surface','Flaps and elevator']],from:[TRAINING,'p.113 to 115']},
 
 {id:'power-on',group:'Air work',name:'Power-on stall',
@@ -165,7 +165,7 @@ window.maneuvers=[
   ['Back to the start','When your instructor says so: first heading, first height, 100 knots, about 19 inches. Then E and F.','“Maneuver complete.”']],
  path:[[0,7,{}],[1,13,{map:11,kias:80,pitch:6,slow:1}],[2,8,{map:22,pitch:18,kias:69,alt:3490}],[3,5,{kias:61,alt:3540}],[3,4,{kias:53,alt:3560,horn:1}],[4,3,{pitch:5,kias:55,alt:3550}],[4,6,{map:FULL,kias:66,alt:3552,horn:0}],[5,14,{kias:76,pitch:7.5,alt:3700}],[6,11,{kias:98,pitch:1,map:19.5,alt:3725}],[6,26,{pitch:-1.5,map:16,kias:100,alt:3400}],[6,5,{pitch:2,map:19.5}]],
  facts:[['Targets',[TRAINING,'p.115 to 117'],[['Lowest height','3,000 ft above the ground'],['Flaps','UP'],['Slow down with','11 inHg'],['At 80 KIAS','22 inHg and pitch +18°, 20° at most'],['Bank for a turning stall','20° at most'],['Recovery: pitch','+5°, then maximum power'],['Climb','76 KIAS']]],around,['Limits in the check',[ACS,'p.44 to 45'],[['Lowest height','1,500 ft above the ground. The school wants more'],['Heading','±10°'],['In a turn','20° of bank at most, ±10°'],['Power','at least 65 %'],['Recovery','after the full stall, promptly']]]],
- errors:['Too little right pedal, so the left wing drops','Lifting the wing with aileron','Pitch changes again and again, so the stall comes late or not at all','Pushing far below the horizon','Pulling up too early after the recovery'],
+ errors:['Too little right pedal, so the left wing drops','Pitch changes again and again, so the stall comes late or not at all','Lifting a dropping wing before the nose is down. Lower the nose first, then level the wings with aileron and rudder together','Pushing far below the horizon','Pulling up too early after the recovery: a second stall'],errorsFrom:[FLYING,'p.5-18 to 5-21'],
  see:[['aero/spin','From a stall without coordination to a spin'],['aero/prop','Four effects pull to the left'],['aero/side','Slip and roll']],from:[TRAINING,'p.115 to 117']},
 
 // ------------------------------------------------------------------ ground reference
@@ -183,7 +183,7 @@ window.maneuvers=[
   ['Across the wind, then downwind','Crab to the other side. In the turn to downwind, more than 90°, and the bank grows until it is steepest. Leave on the heading you came in with.']],
  path:[[0,{ft:3000},{}],[0,{turn:45,r:2200},{}],[1,{reach:['y',6000]},{}],[2,{turn:-90,r:2200},{}],[3,{reach:['x',-4500]},{}],[4,{turn:-90,r:2200},{}],[5,{reach:['y',-6000]},{}],[6,{turn:-90,r:2200},{}],[7,{reach:['x',4500]},{}],[7,{turn:-90,r:2200},{}],[7,{ft:3000},{}]],
  facts:[['Targets',[TRAINING,'p.104 to 106'],[['Height','600 to 1,000 ft above the ground'],['Airspeed','100 KIAS'],['RPM','2,400'],['Entry','45° to the downwind leg'],['Steepest bank','at both ends of the downwind leg'],['Smallest bank','at both ends of the upwind leg']]],around,['Limits in the check',[ACS,'p.37'],[['Height','±100 ft, chosen between 600 and 1,000 ft'],['Airspeed','±10 knots'],['Entry','45° to the downwind leg']]]],
- errors:['The same bank in every turn','Turning exactly 90° and drifting afterwards','Looking only at the field: height and traffic are forgotten','Correcting the drift with rudder in place of a crab angle'],
+ errors:['The same bank in every turn','Turning exactly 90° and drifting afterwards','Looking only at the field: height and traffic are forgotten','Correcting the drift with rudder in place of a crab angle'],errorsFrom:[FLYING,'p.7-6 to 7-7'],
  see:[['nav/wind','The wind triangle'],['aero/slip','Crab and slip']],from:[TRAINING,'p.104 to 106']},
 
 {id:'s-turns',group:'Ground reference',name:'S-turns across a road',
@@ -198,7 +198,7 @@ window.maneuvers=[
   ['Leave','Downwind, at the first height. Or go on with the next pair.']],
  path:[[0,{to:['y',0]},{}],[1,{turn:-90,r:2500},{}],[2,{turn:-90,r:2500},{}],[3,{turn:90,r:2500},{}],[4,{turn:90,r:2500},{}],[5,{ft:2600},{}]],
  facts:[['Targets',[TRAINING,'p.106 to 108'],[['Height','600 to 1,000 ft above the ground'],['Airspeed','100 KIAS'],['Road','at a right angle to the wind'],['Steepest bank','just after you cross downwind'],['Smallest bank','just after you cross upwind'],['Over the road','wings level, at 90°']]],around,['Limits in the check',[ACS,'p.37'],[['Height','±100 ft, chosen between 600 and 1,000 ft'],['Airspeed','±10 knots'],['Entry','at right angles to the line'],['Change of bank','directly over the line']]]],
- errors:['The same bank all the way: one half circle gets larger','Wings level too early or too late at the road','Climbing when the bank gets smaller','Starting on a road that does not lie across the wind'],
+ errors:['The same bank all the way: one half circle gets larger','Wings level too early or too late at the road','Climbing when the bank gets smaller','Starting on a road that does not lie across the wind'],errorsFrom:[FLYING,'p.7-9 to 7-10'],
  see:[['nav/wind','Wind and groundspeed'],['aero/load','Bank and turn radius']],from:[TRAINING,'p.106 to 108']},
 
 {id:'around',group:'Ground reference',name:'Turns around a point',
@@ -212,7 +212,7 @@ window.maneuvers=[
   ['Leave','On the heading and at the height you came in.']],
  path:[[0,{to:['y',0]},{}],[1,{turn:-90,r:3038},{}],[2,{turn:-180,r:3038},{}],[3,{turn:-90,r:3038},{}],[4,{ft:2600},{}]],
  facts:[['Targets',[TRAINING,'p.108 to 110'],[['Height','600 to 1,000 ft above the ground'],['Airspeed','100 KIAS'],['Distance from the point','about ½ mile'],['Steepest bank','downwind'],['Smallest bank','upwind']]],around,['Limits in the check',[ACS,'p.37'],[['Height','±100 ft, chosen between 600 and 1,000 ft'],['Airspeed','±10 knots']]]],
- errors:['Keeping the wing tip on the point: the distance changes','Choosing a point that is hard to see or has no landing place near it','Forgetting height and traffic','Using rudder to hold the distance'],
+ errors:['The same bank all the way round: the distance changes','Choosing a point that is hard to see or has no landing place near it','Forgetting height and traffic','Using rudder to hold the distance'],errorsFrom:[FLYING,'p.7-1 and 7-8'],
  see:[['nav/wind','Wind and groundspeed'],['aero/load','Bank and load factor']],from:[TRAINING,'p.108 to 110']},
 
 // ------------------------------------------------------------------ take-off and landing
@@ -226,7 +226,7 @@ window.maneuvers=[
   ['400 feet: flaps UP','Then {cruise} knots.','“Flaps up.”']],
  path:[[0,{wait:6},{map:FULL}],[1,{ft:850},{kias:59}],[2,5,{pitch:7.5,kias:'climb',alt:38}],[2,24,{alt:400}],[3,18,{flaps:0,kias:'cruise',alt:670}]],
  facts:[['Targets',[TRAINING,'p.62 to 67'],[['Flaps','T/O'],['Rotate','59 KIAS'],['Pitch','+7.5°'],['First climb','{climb} KIAS'],['Above 400 ft','flaps UP, {cruise} KIAS']]],['Limits in the check',[ACS,'p.24'],[['Climb over the obstacle','+10 or −5 knots, up to 50 ft above the surface'],['After that','best rate of climb, +10 or −5 knots']]]],
- errors:['Starting some metres down the runway','Releasing the brakes before the power is checked','Pulling too early: more drag, longer roll','Lowering the nose over the obstacle'],
+ errors:['Starting some metres down the runway','Pulling too early: more drag, longer roll','Holding the nose down too long: too much speed at lift-off','Lowering the nose over the obstacle','Flaps UP too early'],errorsFrom:[FLYING,'p.6-11 to 6-12'],
  see:[['propeller/system','Static RPM and the governor'],['aero/ground','Drag near the ground'],['brakes/master','Both brakes hold the aircraft']],from:[TRAINING,'p.62 to 67']},
 
 {id:'soft-takeoff',group:'Take-off and landing',name:'Soft-field take-off',mass:true,
@@ -241,7 +241,7 @@ window.maneuvers=[
  path:[[0,{ft:280},{kias:26}],[1,{ft:520},{kias:48,pitch:5}],[2,{ft:1000},{pitch:1.5,alt:7,kias:'climb'}],[3,26,{pitch:7.5,alt:400}],[4,18,{flaps:0,kias:'cruise',alt:670}]],
  facts:[['Targets',[TRAINING,'p.62 to 67 and 170'],[['Flaps','T/O'],['Pitch in the roll','+5°'],['Lift-off','about 45 to 50 KIAS'],['Climb out of ground effect','{climb} KIAS, +7.5°'],['Above 400 ft','flaps UP, {cruise} KIAS']]],
   ['From a short grass strip',[SCHOOL,'p.53'],['Brakes, flaps T/O, throttle MAX','Stick fully back, release the brakes, keep straight with the pedals','Nose wheel has lifted: release the stick slowly','Lift off as soon as possible, gain speed close to the ground','{climb} KIAS','Above a safe height: 2,400 RPM, flaps UP, pump OFF']],['Limits in the check',[ACS,'p.21 to 22'],[['Line up','without stopping'],['Lift off','as slow as possible, then speed close to the ground'],['Climb','+10 or −5 knots']]]],
- errors:['Stopping on the soft ground','Nose too high: the tail skid touches','Climbing out of ground effect too slowly: the aircraft sinks back','Forgetting the right pedal when the nose wheel is light'],
+ errors:['Stopping on the soft ground','Too little back pressure in the roll: the weight stays on the wheels','Climbing out of ground effect too slowly: the aircraft sinks back','Forgetting the right pedal when the nose wheel is light','Not checking the engine instruments after the power is set'],errorsFrom:[FLYING,'p.6-13 to 6-14'],
  see:[['aero/ground','Ground effect'],['landing/nose','The nose gear'],['controls/path','Stick fully back']],from:[TRAINING,'p.62 to 67']},
 
 {id:'short-landing',group:'Take-off and landing',name:'Short-field landing',mass:true,
@@ -253,7 +253,7 @@ window.maneuvers=[
   ['Stop','Flaps UP, maximum braking without locking a wheel, stick back.']],
  path:[[0,{to:['y',-350]},{alt:42}],[1,{to:['y',120]},{map:IDLE,pitch:2,kias:64,alt:5}],[1,{to:['y',330]},{pitch:5,kias:57,alt:0}],[2,{ft:760},{pitch:0,flaps:0,kias:8}]],
  facts:[['Targets',[TRAINING,'p.86 to 95'],[['Final','flaps LDG, {approach} KIAS'],['Power','16 inHg, IDLE in the flare'],['After touchdown','flaps UP, maximum braking, stick back']]],go,['Limits in the check',[ACS,'p.25'],[['Airspeed on final','+10 or −5 knots'],['Touchdown','at the point or up to 200 ft beyond'],['Float','as little as possible']]]],
- errors:['Too fast: the aircraft floats past the point','Too slow with the nose high','Braking before the wheels carry weight: a tyre locks','Aiming at the touchdown point itself'],
+ errors:['Too fast: the aircraft floats past the point','Too slow with the nose high: no speed left for the flare','Throttle IDLE too early: a hard landing','Aiming at the touchdown point itself','Braking before the wheels carry weight: a tyre locks','Holding on to a poor approach in place of going around'],errorsFrom:[FLYING,'p.9-5 and 9-22 to 9-23'],
  see:[['brakes/disc','The caliper'],['landing/brake','Disc and wheel'],['controls/surface','Flaps UP puts weight on the wheels']],from:[TRAINING,'p.86 to 95']},
 
 {id:'soft-landing',group:'Take-off and landing',name:'Soft-field landing',mass:true,
@@ -266,7 +266,7 @@ window.maneuvers=[
   ['Keep moving','Stick fully back. Avoid the brakes: the nose wheel must not dig in.']],
  path:[[0,{to:['y',-350]},{alt:42}],[1,{to:['y',300]},{map:12,pitch:3,kias:63,alt:5}],[1,{to:['y',900]},{pitch:6,kias:55,alt:0}],[2,{ft:800},{map:IDLE,pitch:5,kias:38}],[3,{ft:900},{pitch:0,kias:12}]],
  facts:[['Targets',[TRAINING,'p.86 to 95'],[['Final','flaps LDG, {approach} KIAS'],['In the flare','a little above idle'],['After touchdown','throttle IDLE, stick back, no brakes']]],go,['Limits in the check',[ACS,'p.23'],[['Airspeed on final','+10 or −5 knots'],['Touchdown','softly, without side drift'],['Nose wheel','off the ground as long as the elevator can hold it']]]],
- errors:['Closing the throttle too early','Too much power: the aircraft floats','Letting the nose wheel fall','Braking'],
+ errors:['Too fast or too steep on final','Closing the throttle too early','Too much power: the aircraft floats','Letting the nose wheel fall','Braking'],errorsFrom:[FLYING,'p.9-23 to 9-24'],
  see:[['landing/nose','The nose gear'],['aero/ground','Ground effect in the flare']],from:[TRAINING,'p.86 to 95']},
 
 {id:'slip',group:'Take-off and landing',name:'Forward slip and crosswind',mass:true,
@@ -281,6 +281,6 @@ window.maneuvers=[
  path:[[0,3,{}],[1,{to:['y',-1500]},{map:IDLE,pitch:-6,lean:-14,yaw:17,alt:170}],[2,{to:['y',-800]},{pitch:-2.5,map:15,lean:0,yaw:0,alt:95}],[3,{to:['y',300]},{align:1,lean:-4,map:13,alt:14}],[3,{to:['y',900]},{pitch:4,map:IDLE,kias:57,alt:0}],[4,{ft:1500},{pitch:0,lean:0,kias:15}]],
  facts:[['Forward slip',[TRAINING,'p.93 to 95'],[['Power','IDLE'],['Pitch','−5 to −7°'],['Airspeed','{approach} KIAS, with gusts up to 5 more, never less'],['Low wing','on the windward side']]],
   ['Crosswind technique',[TRAINING,'p.83 to 84'],[['Up to 7 knots','fly with a crab, straighten the nose before touchdown'],['Above 7 knots','sideslip from about 100 ft above the ground'],['Above 15 knots','a combination of both']]],go,['Limits in the check',[ACS,'p.34'],[['Touchdown','at the point or up to 400 ft beyond'],['Side drift','none'],['Nose','along the centreline']]]],
- errors:['Lowering the wrong wing','Pitch too high: the speed falls','Recovering too late or too abruptly','Letting the wing rise after touchdown','Landing with the nose not along the runway'],
+ errors:['Lowering the wrong wing','Power left on in the slip','Pitch too high: the speed falls','Recovering too late or too abruptly','Letting the wing rise after touchdown','Landing with the nose not along the runway'],errorsFrom:[FLYING,'p.9-13 to 9-20'],
  see:[['aero/slip','Crab, sideslip and forward slip'],['landing/main','Side load on the gear'],['controls/linkage','Stick and ailerons']],from:[TRAINING,'p.83 to 95']}
 ]}
