@@ -154,7 +154,7 @@ export const page = {
   solve,
   tick(s, dt) {
     if (!s.play || s.time >= MINUTES) return false;
-    s.time = Math.min(MINUTES, s.time + dt);
+    s.time = clamp(s.time + dt, 0, MINUTES);
     return true;
   },
   changed(s, patch) {

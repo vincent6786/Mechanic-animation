@@ -138,6 +138,7 @@ ${o.more}`;
     write = (e, t) => e.textContent !== t && (e.textContent = t);
   let state = { ...o.start },
     before = 0,
+    going = false,
     quiet = false;
 
   function draw() {
@@ -168,20 +169,21 @@ ${o.more}`;
     o.paint?.(svg, state, q);
   }
   function run(now) {
-    if (!page.open) return (before = 0);
-    const dt = before ? Math.min(0.1, (now - before) / 1000) : 0.016;
-    if (o.tick(state, dt)) {
-      before = now;
-      requestAnimationFrame(run);
-    } else before = 0;
+    if (!page.open) return (going = false);
+    // Only the times of frames count. On a slow computer a frame can carry a time before the click that started it.
+    const dt = before ? Math.min(0.1, Math.max(0.001, (now - before) / 1000)) : 0.016;
+    before = now;
+    going = o.tick(state, dt);
+    if (going) requestAnimationFrame(run);
     draw();
   }
   function set(patch) {
     Object.assign(state, patch);
     o.changed?.(state, patch);
     draw();
-    if (o.tick && !before && page.open) {
-      before = performance.now();
+    if (o.tick && !going && page.open) {
+      going = true;
+      before = 0;
       requestAnimationFrame(run);
     }
   }

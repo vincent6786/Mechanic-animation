@@ -1143,7 +1143,10 @@ const parts={
    ['oil/trouble',[[['Oil runs out'],/Emergency landing/],[['Pressure sender wrong'],/real pressure is 78 PSI/],[['Temperature sensor wrong'],/sensor has failed/]]]]
   // Two labs at a time: four would slow each other down without a graphics processor.
   await Promise.all([0,1].map(async()=>{
-   const p=await first.context().newPage(),inside=p.frameLocator('#stage iframe'),page=inside.locator('#detailPage')
+   const p=await first.context().newPage(),inside=p.frameLocator('#stage iframe'),page=inside.locator('#detailPage'),errors=[]
+   p.on('pageerror',e=>errors.push(e.message))
+   // On a slow computer the time of a frame lies before the click that started it.
+   await p.addInitScript(()=>{const now=performance.now.bind(performance);performance.now=()=>now()+300})
    for(let x;x=cases.shift();){
     const [key,acts]=x
     await p.goto(base+'#lab/'+key)
@@ -1167,6 +1170,7 @@ const parts={
     await p.waitForFunction(key=>location.hash.startsWith('#lab/')&&!location.hash.endsWith(key),key)
     await inside.locator('[data-detail]:visible').first().click()
     await p.waitForFunction(key=>location.hash==='#lab/'+key,key)
+    assert.deepEqual(errors,[],key)
    }
    await p.close()
   }))
